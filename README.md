@@ -1,25 +1,34 @@
 # EduKongo
 
-Application de gestion scolaire avec espaces par école et fenêtres par rôle.
+Portail de gestion scolaire pour les directeurs et le personnel. L’interface propose un lanceur adapté aux téléphones, des fenêtres par rubrique et une recherche des outils disponibles selon le rôle.
 
-## Démarrage local
+## Développement
 
-Ouvrir `index.html` dans un navigateur. Les données locales sont conservées dans le stockage du navigateur. Pour le partage entre appareils, configurez Supabase.
+Node.js 22.12 ou plus récent est nécessaire.
 
-## Configuration Supabase
+```sh
+npm install
+npm run build
+npm run preview
+```
 
-1. Créer un projet Supabase et activer l’authentification par e-mail.
-2. Dans le SQL Editor, exécuter `EduKongo-Supabase.sql`, puis `EduKongo-Equipe.sql`, puis `EduKongo-Inscriptions.sql`.
-3. Dans les paramètres API du projet, récupérer Project URL et la clé Publishable (ou l’ancienne clé anon).
-4. Renseigner une seule fois `supabase-config.js` avec ces deux valeurs publiques et déployer les fichiers ensemble. Ne jamais y placer une clé secrète ou service_role.
-5. Créer et confirmer le compte Supabase de l’administrateur EduKongo. L’ajouter à `edukongo_platform_admins` selon le commentaire du troisième script.
-6. Le directeur utilise **Inscrire une école en ligne**. L’administrateur valide la demande dans **Administration EduKongo**.
-7. Après validation, le directeur utilise **Ouvrir une école existante**, puis attribue les rôles des comptes confirmés depuis **Personnel en ligne**.
+La compilation extrait les styles et le code de `index.html`, puis Vite produit les fichiers optimisés dans `dist`. Le fichier HTML à la racine reste également utilisable directement avec `supabase-config.js`.
 
-Quand la configuration centrale est renseignée, la connexion du personnel demande seulement l’e-mail et le mot de passe. Le rôle et l’école proviennent du serveur. Le personnel peut créer un compte depuis cet écran si les inscriptions sont activées.
+## Cloudflare Workers
 
-## Données et limites
+Le fichier `wrangler.jsonc` publie uniquement `dist` comme ressources statiques. Dans **Workers & Pages → edukongo → Settings → Build**, configurer la branche `main`, la commande de build `npm run build` et la commande de déploiement `npx wrangler deploy`. Le nom du Worker est `edukongo`.
 
-La synchronisation est manuelle. Les autorisations serveur sont définies dans les scripts SQL. Les rôles du personnel couvrent les classes de leur école. Les copies locales restent sur l’appareil après retrait d’un accès en ligne. Protégez les appareils et sauvegardez les données. Une mise en production nécessite une vérification des politiques d’accès et des essais avec des comptes de chaque rôle.
+En local, après authentification Wrangler, `npm run deploy` compile et publie le Worker.
 
-Voir `Guide-EduKongo.md` pour le parcours des appareils.
+## Supabase
+
+1. Créer un projet et activer l’authentification par e-mail.
+2. Exécuter `EduKongo-Supabase.sql`, `EduKongo-Equipe.sql`, puis `EduKongo-Inscriptions.sql` dans SQL Editor.
+3. Renseigner Project URL et la clé Publishable dans `supabase-config.js`. Ne jamais y placer une clé secrète ou service_role.
+4. Créer et confirmer le compte administrateur EduKongo, puis l’ajouter à `edukongo_platform_admins` selon le commentaire du troisième script.
+5. Renseigner l’adresse publique du site dans **Authentication → URL Configuration → Site URL**.
+6. Le directeur envoie sa demande depuis **Inscrire une école en ligne**. L’administrateur la valide dans **Administration EduKongo**. Après validation, le directeur choisit **Ouvrir une école existante**.
+
+La synchronisation reste manuelle. Les accès serveur couvrent les classes d’une école selon le rôle. Les copies locales restent sur les appareils après retrait d’un accès. Avant toute utilisation réelle, vérifier les règles d’accès avec des comptes de chaque rôle et protéger les appareils.
+
+Voir `Guide-EduKongo.md` pour le parcours du personnel.
