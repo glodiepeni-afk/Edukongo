@@ -622,6 +622,67 @@ function closeAuth(){
   const dlg=activeAuth;activeAuth=null;if(dlg?.open)dlg.close();
   if(dlg)dlg.querySelector(".auth-window-content").replaceChildren();
 }
+function schoolEnrollment(container){
+  const cfg=centralCloud();
+  if(!cfg){container.append($("p",{textContent:"La configuration Supabase doit être renseignée par l’administrateur."}));return}
+  const email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",minLength:8,autocomplete:"current-password"}),
+    status=$("p",{role:"status"}),area=$("div");
+  const rpc=(token,name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
+  let busy=false,token="";
+  const refresh=async()=>{
+    const requests=await rpc(token,"edukongo_my_school_requests");
+    const name=input({minLength:3,maxLength:120,placeholder:"Nom officiel de l’école"});
+    const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
+    area.replaceChildren($("h3",{textContent:"Demander l’inscription d’une école"}),
+      form(async()=>{
+        if(busy||name.value.trim().length<3)return;busy=true;
+        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim()});await refresh();status.textContent="Demande enregistrée."}
+        catch(e){status.textContent=e.message}finally{busy=false}
+      },"Envoyer la demande",field("Nom de l’école",name)),
+      $("h3",{textContent:"Mes demandes"}),...requests.map(r=>$("p",{},r.name+" · "+(labels[r.status]??r.status),
+        ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[]))));
+  };
+  const signin=async()=>{
+    if(busy)return;busy=true;status.textContent="Connexion…";
+    try{token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);pass.value="";await refresh();status.textContent="Compte connecté."}
+    catch(e){token="";status.textContent=e.message}finally{busy=false}
+  };
+  const signup=btn("Créer mon compte",async()=>{
+    if(busy||!email.reportValidity()||!pass.reportValidity()||pass.value.length<8)return;
+    busy=true;
+    try{await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
+      pass.value="";status.textContent="Confirmez votre e-mail si nécessaire, puis connectez-vous."}
+    catch(e){status.textContent=e.message}finally{busy=false}
+  });
+  container.replaceChildren($("p",{textContent:"Connectez votre compte pour envoyer une demande. L’administrateur EduKongo la validera."}),
+    form(signin,"Se connecter",field("E-mail du directeur",email),field("Mot de passe",pass)),signup,status,area);
+}
+function platformAdmin(container){
+  const cfg=centralCloud();
+  if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
+  const email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),
+    status=$("p",{role:"status"}),area=$("div");
+  let token="",busy=false;
+  const rpc=(name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
+  const refresh=async()=>{
+    const rows=await rpc("edukongo_school_requests_list");
+    const review=async(id,approve,name)=>{
+      if(busy||!confirm((approve?"Approuver":"Refuser")+" la demande pour "+name+" ?"))return;
+      busy=true;
+      try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await refresh();status.textContent="Décision enregistrée."}
+      catch(e){status.textContent=e.message}finally{busy=false}
+    };
+    area.replaceChildren($("h3",{textContent:"Demandes d’écoles"}),...(rows.length?rows.map(r=>
+      $("div",{className:"notice"},$("strong",{textContent:r.name}),$("p",{textContent:r.email+" · "+({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)}),
+        ...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[]))):[$("p",{textContent:"Aucune demande."})]));
+  };
+  container.replaceChildren($("p",{textContent:"Réservé aux administrateurs EduKongo autorisés sur le serveur."}),
+    form(async()=>{
+      if(busy)return;busy=true;
+      try{token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);await refresh();pass.value="";status.textContent="Administration ouverte."}
+      catch(e){token="";status.textContent=e.message;area.replaceChildren()}finally{busy=false}
+    },"Ouvrir l’administration",field("E-mail administrateur",email),field("Mot de passe",pass)),status,area);
+}
 function login(mode=""){
   if(typeof mode!=="string")mode="";
   closeAuth();
@@ -631,7 +692,8 @@ function login(mode=""){
     const choices=[
       ["Connexion directeur","signin","Retrouver le tableau de bord de votre école."],
       ["Connexion du personnel","staffdevice","Accéder aux rubriques de votre rôle."],
-      ["Créer une école","school","Ouvrir un nouvel espace de gestion."],
+      ["Inscrire une école en ligne","enroll","Envoyer une demande de création d’école."],
+      ["Administration EduKongo","platform","Valider les demandes d’inscription."],
       ["Ouvrir une école existante","join","Récupérer une école autorisée sur cet appareil."]
     ];
     home.replaceChildren($("section",{className:"connection-landing"},
@@ -643,8 +705,11 @@ function login(mode=""){
     return;
   }
   if(mode==="signin"&&!schools.length)mode="join";
-  const titles={signin:"Connexion directeur",staffdevice:"Connexion du personnel",school:"Créer une école",join:"Ouvrir une école existante",staff:"Créer un compte du personnel"};
-  renderAuth(mode);
+  const titles={enroll:"Inscrire une école en ligne",platform:"Administration EduKongo",signin:"Connexion directeur",staffdevice:"Connexion du personnel",school:"Créer une école",join:"Ouvrir une école existante",staff:"Créer un compte du personnel"};
+  if(mode==="enroll"||mode==="platform"){
+    const panel=$("section",{className:"auth-panel"});home.replaceChildren(panel);
+    if(mode==="enroll")schoolEnrollment(panel);else platformAdmin(panel);
+  }else renderAuth(mode);
   let dlg=authWindows.get(mode);
   if(!dlg){
     const id="auth-window-title-"+authWindows.size;
