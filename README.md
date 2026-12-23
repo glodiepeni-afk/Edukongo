@@ -29,6 +29,12 @@ En local, après authentification Wrangler, `npm run deploy` compile et publie l
 5. Renseigner l’adresse publique du site dans **Authentication → URL Configuration → Site URL**.
 6. Le directeur envoie sa demande depuis **Inscrire une école en ligne**. L’administrateur la valide dans **Administration EduKongo**. Après validation, le directeur choisit **Ouvrir une école existante**.
 
+Le tableau de bord indique les modifications locales en attente et la date du dernier échange enregistré. En cas de modification concurrente du même élément, la synchronisation demande quelle version conserver. La copie locale avant conflit est exportable depuis **Sauvegarde**.
+
 La synchronisation reste manuelle. Les accès serveur couvrent les classes d’une école selon le rôle. Les copies locales restent sur les appareils après retrait d’un accès. Avant toute utilisation réelle, vérifier les règles d’accès avec des comptes de chaque rôle et protéger les appareils.
 
 Voir `Guide-EduKongo.md` pour le parcours du personnel.
+
+## Vérification de la fusion
+
+`npm test` vérifie les scénarios de fusion et de conflit avec des données fictives. La compilation lance ces vérifications avant Vite.

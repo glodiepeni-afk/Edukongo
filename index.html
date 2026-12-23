@@ -103,6 +103,14 @@ nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}
 @media(max-width:850px){nav{position:relative;max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}.workspace-launch-grid{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}}
 @media(max-width:480px){.workspace-launch-grid{grid-template-columns:1fr}.workspace-launch-card{min-height:70px}}
 
+
+.sync-overview{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1rem 1.15rem;box-shadow:var(--shadow)}
+.sync-overview-info{display:grid;gap:.3rem}.sync-overview-info p{margin:0;color:var(--muted);font-size:.86rem}
+.sync-state,.network-indicator{width:fit-content;font-weight:650;font-size:.82rem;border-radius:99px;padding:.22rem .65rem}
+.sync-state.ready{background:#e1f5ed;color:#09634b}.sync-state.pending{background:#fff0d7;color:#794707}.sync-state.local{background:#e9f1ff;color:#2457a6}
+.network-indicator{background:#edf2f8;color:#52657e;font-weight:500}
+.sync-choice{width:min(550px,95vw)}.sync-choice-body{padding:1.2rem 1.4rem}.sync-actions{display:flex;flex-wrap:wrap;gap:.55rem}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -247,8 +255,12 @@ function backup(){
     }else{if(!confirm("Remplacer toutes les données de cet appareil ?"))return;db=d;locked=false}
     db.school=db.school||d.school;db.teachers={...d.teachers,...db.teachers};
     save();notify("Données importées.");win.close();dashboard()}catch{alert("Fichier de sauvegarde non valide.")}};
-  show(btn("Exporter une sauvegarde",()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));
-    $("a",{href:url,download:`edukongo-${today()}.json`}).click();setTimeout(()=>URL.revokeObjectURL(url),1000)},"primary"),$("p",{},field("Fusionner avec les données de cet appareil",merge),field("Importer un fichier",file)));
+  const download=(data,name)=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+    $("a",{href:url,download:name}).click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+  let recovery=null;try{recovery=JSON.parse(localStorage.getItem("edukongo.sync.recovery"))}catch{}
+  show(btn("Exporter une sauvegarde",()=>download(db,"edukongo-"+today()+".json"),"primary"),
+    ...(valid(recovery)?[btn("Exporter la copie avant conflit",()=>download(recovery,"edukongo-avant-conflit.json"))]:[]),
+    $("p",{},field("Fusionner avec les données de cet appareil",merge),field("Importer un fichier",file)));
 }
 const views={"Élèves":students,"Présences":attendance,"Notes":grades,"Bulletins":reports,"Frais":fees,"Sauvegarde":backup};
 const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SVT","Sciences physiques","Éducation civique","EPS"];
@@ -310,12 +322,52 @@ const unflat=m=>{const d={students:[],attendance:{},grades:[],payments:[],subjec
     if(["students","grades","payments"].includes(f))d[f].push({...v});else if(f.endsWith("ttendance"))(d[f][a]??={})[b]=v;else if(f==="school")d.school=v;else d[f][a]=v}
   return d};
 // Fusion à trois voies : une modification locale depuis la dernière synchronisation est prioritaire.
-const merge3=(base,local,remote)=>{const b=flat(base),l=flat(local),r=flat(remote);
-  const gone=(k,side,other)=>k.startsWith('["grades"')&&b.has(k)&&!side.has(k)&&JSON.stringify(other.get(k))===JSON.stringify(b.get(k));
-  for(const k of b.keys())if(gone(k,l,r))r.delete(k);
-  for(const[k,v]of l)if(!gone(k,r,l))if(!r.has(k)||JSON.stringify(v)!==JSON.stringify(b.get(k)))r.set(k,v);
-  const d=unflat(r),used=new Set();let next=Math.max(0,...d.payments.map(x=>x.no));
-  d.payments.forEach(x=>{if(used.has(x.no))x.no=++next;used.add(x.no)});return d};
+// Comparaison indépendante de l’ordre des propriétés JSON.
+const stableJson=v=>JSON.stringify(v,(_,x)=>x&&typeof x==="object"&&!Array.isArray(x)
+  ?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+const sameValue=(a,b)=>stableJson(a)===stableJson(b);
+function syncConflicts(base,local,remote){
+  const b=flat(base),l=flat(local),r=flat(remote),out=[];
+  for(const k of new Set([...b.keys(),...l.keys(),...r.keys()]))
+    if(!sameValue(l.get(k),b.get(k))&&!sameValue(r.get(k),b.get(k))&&!sameValue(l.get(k),r.get(k)))out.push(k);
+  return out;
+}
+function merge3(base,local,remote,preference="local"){
+  const b=flat(base),l=flat(local),r=flat(remote),result=new Map(r);
+  for(const k of new Set([...b.keys(),...l.keys(),...r.keys()])){
+    const bv=b.get(k),lv=l.get(k),rv=r.get(k);
+    if(sameValue(lv,bv))continue;
+    if(sameValue(rv,bv)||sameValue(lv,rv)||preference==="local"){
+      if(l.has(k))result.set(k,lv);else result.delete(k);
+    }
+  }
+  const d=unflat(result),used=new Set();let next=Math.max(0,...d.payments.map(x=>x.no));
+  d.payments.forEach(x=>{if(used.has(x.no))x.no=++next;used.add(x.no)});return d;
+}
+async function chooseSyncPolicy(base,local,remote){
+  if(!valid(base))return "local";
+  const conflicts=syncConflicts(base,local,remote);
+  if(!conflicts.length)return "local";
+  return new Promise(resolve=>{
+    let choice=null;
+    const dlg=$("dialog",{className:"workspace-dialog sync-choice"});
+    const select=value=>{
+      try{localStorage.setItem("edukongo.sync.recovery",JSON.stringify(local))}
+      catch{if(!confirm("La copie locale de secours n’a pas pu être créée. Continuer quand même ?"))return}
+      choice=value;dlg.close()
+    };
+    dlg.setAttribute("aria-labelledby","sync-choice-title");
+    dlg.append($("div",{className:"workspace-bar"},$("div",{},$("h2",{id:"sync-choice-title",textContent:"Modifications en conflit"}))),
+      $("div",{className:"sync-choice-body"},
+        $("p",{textContent:conflicts.length+" élément(s) ont été modifiés sur cet appareil et sur le serveur depuis le dernier échange."}),
+        $("p",{textContent:"Choisissez la version à conserver pour ces éléments. Les autres modifications seront fusionnées."}),
+        $("div",{className:"sync-actions"},btn("Garder cet appareil",()=>select("local"),"primary"),
+          btn("Garder le serveur",()=>select("remote")),btn("Annuler",()=>dlg.close()))));
+    dlg.addEventListener("close",()=>{dlg.remove();resolve(choice)},{once:true});
+    document.body.append(dlg);dlg.showModal();
+  });
+}
+const markSyncTime=()=>{try{localStorage.setItem("edukongo.sync.last",new Date().toISOString())}catch{}};
 const PREFS="edukongo.prefs";
 const readPrefs=()=>{try{return JSON.parse(localStorage.getItem(PREFS))??{}}catch{return{}}};
 const applyPrefs=()=>{const p=readPrefs(),st=document.documentElement.style;st.fontSize=p.size||"";p.color?st.setProperty("--board",p.color):st.removeProperty("--board")};
@@ -372,14 +424,16 @@ views.Synchronisation=()=>{
       if(!cfg.binding&&!confirm("Associer cet espace à « "+row.name+" » et fusionner ses données avec le serveur ?")){status.textContent="Association annulée.";return}
       const baseKey="edukongo.base.v2."+binding;
       let base;try{base=JSON.parse(localStorage.getItem(baseKey))}catch{}
-      const merged=merge3(valid(base)?base:{students:[],attendance:{},grades:[],payments:[]},db,row.data);
+      const policy=await chooseSyncPolicy(base,db,row.data);
+      if(!policy){status.textContent="Synchronisation annulée. Vos données locales sont conservées.";return}
+      const merged=merge3(valid(base)?base:{students:[],attendance:{},grades:[],payments:[]},db,row.data,policy);
       merged.school=name;
       const sent=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&version=eq."+row.version,
         {method:"PATCH",body:JSON.stringify({data:merged,version:row.version+1})});
       if(!sent.length)throw Error("Une autre personne a modifié les données. Relancez la synchronisation.");
       db=merged;save();
       localStorage.setItem(baseKey,JSON.stringify(merged));
-      localStorage.setItem(CLOUD,JSON.stringify({url:host,key:key.value.trim(),id:sid,mail:mail.value.trim(),binding}));
+      localStorage.setItem(CLOUD,JSON.stringify({url:host,key:key.value.trim(),id:sid,mail:mail.value.trim(),binding}));markSyncTime();
       pass.value="";status.textContent="Synchronisation réussie. "+db.students.length+" élève(s).";
       dashboard();
     }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message}
@@ -512,11 +566,13 @@ function staffSync(){
         if(remote.role!==role||!valid(remote.data))throw Error("Votre rôle a changé ou votre accès a été retiré. Contactez le directeur.");
         const baseKey="edukongo.base.staff."+cfg.binding;
         let base;try{base=JSON.parse(localStorage.getItem(baseKey))}catch{}
-        const merged=merge3(valid(base)?base:{students:[],attendance:{},grades:[],payments:[]},db,remote.data);
+        const policy=await chooseSyncPolicy(base,db,remote.data);
+        if(!policy){status.textContent="Synchronisation annulée. Vos données locales sont conservées.";return}
+        const merged=merge3(valid(base)?base:{students:[],attendance:{},grades:[],payments:[]},db,remote.data,policy);
         const patch=Object.fromEntries((staffWritable[role]??[]).map(k=>[k,merged[k]]));
         const saved=await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
         if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
-        db=saved.data;save();localStorage.setItem(baseKey,JSON.stringify(db));pass.value="";
+        db=saved.data;save();localStorage.setItem(baseKey,JSON.stringify(db));markSyncTime();pass.value="";
         status.textContent="Synchronisation réussie.";dashboard();
       }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":"Synchronisation impossible. Vérifiez vos droits ou relancez après un conflit."}
       finally{busy=false}
@@ -570,6 +626,33 @@ function workspaceLauncher(names){
   search.addEventListener("input",draw);draw();
   return $("section",{className:"workspace-launcher","aria-label":"Lanceur des rubriques"},search,count,grid);
 }
+function syncOverview(){
+  let cfg={},base=null,last="";
+  try{
+    cfg=JSON.parse(localStorage.getItem(role==="Directeur"?"edukongo.cloud.v2":"edukongo.staff.cloud"))??{};
+    if(cfg.binding)base=JSON.parse(localStorage.getItem((role==="Directeur"?"edukongo.base.v2.":"edukongo.base.staff.")+cfg.binding));
+    last=localStorage.getItem("edukongo.sync.last")??"";
+  }catch{}
+  let state="Association au serveur à configurer",tone="local";
+  if(cfg.binding&&valid(base)){
+    try{
+      const a=flat(db),b=flat(base);
+      const changed=a.size!==b.size||[...a].some(([k,v])=>!sameValue(v,b.get(k)));
+      state=changed?"Modifications locales en attente":"Aucune modification locale en attente";
+      tone=changed?"pending":"ready";
+    }catch{state="État local à vérifier"}
+  }else if(cfg.binding)state="État local à vérifier";
+  const date=last?new Date(last):null;
+  const stamp=date&&!Number.isNaN(date.getTime())?date.toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"";
+  const network=$("span",{className:"network-indicator",textContent:navigator.onLine?"Navigateur en ligne":"Navigateur hors ligne"});
+  return $("section",{className:"sync-overview","aria-label":"État de synchronisation"},
+    $("div",{className:"sync-overview-info"},$("span",{className:"sync-state "+tone,textContent:state}),
+      $("p",{textContent:stamp?"Dernier échange local enregistré le "+stamp:"Aucun échange daté sur cet appareil."}),network),
+    btn("Ouvrir la synchronisation",()=>go("Synchronisation")));
+}
+for(const event of ["online","offline"])window.addEventListener(event,()=>{
+  document.querySelectorAll(".network-indicator").forEach(el=>el.textContent=navigator.onLine?"Navigateur en ligne":"Navigateur hors ligne");
+});
 function dashboard(){
   const paid=db.payments.reduce((a,p)=>a+p.amount,0),avgs=db.students.map(s=>average(s.id,"1")).filter(x=>x!==null);
   const absent=Object.values(db.attendance[today()]??{}).filter(x=>x===false).length;
@@ -580,6 +663,7 @@ function dashboard(){
   const tiles=workspaceLauncher(allowed(role));
   home.replaceChildren($("section",{className:"hero"},$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
     ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;save();win.close();dashboard()}}))]:[]),
+    ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
     $("h2",{className:"section-title",textContent:"Vue d’ensemble"}),$("div",{className:"cards"},...stats),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
 }
