@@ -1,6 +1,5 @@
-// Configuration publique d’EduKongo. Renseigner une seule fois avant le déploiement.
-// Copier Project URL et la clé Publishable de Supabase. Ne jamais utiliser service_role ou sb_secret_.
+// Configuration publique d’EduKongo. Ne jamais utiliser de clé secrète ici.
 window.EDUKONGO_CONFIG = Object.freeze({
-  url: "",
-  publishableKey: ""
+  url: "https://zuqaabqievjkjjquyjfj.supabase.co",
+  publishableKey: "sb_publishable_ZbcF3Pa-I8W9eFCqZmzluQ_zDi0WF0E"
 });
