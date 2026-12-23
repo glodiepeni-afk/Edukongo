@@ -9,11 +9,12 @@ Ouvrir `index.html` dans un navigateur. Les données locales sont conservées da
 ## Configuration Supabase
 
 1. Créer un projet Supabase et activer l’authentification par e-mail.
-2. Dans le SQL Editor, exécuter `EduKongo-Supabase.sql`, puis `EduKongo-Equipe.sql`.
+2. Dans le SQL Editor, exécuter `EduKongo-Supabase.sql`, puis `EduKongo-Equipe.sql`, puis `EduKongo-Inscriptions.sql`.
 3. Dans les paramètres API du projet, récupérer Project URL et la clé Publishable (ou l’ancienne clé anon).
 4. Renseigner une seule fois `supabase-config.js` avec ces deux valeurs publiques et déployer les fichiers ensemble. Ne jamais y placer une clé secrète ou service_role.
-5. Créer les écoles et associer les comptes directeurs selon les commentaires du premier script SQL.
-6. Le directeur synchronise son école, puis attribue les rôles des comptes confirmés depuis **Personnel en ligne**.
+5. Créer et confirmer le compte Supabase de l’administrateur EduKongo. L’ajouter à `edukongo_platform_admins` selon le commentaire du troisième script.
+6. Le directeur utilise **Inscrire une école en ligne**. L’administrateur valide la demande dans **Administration EduKongo**.
+7. Après validation, le directeur utilise **Ouvrir une école existante**, puis attribue les rôles des comptes confirmés depuis **Personnel en ligne**.
 
 Quand la configuration centrale est renseignée, la connexion du personnel demande seulement l’e-mail et le mot de passe. Le rôle et l’école proviennent du serveur. Le personnel peut créer un compte depuis cet écran si les inscriptions sont activées.
 
