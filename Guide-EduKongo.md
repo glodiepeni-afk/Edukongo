@@ -2,9 +2,11 @@
 
 ## Préparer le serveur
 
-1. Un administrateur crée le projet Supabase et exécute **EduKongo-Supabase.sql**, puis **EduKongo-Equipe.sql** dans le SQL Editor.
-2. Il crée une école et associe le compte Supabase confirmé du directeur à cette école selon les instructions du premier script.
-3. Le directeur ouvre EduKongo sur son appareil et associe son espace local à cette école dans **Synchronisation**. Le nom de l’école doit correspondre au nom du serveur.
+1. Un administrateur crée le projet Supabase et exécute **EduKongo-Supabase.sql**, **EduKongo-Equipe.sql**, puis **EduKongo-Inscriptions.sql** dans SQL Editor.
+2. Il crée et confirme son compte Supabase. Il ajoute son identifiant à `edukongo_platform_admins` selon le commentaire en fin de `EduKongo-Inscriptions.sql`.
+3. Le directeur choisit **Inscrire une école en ligne**, crée son compte, confirme son e-mail et envoie le nom de l’école.
+4. L’administrateur utilise **Administration EduKongo** pour approuver ou refuser la demande. L’approbation crée l’école et associe le directeur sur le serveur.
+5. Le directeur ouvre **Ouvrir une école existante**, se connecte et télécharge son école sur son appareil.
 
 ## Autoriser le personnel
 
