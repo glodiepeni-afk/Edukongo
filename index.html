@@ -487,8 +487,9 @@ const staffWritable={Enseignant:["grades","attendance","subjectAttendance","subj
 const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Adresse Supabase non valide.");return h};
 const cloudRequest=async(host,key,token,path,body)=>{
   const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
-  if(!res.ok)throw Error("Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et les droits.");
-  return res.json();
+  const result=await res.json().catch(()=>null);
+  if(!res.ok)throw Error(result?.error??"Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et les droits.");
+  return result;
 };
 const cloudLogin=async(h,k,email,password)=>{
   const res=await cloudRequest(h,k,"","/auth/v1/token?grant_type=password",{email,password});
@@ -609,13 +610,27 @@ views["Personnel en ligne"]=()=>{
   const call=(path,body)=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+path,body);
   const refresh=async()=>{
     const list=await call("edukongo_staff_list",{p_school:cfg.id});
-    const email=input({type:"email"}),kind=select(Object.keys(staffWritable).map(r=>[r,r]));
+    const email=input({type:"email",autocomplete:"email"}),kind=select(Object.keys(staffWritable).map(r=>[r,r]));
+    const inviteEmail=input({type:"email",autocomplete:"email"}),inviteRole=select(Object.keys(staffWritable).map(r=>[r,r]));
     const change=async(mail,roleName)=>{
       if(busy)return;busy=true;
       try{await call("edukongo_staff_manage",{p_school:cfg.id,p_email:mail,p_role:roleName});await refresh();status.textContent="Accès mis à jour."}
       catch(e){status.textContent=e.message}finally{busy=false}
     };
-    area.replaceChildren($("h3",{textContent:"Attribuer un rôle"}),
+    const invite=async()=>{
+      if(busy||!inviteEmail.reportValidity())return;
+      const mail=inviteEmail.value.trim().toLowerCase();busy=true;status.textContent="Envoi de l’invitation…";
+      try{
+        await cloudRequest(cfg.url,cfg.key,token,"/functions/v1/edukongo-invite-staff",{school_id:cfg.id,email:mail,staff_role:inviteRole.value});
+        inviteEmail.value="";status.textContent="Invitation envoyée à "+mail+". Le membre du personnel doit confirmer son e-mail.";
+        await refresh();
+      }catch(e){status.textContent=e.message}finally{busy=false}
+    };
+    area.replaceChildren(
+      $("h3",{textContent:"Inviter un membre par e-mail"}),
+      $("p",{textContent:"Supabase créera son compte et lui enverra un lien de confirmation."}),
+      form(invite,"Envoyer l’invitation",field("Adresse e-mail",inviteEmail),field("Rôle",inviteRole)),
+      $("h3",{textContent:"Attribuer un rôle à un compte existant"}),
       form(()=>change(email.value.trim(),kind.value),"Autoriser",field("E-mail confirmé du personnel",email),field("Rôle",kind)),
       table(["E-mail","Rôle",""],list.map(x=>[x.email,x.role,btn("Retirer l’accès",()=>{if(confirm("Retirer l’accès en ligne de "+x.email+" ?"))change(x.email,null)})])));
   };
@@ -917,6 +932,7 @@ function renderAuth(mode="signin"){
   if(!hasSchool&&["signin","staff"].includes(mode))mode="welcome";
 
   const panel=$("section",{className:"auth-panel"});
+  const tabs=$("div",{className:"auth-tabs"});
   const content=$("div");
   const choose=()=>{
     const pick=select(schools.map(s=>[s.id,s.label??s.name]));pick.value=activeSchool??"";
@@ -925,6 +941,9 @@ function renderAuth(mode="signin"){
   };
   const render=()=>{
     if(mode==="welcome"){content.replaceChildren($("h2",{textContent:"Bienvenue sur EduKongo"}),$("p",{textContent:"Choisissez votre espace pour continuer."}),$("div",{className:"auth-tabs"},btn("Connexion du personnel",()=>login("staffdevice")),btn("Créer une école",()=>login("school")),btn("Ouvrir une école existante",()=>login("join"))));return}
+    tabs.replaceChildren(...[["signin","Se connecter"],["staff","Créer un compte"],["school","Ajouter une école"],["join","Installer une école existante"],["staffdevice","Connexion du personnel"]].map(([m,t])=>{
+      const b=btn(t,()=>login(m));b.setAttribute("aria-pressed",String(mode===m));return b
+    }));
     if(mode==="join"){joinSchool(content);return}
     if(mode==="staffdevice"){installStaff(content);return}
     const nom=input({autocomplete:"family-name"}),prenom=input({autocomplete:"given-name"}),
@@ -974,7 +993,7 @@ function renderAuth(mode="signin"){
       ...(hasSchool&&mode!=="school"?[choose()]:[]),
       form(submit,mode==="signin"?"Se connecter":mode==="staff"?"Créer mon compte":"Créer l’école et le compte directeur",...fields),status);
   };
-  panel.append(content);home.replaceChildren(panel);render();
+  panel.append(tabs,content);home.replaceChildren(panel);render();
 }
 
 
@@ -991,7 +1010,6 @@ function renderAuthPage(mode){
     if(mode==="enroll")schoolEnrollment(panel);else platformAdmin(panel);
   }else renderAuth(mode);
   const panel=home.firstElementChild;
-  if(!panel.querySelector("h2"))panel.prepend($("h2",{textContent:authTitles[mode]??"Connexion"}));
   home.replaceChildren($("div",{className:"route-page"},pageBack("Retour à l’accueil","#/"),panel));
   document.title=authTitles[mode]+" · EduKongo";
 }
