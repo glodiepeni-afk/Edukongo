@@ -1196,7 +1196,7 @@ function route(){
 }
 window.addEventListener("hashchange",route);
 
-applySchoolTheme();
+if(typeof applySchoolTheme==="function")applySchoolTheme();
 var ready=sessionStorage.getItem("edukongo.staff.ready");
 if(ready)sessionStorage.removeItem("edukongo.staff.ready");
 if(ready&&ready===activeSchool&&readAccounts()[0])enter(readAccounts()[0]);else route();
