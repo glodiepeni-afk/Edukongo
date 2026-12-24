@@ -52,3 +52,4 @@ En local, après authentification Wrangler, `npm run deploy` compile et publie l
 Après l’association initiale et la connexion au serveur, chaque enregistrement est envoyé automatiquement pendant la session. Hors connexion, les modifications restent chiffrées sur l’appareil et repartent au retour du réseau. Le tableau de bord affiche l’état local et la date du dernier échange. En cas de conflit, l’application conserve les données sur l’appareil et demande de résoudre le conflit depuis Synchronisation. Les copies locales restent sur les appareils après le retrait d’un accès; verrouillez ou effacez les appareils partagés.
 
 Voir `Guide-EduKongo.md` pour le parcours du personnel.
+
