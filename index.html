@@ -1315,9 +1315,9 @@ function renderAuth(mode="signin"){
   const tabs=$("div",{className:"auth-tabs"});
   const content=$("div");
   const choose=()=>{
-    const pick=select(schools.map(s=>[s.id,s.label??s.name]));pick.value=activeSchool??"";
+    const pick=select(schools.map((s,i)=>[s.id,"Espace école "+(i+1)]));pick.value=activeSchool??"";
     pick.onchange=()=>selectSchool(pick.value);
-    return field("École",pick);
+    return field("Espace école sur cet appareil",pick);
   };
   const render=()=>{
     if(mode==="welcome"){content.replaceChildren($("h2",{textContent:"Bienvenue sur EduKongo"}),$("p",{textContent:"Choisissez votre espace pour continuer."}),$("div",{className:"auth-tabs"},btn("Connexion du personnel",()=>login("staffdevice")),btn("Créer un compte directeur et demander une école",()=>login("enroll")),btn("Ouvrir une école existante",()=>login("join"))));return}
