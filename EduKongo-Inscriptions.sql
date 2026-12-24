@@ -76,7 +76,7 @@ begin
     end if;
     insert into public.edukongo_schools(name,data)
       values(r.name,jsonb_build_object('school',r.name,'students','[]'::jsonb,'attendance','{}'::jsonb,
-        'grades','[]'::jsonb,'payments','[]'::jsonb)) returning id into sid;
+        'grades','[]'::jsonb,'payments','[]'::jsonb,'incidents','[]'::jsonb,'schoolProfile','{}'::jsonb)) returning id into sid;
     insert into public.edukongo_school_admins(school_id,user_id) values(sid,r.requester);
   end if;
   update public.edukongo_school_requests set status=case when p_approve then 'approved' else 'rejected' end,
