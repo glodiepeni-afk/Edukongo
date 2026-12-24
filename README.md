@@ -17,7 +17,7 @@ Portail de gestion scolaire pour les écoles de la République du Congo. Les rub
 
 Les données conservées sur l’appareil sont chiffrées avec AES-GCM. Le code local de l’école dérive une clé avec PBKDF2; la clé déverrouillée reste en mémoire de session. Les mots de passe locaux sont enregistrés sous forme de dérivés PBKDF2. La connexion Supabase utilise HTTPS et les fonctions SQL limitent les accès selon l’école et le rôle.
 
-Le chiffrement local ne transforme pas les données Supabase en chiffrement de bout en bout : les données en ligne restent protégées par l’authentification, les fonctions SQL et les règles d’accès du projet. Ne jamais placer une clé secrète ou `service_role` dans le navigateur ou dans ce dépôt.
+À chaque ouverture sans session, l’application vide les données privées de sa mémoire et n’affiche aucun dossier sur l’accueil ou la connexion. Le code de l’école est requis pour les déverrouiller. Le chiffrement local ne transforme pas les données Supabase en chiffrement de bout en bout : les données en ligne restent protégées par l’authentification, les fonctions SQL et les règles d’accès du projet. Ne jamais placer une clé secrète ou `service_role` dans le navigateur ou dans ce dépôt.
 
 ## Développement
 
@@ -45,7 +45,7 @@ En local, après authentification Wrangler, `npm run deploy` compile et publie l
 4. Renseigner Project URL et la clé Publishable dans `supabase-config.js`. N’y placer aucune clé secrète ou `service_role`.
 5. Créer et confirmer le compte administrateur EduKongo, puis l’ajouter à `edukongo_platform_admins` selon le commentaire du script d’administration.
 6. Renseigner l’adresse publique du site dans **Authentication → URL Configuration → Site URL**.
-7. Le directeur demande l’inscription de son école depuis l’application. L’administrateur EduKongo examine les écoles et attribue les droits. Le directeur ouvre ensuite l’école autorisée.
+7. Le directeur choisit **Inscrire une école en ligne**, crée son compte Supabase, confirme son e-mail si demandé, se connecte puis envoie sa demande. L’administrateur EduKongo examine et valide la demande; le directeur ouvre ensuite l’école autorisée. **Créer sur cet appareil (hors ligne)** sert uniquement à un usage local et n’envoie aucune demande.
 8. Pour inviter le personnel depuis l’application, déployer une fois la fonction Edge `edukongo-invite-staff` du dossier `supabase/functions/edukongo-invite-staff`. Avec la CLI : `supabase login`, `supabase link --project-ref ID_DU_PROJET`, puis `supabase functions deploy edukongo-invite-staff`.
 9. La fonction d’invitation vérifie le JWT et l’appartenance du directeur à l’école. Elle utilise la clé de service uniquement dans l’environnement serveur Supabase. Configurer l’envoi d’e-mails Supabase pour que les invitations arrivent au personnel.
 

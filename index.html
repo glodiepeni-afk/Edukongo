@@ -1190,11 +1190,13 @@ function schoolEnrollment(container){
   const signup=btn("Créer mon compte",async()=>{
     if(busy||!email.reportValidity()||!pass.reportValidity()||pass.value.length<8)return;
     busy=true;
-    try{await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
-      pass.value="";status.textContent="Confirmez votre e-mail si nécessaire, puis connectez-vous."}
+    try{const result=await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
+      pass.value="";token=result?.access_token??result?.session?.access_token??"";
+      if(token){await refresh();status.textContent="Compte créé et connecté. Envoyez maintenant la demande de votre école."}
+      else status.textContent="Compte créé. Confirmez le lien reçu par e-mail, puis connectez-vous ici pour envoyer la demande."}
     catch(e){status.textContent=e.message}finally{busy=false}
   });
-  container.replaceChildren($("p",{textContent:"Connectez votre compte pour envoyer une demande. L’administrateur EduKongo la validera."}),
+  container.replaceChildren($("p",{textContent:"Créez votre compte directeur, confirmez votre e-mail si Supabase le demande, puis connectez-vous ici pour envoyer la demande. L’administrateur EduKongo validera l’école."}),
     form(signin,"Se connecter",field("E-mail du directeur",email),field("Mot de passe",visibleSecret(pass))),signup,status,area);
 }
 function platformAdmin(container){
@@ -1261,7 +1263,7 @@ function renderLauncher(){
   const choices=[
     ["Connexion directeur","signin","Accéder au tableau de bord de votre école."],
     ["Connexion du personnel","staffdevice","Retrouver les outils associés à votre rôle."],
-    ["Inscrire une école","enroll","Envoyer une demande de création en ligne."],
+    ["Inscrire une école en ligne","enroll","Créer un compte directeur puis envoyer la demande d’inscription."],
     ["Ouvrir une école existante","join","Récupérer une école sur cet appareil."],
     ["Administration EduKongo","platform","Examiner les demandes d’inscription."]
   ];
@@ -1313,8 +1315,8 @@ function renderAuth(mode="signin"){
     return field("École",pick);
   };
   const render=()=>{
-    if(mode==="welcome"){content.replaceChildren($("h2",{textContent:"Bienvenue sur EduKongo"}),$("p",{textContent:"Choisissez votre espace pour continuer."}),$("div",{className:"auth-tabs"},btn("Connexion du personnel",()=>login("staffdevice")),btn("Créer une école",()=>login("school")),btn("Ouvrir une école existante",()=>login("join"))));return}
-    tabs.replaceChildren(...[["signin","Se connecter"],["staff","Créer un compte"],["school","Ajouter une école"],["join","Installer une école existante"],["staffdevice","Connexion du personnel"]].map(([m,t])=>{
+    if(mode==="welcome"){content.replaceChildren($("h2",{textContent:"Bienvenue sur EduKongo"}),$("p",{textContent:"Choisissez votre espace pour continuer."}),$("div",{className:"auth-tabs"},btn("Connexion du personnel",()=>login("staffdevice")),btn("Créer un compte directeur et demander une école",()=>login("enroll")),btn("Ouvrir une école existante",()=>login("join"))));return}
+    tabs.replaceChildren(...[["signin","Se connecter"],["staff","Créer un compte"],["school","Créer sur cet appareil (hors ligne)"],["join","Installer une école existante"],["staffdevice","Connexion du personnel"]].map(([m,t])=>{
       const b=btn(t,()=>login(m));b.setAttribute("aria-pressed",String(mode===m));return b
     }));
     if(mode==="join"){joinSchool(content);return}
@@ -1363,9 +1365,10 @@ function renderAuth(mode="signin"){
       ...(mode==="staff"?[field("Rôle",kind),field("Code donné par le directeur",visibleSecret(code))]:[]),
       ...(mode==="signin"?[field("Code de l’école pour déverrouiller les données",visibleSecret(code))]:[]),
       ...(mode==="school"?[field("Code d’accès du personnel (6 caractères minimum)",visibleSecret(code))]:[])];
-    content.replaceChildren($("h2",{textContent:mode==="signin"?"Connexion à votre école":mode==="staff"?"Créer un compte du personnel":"Créer une école"}),
+    content.replaceChildren($("h2",{textContent:mode==="signin"?"Connexion à votre école":mode==="staff"?"Créer un compte du personnel":"Créer une école sur cet appareil"}),
+      ...(mode==="school"?[$("p",{className:"form-hint",textContent:"Cette option reste sur cet appareil. Pour envoyer une demande en ligne, choisissez « Inscrire une école en ligne » depuis l’accueil."})]:[]),
       ...(hasSchool&&mode!=="school"?[choose()]:[]),
-      form(submit,mode==="signin"?"Se connecter":mode==="staff"?"Créer mon compte":"Créer l’école et le compte directeur",...fields),status);
+      form(submit,mode==="signin"?"Se connecter":mode==="staff"?"Créer mon compte":"Créer l’école sur cet appareil",...fields),status);
   };
   panel.append(tabs,content);home.replaceChildren(panel);render();
 }
@@ -1441,8 +1444,14 @@ if(typeof applySchoolTheme==="function")applySchoolTheme();
 async function boot(){
   const unlocked=await restoreVaultSession(),ready=sessionStorage.getItem("edukongo.staff.ready");
   if(ready)sessionStorage.removeItem("edukongo.staff.ready");
-  if(ready&&ready===activeSchool&&readAccounts()[0]&&unlocked)enter(readAccounts()[0]);else route();
-  if(locked&&activeSchool)notify("Les données chiffrées sont verrouillées. Connectez-vous avec le code de l’école.","error");
+  if(ready&&ready===activeSchool&&readAccounts()[0]&&unlocked)enter(readAccounts()[0]);else{
+    if(activeSchool){
+      vaultKey=null;sessionStorage.removeItem("edukongo.vault.session");
+      db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}};locked=true;
+    }
+    route();
+  }
+  if(locked&&activeSchool)notify("Les données de l’école restent verrouillées. Connectez-vous avec le code de l’école.","error");
 }
 void boot();
 })();
