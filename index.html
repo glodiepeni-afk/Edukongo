@@ -111,18 +111,41 @@ nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}
 .network-indicator{background:#edf2f8;color:#52657e;font-weight:500}
 .sync-choice{width:min(550px,95vw)}.sync-choice-body{padding:1.2rem 1.4rem}.sync-actions{display:flex;flex-wrap:wrap;gap:.55rem}
 
+
+[hidden]{display:none!important}
+.workspace-page{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.workspace-page .workspace-bar{background:#f8faff}
+.workspace-page .workspace-sub{margin:.25rem 0 0;color:var(--muted,#52657e)}
+.route-page{max-width:900px;margin:0 auto}
+.route-back{margin:0 0 1rem}
+.company-page{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(1.2rem,3vw,2rem)}
+.company-page h2{margin:.4rem 0}.company-page p{line-height:1.6}
+.company-contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.8rem;margin-top:1.3rem}
+.company-contact{border:1px solid var(--line);border-radius:12px;padding:1rem;overflow-wrap:anywhere}
+.company-contact strong{display:block;margin-bottom:.4rem}
+.company-contact a{color:var(--primary,#2457a6);text-decoration:underline}
+.route-notice{padding:1rem;border:1px solid var(--line);border-radius:12px;margin-bottom:1rem;background:var(--surface)}
+.route-notice button{margin:.4rem .4rem 0 0}
+@media print{.workspace-page{border:0;box-shadow:none;overflow:visible}.workspace-page .workspace-bar,.route-back{display:none!important}}
+
+nav a{display:flex;align-items:center;gap:.7rem;text-align:left;padding:.65rem .8rem;color:var(--muted);border:1px solid transparent;border-radius:10px;text-decoration:none;font-weight:600}
+nav a:hover,nav a[aria-current=page]{background:var(--accent);color:var(--board)}
+nav a[aria-current=page]{box-shadow:inset 3px 0 var(--board)}
+.workspace-launch-card,.launch-card{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
+@media(max-width:850px){nav a{padding:.5rem .7rem;flex:none}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
 <body>
-<header><div class="brand"><svg class="school-logo" viewBox="0 0 64 64" role="img" aria-label="Logo EduKongo, livre et mortier scolaire"><defs><linearGradient id="logoBlue" x2="1" y2="1"><stop stop-color="#193c83"/><stop offset="1" stop-color="#147b9c"/></linearGradient></defs><rect x="1" y="1" width="62" height="62" rx="17" fill="url(#logoBlue)"/><path d="M9 35c8-2 15-1 23 4 8-5 15-6 23-4v16c-9-2-16 0-23 5-7-5-14-7-23-5z" fill="#f5c45e"/><path d="M12 32c7-1 14 0 20 5 6-5 13-6 20-5v15c-8-1-14 1-20 6-6-5-12-7-20-6z" fill="#fff"/><path d="M32 38v13M16 37c5 0 9 1 12 3m-12 2c5 0 9 1 12 3m8-5c4-2 8-3 12-3m-12 8c4-2 8-3 12-3" fill="none" stroke="#67a8c0" stroke-width="1.7" stroke-linecap="round"/><path d="m9 21 23-11 23 11-23 11z" fill="#f5c45e"/><path d="M19 28v5c8 5 18 5 26 0v-5l-13 6z" fill="#fff"/><path d="M51 23v10" stroke="#f5c45e" stroke-width="2.5" stroke-linecap="round"/><circle cx="51" cy="35" r="2.5" fill="#f5c45e"/></svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire</div></div></div><div class="header-tools"><div class="session" id="session"></div><button type="button" id="about-open" aria-haspopup="dialog">À propos</button></div></header>
+<header><div class="brand"><svg class="school-logo" viewBox="0 0 64 64" role="img" aria-label="Logo EduKongo, livre et mortier scolaire"><defs><linearGradient id="logoBlue" x2="1" y2="1"><stop stop-color="#193c83"/><stop offset="1" stop-color="#147b9c"/></linearGradient></defs><rect x="1" y="1" width="62" height="62" rx="17" fill="url(#logoBlue)"/><path d="M9 35c8-2 15-1 23 4 8-5 15-6 23-4v16c-9-2-16 0-23 5-7-5-14-7-23-5z" fill="#f5c45e"/><path d="M12 32c7-1 14 0 20 5 6-5 13-6 20-5v15c-8-1-14 1-20 6-6-5-12-7-20-6z" fill="#fff"/><path d="M32 38v13M16 37c5 0 9 1 12 3m-12 2c5 0 9 1 12 3m8-5c4-2 8-3 12-3m-12 8c4-2 8-3 12-3" fill="none" stroke="#67a8c0" stroke-width="1.7" stroke-linecap="round"/><path d="m9 21 23-11 23 11-23 11z" fill="#f5c45e"/><path d="M19 28v5c8 5 18 5 26 0v-5l-13 6z" fill="#fff"/><path d="M51 23v10" stroke="#f5c45e" stroke-width="2.5" stroke-linecap="round"/><circle cx="51" cy="35" r="2.5" fill="#f5c45e"/></svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire</div></div></div><div class="header-tools"><div class="session" id="session"></div><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
 <nav id="nav"></nav>
 <main><section id="app-intro" aria-labelledby="intro-title"><div class="intro-icon" aria-hidden="true">✦</div><div><h2 id="intro-title">Bienvenue sur EduKongo</h2><p>EduKongo est une application de gestion scolaire qui aide les équipes à inscrire les élèves, suivre les présences, saisir les notes, éditer les bulletins et enregistrer les paiements. Les données sont conservées sur cet appareil et peuvent être sauvegardées ou synchronisées.</p></div></section>
-<dialog id="about-dialog" aria-labelledby="about-title"><div class="about-heading"><svg class="school-logo" viewBox="0 0 64 64" role="img" aria-label="Logo EduKongo, livre et mortier scolaire"><defs><linearGradient id="aboutLogoBlue" x2="1" y2="1"><stop stop-color="#193c83"/><stop offset="1" stop-color="#147b9c"/></linearGradient></defs><rect x="1" y="1" width="62" height="62" rx="17" fill="url(#aboutLogoBlue)"/><path d="M9 35c8-2 15-1 23 4 8-5 15-6 23-4v16c-9-2-16 0-23 5-7-5-14-7-23-5z" fill="#f5c45e"/><path d="M12 32c7-1 14 0 20 5 6-5 13-6 20-5v15c-8-1-14 1-20 6-6-5-12-7-20-6z" fill="#fff"/><path d="M32 38v13M16 37c5 0 9 1 12 3m-12 2c5 0 9 1 12 3m8-5c4-2 8-3 12-3m-12 8c4-2 8-3 12-3" fill="none" stroke="#67a8c0" stroke-width="1.7" stroke-linecap="round"/><path d="m9 21 23-11 23 11-23 11z" fill="#f5c45e"/><path d="M19 28v5c8 5 18 5 26 0v-5l-13 6z" fill="#fff"/><path d="M51 23v10" stroke="#f5c45e" stroke-width="2.5" stroke-linecap="round"/><circle cx="51" cy="35" r="2.5" fill="#f5c45e"/></svg><h2 id="about-title">À propos d’EduKongo</h2></div><p>Un espace de travail pour les directeurs, enseignants, secrétaires, surveillants et caissiers.</p><ul><li>Gestion des élèves et des classes</li><li>Suivi des présences et des notes</li><li>Bulletins et reçus imprimables</li><li>Sauvegarde locale et synchronisation avec un serveur configuré</li></ul><form method="dialog"><button class="primary">Fermer</button></form></dialog><div id="home"></div><dialog id="win" class="workspace-dialog"><div class="workspace-bar"><div><h2 id="workspace-title-0"></h2><p class="workspace-sub"></p></div><button type="button" class="workspace-close">Fermer</button></div><div id="main"></div></dialog></main>
+<div id="home"></div><section id="win" class="workspace-page" aria-labelledby="workspace-title-0" hidden><div class="workspace-bar"><div><h2 id="workspace-title-0" tabindex="-1"></h2><p class="workspace-sub"></p></div><button type="button" class="workspace-close">← Tableau de bord</button></div><div id="main"></div></section></main>
 <script src="supabase-config.js"></script>
 <script>
 (()=>{"use strict";
- document.getElementById("about-open").addEventListener("click",()=>document.getElementById("about-dialog").showModal());
+ document.getElementById("about-open").addEventListener("click",()=>navigate("#/a-propos"));
 // Configuration publique centralisée. Une clé secrète ne doit jamais être utilisée ici.
 const centralCloud=()=>{
   const c=window.EDUKONGO_CONFIG??{},url=String(c.url??"").trim().replace(/\/$/,""),key=String(c.publishableKey??"").trim();
@@ -254,7 +277,7 @@ function backup(){
       for(const k in d.subjects)(db.subjects??={})[k]=[...new Set([...subjectsOf(k),...d.subjects[k]])];
     }else{if(!confirm("Remplacer toutes les données de cet appareil ?"))return;db=d;locked=false}
     db.school=db.school||d.school;db.teachers={...d.teachers,...db.teachers};
-    save();notify("Données importées.");win.close();dashboard()}catch{alert("Fichier de sauvegarde non valide.")}};
+    save();notify("Données importées.");closeWorkspacePage();dashboard()}catch{alert("Fichier de sauvegarde non valide.")}};
   const download=(data,name)=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
     $("a",{href:url,download:name}).click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
   let recovery=null;try{recovery=JSON.parse(localStorage.getItem("edukongo.sync.recovery"))}catch{}
@@ -609,6 +632,7 @@ const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new 
 const paths={Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
 const icon=n=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","ui-icon");s.setAttribute("aria-hidden","true");s.innerHTML=paths[n]||paths.Aide;return s};
 const iconBtn=(n,action)=>{const b=btn("",action);b.append(icon(n),document.createTextNode(n));return b};
+const navLink=(n,href)=>{const a=$("a",{href});a.append(icon(n),document.createTextNode(n));return a};
 const card=(label,value)=>$("div",{},$("b",{textContent:value}),label);
 function workspaceLauncher(names){
   const search=$("input",{type:"search",placeholder:"Rechercher une rubrique","aria-label":"Rechercher une rubrique"});
@@ -616,7 +640,7 @@ function workspaceLauncher(names){
   const draw=()=>{
     const q=plain(search.value.trim()),matches=names.filter(n=>plain(n+" "+(workspaceDescriptions[n]??"")).includes(q));
     grid.replaceChildren(...matches.map(n=>{
-      const b=btn("",()=>go(n));b.className="workspace-launch-card";
+      const b=$("a",{href:"#/rubrique/"+encodeURIComponent(n),className:"workspace-launch-card"});
       b.append($("span",{className:"tile-icon"},icon(n)),$("span",{className:"workspace-launch-copy"},
         $("strong",{textContent:n}),$("small",{textContent:workspaceDescriptions[n]??"Ouvrir la rubrique"})),
         $("span",{className:"workspace-launch-arrow","aria-hidden":"true",textContent:"›"}));return b;
@@ -662,43 +686,32 @@ function dashboard(){
   if(allowed(role).includes("Frais"))stats.push(card("Total encaissé · FCFA",paid.toLocaleString("fr-FR")));
   const tiles=workspaceLauncher(allowed(role));
   home.replaceChildren($("section",{className:"hero"},$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
-    ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;save();win.close();dashboard()}}))]:[]),
+    ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;save();closeWorkspacePage();dashboard()}}))]:[]),
     ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
     $("h2",{className:"section-title",textContent:"Vue d’ensemble"}),$("div",{className:"cards"},...stats),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
 }
-const workspaceWindows=new Map(),firstWorkspace=win,workspaceRoot=win.parentElement;
 const workspaceDescriptions={"Élèves":"Inscriptions et listes des classes","Présences":"Appel et suivi des absences","Notes":"Saisie des notes par matière","Matières":"Cours et suivi des matières","Bulletins":"Consultation et impression des bulletins","Frais":"Encaissements et reçus","Recherche":"Recherche dans les dossiers autorisés","Synchronisation":"Échange des données avec le serveur","Sauvegarde":"Export et import des données locales","Restrictions":"Gestion des droits locaux","Personnel en ligne":"Attribution des rôles sur le serveur","Paramètres":"Préférences et compte","Aide":"Conseils d’utilisation"};
-function workspaceFor(name){
-  if(workspaceWindows.has(name))return workspaceWindows.get(name);
-  let dlg;
-  if(!workspaceWindows.size){dlg=firstWorkspace}
-  else{
-    const titleId="workspace-title-"+workspaceWindows.size;
-    dlg=$("dialog",{className:"workspace-dialog"},
-      $("div",{className:"workspace-bar"},$("div",{},$("h2",{id:titleId}),$("p",{className:"workspace-sub"})),
-        $("button",{type:"button",className:"workspace-close",textContent:"Fermer"})));
-    workspaceRoot.append(dlg);
-  }
-  const title=dlg.querySelector("h2");dlg.setAttribute("aria-labelledby",title.id);
-  title.textContent=name;
-  dlg.querySelector(".workspace-close").onclick=()=>dlg.close();
-  dlg.addEventListener("close",()=>{
-    if(win!==dlg||dlg.open||!role)return;
-    [...nav.children].forEach((b,i)=>b.setAttribute("aria-current",i===0));
-    dashboard();
-  });
-  workspaceWindows.set(name,dlg);return dlg;
+
+let pendingWorkspace=null;
+const pendingKey="edukongo.route.pending";
+function rememberWorkspace(name){pendingWorkspace=name;try{if(name)sessionStorage.setItem(pendingKey,name);else sessionStorage.removeItem(pendingKey)}catch{}}
+function navigate(hash){if(location.hash===hash)route();else location.hash=hash}
+function hideWorkspace(){win.hidden=true;home.hidden=false}
+function closeWorkspacePage(){
+  hideWorkspace();
+  if(role&&location.hash.startsWith("#/rubrique/"))history.replaceState(null,"","#/accueil");
 }
-function go(name){
-  if(!allowed(role).includes(name))return;
-  if(win.open)win.close();
-  const dlg=workspaceFor(name);win=dlg;
-  dlg.append(main);
-  dlg.querySelector(".workspace-sub").textContent=[role,schoolName(),workspaceDescriptions[name]].filter(Boolean).join(" · ");
+function go(name){if(allowed(role).includes(name))navigate("#/rubrique/"+encodeURIComponent(name))}
+function renderWorkspace(name){
+  home.hidden=true;win.hidden=false;document.getElementById("app-intro").hidden=true;
+  win.querySelector("h2").textContent=name;
+  win.querySelector(".workspace-sub").textContent=[role,schoolName(),workspaceDescriptions[name]].filter(Boolean).join(" · ");
+  win.querySelector(".workspace-close").onclick=()=>navigate("#/accueil");
   views[name]();
-  [...nav.children].forEach(b=>b.setAttribute("aria-current",b.textContent===name));
-  dlg.showModal();
+  [...nav.children].forEach(b=>b.setAttribute("aria-current",b.textContent===name?"page":"false"));
+  document.title=name+" · EduKongo";
+  win.querySelector("h2").focus({preventScroll:true});window.scrollTo(0,0);
 }
 const ACCOUNTS="edukongo.comptes";
 const readAccounts=()=>{try{const a=JSON.parse(localStorage.getItem(ACCOUNTS));return Array.isArray(a)?a:[]}catch{return[]}};
@@ -710,13 +723,18 @@ const readCode=()=>{try{return JSON.parse(localStorage.getItem(CODE))}catch{retu
 const setCode=async value=>{const salt=uid()+uid();try{localStorage.setItem(CODE,JSON.stringify({salt,hash:await derive(value,salt)}));return true}catch{alert("Code non enregistré sur cet appareil.");return false}};
 const same=(a,nom,prenom)=>plain(a.nom)===plain(nom)&&plain(a.prenom)===plain(prenom);
 let current=null;
+
 function enter(account){
   closeAuth();current=account;role=account.role;
-  const home_=()=>{win.close();[...nav.children].forEach((b,i)=>b.setAttribute("aria-current",i===0));dashboard()};
   document.getElementById("session").textContent=account.prenom+" "+account.nom+" · "+role+" · "+schoolName();
-  nav.replaceChildren(iconBtn("Accueil",home_),...allowed(role).map(n=>iconBtn(n,()=>go(n))),iconBtn("Se déconnecter",login));
-  home_();
-
+  nav.replaceChildren(navLink("Accueil","#/accueil"),...allowed(role).map(n=>navLink(n,"#/rubrique/"+encodeURIComponent(n))),iconBtn("Se déconnecter",()=>login()));
+  let pending=pendingWorkspace;try{pending=pending||sessionStorage.getItem(pendingKey)}catch{}
+  rememberWorkspace(null);
+  const direct=decodeRoute(location.hash);
+  const target=pending&&allowed(role).includes(pending)? "#/rubrique/"+encodeURIComponent(pending):
+    direct[0]==="rubrique"&&allowed(role).includes(direct[1])?location.hash:
+    direct[0]==="a-propos" ? location.hash : "#/accueil";
+  navigate(target);
 }
 async function joinSchool(container){
   const url=input({type:"url",value:centralCloud()?.url??"",placeholder:"https://projet.supabase.co"}),key=input({value:centralCloud()?.key??"",placeholder:"Clé publique Supabase"}),
@@ -868,7 +886,8 @@ function renderLauncher(){
       $("h2",{id:"launch-title",textContent:"Bienvenue sur EduKongo"}),
       $("p",{textContent:"Un espace pour gérer les élèves, les cours et la vie de votre école."})),art);
   const cards=choices.map(([label,target,desc],i)=>{
-    const b=btn("",()=>login(target==="signin"&&!schools.length?"join":target));
+    const mode=target==="signin"&&!schools.length?"join":target;
+    const b=$("a",{href:"#/connexion/"+encodeURIComponent(mode)});
     b.className="launch-card"+(i>2?" launch-secondary":"");b.dataset.kind=target;
     b.append($("span",{className:"launch-icon-wrap"},launcherIcon(target)),
       $("span",{className:"launch-card-copy"},$("strong",{textContent:label}),$("span",{textContent:desc})),
@@ -878,43 +897,22 @@ function renderLauncher(){
     $("div",{className:"launch-section-head"},$("h3",{textContent:"Choisir un espace"}),$("p",{textContent:"Sélectionnez votre accès pour continuer."})),
     $("div",{className:"launch-grid"},...cards)));
 }
+
 function login(mode=""){
   if(typeof mode!=="string")mode="";
   closeAuth();
   if(!mode||mode==="welcome"){
-    current=null;role=null;document.getElementById("session").textContent="";
-    win.close();main.replaceChildren();nav.replaceChildren();
-    renderLauncher();
-    return;
+    current=null;role=null;rememberWorkspace(null);
+    document.getElementById("session").textContent="";nav.replaceChildren();
+    navigate("#/");return;
   }
   if(mode==="signin"&&!schools.length)mode="join";
-  const titles={enroll:"Inscrire une école en ligne",platform:"Administration EduKongo",signin:"Connexion directeur",staffdevice:"Connexion du personnel",school:"Créer une école",join:"Ouvrir une école existante",staff:"Créer un compte du personnel"};
-  if(mode==="enroll"||mode==="platform"){
-    const panel=$("section",{className:"auth-panel"});home.replaceChildren(panel);
-    if(mode==="enroll")schoolEnrollment(panel);else platformAdmin(panel);
-  }else renderAuth(mode);
-  let dlg=authWindows.get(mode);
-  if(!dlg){
-    const id="auth-window-title-"+authWindows.size;
-    dlg=$("dialog",{className:"workspace-dialog auth-window"});
-    dlg.setAttribute("aria-labelledby",id);
-    dlg.append($("div",{className:"workspace-bar"},$("div",{},$("h2",{id,textContent:titles[mode]??"Connexion"})),
-      $("button",{type:"button",className:"workspace-close",textContent:"Fermer",onclick:()=>dlg.close()})),
-      $("div",{className:"auth-window-content"}));
-    document.body.append(dlg);authWindows.set(mode,dlg);
-    dlg.addEventListener("close",()=>{
-      if(activeAuth!==dlg||dlg.open)return;
-      activeAuth=null;dlg.querySelector(".auth-window-content").replaceChildren();login();
-    });
-  }
-  const panel=home.firstElementChild;
-  if(panel){panel.querySelector(".auth-tabs")?.remove();dlg.querySelector(".auth-window-content").replaceChildren(panel)}
-  home.replaceChildren();activeAuth=dlg;dlg.showModal();
+  navigate("#/connexion/"+encodeURIComponent(mode));
 }
 function renderAuth(mode="signin"){
   if(typeof mode!=="string")mode="signin";
   current=null;role=null;document.getElementById("session").textContent="";
-  win.close();main.replaceChildren();nav.replaceChildren();
+  closeWorkspacePage();main.replaceChildren();nav.replaceChildren();
   const hasSchool=!!activeSchool;
   if(!hasSchool&&["signin","staff"].includes(mode))mode="welcome";
 
@@ -983,9 +981,76 @@ function renderAuth(mode="signin"){
   panel.append(tabs,content);home.replaceChildren(panel);render();
 }
 
+
+function decodeRoute(hash){
+  try{return (hash.replace(/^#\/?/,"").split("/").filter(Boolean)).map(decodeURIComponent)}
+  catch{return ["invalid"]}
+}
+const authTitles={enroll:"Inscrire une école en ligne",platform:"Administration EduKongo",signin:"Connexion directeur",staffdevice:"Connexion du personnel",school:"Créer une école",join:"Ouvrir une école existante",staff:"Créer un compte du personnel"};
+function pageBack(label,hash){return btn("← "+label,()=>navigate(hash),"route-back")}
+function renderAuthPage(mode){
+  hideWorkspace();document.getElementById("app-intro").hidden=true;
+  if(mode==="enroll"||mode==="platform"){
+    const panel=$("section",{className:"auth-panel"});home.replaceChildren(panel);
+    if(mode==="enroll")schoolEnrollment(panel);else platformAdmin(panel);
+  }else renderAuth(mode);
+  const panel=home.firstElementChild;
+  home.replaceChildren($("div",{className:"route-page"},pageBack("Retour à l’accueil","#/"),panel));
+  document.title=authTitles[mode]+" · EduKongo";
+}
+function renderCompany(){
+  hideWorkspace();document.getElementById("app-intro").hidden=true;
+  [...nav.children].forEach(b=>b.setAttribute("aria-current","false"));
+  const contact=(label,content)=>$("div",{className:"company-contact"},$("strong",{textContent:label}),content);
+  const whatsapp=$("a",{href:"https://wa.me/242065060611",target:"_blank",rel:"noopener noreferrer",textContent:"065060611"});
+  const email=$("a",{href:"mailto:glodiepeni@gmail.com",textContent:"glodiepeni@gmail.com"});
+  home.replaceChildren($("div",{className:"route-page"},
+    pageBack(role?"Tableau de bord":"Retour à l’accueil",role?"#/accueil":"#/"),
+    $("section",{className:"company-page","aria-labelledby":"company-title"},
+      $("span",{className:"launch-eyebrow",textContent:"À propos d’EduKongo"}),
+      $("h2",{id:"company-title",textContent:"Francis Glodi compagnie"}),
+      $("p",{textContent:"EduKongo accompagne les équipes scolaires dans la gestion des élèves, des présences, des notes, des bulletins et des paiements."}),
+      $("h3",{textContent:"Nous contacter"}),
+      $("div",{className:"company-contacts"},
+        contact("WhatsApp",whatsapp),contact("E-mail",email),
+        contact("Adresse",$("span",{textContent:"33 rue des chants Nkombo, Brazzaville, République du Congo 🇨🇬"}))))));
+  document.title="À propos · EduKongo";
+}
+function route(){
+  const [section,item]=decodeRoute(location.hash);
+  document.title="EduKongo · Gestion scolaire";
+  if(section==="rubrique"&&item){
+    if(!role){
+      rememberWorkspace(item);hideWorkspace();nav.replaceChildren();
+      document.getElementById("app-intro").hidden=true;renderLauncher();
+      home.prepend($("section",{className:"route-notice"},
+        $("strong",{textContent:"Connectez-vous pour ouvrir la rubrique « "+item+" »."}),
+        $("div",{},btn("Connexion directeur",()=>login("signin")),btn("Connexion du personnel",()=>login("staffdevice")))));
+    }else if(allowed(role).includes(item)&&typeof views[item]==="function"){renderWorkspace(item);return}
+    else{navigate("#/accueil");return}
+  }else if(section==="connexion"&&Object.hasOwn(authTitles,item)){
+    if(role){navigate("#/accueil");return}
+    if(item==="signin"&&!schools.length){navigate("#/connexion/join");return}
+    renderAuthPage(item);
+  }else if(section==="a-propos"){renderCompany()}
+  else if(!section||section==="accueil"){
+    hideWorkspace();
+    if(role){
+      document.getElementById("app-intro").hidden=true;dashboard();
+      [...nav.children].forEach((b,i)=>b.setAttribute("aria-current",i===0?"page":"false"));
+      document.title="Tableau de bord · EduKongo";
+    }else{
+      rememberWorkspace(null);nav.replaceChildren();
+      document.getElementById("app-intro").hidden=false;renderLauncher();
+    }
+  }else{history.replaceState(null,"","#/");route();return}
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+
 var ready=sessionStorage.getItem("edukongo.staff.ready");
 if(ready)sessionStorage.removeItem("edukongo.staff.ready");
-if(ready&&ready===activeSchool&&readAccounts()[0])enter(readAccounts()[0]);else login();
+if(ready&&ready===activeSchool&&readAccounts()[0])enter(readAccounts()[0]);else route();
 if(locked)alert("Impossible de lire les données. Rien ne sera écrasé : importez une sauvegarde.");
 })();
 </script>
