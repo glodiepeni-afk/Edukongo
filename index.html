@@ -878,7 +878,8 @@ function staffSync(){
         const policy=await chooseSyncPolicy(base,db,remote.data);
         if(!policy){status.textContent="Synchronisation annulée. Vos données locales sont conservées.";return}
         const merged=merge3(valid(base)?base:{students:[],attendance:{},grades:[],payments:[]},db,remote.data,policy);
-        const patch=Object.fromEntries((staffWritable[role]??[]).map(k=>[k,merged[k]]));
+        const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
+        const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
         if(role==="Enseignant"){
           const remoteEventIds=new Set((remote.data.events??[]).map(e=>e.id));
           const newEvents=(merged.events??[]).filter(e=>!remoteEventIds.has(e.id));
