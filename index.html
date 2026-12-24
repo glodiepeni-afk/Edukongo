@@ -867,13 +867,15 @@ async function installStaff(container){
     }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message}
     finally{busy=false}
   };
+  const joinName=input({maxLength:120,placeholder:"Nom exact de votre école"});
   const signup=btn("Créer un compte du personnel",async()=>{
     if(busy||!url.reportValidity()||!key.reportValidity()||!email.reportValidity()||!pass.reportValidity())return;
     if(pass.value.length<6){status.textContent="Utilisez au moins 6 caractères.";return}
+    if(joinName.value.trim().length<3){status.textContent="Saisissez le nom exact de votre école.";joinName.focus();return}
     busy=true;
     try{
-      const h=cloudHost(url.value);await cloudRequest(h,key.value.trim(),"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
-      pass.value="";status.textContent="Confirmez votre e-mail si nécessaire. Le directeur doit ensuite vous attribuer un rôle.";
+      const h=cloudHost(url.value);await cloudRequest(h,key.value.trim(),"","/auth/v1/signup",{email:email.value.trim(),password:pass.value,data:{join_school:joinName.value.trim()}});
+      pass.value="";status.textContent="Demande enregistrée. Confirmez votre e-mail, puis attendez l’accord du directeur.";
     }catch(e){status.textContent=e.message}finally{busy=false}
   });
   const offline=btn("Se connecter hors ligne",async()=>{
@@ -897,7 +899,7 @@ async function installStaff(container){
   });
   container.replaceChildren($("h2",{textContent:"Connexion du personnel"}),
     $("p",{textContent:"Connectez-vous avec votre e-mail et votre mot de passe. Votre rôle détermine les données disponibles dans votre espace."}),
-    form(connect,"Se connecter",...(centralCloud()?[]:[field("Projet Supabase",url),field("Clé publique",key)]),field("E-mail",email),field("Mot de passe",visibleSecret(pass)),field("Code de chiffrement local",visibleSecret(vaultCode))),signup,offline,step,status);
+    form(connect,"Se connecter",...(centralCloud()?[]:[field("Projet Supabase",url),field("Clé publique",key)]),field("E-mail",email),field("Mot de passe",visibleSecret(pass)),field("Code de chiffrement local",visibleSecret(vaultCode))),field("Nom de votre école (pour créer un compte)",joinName),signup,offline,step,status);
 }
 function staffSync(){
   let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.staff.cloud"))??{}}catch{}
@@ -963,6 +965,12 @@ views["Personnel en ligne"]=()=>{
   const call=(path,body)=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+path,body);
   const refresh=async()=>{
     const list=await call("edukongo_staff_list",{p_school:cfg.id});
+    const pending=await call("edukongo_staff_pending",{p_school:cfg.id});
+    const reject=async mail=>{
+      if(busy||!confirm("Refuser la demande de "+mail+" ?"))return;busy=true;
+      try{await call("edukongo_staff_reject",{p_school:cfg.id,p_email:mail});await refresh();status.textContent="Demande refusée."}
+      catch(e){status.textContent=e.message}finally{busy=false}
+    };
     const email=input({type:"email",autocomplete:"email"}),kind=select(Object.keys(staffWritable).map(r=>[r,r]));
     const inviteEmail=input({type:"email",autocomplete:"email"}),inviteRole=select(Object.keys(staffWritable).map(r=>[r,r]));
     const change=async(mail,roleName)=>{
@@ -980,6 +988,9 @@ views["Personnel en ligne"]=()=>{
       }catch(e){status.textContent=e.message}finally{busy=false}
     };
     area.replaceChildren(
+      $("h3",{textContent:"Demandes en attente ("+pending.length+")"}),
+      table(["E-mail","Rôle","",""],pending.map(x=>{const r=select(Object.keys(staffWritable).map(n=>[n,n]));
+        return[x.email,r,btn("Approuver",()=>change(x.email,r.value)),btn("Refuser",()=>reject(x.email))]})),
       $("h3",{textContent:"Inviter un membre par e-mail"}),
       $("p",{textContent:"Supabase créera son compte et lui enverra un lien de confirmation."}),
       form(invite,"Envoyer l’invitation",field("Adresse e-mail",inviteEmail),field("Rôle",inviteRole)),
@@ -1520,6 +1531,27 @@ async function boot(){
   }
   if(locked&&activeSchool)notify("Les données de l’école restent verrouillées. Connectez-vous avec le code de l’école.","error");
 }
+function choosePassword(){
+  const link=new URLSearchParams(location.hash.slice(1)),token=link.get("access_token");
+  if(!token||!["invite","recovery"].includes(link.get("type")))return;
+  history.replaceState(null,"",location.pathname);
+  const cfg=centralCloud(),box=document.createElement("dialog"),f=document.createElement("form"),
+    title=document.createElement("h2"),pw=document.createElement("input"),ok=document.createElement("button"),msg=document.createElement("p");
+  title.textContent="Choisir mon mot de passe";
+  Object.assign(pw,{type:"password",required:true,minLength:8,autocomplete:"new-password",placeholder:"8 caractères minimum"});
+  ok.textContent="Enregistrer";msg.setAttribute("role","status");
+  f.append(title,pw,ok,msg);box.append(f);document.body.append(box);box.showModal();
+  f.onsubmit=async e=>{
+    e.preventDefault();ok.disabled=true;
+    try{
+      const res=await fetch(cloudHost(cfg.url)+"/auth/v1/user",{method:"PUT",headers:{apikey:cfg.key,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({password:pw.value})});
+      if(!res.ok)throw Error();
+      pw.remove();ok.remove();msg.textContent="Mot de passe enregistré. Vous pouvez vous connecter.";
+      const close=document.createElement("button");close.type="button";close.textContent="Continuer";close.onclick=()=>box.remove();f.append(close);
+    }catch{msg.textContent="Échec. Le lien a peut-être expiré ou le mot de passe est refusé.";ok.disabled=false}
+  };
+}
+choosePassword();
 void boot();
 })();
 </script>
