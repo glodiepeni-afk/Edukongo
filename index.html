@@ -889,7 +889,11 @@ function staffSync(){
         if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
         db=saved.data;await save(false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";
         status.textContent="Synchronisation réussie.";dashboard();
-      }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":"Synchronisation impossible. Vérifiez vos droits ou relancez après un conflit."}
+      }catch(e){
+        status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":
+          e?.message==="Champ interdit"&&role==="Enseignant"?"Exécutez EduKongo-Calendrier-Enseignants.sql dans Supabase pour activer l’envoi des sujets.":
+          "Synchronisation impossible. Vérifiez vos droits ou relancez après un conflit.";
+      }
       finally{busy=false}
     },"Synchroniser mon espace",field("Mot de passe serveur",visibleSecret(pass))),status);
 }
