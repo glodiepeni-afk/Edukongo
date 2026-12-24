@@ -49,6 +49,6 @@ En local, après authentification Wrangler, `npm run deploy` compile et publie l
 8. Pour inviter le personnel depuis l’application, déployer une fois la fonction Edge `edukongo-invite-staff` du dossier `supabase/functions/edukongo-invite-staff`. Avec la CLI : `supabase login`, `supabase link --project-ref ID_DU_PROJET`, puis `supabase functions deploy edukongo-invite-staff`.
 9. La fonction d’invitation vérifie le JWT et l’appartenance du directeur à l’école. Elle utilise la clé de service uniquement dans l’environnement serveur Supabase. Configurer l’envoi d’e-mails Supabase pour que les invitations arrivent au personnel.
 
-La synchronisation reste manuelle. Le tableau de bord affiche les modifications locales en attente et la date du dernier échange. En cas de conflit, l’application demande quelle version conserver. Les copies locales restent sur les appareils après le retrait d’un accès; verrouillez ou effacez les appareils partagés.
+Après l’association initiale et la connexion au serveur, chaque enregistrement est envoyé automatiquement pendant la session. Hors connexion, les modifications restent chiffrées sur l’appareil et repartent au retour du réseau. Le tableau de bord affiche l’état local et la date du dernier échange. En cas de conflit, l’application conserve les données sur l’appareil et demande de résoudre le conflit depuis Synchronisation. Les copies locales restent sur les appareils après le retrait d’un accès; verrouillez ou effacez les appareils partagés.
 
 Voir `Guide-EduKongo.md` pour le parcours du personnel.

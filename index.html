@@ -48,7 +48,7 @@ body:has(nav:empty) main{max-width:820px}
 
 /* Interface EduKongo */
 :root{--bg:#f2f5fa;--surface:#fff;--ink:#15253d;--muted:#52657e;--board:#2457a6;--accent:#e9f1ff;--line:#dbe4ef;--radius:16px;--shadow:0 4px 18px #1e355010}
-body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(135deg,rgba(241,245,251,.82),rgba(246,249,253,.86)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center/cover fixed}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(135deg,rgba(241,245,251,.34),rgba(246,249,253,.42)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center/cover fixed}
 header{background:#fff;border-bottom:1px solid var(--line);padding:.85rem clamp(1rem,3vw,2rem);min-height:74px}
 .brand h1{font-weight:780;letter-spacing:-.055em}.brand .sub{letter-spacing:.015em}
 .school-logo{width:48px;height:48px}.header-tools button{border-radius:99px;padding:.5rem .95rem}
@@ -134,9 +134,9 @@ nav a[aria-current=page]{box-shadow:inset 3px 0 var(--board)}
 .workspace-launch-card,.launch-card{color:inherit;text-decoration:none}
 a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 @media(max-width:850px){nav a{padding:.5rem .7rem;flex:none}}
-.workspace-page{position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;height:100dvh;max-width:none;margin:0;padding:0;border:0;border-radius:0;overflow:auto;background:linear-gradient(rgba(244,246,250,.76),rgba(244,246,250,.80)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center/cover fixed;box-shadow:none}
+.workspace-page{position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;height:100dvh;max-width:none;margin:0;padding:0;border:0;border-radius:0;overflow:auto;background:linear-gradient(rgba(244,246,250,.38),rgba(244,246,250,.44)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center/cover fixed;box-shadow:none}
 .workspace-page .workspace-bar{position:sticky;top:0;z-index:5;background:#ffff}
-.workspace-page #main{min-height:calc(100dvh - 88px)}
+.workspace-page #main{min-height:calc(100dvh - 88px);background:rgba(247,250,255,.58);backdrop-filter:blur(3px)}
 .route-page{position:fixed;inset:0;z-index:999;width:100vw;height:100vh;height:100dvh;max-width:none;margin:0;padding:clamp(1rem,5vw,3.5rem);overflow:auto;background:linear-gradient(rgba(244,246,250,.76),rgba(244,246,250,.80)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center/cover fixed}
 .route-page>.auth-panel,.route-page>.company-page{max-width:900px;margin:1rem auto}
 .toast-region{position:fixed;z-index:1200;top:1rem;right:1rem;display:flex;align-items:center;gap:.8rem;width:min(480px,calc(100vw - 2rem));padding:.75rem 1rem;border:1px solid #b9d8c8;border-left:5px solid #19845f;border-radius:12px;background:#fff;color:#173b2d;box-shadow:0 12px 36px #17243a2b}
@@ -238,10 +238,10 @@ const demo=()=>{const d={students:[],attendance:{},grades:[],payments:[],inciden
   return d};
 const valid=d=>d&&Array.isArray(d.students)&&Array.isArray(d.grades)&&Array.isArray(d.payments)&&d.attendance&&typeof d.attendance==="object";
 try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d?.kind==="edukongo-aes-gcm"){locked=true;db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}}}else{if(!valid(d))throw 0;db=d}}else db=demo();db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile&&typeof db.schoolProfile==="object"?db.schoolProfile:{}}catch{locked=true}
-const save=async(announce=true)=>{try{if(locked&&!vaultKey)throw 0;if(activeSchool&&!vaultKey)throw 0;
+const save=async(announce=true,queueServer=true)=>{try{if(locked&&!vaultKey)throw 0;if(activeSchool&&!vaultKey)throw 0;
   const stored=vaultKey?await seal(db,vaultKey):db;localStorage.setItem(KEY,JSON.stringify(stored));
   if(activeSchool&&db.school){const list=readRegistry();const school=list.find(x=>x.id===activeSchool);if(school&&school.name!==db.school){school.name=db.school;writeRegistry(list);schools=list}}
-  applySchoolTheme();if(announce)notify("Modifications enregistrées.");return true
+  applySchoolTheme();if(queueServer)queueAutoSync();if(announce)notify("Modifications enregistrées.");return true
 }catch{const failure=Object.assign(new Error("Données non enregistrées. Vérifiez le code de l’école ou exportez une sauvegarde."),{saveFailure:true});notify(failure.message,"error");throw failure}};
 const $=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props))k.startsWith("aria-")?e.setAttribute(k,v):e[k]=v;e.append(...kids);return e};
 const main=document.getElementById("main"),nav=document.getElementById("nav");
@@ -264,6 +264,25 @@ function notify(message,kind="success"){
     btn("Fermer",()=>{window.clearTimeout(toastTimer);region.hidden=true}));
   region.hidden=false;region.setAttribute("role",kind==="error"?"alert":"status");
   toastTimer=window.setTimeout(()=>{region.hidden=true},5200);
+}
+let autoSyncHandler=null,autoSyncTimer=0,autoSyncBusy=false,autoSyncAgain=false,autoSyncLastError="";
+function queueAutoSync(){
+  if(!autoSyncHandler||!navigator.onLine)return;
+  window.clearTimeout(autoSyncTimer);
+  autoSyncTimer=window.setTimeout(async()=>{
+    if(autoSyncBusy){autoSyncAgain=true;return}
+    autoSyncBusy=true;
+    try{
+      await autoSyncHandler();autoSyncLastError="";
+      notify("Données envoyées au serveur.");
+    }catch(error){
+      const message=error?.message||"Échec de l’envoi au serveur. Les données restent sur cet appareil.";
+      if(message!==autoSyncLastError){autoSyncLastError=message;notify(message,"error")}
+    }finally{
+      autoSyncBusy=false;
+      if(autoSyncAgain){autoSyncAgain=false;queueAutoSync()}
+    }
+  },650);
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
@@ -677,7 +696,7 @@ views["Paramètres"]=()=>{
       if(writeAccounts(list)){current=me;old.value=next.value="";notify("Mot de passe modifié.")}},"Changer le mot de passe",field("Actuel",visibleSecret(old)),field("Nouveau",visibleSecret(next))),
     ...(role==="Directeur"?[$("h2",{textContent:"École"}),form(async()=>{db.school=school.value.trim();await save(false);notify("Nom enregistré.")},"Enregistrer",field("Nom de l’école",school))]:[]));
 };
-views.Aide=()=>show($("h2",{textContent:"Premiers pas"}),$("ol",{},...["Le directeur définit le nom et le code de l’école.","Inscrivez les élèves dans leur classe.","Faites l’appel et saisissez les notes.","Imprimez les bulletins.","Synchronisez ou exportez une sauvegarde après chaque séance."].map(t=>$("li",{textContent:t}))));
+views.Aide=()=>show($("h2",{textContent:"Premiers pas"}),$("ol",{},...["Le directeur définit le nom et le code de l’école.","Inscrivez les élèves dans leur classe.","Faites l’appel et saisissez les notes.","Imprimez les bulletins.","Après l’association au serveur, les changements sont envoyés automatiquement; exportez régulièrement une sauvegarde."].map(t=>$("li",{textContent:t}))));
 const CLOUD="edukongo.cloud.v2";
 views.Synchronisation=()=>{
   if(role!=="Directeur"){staffSync();return}
@@ -687,50 +706,61 @@ views.Synchronisation=()=>{
     id=input({value:cfg.id??"",placeholder:"UUID de l’école sur le serveur"}),
     mail=input({type:"email",value:cfg.mail??"",autocomplete:"username"}),
     pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
-  let busy=false;
-  const sync=async()=>{
-    if(busy)return;
-    if(db.demo||locked){status.textContent="Retirez les données d’exemple avant de synchroniser.";return}
-    const host=url.value.trim().replace(/\/$/,""),sid=id.value.trim().toLowerCase();
-    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(sid)){
-      status.textContent="Vérifiez l’adresse Supabase et l’identifiant UUID de l’école.";return;
-    }
-    busy=true;status.textContent="Connexion au serveur…";
+  let busy=false,session=null;
+  const sync=async(automatic=false)=>{
+    if(busy){if(automatic)throw Error("Une synchronisation est déjà en cours.");return false}
+    if(db.demo||locked)throw Error("Retirez les données d’exemple avant de synchroniser.");
+    const host=url.value.trim().replace(/\/$/,""),sid=id.value.trim().toLowerCase(),publicKey=key.value.trim();
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(sid))
+      throw Error("Vérifiez l’adresse Supabase et l’identifiant UUID de l’école.");
+    busy=true;if(!automatic)status.textContent="Connexion au serveur…";
     try{
-      let token="";
-      const call=async(path,options={})=>{
-        const res=await fetch(host+path,{...options,headers:{apikey:key.value.trim(),"Content-Type":"application/json",Prefer:"return=representation",...(token?{Authorization:"Bearer "+token}:{})}});
-        if(!res.ok)throw Error("Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et ses droits.");
-        return res.json();
+      const call=async(path,options={},anonymous=false)=>{
+        const make=()=>fetch(host+path,{...options,headers:{apikey:publicKey,"Content-Type":"application/json",Prefer:"return=representation",...(!anonymous&&session?.access_token?{Authorization:"Bearer "+session.access_token}:{})}});
+        if(!anonymous){
+          if(!session&&pass.value)session=await cloudAuth(host,publicKey,mail.value.trim(),pass.value);
+          if(session&&session.expires_at<Date.now()+30000)session=await renewCloudAuth(host,publicKey,session);
+          if(!session?.access_token)throw Error("Connectez le compte Supabase dans Synchronisation pour activer l’envoi automatique.");
+        }
+        let res=await make();
+        if(res.status===401&&!anonymous&&session?.refresh_token){session=await renewCloudAuth(host,publicKey,session);res=await make()}
+        const body=await res.json().catch(()=>null);
+        if(!res.ok)throw Error(body?.message??body?.error_description??body?.error??"Accès refusé par le serveur ("+res.status+").");
+        return body;
       };
-      token=(await call("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:mail.value.trim(),password:pass.value})})).access_token;
-      if(!token)throw Error("Connexion au serveur impossible.");
+      if(!session)session=await call("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:mail.value.trim(),password:pass.value})},true);
+      if(session?.expires_at&&session.expires_at<1000000000000)session.expires_at*=1000;
+      if(session&&!session.expires_at)session.expires_at=Date.now()+Number(session.expires_in??3600)*1000;
+      if(!session?.access_token)throw Error("Connexion au serveur impossible.");
       const rows=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&select=id,name,data,version");
       const row=rows[0];if(!row||!valid(row.data))throw Error("École inaccessible ou données du serveur invalides.");
       const name=db.school||schoolName();
       if(plain(row.name.trim())!==plain(name.trim()))throw Error("Le nom de l’école locale ne correspond pas à celui du serveur.");
       const binding=host+"|"+sid;
       if(cfg.binding&&cfg.binding!==binding)throw Error("Cet espace est déjà associé à une autre école en ligne.");
-      if(!cfg.binding&&!confirm("Associer cet espace à « "+row.name+" » et fusionner ses données avec le serveur ?")){status.textContent="Association annulée.";return}
+      if(!cfg.binding&&!automatic&&!confirm("Associer cet espace à « "+row.name+" » et fusionner ses données avec le serveur ?"))return false;
       const baseKey="edukongo.base.v2."+binding;
       let base;try{base=await readPrivate(localStorage,baseKey)}catch{}
-      const policy=await chooseSyncPolicy(base,db,row.data);
-      if(!policy){status.textContent="Synchronisation annulée. Vos données locales sont conservées.";return}
-      const merged=merge3(valid(base)?base:{students:[],attendance:{},grades:[],payments:[]},db,row.data,policy);
-      merged.school=name;
+      const baseline=valid(base)?base:{students:[],attendance:{},grades:[],payments:[],incidents:[],events:[]},
+        conflicts=syncConflicts(baseline,db,row.data);
+      if(automatic&&conflicts.length)throw Error("Conflit avec une modification du serveur. Ouvrez Synchronisation pour choisir la version à garder.");
+      const policy=automatic?"local":await chooseSyncPolicy(base,db,row.data);
+      if(!policy)return false;
+      const merged=merge3(baseline,db,row.data,policy);merged.school=name;
       const sent=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&version=eq."+row.version,
         {method:"PATCH",body:JSON.stringify({data:merged,version:row.version+1})});
-      if(!sent.length)throw Error("Une autre personne a modifié les données. Relancez la synchronisation.");
-      db=merged;await save(false);
-      await writePrivate(localStorage,baseKey,merged);
-      localStorage.setItem(CLOUD,JSON.stringify({url:host,key:key.value.trim(),id:sid,mail:mail.value.trim(),binding}));markSyncTime();
-      pass.value="";status.textContent="Synchronisation réussie. "+db.students.length+" élève(s).";
-      dashboard();
-    }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message}
+      if(!sent.length)throw Error("Une autre personne a modifié les données. Ouvrez Synchronisation pour résoudre le conflit.");
+      db=merged;await save(false,false);await writePrivate(localStorage,baseKey,merged);
+      cfg={url:host,key:publicKey,id:sid,mail:mail.value.trim(),binding};
+      localStorage.setItem(CLOUD,JSON.stringify(cfg));markSyncTime();pass.value="";
+      autoSyncHandler=()=>sync(true);
+      if(!automatic){status.textContent="Synchronisation réussie. "+db.students.length+" élève(s).";dashboard()}
+      return true;
+    }catch(e){if(automatic)throw e;status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false}
     finally{busy=false}
   };
-  show($("p",{textContent:"Connectez le compte administrateur Supabase autorisé pour cette école. Le directeur doit disposer d’un accès configuré sur le serveur."}),
-    form(sync,"Synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("Identifiant de l’école",id),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
+  show($("p",{textContent:"Après l’association initiale, chaque enregistrement est envoyé automatiquement pendant cette session. Si la connexion tombe, les données restent sur l’appareil et repartent au retour du réseau."}),
+    form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("Identifiant de l’école",id),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
 };
 const BLOCKS="edukongo.blocks";
 const readBlocks=()=>{try{return JSON.parse(localStorage.getItem(BLOCKS))??{}}catch{return{}}};
@@ -758,10 +788,19 @@ const cloudRequest=async(host,key,token,path,body)=>{
   if(!res.ok)throw Error(result?.error??"Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et les droits.");
   return result;
 };
-const cloudLogin=async(h,k,email,password)=>{
-  const res=await cloudRequest(h,k,"","/auth/v1/token?grant_type=password",{email,password});
-  if(!res.access_token)throw Error("Connexion au serveur impossible.");return res.access_token;
+const cloudAuth=async(h,k,email,password)=>{
+  const session=await cloudRequest(h,k,"","/auth/v1/token?grant_type=password",{email,password});
+  if(!session.access_token)throw Error("Connexion au serveur impossible.");
+  session.expires_at=session.expires_at?session.expires_at*1000:Date.now()+Number(session.expires_in??3600)*1000;
+  return session;
 };
+const renewCloudAuth=async(h,k,session)=>{
+  if(!session?.refresh_token)throw Error("Reconnectez-vous à Supabase pour reprendre l’envoi automatique.");
+  const next=await cloudRequest(h,k,"","/auth/v1/token?grant_type=refresh_token",{refresh_token:session.refresh_token});
+  if(!next.access_token)throw Error("Session Supabase expirée. Reconnectez-vous pour synchroniser.");
+  next.expires_at=next.expires_at?next.expires_at*1000:Date.now()+Number(next.expires_in??3600)*1000;return next;
+};
+const cloudLogin=async(h,k,email,password)=>(await cloudAuth(h,k,email,password)).access_token;
 async function installStaff(container){
   let saved={};try{saved=JSON.parse(rawStore.getItem("edukongo.staff.connection"))??{}}catch{}
   const url=input({type:"url",value:centralCloud()?.url??saved.url??"",placeholder:"https://projet.supabase.co"}),
@@ -864,38 +903,57 @@ function staffSync(){
   let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.staff.cloud"))??{}}catch{}
   if(!cfg.id||!cfg.binding||cfg.role!==role){show($("p",{textContent:"Utilisez « Connexion du personnel » sur votre appareil."}));return}
   const pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
-  let busy=false;
-  show($("p",{textContent:"Synchronisez les données autorisées de votre rôle avec "+schoolName()+"."}),
-    form(async()=>{
-      if(busy)return;busy=true;status.textContent="Synchronisation…";
-      try{
-        const token=await cloudLogin(cloudHost(cfg.url),cfg.key,cfg.mail,pass.value);
-        const call=(path,body)=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+path,body);
-        const remote=await call("edukongo_staff_read",{p_school:cfg.id});
-        if(remote.role!==role||!valid(remote.data))throw Error("Votre rôle a changé ou votre accès a été retiré. Contactez le directeur.");
-        const baseKey="edukongo.base.staff."+cfg.binding;
-        let base;try{base=await readPrivate(localStorage,baseKey)}catch{}
-        const policy=await chooseSyncPolicy(base,db,remote.data);
-        if(!policy){status.textContent="Synchronisation annulée. Vos données locales sont conservées.";return}
-        const merged=merge3(valid(base)?base:{students:[],attendance:{},grades:[],payments:[]},db,remote.data,policy);
-        const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
-        const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
-        if(role==="Enseignant"){
-          const remoteEventIds=new Set((remote.data.events??[]).map(e=>e.id));
-          const newEvents=(merged.events??[]).filter(e=>!remoteEventIds.has(e.id));
-          if(newEvents.length)patch.events=newEvents;
-        }
-        const saved=await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
-        if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
-        db=saved.data;await save(false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";
-        status.textContent="Synchronisation réussie.";dashboard();
-      }catch(e){
-        status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":
-          e?.message==="Champ interdit"&&role==="Enseignant"?"Exécutez EduKongo-Calendrier-Enseignants.sql dans Supabase pour activer l’envoi des sujets.":
-          "Synchronisation impossible. Vérifiez vos droits ou relancez après un conflit.";
+  let busy=false,session=null;
+  const ensureSession=async()=>{
+    if(session&&session.expires_at>Date.now()+30000)return session;
+    if(session?.refresh_token)session=await renewCloudAuth(cfg.url,cfg.key,session);
+    else if(pass.value)session=await cloudAuth(cfg.url,cfg.key,cfg.mail,pass.value);
+    else throw Error("Reconnectez-vous dans Synchronisation pour autoriser l’envoi automatique.");
+    return session;
+  };
+  const call=async(path,body)=>{
+    await ensureSession();
+    try{return await cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/"+path,body)}
+    catch(e){if(session?.refresh_token&&/401/.test(e.message)){session=await renewCloudAuth(cfg.url,cfg.key,session);return cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/"+path,body)}throw e}
+  };
+  const sync=async(automatic=false)=>{
+    if(busy){if(automatic)throw Error("Une synchronisation est déjà en cours.");return false}
+    if(db.demo||locked)throw Error("Retirez les données d’exemple avant de synchroniser.");
+    busy=true;if(!automatic)status.textContent="Synchronisation…";
+    try{
+      const remote=await call("edukongo_staff_read",{p_school:cfg.id});
+      if(remote.role!==role||!valid(remote.data))throw Error("Votre rôle a changé ou votre accès a été retiré. Contactez le directeur.");
+      const baseKey="edukongo.base.staff."+cfg.binding;
+      let base;try{base=await readPrivate(localStorage,baseKey)}catch{}
+      const baseline=valid(base)?base:{students:[],attendance:{},grades:[],payments:[],incidents:[],events:[]},
+        conflicts=syncConflicts(baseline,db,remote.data);
+      if(automatic&&conflicts.length)throw Error("Conflit avec une modification du serveur. Ouvrez Synchronisation pour choisir la version à garder.");
+      const policy=automatic?"local":await chooseSyncPolicy(base,db,remote.data);
+      if(!policy)return false;
+      const merged=merge3(baseline,db,remote.data,policy);
+      const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
+      const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
+      if(role==="Enseignant"){
+        const remoteEventIds=new Set((remote.data.events??[]).map(e=>e.id));
+        const newEvents=(merged.events??[]).filter(e=>!remoteEventIds.has(e.id));
+        if(newEvents.length)patch.events=newEvents;
       }
-      finally{busy=false}
-    },"Synchroniser mon espace",field("Mot de passe serveur",visibleSecret(pass))),status);
+      const saved=await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
+      if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
+      db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";
+      autoSyncHandler=()=>sync(true);
+      if(!automatic){status.textContent="Synchronisation réussie.";dashboard()}
+      return true;
+    }catch(e){
+      if(automatic){
+        if(e?.message==="Champ interdit"&&role==="Enseignant")throw Error("Exécutez EduKongo-Calendrier-Enseignants.sql dans Supabase pour activer l’envoi des sujets.");
+        throw e;
+      }
+      status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false;
+    }finally{busy=false}
+  };
+  show($("p",{textContent:"Après la connexion au serveur, chaque enregistrement est envoyé automatiquement pendant cette session. Hors connexion, les données restent sur l’appareil et repartent au retour du réseau."}),
+    form(()=>sync(false),"Connecter et synchroniser",field("Mot de passe serveur",visibleSecret(pass))),status);
 }
 views["Personnel en ligne"]=()=>{
   let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.cloud.v2"))??{}}catch{}
@@ -967,7 +1025,8 @@ function syncOverview(){
   const stateEl=$("span",{className:"sync-state local",textContent:cfg.binding?"Lecture de l’état local…":"Association au serveur à configurer"}),
     info=$("p"),network=$("span",{className:"network-indicator",textContent:navigator.onLine?"Navigateur en ligne":"Navigateur hors ligne"}),
     date=last?new Date(last):null,stamp=date&&!Number.isNaN(date.getTime())?date.toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"";
-  info.textContent=stamp?"Dernier échange local enregistré le "+stamp:"Aucun échange daté sur cet appareil.";
+  const autoMessage=autoSyncHandler?"Envoi automatique actif pour cette session.":cfg.binding?"Ouvrez Synchronisation pour autoriser l’envoi automatique.":"";
+  info.textContent=(stamp?"Dernier échange local enregistré le "+stamp:"Aucun échange daté sur cet appareil.")+(autoMessage?" "+autoMessage:"");
   const refresh=async()=>{
     if(!cfg.binding)return;
     try{
@@ -984,6 +1043,7 @@ function syncOverview(){
 }
 for(const event of ["online","offline"])window.addEventListener(event,()=>{
   document.querySelectorAll(".network-indicator").forEach(el=>el.textContent=navigator.onLine?"Navigateur en ligne":"Navigateur hors ligne");
+  if(navigator.onLine)queueAutoSync();
 });
 function monthlyAbsenceWarnings(){
   const counts=new Map();
@@ -1005,7 +1065,7 @@ function dashboard(){
   const tiles=workspaceLauncher(allowed(role));
   home.replaceChildren($("section",{className:"hero"},$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
     ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",async()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;await save(false);closeWorkspacePage();dashboard()}}))]:[]),
-    ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de 10 absences ce mois : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences"))]:[]})(),
+    ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de 10 absences ce mois : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
     ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
     $("h2",{className:"section-title",textContent:"Vue d’ensemble"}),$("div",{className:"cards"},...stats),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
@@ -1298,6 +1358,7 @@ function login(mode=""){
   if(!mode||mode==="welcome"){
     current=null;role=null;rememberWorkspace(null);vaultKey=null;locked=!!activeSchool;db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}};
     try{sessionStorage.removeItem("edukongo.vault.session")}catch{}
+    autoSyncHandler=null;autoSyncLastError="";window.clearTimeout(autoSyncTimer);
     document.getElementById("session").textContent="";nav.replaceChildren();
     navigate("#/");return;
   }
@@ -1447,7 +1508,8 @@ window.addEventListener("hashchange",route);
 
 if(typeof applySchoolTheme==="function")applySchoolTheme();
 async function boot(){
-  const unlocked=await restoreVaultSession(),ready=sessionStorage.getItem("edukongo.staff.ready");
+  const unlocked=await restoreVaultSession();
+  var ready=sessionStorage.getItem("edukongo.staff.ready");
   if(ready)sessionStorage.removeItem("edukongo.staff.ready");
   if(ready&&ready===activeSchool&&readAccounts()[0]&&unlocked)enter(readAccounts()[0]);else{
     if(activeSchool){
