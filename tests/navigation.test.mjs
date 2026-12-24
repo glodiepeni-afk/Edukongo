@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const start = html.indexOf("function decodeRoute(");
-const end = html.indexOf("var ready=sessionStorage", start);
+const end = html.indexOf("async function boot(", start);
 assert.ok(start >= 0 && end > start);
 const router = html.slice(start, end);
 
