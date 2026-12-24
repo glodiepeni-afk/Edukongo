@@ -917,7 +917,6 @@ function renderAuth(mode="signin"){
   if(!hasSchool&&["signin","staff"].includes(mode))mode="welcome";
 
   const panel=$("section",{className:"auth-panel"});
-  const tabs=$("div",{className:"auth-tabs"});
   const content=$("div");
   const choose=()=>{
     const pick=select(schools.map(s=>[s.id,s.label??s.name]));pick.value=activeSchool??"";
@@ -926,9 +925,6 @@ function renderAuth(mode="signin"){
   };
   const render=()=>{
     if(mode==="welcome"){content.replaceChildren($("h2",{textContent:"Bienvenue sur EduKongo"}),$("p",{textContent:"Choisissez votre espace pour continuer."}),$("div",{className:"auth-tabs"},btn("Connexion du personnel",()=>login("staffdevice")),btn("Créer une école",()=>login("school")),btn("Ouvrir une école existante",()=>login("join"))));return}
-    tabs.replaceChildren(...[["signin","Se connecter"],["staff","Créer un compte"],["school","Ajouter une école"],["join","Installer une école existante"],["staffdevice","Connexion du personnel"]].map(([m,t])=>{
-      const b=btn(t,()=>login(m));b.setAttribute("aria-pressed",String(mode===m));return b
-    }));
     if(mode==="join"){joinSchool(content);return}
     if(mode==="staffdevice"){installStaff(content);return}
     const nom=input({autocomplete:"family-name"}),prenom=input({autocomplete:"given-name"}),
@@ -978,7 +974,7 @@ function renderAuth(mode="signin"){
       ...(hasSchool&&mode!=="school"?[choose()]:[]),
       form(submit,mode==="signin"?"Se connecter":mode==="staff"?"Créer mon compte":"Créer l’école et le compte directeur",...fields),status);
   };
-  panel.append(tabs,content);home.replaceChildren(panel);render();
+  panel.append(content);home.replaceChildren(panel);render();
 }
 
 
@@ -995,6 +991,7 @@ function renderAuthPage(mode){
     if(mode==="enroll")schoolEnrollment(panel);else platformAdmin(panel);
   }else renderAuth(mode);
   const panel=home.firstElementChild;
+  if(!panel.querySelector("h2"))panel.prepend($("h2",{textContent:authTitles[mode]??"Connexion"}));
   home.replaceChildren($("div",{className:"route-page"},pageBack("Retour à l’accueil","#/"),panel));
   document.title=authTitles[mode]+" · EduKongo";
 }
