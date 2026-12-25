@@ -3785,6 +3785,41 @@ input[type=file]{display:block;width:100%;min-width:0;max-width:100%;font-size:.
   .workspace-bar{padding:.65rem}
 }
 
+
+
+/* Formats d'impression adaptés au type de document */
+@page{size:A4 portrait;margin:12mm}
+@page receiptPage{size:80mm 180mm;margin:4mm}
+@media print{
+  .receipt-document{page:receiptPage!important;width:72mm!important;max-width:72mm!important;min-height:0!important;margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;font-size:8pt!important;line-height:1.25!important;break-inside:avoid!important;page-break-inside:avoid!important}
+  .receipt-document .document-topline{gap:3mm!important;padding-bottom:2mm!important;font-size:6pt!important;letter-spacing:.06em!important}
+  .receipt-document .school-document-heading{gap:2.5mm!important;margin:3mm 0!important;padding:0 0 2.5mm!important}
+  .receipt-document .school-document-heading img{width:12mm!important;height:12mm!important;border-radius:2mm!important}
+  .receipt-document .school-document-identity strong{font-size:10pt!important}
+  .receipt-document .school-document-identity p{font-size:6.5pt!important;margin:.5mm 0!important}
+  .receipt-document .document-title-block{padding:3mm 0!important}
+  .receipt-document .document-kicker{font-size:6pt!important;letter-spacing:.08em!important}
+  .receipt-document .document-title-block h2{font-size:13pt!important;letter-spacing:.02em!important}
+  .receipt-document .document-title-block>p:last-child{font-size:7pt!important}
+  .receipt-document .document-info-grid{grid-template-columns:1fr 1fr!important;gap:1.5mm!important;margin:2.5mm 0!important}
+  .receipt-document .document-info{padding:1.7mm!important;border-radius:1.5mm!important}
+  .receipt-document .document-info span,.receipt-document .receipt-description>span,.receipt-document .receipt-total>span{font-size:5.5pt!important;letter-spacing:.04em!important}
+  .receipt-document .document-info strong{font-size:7pt!important;margin-top:.5mm!important}
+  .receipt-document .receipt-description{margin:2.5mm 0!important;padding:2.5mm!important;border-radius:1.5mm!important}
+  .receipt-document .receipt-description strong{font-size:8pt!important;margin-top:1mm!important}
+  .receipt-document .receipt-total{margin:2.5mm 0!important;padding:3mm!important;border-radius:2mm!important}
+  .receipt-document .receipt-total strong{font-size:17pt!important;margin:1mm 0!important}
+  .receipt-document .receipt-total small{font-size:6.5pt!important}
+  .receipt-document .receipt-confirmation{font-size:6.5pt!important;margin:2.5mm 0!important}
+  .receipt-document .document-signatures{grid-template-columns:1fr 1fr!important;gap:3mm!important;margin:5mm 0 2mm!important}
+  .receipt-document .document-signature{min-height:12mm!important;padding-top:1.5mm!important}
+  .receipt-document .document-signature strong{font-size:6.5pt!important}
+  .receipt-document .document-signature span{font-size:5.5pt!important;margin-top:1mm!important}
+  .receipt-document .document-footer{gap:2mm!important;margin-top:2mm!important;padding-top:2mm!important;font-size:5.5pt!important}
+  .receipt-document a{font-size:6pt!important;overflow-wrap:anywhere}
+  .bulletin-document{page:auto;break-after:page;page-break-after:always}
+  .bulletin-document:last-child{break-after:auto;page-break-after:auto}
+}
 </style>
 
 </body>
