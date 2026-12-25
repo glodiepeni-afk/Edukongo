@@ -356,6 +356,15 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 .company-project p{margin:0;color:#596d86;font-size:.9rem;line-height:1.6}
 @media(max-width:480px){.company-project{padding:.8rem;gap:.7rem}.project-mark{width:38px;height:38px}}
 
+
+.company-projects{display:grid;gap:.7rem;margin:1rem 0}
+.company-project{display:flex;align-items:flex-start;gap:.85rem;padding:1rem;border:1px solid #dce6f2;border-radius:14px;background:linear-gradient(145deg,#fff,#f7faff)}
+.project-mark{display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:12px;background:#e8f0ff;color:#2457a6;font-size:.78rem;font-weight:800;letter-spacing:.03em}
+.company-project>div{min-width:0}
+.company-project strong{display:block;color:#203c63;font-size:.98rem;margin:.05rem 0 .2rem}
+.company-project p{margin:0;color:#596d86;font-size:.9rem;line-height:1.6}
+@media(max-width:480px){.company-project{padding:.8rem;gap:.7rem}.project-mark{width:38px;height:38px}}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -1873,8 +1882,18 @@ function renderCompany(){
     ]],
     ["entreprise","Entreprise",()=>[
       $("h3",{textContent:"Francis Glodi compagnie"}),
-      $("p",{textContent:"Entreprise porteuse du projet EduKongo. Conception et développement : Francis Glodi."}),
-      $("p",{textContent:"EduKongo vise à faciliter la gestion quotidienne des établissements scolaires et à rendre leurs informations plus faciles à organiser, consulter et imprimer."}),
+      $("p",{textContent:"Francis Glodi compagnie est une petite entreprise indépendante spécialisée dans le développement informatique, la conception de sites web et la création d’applications numériques. Elle a été créée le 28 novembre 2026."}),
+      $("p",{textContent:"La société est fondée et dirigée par Francis Cherel Glodi, propriétaire et développeur. Son ambition est de concevoir des solutions numériques pratiques, accessibles et adaptées aux besoins des particuliers, des professionnels et des organisations."}),
+      $("p",{textContent:"Domaines d’activité : développement d’applications web, création et amélioration de sites internet, conception d’interfaces adaptées aux téléphones et ordinateurs, outils de gestion et intégration de fonctionnalités numériques."}),
+      $("h3",{textContent:"Quelques projets réalisés et développés"}),
+      $("div",{className:"company-projects"},
+        $("article",{className:"company-project"},$("span",{className:"project-mark",textContent:"ED"}),$("div",{},$("strong",{textContent:"EduKongo"}),$("p",{textContent:"Plateforme de gestion scolaire : élèves, classes, personnel, présences, notes, bulletins, frais, sauvegardes et espaces selon les rôles."}))),
+        $("article",{className:"company-project"},$("span",{className:"project-mark",textContent:"MC"}),$("div",{},$("strong",{textContent:"Mon Cycle"}),$("p",{textContent:"Application de suivi personnel du cycle menstruel avec calendrier, statistiques, journal privé, profil et assistant conversationnel. Le projet comprend aussi des fonctions hors ligne."}))),
+        $("article",{className:"company-project"},$("span",{className:"project-mark",textContent:"SB"}),$("div",{},$("strong",{textContent:"Santé bien-être"}),$("p",{textContent:"Projet d’application consacré au bien-être et à l’activité physique, avec conseils, programmes d’exercices, suivi personnel et accompagnement vocal."}))),
+        $("article",{className:"company-project"},$("span",{className:"project-mark",textContent:"CT"}),$("div",{},$("strong",{textContent:"Chasse au Trésor"}),$("p",{textContent:"Jeu web interactif pensé pour mobile, autour d’une aventure avec énigmes et mini-jeux."}))),
+        $("article",{className:"company-project"},$("span",{className:"project-mark",textContent:"TS"}),$("div",{},$("strong",{textContent:"TopsScore"}),$("p",{textContent:"Projet de création de visuels sportifs consacrés aux programmes de matchs, résultats et contenus football."})))
+      ),
+      $("p",{textContent:"Ces projets illustrent les domaines de création de l’entreprise : éducation, bien-être, divertissement, sport et services numériques. Certains sont encore en cours d’amélioration et d’évolution."}),
       $("p",{textContent:"Les informations d’immatriculation et le statut juridique ne sont pas renseignés dans cette version de l’application."}),
       $("h3",{textContent:"Nous contacter"}),
       $("div",{className:"company-contacts"},contact("WhatsApp",whatsapp),contact("E-mail",email),contact("Adresse",$("span",{textContent:"33 rue des chants Nkombo, Brazzaville, République du Congo 🇨🇬"})))
