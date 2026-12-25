@@ -931,18 +931,18 @@ function grades(){
 }
 function reports(){
   if(needStudents())return;
-  const sortedStudents=orderedClasses().flatMap(c=>inClass(c)),
-    who=select(sortedStudents.map(st=>[st.id,st.cls+" · "+st.name])),
-    term=termSelect(),out=$("div",{className:"bulletin"}),settings=$("details",{className:"noprint"});
+  const classNames=orderedClasses().filter(c=>inClass(c).length);
   const teacher=(c,m)=>db.teachers?.[c+"|"+m]??"";
   const cell=(label,value)=>$("div",{className:"bulletin-cell"},$("span",{textContent:label}),$("strong",{textContent:value||"—"}));
   const mention=a=>a>=16?"Très bien":a>=14?"Bien":a>=12?"Assez bien":a>=10?"Passable":"Insuffisant";
+  const term=termSelect(),root=$("div",{className:"class-hub"});
+  let activeClass="";
   const bulletin=st=>{
     const avg=average(st.id,term.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value)).filter(x=>x!==null),
       notes=db.grades.filter(g=>g.sid===st.id&&g.term===term.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
-      rank=ranked.filter(x=>avg!==null&&x>avg).length+1;
-    const status=avg===null?"Résultats incomplets":avg>=10?"Admis(e) à l’étape suivante":"Doit poursuivre ses efforts";
-    return[$("article",{className:"official-document bulletin-document"},
+      rank=ranked.filter(x=>avg!==null&&x>avg).length+1,
+      status=avg===null?"Résultats incomplets":avg>=10?"Admis(e) à l’étape suivante":"Doit poursuivre ses efforts";
+    return $("article",{className:"official-document bulletin-document"},
       $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+new Date().getFullYear()})),
       schoolDocHeader(),
       $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:"BULLETIN SCOLAIRE"}),$("p",{textContent:"Trimestre "+term.value+" · Édité le "+today()})),
@@ -956,24 +956,33 @@ function reports(){
       $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
       $("div",{className:"bulletin-comment"},$("strong",{textContent:"02 · Appréciation générale"}),$("p",{textContent:st.remark||"Aucune observation pédagogique n’a été renseignée."})),
       $("div",{className:"bulletin-signature-grid"},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le directeur / La directrice"}),$("span",{textContent:"Date, signature et cachet"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le parent / tuteur"}),$("span",{textContent:"Pris connaissance le :"}))),
-      $("div",{className:"document-footer"},$("span",{textContent:"Document établi par "+(db.school||"l’établissement")+"."}),$("span",{textContent:"EduKongo · Suivi scolaire"})))];
+      $("div",{className:"document-footer"},$("span",{textContent:"Document établi par "+(db.school||"l’établissement")+"."}),$("span",{textContent:"EduKongo · Suivi scolaire"})));
   };
-  const draw=()=>{const st=byId(who.value);if(st)out.replaceChildren(...bulletin(st))};
-  const printClass=()=>{
-    const c=byId(who.value)?.cls;if(!c)return;
-    detailPage(btn("Imprimer les bulletins de "+c,()=>window.print(),"noprint"),
-      ...inClass(c).map(st=>$("div",{className:"bulletin class-bulletin"},...bulletin(st))));
+  const draw=()=>{
+    if(!activeClass){
+      root.replaceChildren($("h3",{textContent:"Bulletins scolaires par classe"}),
+        $("p",{className:"form-hint",textContent:"Ouvrez une classe pour consulter uniquement ses élèves et éditer ou imprimer leurs bulletins."}),
+        $("div",{className:"class-hub-grid"},...classNames.map(c=>btn("Classe "+c+" · "+inClass(c).length+" élèves",()=>{activeClass=c;draw()}))));
+      return;
+    }
+    const students=inClass(activeClass),who=select(students.map(st=>[st.id,st.name])),out=$("div",{className:"bulletin"});
+    const settings=$("details",{className:"noprint"});
+    const edit=()=>{
+      const names=[...new Set([...subjectsOf(activeClass),...db.grades.filter(g=>byId(g.sid)?.cls===activeClass).map(g=>g.subject)])].sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
+      settings.replaceChildren($("summary",{textContent:"Professeurs et paramètres · Classe "+activeClass}),
+        $("div",{className:"teacher-fields"},...names.map(m=>{const i=$("input",{value:teacher(activeClass,m)});
+          i.onchange=async()=>{(db.teachers??={})[activeClass+"|"+m]=i.value.trim();await save(false);notify("Professeur enregistré.");drawBulletin()};return field(m,i)})));
+    };
+    const drawBulletin=()=>{const st=byId(who.value);if(st)out.replaceChildren(bulletin(st));else out.replaceChildren($("p",{className:"document-empty",textContent:"Sélectionnez un élève pour afficher son bulletin."}))};
+    const printClass=()=>detailPage(btn("Imprimer les bulletins de la classe "+activeClass,()=>window.print(),"noprint"),
+      ...students.map(st=>$("div",{className:"bulletin class-bulletin"},bulletin(st))));
+    const back=btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back");
+    const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Trimestre",term),
+      btn("Imprimer le bulletin",()=>window.print(),"primary"),btn("Bulletins de toute la classe",printClass));
+    who.onchange=drawBulletin;term.onchange=drawBulletin;edit();drawBulletin();
+    root.replaceChildren(back,$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[settings]:[]),out);
   };
-  const edit=()=>{
-    const c=byId(who.value)?.cls;if(!c)return;const school=$("input",{value:db.school??""});
-    school.onchange=async()=>{db.school=school.value.trim();await save(false);notify("Nom de l’école enregistré.");draw()};
-    const names=[...new Set([...subjectsOf(c),...db.grades.filter(g=>byId(g.sid)?.cls===c).map(g=>g.subject)])].sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
-    settings.replaceChildren($("summary",{textContent:"Nom de l’école et professeurs de la classe "+c}),field("Nom de l’école",school),
-      $("div",{className:"teacher-fields"},...names.map(m=>{const i=$("input",{value:teacher(c,m)});
-        i.onchange=async()=>{(db.teachers??={})[c+"|"+m]=i.value.trim();await save(false);notify("Professeur enregistré.");draw()};return field(m,i)})));
-  };
-  who.onchange=()=>{edit();draw()};term.onchange=draw;edit();draw();
-  show($("div",{className:"noprint"},field("Élève · classe et ordre alphabétique",who),field("Trimestre",term),btn("Imprimer le bulletin",()=>print(),"primary"),btn("Bulletins de toute la classe",printClass)),...(role==="Directeur"?[settings]:[]),out);
+  show(root);draw();
 }// Reste à payer : montant annuel fixé par classe, comparé aux paiements de scolarité.
 function balances(){
   const boss=role==="Directeur",due=()=>db.schoolProfile?.fees??{},money=n=>Number(n||0).toLocaleString("fr-FR")+" FCFA";
