@@ -31,6 +31,7 @@ try {
     base: "/",
     build: { outDir: join(root, "dist"), emptyOutDir: true, target: "es2022" }
   });
+  await writeFile(join(root, "dist", "sw.js"), await readFile(join(root, "sw.js"), "utf8"));
 } finally {
   await rm(stage, { recursive: true, force: true });
 }
