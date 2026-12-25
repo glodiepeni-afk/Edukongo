@@ -638,6 +638,16 @@ body:has(.launcher-shell) main{max-width:1320px;padding:clamp(1rem,3vw,2.8rem)}
 @media(max-width:850px){.module-hero{grid-template-columns:1fr}.module-metrics{min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.workspace-page{margin:.55rem auto 1.5rem;padding:.65rem;border-radius:17px}.workspace-bar{align-items:flex-start}.workspace-close{font-size:.78rem;padding:.5rem .7rem}.module-hero{padding:1rem;border-radius:16px}.module-hero-top{gap:.75rem}.module-icon{width:44px;height:44px;border-radius:13px}.module-heading-copy h3{font-size:1.35rem}.module-heading-copy p{font-size:.83rem}.module-metric{min-height:60px;padding:.6rem}.module-content>form{padding:.9rem}.module-content td,.module-content th{padding:.6rem;font-size:.82rem}}
 @media print{.workspace-page{max-width:none;margin:0;padding:0;border:0;box-shadow:none;background:#fff}.module-hero{display:none}.module-content>form,.module-content .noprint{display:none!important}}
+
+/* Espaces de travail séparés par classe */
+.class-hub{display:grid;gap:1rem;min-width:0}
+.class-hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:.85rem;margin:1rem 0}
+.class-hub-grid button{display:flex;align-items:center;justify-content:flex-start;min-height:86px;padding:1rem 1.1rem;text-align:left;white-space:normal;background:linear-gradient(145deg,#fff,#f5f8fd);border:1px solid #d8e3f0;border-left:4px solid var(--board);border-radius:13px;box-shadow:0 4px 14px #1e35500b;font-weight:750;color:#1b3c67}
+.class-hub-grid button:hover{transform:translateY(-2px);box-shadow:0 8px 20px #1e355018}
+.class-page-heading{padding:1rem 1.1rem;margin:.4rem 0 1rem;border:1px solid var(--line);border-radius:13px;background:linear-gradient(120deg,#f1f6ff,#fff)}
+.class-page-heading h3{margin:.25rem 0;font-size:1.35rem;color:var(--board)}
+.class-page-heading p{margin:0;color:var(--muted);font-size:.9rem}
+@media(max-width:520px){.class-hub-grid{grid-template-columns:1fr}.class-hub-grid button{min-height:68px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
