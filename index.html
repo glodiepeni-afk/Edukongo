@@ -2448,7 +2448,7 @@ function platformAdmin(container){
     },"Enregistrer le message",field("Titre",title),field("Message",body),field("Destinataires",audience),field("Publier",published));
     const list=announcements.map(a=>$("article",{className:"admin-request-card"},
       $("div",{className:"admin-request-meta"},$("strong",{textContent:a.title}),$("span",{className:"admin-status-pill "+(a.published?"status-approved":""),textContent:a.published?"Publié":"Brouillon"})),
-      $("p",{textContent:a.body}),$("p",{className:"sub",textContent:"Cible : "+({all:"Toute la plateforme",directors:"Directeurs",students:"Élèves et parents"}[a.audience]??a.audience)+" · "+new Date(a.created_at).toLocaleString("fr-FR")}
+      $("p",{textContent:a.body}),$("p",{className:"sub",textContent:"Cible : "+({all:"Toute la plateforme",directors:"Directeurs",students:"Élèves et parents"}[a.audience]??a.audience)+" · "+new Date(a.created_at).toLocaleString("fr-FR")})
     ));
     content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Communication plateforme"}),$("p",{textContent:"Préparez les annonces, informations de service et messages de maintenance. Les messages sont stockés de façon centralisée."})),
       save,$("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages enregistrés"})),
