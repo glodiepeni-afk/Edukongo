@@ -16,9 +16,9 @@ Deno.serve(async (request: Request) => {
   let admin: ReturnType<typeof createClient> | null = null;
   let createdUserId: string | null = null;
   try {
-    const projectUrl = Deno.env.get("SUPABASE_URL");
+    const projectUrl = "https://zuqaabqievjkjjquyjfj.supabase.co";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!projectUrl || !serviceKey) return reply(500, { error: "Configuration serveur Supabase incomplète." });
+    if (!serviceKey) return reply(500, { error: "Clé serveur SUPABASE_SERVICE_ROLE_KEY absente dans les secrets de la fonction." });
     const token = request.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) return reply(401, { error: "Connexion directeur requise." });
 
@@ -41,7 +41,8 @@ Deno.serve(async (request: Request) => {
 
     const { data: school, error: schoolError } = await admin
       .from("edukongo_schools").select("data").eq("id", schoolId).maybeSingle();
-    if (schoolError || !school) return reply(404, { error: "École introuvable." });
+    if (schoolError) return reply(500, { error: "Erreur de lecture de l’école dans Supabase : " + schoolError.message });
+    if (!school) return reply(404, { error: "École introuvable dans le projet Supabase zuqaabqievjkjjquyjfj. Vérifiez que l’UUID enregistré dans Synchronisation correspond bien à la ligne de edukongo_schools." });
     const students = Array.isArray(school.data?.students) ? school.data.students : [];
 
     if (action === "list") {
