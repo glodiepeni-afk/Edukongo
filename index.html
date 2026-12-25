@@ -961,6 +961,10 @@ input,select,textarea{border-radius:10px}
 .account-mode-tabs{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .account-mode-tabs button{flex:1 1 190px;min-height:54px;padding:14px 18px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-weight:800;font-size:1rem}
 .account-mode-tabs button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:#fff}
+
+#notifications-toggle{border-radius:99px;background:#edf4ff;border-color:#c8d9f2;color:#2457a6;font-weight:700}
+#notifications-toggle[aria-pressed=true]{background:#e1f5ed;border-color:#b8e1d0;color:#09634b}
+@media(max-width:600px){#notifications-toggle{font-size:.76rem;padding:.4rem .55rem}}
 </style>
 </head>
 <body>
@@ -994,7 +998,7 @@ input,select,textarea{border-radius:10px}
 <circle cx="101" cy="57" r="4" fill="url(#ek-gold)" stroke="#fff0bd" stroke-width="1"/>
 <path d="m26 19 2.2-5.5 2.2 5.5 5.5 2.2-5.5 2.2-2.2 5.5-2.2-5.5-5.5-2.2z" fill="#fff" opacity=".9"/>
 <circle cx="91" cy="17" r="2" fill="#fff" opacity=".8"/>
-</svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true" aria-label="Fermer le menu de navigation" title="Fermer le menu">☰ <span>Menu</span></button><div class="session" id="session"></div><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
+</svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true" aria-label="Fermer le menu de navigation" title="Fermer le menu">☰ <span>Menu</span></button><div class="session" id="session"></div><button type="button" id="notifications-toggle" class="notifications-toggle" aria-label="Activer les notifications" title="Activer les notifications">🔔 Notifications</button><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
 <nav id="nav"></nav>
 <main><section id="app-intro" aria-labelledby="intro-title"><div class="intro-icon" aria-hidden="true">✦</div><div><h2 id="intro-title">Bienvenue sur EduKongo</h2><p>EduKongo est une application de gestion scolaire qui aide les équipes à inscrire les élèves, suivre les présences, saisir les notes, éditer les bulletins et enregistrer les paiements. Les données sont conservées sur cet appareil et peuvent être sauvegardées ou synchronisées.</p></div></section>
 <div id="home"></div><section id="win" class="workspace-page" aria-labelledby="workspace-title-0" hidden><div class="workspace-bar"><div><h2 id="workspace-title-0" tabindex="-1"></h2><p class="workspace-sub"></p></div><button type="button" class="workspace-close">← Tableau de bord</button></div><div id="main"></div></section></main>
@@ -1072,6 +1076,11 @@ const table=(head,rows)=>$("div",{className:"wrap"},$("table",{},$("tr",{},...he
 const form=(onsubmit,label,...kids)=>$("form",{className:"noprint",onsubmit:async e=>{e.preventDefault();try{await onsubmit(e.target)}catch(err){if(!err?.saveFailure)notify(err?.message||"Cette action n’a pas abouti.","error")}}},...kids,$("button",{textContent:label,className:"primary"}));
 let toastTimer=0;
 function notify(message,kind="success"){
+  if(kind==="error"&&document.visibilityState==="hidden"&&"Notification" in window&&Notification.permission==="granted"&&localStorage.getItem("edukongo.notifications")==="on"){
+    const title="EduKongo · Attention";
+    const body=String(message).slice(0,180);
+    navigator.serviceWorker?.ready.then(reg=>reg.showNotification(title,{body,icon:"/favicon.ico",tag:"edukongo-alert"})).catch(()=>{});
+  }
   const region=document.getElementById("toast-region");if(!region)return;
   window.clearTimeout(toastTimer);region.className="toast-region "+kind;region.replaceChildren(
     $("span",{className:"toast-mark","aria-hidden":"true",textContent:kind==="error"?"!":"✓"}),
@@ -3552,6 +3561,35 @@ function choosePassword(){
 }
 choosePassword();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).catch(()=>{});
+const notificationButton=document.getElementById("notifications-toggle");
+const updateNotificationButton=()=>{
+  if(!notificationButton)return;
+  const supported="Notification" in window;
+  const enabled=supported&&Notification.permission==="granted"&&localStorage.getItem("edukongo.notifications")==="on";
+  notificationButton.disabled=!supported;
+  notificationButton.setAttribute("aria-pressed",String(enabled));
+  notificationButton.textContent=enabled?"🔔 Notifications activées":supported?"🔔 Activer les notifications":"🔕 Notifications indisponibles";
+  notificationButton.title=supported?(enabled?"Les alertes EduKongo sont activées":"Autoriser les alertes EduKongo sur cet appareil"):"Ce navigateur ne prend pas en charge les notifications";
+};
+notificationButton?.addEventListener("click",async()=>{
+  if(!("Notification" in window)){notify("Les notifications ne sont pas prises en charge par ce navigateur.","error");return}
+  try{
+    const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
+    if(permission!=="granted"){
+      localStorage.setItem("edukongo.notifications","off");
+      notify(permission==="denied"?"Autorisation refusée. Modifiez-la dans les paramètres du navigateur.":"Autorisation non accordée.", "error");
+    }else{
+      localStorage.setItem("edukongo.notifications","on");
+      const registration=await navigator.serviceWorker?.ready;
+      if(registration)await registration.showNotification("EduKongo est prêt !",{body:"Les alertes de l’application sont activées sur cet appareil.",tag:"edukongo-enabled"});
+      else new Notification("EduKongo est prêt !",{body:"Les alertes de l’application sont activées sur cet appareil."});
+      notify("Notifications activées sur cet appareil.");
+    }
+  }catch(error){notify("Impossible d’activer les notifications sur cet appareil.","error")}
+  updateNotificationButton();
+});
+updateNotificationButton();
+document.addEventListener("visibilitychange",updateNotificationButton);
 void boot();
 })();
 </script>
