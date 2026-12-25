@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.edukongo-openpay-callback]
 verify_jwt = false
+
+[functions.edukongo-resend-test]
+verify_jwt = true
