@@ -1,1 +1,1764 @@
-<!doctype html>...
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduKongo, gestion scolaire</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6fa;--surface:#fff;--ink:#17243a;--muted:#596980;--board:#2254a5;--accent:#e9f0ff;--line:#dce3ed;--green:#08765d;--shadow:0 3px 12px #263c5910;--radius:14px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 1rem/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:244px minmax(0,1fr);grid-template-rows:auto 1fr}
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:1rem;background:var(--surface);border-bottom:1px solid var(--line);padding:1rem 1.6rem;min-height:80px}
+.brand{display:flex;align-items:center;gap:.85rem}.brandmark{width:44px;height:44px;border-radius:12px;background:var(--board);color:white;display:grid;place-items:center;flex:none}.brandmark svg{width:27px;height:27px}
+h1,h2,h3,p{margin-top:0}h1{font-size:1.5rem;line-height:1.2;margin:0;letter-spacing:-.04em}h2{font-size:1.45rem;letter-spacing:-.025em;margin-bottom:1rem}h3{font-size:1.12rem}.sub{color:var(--muted);font-size:.86rem}.session{background:var(--accent);color:var(--board);padding:.35rem .8rem;border-radius:99px;font-size:.85rem;font-weight:650}.session:empty{display:none}
+nav{display:flex;flex-direction:column;gap:.3rem;background:var(--surface);border-right:1px solid var(--line);padding:1.2rem .8rem;align-self:stretch}nav:empty{display:none}nav:not(:empty)::before{content:"ESPACE DE TRAVAIL";font-size:.68rem;font-weight:750;letter-spacing:.12em;color:var(--muted);padding:.3rem .8rem .8rem}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:.55rem .85rem;min-height:42px;font-weight:600;transition:background .15s,border-color .15s}button:hover{background:var(--accent);border-color:var(--board)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #568cf0;outline-offset:2px}
+nav button{display:flex;align-items:center;gap:.7rem;text-align:left;border:1px solid transparent;background:transparent;padding:.65rem .8rem;color:var(--muted)}nav button[aria-current=true]{background:var(--accent);color:var(--board);font-weight:700}nav button:last-child{margin-top:1rem;border-top:1px solid var(--line);border-radius:0}svg.ui-icon{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{min-width:0;padding:clamp(1rem,3vw,2.5rem);width:100%;max-width:1500px;margin:0 auto}#home{max-width:1100px;margin:0 auto}body:has(nav:empty){display:block}body:has(nav:empty) main{max-width:590px;padding-top:clamp(1.5rem,6vh,5rem)}body:has(nav:empty) #home{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(1.2rem,4vw,2.5rem)}
+.hero{background:linear-gradient(115deg,#183e7a,#2863b8);color:#fff;border-radius:18px;padding:clamp(1.3rem,3vw,2.3rem);margin-bottom:1.5rem;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:180px;height:180px;border:32px solid #ffffff12;border-radius:50%;right:-35px;top:-65px;pointer-events:none}.hero h2{font-size:clamp(1.55rem,3vw,2.15rem);margin:0 0 .35rem}.hero p{color:#e1ebff;margin:0}.section-title{margin:1.6rem 0 .8rem;font-size:1.18rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:.8rem;margin:.6rem 0 1.4rem}.cards>*{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1rem 1.1rem;text-align:left;box-shadow:var(--shadow)}.cards b{display:block;font-size:1.7rem;line-height:1.25;letter-spacing:-.04em;color:var(--ink)}.cards:not(.tiles)>div{color:var(--muted);font-size:.9rem;border-top:3px solid var(--board)}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}.tiles button{display:flex;flex-direction:column;align-items:flex-start;gap:.7rem;min-height:100px;color:var(--ink)}.tiles button:hover{border-color:var(--board);background:var(--accent)}.tile-icon{display:grid;place-items:center;width:36px;height:36px;background:var(--accent);border-radius:10px;color:var(--board)}
+.workspace-dialog{position:static;width:100%;max-width:none;margin:0;padding:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.workspace-dialog:not([open]){display:none}main:has(.workspace-dialog[open]) #home{display:none}.workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.3rem;border-bottom:1px solid var(--line)}.workspace-bar h2{font-size:1.35rem;letter-spacing:-.025em}.workspace-close{font-size:.9rem}#main{padding:clamp(1rem,2.5vw,1.8rem)}
+form{display:flex;flex-wrap:wrap;align-items:end;gap:.8rem;background:#f8faff;border:1px solid var(--line);border-radius:12px;padding:1rem;margin-bottom:1.2rem}label{display:inline-flex;flex-direction:column;gap:.3rem;font-size:.88rem;font-weight:650;color:var(--muted);max-width:100%}input,select,textarea{background:var(--surface);border:1px solid #c8d3e2;border-radius:8px;padding:.55rem .7rem;min-height:42px;max-width:100%;font-size:1rem;color:var(--ink)}input[type=number]{width:7rem}input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--board)}label:has(input[type=checkbox]){flex-direction:row;align-items:center}form>div:has(.wrap){flex-basis:100%;min-width:0}.primary,form>button[type=submit],form>button:not([type]){background:var(--board);border-color:var(--board);color:white}.primary:hover,form>button:not([type]):hover{background:#193f7c;color:white}
+.wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px;margin:.6rem 0}table{border-collapse:collapse;width:100%;background:var(--surface);font-size:.94rem}td,th{padding:.65rem .8rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#edf2f9;color:#344865;font-size:.8rem;letter-spacing:.02em;white-space:nowrap}tr:last-child td{border-bottom:0}tbody tr:hover{background:#f7f9fd}
+.classe{margin:1rem 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.classe h2{margin:0;background:var(--accent);padding:.7rem 1rem;color:var(--board);font-size:1rem}.classe .wrap{margin:0;border:0;border-radius:0}
+.matiere{width:min(760px,95vw);max-height:90vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:1.4rem;box-shadow:0 12px 40px #17243a35}.matiere::backdrop{background:#17243a77}.signatures{display:flex;justify-content:space-between;gap:1rem;margin-top:2.5rem;padding-bottom:2rem}.bulletin{border:1px solid var(--line);border-radius:12px;padding:1.2rem;margin-top:1rem}
+details,fieldset{border:1px solid var(--line);border-radius:10px;padding:.8rem;margin:1rem 0}summary{cursor:pointer;font-weight:650}fieldset label{margin:.4rem}.noprint{max-width:100%}#home form{display:grid;gap:.85rem;background:none;border:0;padding:0}#home form label{display:flex}#home>button{margin-top:.3rem}.notice{background:#fff5df;border:1px solid #f1d497;color:#704807;border-radius:10px;padding:.75rem 1rem;margin:1rem 0}.notice button{margin-left:.5rem}
+@media(max-width:850px){body{display:block}header{padding:.8rem 1rem;min-height:65px}nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:.5rem;gap:.25rem;white-space:nowrap}nav:not(:empty)::before{display:none}nav button{padding:.5rem .7rem}nav button:last-child{margin:0;border:1px solid var(--line);border-radius:9px}main{padding:1rem}.session{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(max-width:520px){.sub{font-size:.75rem}.brandmark{width:36px;height:36px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}form{align-items:stretch}form>label{width:100%}form>button{width:100%}td,th{padding:.55rem}.session{font-size:.72rem}}
+@media print{body{display:block;background:white;color:black}header,nav,#home,.workspace-bar,.noprint,form,button,dialog.matiere,details{display:none!important}main,#main,.workspace-dialog{display:block!important;padding:0;margin:0;border:0;box-shadow:none}.wrap{overflow:visible;border:0}.bulletin{border:0;padding:0}th,td{border:1px solid #999;color:black;background:white}.receipt-print{display:block!important}}
+
+
+.school-logo{width:54px;height:54px;flex:none;filter:drop-shadow(0 2px 4px #193c8325)}.header-tools{display:flex;align-items:center;gap:.75rem}.header-tools button{color:var(--board)}#app-intro{display:flex;align-items:flex-start;gap:1rem;background:var(--surface);border:1px solid var(--line);border-left:4px solid #147b9c;border-radius:var(--radius);padding:1.15rem 1.3rem;margin:0 auto 1.25rem;max-width:1100px;box-shadow:var(--shadow)}.intro-icon{background:#e4f4f4;color:#08765d;border-radius:12px;display:grid;place-items:center;width:36px;height:36px;flex:none;font-size:1.35rem}#app-intro h2{font-size:1.15rem;margin:0 0 .3rem}#app-intro p{color:var(--muted);margin:0;font-size:.94rem}#about-dialog{width:min(480px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:1.5rem;color:var(--ink);box-shadow:0 12px 40px #17243a35}#about-dialog::backdrop{background:#17243a77}.about-heading{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem}.about-heading h2{margin:0}#about-dialog form{justify-content:flex-end;margin:1rem 0 0}body:has(nav:empty) #app-intro{margin-bottom:1rem}@media(max-width:600px){.school-logo{width:43px;height:43px}.header-tools{gap:.35rem}.header-tools button{padding:.4rem .55rem;font-size:.8rem}.session{display:none}#app-intro{padding:.85rem;gap:.65rem}}@media print{#app-intro,#about-dialog{display:none!important}}
+main:has(.workspace-dialog[open]) #app-intro{display:none}
+.auth-panel{width:100%}.auth-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.2rem}.auth-tabs button[aria-pressed=true]{background:var(--board);color:white;border-color:var(--board)}.auth-panel form{display:grid;gap:.8rem;background:none;border:0;padding:0}.auth-panel label{display:flex}.auth-status{color:var(--muted);margin:.3rem 0}.auth-panel>div>label{display:flex;margin-bottom:1rem}
+.workspace-dialog{position:fixed;inset:0;margin:auto;width:min(1080px,96vw);max-width:96vw;max-height:90vh;max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 65px #17243a40}
+.workspace-dialog::backdrop{background:#14243b80;backdrop-filter:blur(2px)}
+.workspace-bar{position:sticky;top:0;z-index:2;background:var(--surface);border-radius:18px 18px 0 0}
+.workspace-bar h2{margin:0}.workspace-sub{color:var(--muted);font-size:.85rem;margin:.15rem 0 0}
+.workspace-close{flex:none}
+@media(max-width:600px){.workspace-dialog{width:96vw;max-height:94dvh;border-radius:12px}.workspace-bar{padding:.8rem 1rem}}
+@media print{.workspace-dialog:not([open]){display:none!important}.workspace-dialog[open]{display:block!important;position:static!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;box-shadow:none!important}.workspace-bar,.workspace-dialog::backdrop{display:none!important}}
+.connection-landing{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1.4rem;box-shadow:var(--shadow)}
+.connection-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:.8rem}
+.connection-choice{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.35rem;padding:1rem;border-radius:12px}
+.connection-choice strong{color:var(--board);font-size:1rem}.connection-choice span{font-weight:400;color:var(--muted);font-size:.88rem}
+.auth-window{width:min(620px,96vw)}.auth-window-content{padding:1.3rem}.auth-window-content .auth-panel h2{font-size:1.15rem}
+body:has(nav:empty) main{max-width:820px}
+@media print{.auth-window{display:none!important}}
+
+/* Interface EduKongo */
+:root{--bg:#f2f5fa;--surface:#fff;--ink:#15253d;--muted:#52657e;--board:#2457a6;--accent:#e9f1ff;--line:#dbe4ef;--radius:16px;--shadow:0 4px 18px #1e355010}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(135deg,rgba(241,245,251,.34),rgba(246,249,253,.42)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center/cover fixed}
+header{background:#fff;border-bottom:1px solid var(--line);padding:.85rem clamp(1rem,3vw,2rem);min-height:74px}
+.brand h1{font-weight:780;letter-spacing:-.055em}.brand .sub{letter-spacing:.015em}
+.school-logo{width:48px;height:48px}.header-tools button{border-radius:99px;padding:.5rem .95rem}
+body:has(.launcher-shell) #app-intro,body:has(.auth-window[open]) #app-intro{display:none}
+body:has(nav:empty) main{max-width:1180px;padding:clamp(1rem,3vw,2.6rem)}
+body:has(.launcher-shell) #home{max-width:none;background:transparent;border:0;box-shadow:none;padding:0}
+.launcher-shell{display:grid;gap:1.5rem}
+.launch-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(200px,.8fr);align-items:center;gap:1rem;position:relative;overflow:hidden;border:1px solid #4269a3;border-radius:24px;background:radial-gradient(ellipse at 88% 24%,#315e9c 0,transparent 42%),linear-gradient(115deg,#10284f,#183e79 70%,#214a81);color:white;padding:clamp(1.5rem,4vw,3rem);box-shadow:0 14px 32px #183d7726}
+.launch-hero:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(90deg,transparent,#000)}
+.launch-copy,.launch-art{position:relative;z-index:1}.launch-eyebrow{display:inline-flex;align-items:center;gap:.45rem;border:1px solid #ffffff35;background:#ffffff12;color:#e1edff;border-radius:99px;padding:.3rem .75rem;font-size:.78rem;font-weight:700;letter-spacing:.035em}
+.launch-dot{width:8px;height:8px;background:#ffc66a;border-radius:50%;box-shadow:0 0 0 3px #ffc66a22}
+.launch-copy h2{font-size:clamp(2rem,4.6vw,3.5rem);letter-spacing:-.06em;line-height:1.07;margin:1rem 0 .65rem;font-weight:760}
+.launch-copy p{color:#d4e4fb;font-size:clamp(1rem,1.6vw,1.16rem);max-width:36rem;margin:0;line-height:1.55}
+.launch-art svg{display:block;width:100%;height:auto;max-height:230px}
+.launch-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.launch-section-head h3{font-size:1.32rem;letter-spacing:-.035em;margin:0}.launch-section-head p{font-size:.92rem;color:var(--muted);margin:0}
+.launch-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.9rem;margin-top:-.75rem}
+.launch-card{grid-column:span 2;display:flex;align-items:flex-start;position:relative;flex-direction:column;gap:.85rem;text-align:left;min-height:168px;padding:1.15rem 1.2rem;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);transition:transform .15s,border-color .15s,box-shadow .15s}
+.launch-card:hover{transform:translateY(-2px);background:var(--surface);border-color:#89a9d8;box-shadow:0 8px 22px #183d771a}
+.launch-icon-wrap{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e8f0ff;color:#2457a6;flex:none}
+.launch-card[data-kind=staffdevice] .launch-icon-wrap{background:#e1f5ef;color:#087259}
+.launch-card[data-kind=enroll] .launch-icon-wrap{background:#fff0d9;color:#985b10}
+.launch-card[data-kind=platform] .launch-icon-wrap{background:#f0eaff;color:#6546ac}
+.launcher-icon{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.launch-card-copy{display:grid;gap:.28rem}.launch-card-copy strong{font-size:1.03rem;font-weight:720;letter-spacing:-.025em;color:var(--ink)}
+.launch-card-copy>span{font-size:.88rem;font-weight:450;line-height:1.45;color:var(--muted)}
+.launch-arrow{position:absolute;top:1.15rem;right:1.2rem;font-size:1.5rem;font-weight:400;color:#7187a5;line-height:1}
+.launch-secondary{grid-column:span 3;flex-direction:row;align-items:center;min-height:88px;padding-right:2.5rem;box-shadow:none}
+.launch-secondary .launch-arrow{top:50%;transform:translateY(-50%)}
+.hero{background:linear-gradient(115deg,#153563,#2457a6);border:1px solid #3d68a1;box-shadow:var(--shadow);border-radius:18px}
+#home .cards:not(.tiles)>div{border-top:3px solid #4d79bc;background:linear-gradient(145deg,#fff,#f7faff);padding:1.15rem}
+.tiles button{border-radius:14px;min-height:100px}.tiles .tile-icon{background:#e9f1ff}
+nav button{border-radius:10px;font-weight:600}nav button[aria-current=true]{box-shadow:inset 3px 0 var(--board)}
+.workspace-dialog{border-radius:18px}.workspace-bar{background:#f8faff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #4b86e3;outline-offset:3px}
+@media(max-width:760px){.launch-hero{grid-template-columns:1fr;padding:1.3rem;gap:.8rem;border-radius:18px}.launch-copy h2{font-size:clamp(1.6rem,5vw,2.2rem)}.launch-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.launch-card,.launch-secondary{grid-column:span 1;min-height:140px;flex-direction:column;align-items:flex-start;padding:.9rem;gap:.55rem}.launch-secondary .launch-arrow{top:.9rem;transform:none}.launch-arrow{right:.9rem;top:.9rem}.launch-section-head{display:block}.launch-section-head p{margin-top:.2rem}.launch-art{height:clamp(210px,46vw,300px);min-height:210px;margin:0}}
+@media(max-width:390px){.launch-hero{grid-template-columns:1fr}.launch-art{display:block;height:220px;min-height:220px}.launch-card-copy strong{font-size:.95rem}.launch-card-copy>span{font-size:.82rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media print{.launcher-shell{display:none!important}}
+
+
+.workspace-launcher{display:grid;gap:.8rem;margin-bottom:1.5rem}
+.workspace-launcher>input{width:min(420px,100%);border-radius:11px;background:#fff}
+.launch-count:empty{display:none}.launch-count{margin:0;color:var(--muted);font-size:.85rem}
+.workspace-launch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:.75rem}
+.workspace-launch-card{display:flex;align-items:center;gap:.8rem;text-align:left;min-height:84px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow);padding:.9rem}
+.workspace-launch-card:hover{border-color:#8eabd2;background:#f8fbff}.workspace-launch-card .tile-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:var(--accent);color:var(--board)}
+.workspace-launch-copy{display:grid;gap:.15rem;flex:1;min-width:0}.workspace-launch-copy strong{font-size:.97rem;color:var(--ink)}.workspace-launch-copy small{font-weight:400;font-size:.79rem;line-height:1.35;color:var(--muted)}
+.workspace-launch-arrow{font-size:1.4rem;color:#7087a6;font-weight:400}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}
+#win .workspace-bar,.workspace-dialog .workspace-bar{border-bottom:1px solid var(--line)}
+@media(max-width:850px){nav{position:relative;max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}.workspace-launch-grid{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}}
+@media(max-width:480px){.workspace-launch-grid{grid-template-columns:1fr}.workspace-launch-card{min-height:70px}}
+
+
+.sync-overview{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1rem 1.15rem;box-shadow:var(--shadow)}
+.sync-overview-info{display:grid;gap:.3rem}.sync-overview-info p{margin:0;color:var(--muted);font-size:.86rem}
+.sync-state,.network-indicator{width:fit-content;font-weight:650;font-size:.82rem;border-radius:99px;padding:.22rem .65rem}
+.sync-state.ready{background:#e1f5ed;color:#09634b}.sync-state.pending{background:#fff0d7;color:#794707}.sync-state.local{background:#e9f1ff;color:#2457a6}
+.network-indicator{background:#edf2f8;color:#52657e;font-weight:500}
+.sync-choice{width:min(550px,95vw)}.sync-choice-body{padding:1.2rem 1.4rem}.sync-actions{display:flex;flex-wrap:wrap;gap:.55rem}
+
+
+[hidden]{display:none!important}
+.workspace-page{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.workspace-page .workspace-bar{background:#f8faff}
+.workspace-page .workspace-sub{margin:.25rem 0 0;color:var(--muted,#52657e)}
+.route-page{max-width:900px;margin:0 auto}
+.route-back{margin:0 0 1rem}
+.company-page{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(1.2rem,3vw,2rem)}
+.company-page h2{margin:.4rem 0}.company-page p{line-height:1.6}
+.company-contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.8rem;margin-top:1.3rem}
+.company-contact{border:1px solid var(--line);border-radius:12px;padding:1rem;overflow-wrap:anywhere}
+.company-contact strong{display:block;margin-bottom:.4rem}
+.company-contact a{color:var(--primary,#2457a6);text-decoration:underline}
+.route-notice{padding:1rem;border:1px solid var(--line);border-radius:12px;margin-bottom:1rem;background:var(--surface)}
+.route-notice button{margin:.4rem .4rem 0 0}
+@media print{.workspace-page{border:0;box-shadow:none;overflow:visible}.workspace-page .workspace-bar,.route-back{display:none!important}}
+
+nav a{display:flex;align-items:center;gap:.7rem;text-align:left;padding:.65rem .8rem;color:var(--muted);border:1px solid transparent;border-radius:10px;text-decoration:none;font-weight:600}
+nav a:hover,nav a[aria-current=page]{background:var(--accent);color:var(--board)}
+nav a[aria-current=page]{box-shadow:inset 3px 0 var(--board)}
+.workspace-launch-card,.launch-card{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
+@media(max-width:850px){nav a{padding:.5rem .7rem;flex:none}}
+.workspace-page{position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;height:100dvh;max-width:none;margin:0;padding:0;border:0;border-radius:0;overflow:auto;background:linear-gradient(rgba(244,246,250,.38),rgba(244,246,250,.44)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center/cover fixed;box-shadow:none}
+.workspace-page .workspace-bar{position:sticky;top:0;z-index:5;background:#ffff}
+.workspace-page #main{min-height:calc(100dvh - 88px);background:rgba(247,250,255,.58);backdrop-filter:blur(3px)}
+.route-page{position:fixed;inset:0;z-index:999;width:100vw;height:100vh;height:100dvh;max-width:none;margin:0;padding:clamp(1rem,5vw,3.5rem);overflow:auto;background:linear-gradient(rgba(244,246,250,.76),rgba(244,246,250,.80)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center/cover fixed}
+.route-page>.auth-panel,.route-page>.company-page{max-width:900px;margin:1rem auto}
+.toast-region{position:fixed;z-index:1200;top:1rem;right:1rem;display:flex;align-items:center;gap:.8rem;width:min(480px,calc(100vw - 2rem));padding:.75rem 1rem;border:1px solid #b9d8c8;border-left:5px solid #19845f;border-radius:12px;background:#fff;color:#173b2d;box-shadow:0 12px 36px #17243a2b}
+.toast-region.error{border-color:#ecc2bc;border-left-color:#b9382e;background:#fff8f6;color:#76251d}
+.toast-region .toast-mark{display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;background:#e2f4e8;color:#14764d;font-weight:800;flex:none}
+.toast-region.error .toast-mark{background:#fee7e3;color:#b9382e}
+.toast-message{flex:1}.toast-region button{min-height:34px;padding:.35rem .65rem}
+.congo-flag{display:inline-block;font-size:1rem;vertical-align:-.08em}
+.launch-art{position:relative;align-self:stretch;height:100%;min-height:300px;margin:0;min-width:0;overflow:hidden;border-radius:20px;background:#e4edf7;box-shadow:0 20px 42px #0b245344}
+.launch-photo{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 42%}
+.launch-art figcaption{position:absolute;bottom:.6rem;left:.6rem;right:.6rem;border-radius:9px;padding:.3rem .55rem;background:#10294bd9;color:white;font-size:.68rem;line-height:1.3}
+.school-document-heading{display:flex;align-items:center;gap:1rem;padding:.9rem 1rem;margin:0 0 1rem;border-bottom:2px solid var(--board);background:#f7f9fd}
+.school-document-heading img{width:70px;height:70px;object-fit:contain}
+.school-document-identity strong{display:block;font-size:1.3rem;color:var(--board)}
+.school-document-identity p{margin:.1rem 0;font-size:.9rem}
+.incident-card,.admin-school{padding:1rem;margin:.7rem 0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.incident-card-head,.admin-school-head,.admin-admin-row{display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+.incident-card-head span,.admin-school-count{color:var(--muted);font-size:.85rem}
+.incident-card p{margin:.55rem 0}.admin-school-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:.8rem}
+.admin-admin-row{padding:.4rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.form-hint{color:var(--muted);font-size:.88rem}
+#main textarea{width:min(100%,42rem);min-height:6rem;padding:.65rem .75rem;border:1px solid #c8d3e2;border-radius:8px;font:inherit}
+@media(max-width:850px){.workspace-page .workspace-bar{align-items:flex-start;padding:.75rem 1rem}.workspace-page #main{padding:1rem}.route-page{padding:1rem}.launch-photo{min-height:190px}.toast-region{top:.6rem;right:.6rem}}
+@media print{.workspace-page{position:static;width:auto;height:auto;max-height:none;background:white}.route-page{position:static;width:auto;height:auto;background:white}.toast-region{display:none}.school-document-heading{break-inside:avoid}}
+.secret-field{display:flex;align-items:center;gap:.4rem;width:min(100%,26rem)}.secret-field input{flex:1;min-width:0}.reveal-secret{min-width:4.6rem;padding:.45rem .6rem;color:var(--board);font-size:.82rem}
+.student-search-tools{display:flex;align-items:end;gap:.75rem;flex-wrap:wrap}.student-search-tools label{min-width:min(260px,100%)}
+.student-potential{display:inline-flex;width:max-content;max-width:100%;padding:.35rem .7rem;border-radius:999px;border:1px solid var(--line);font-weight:700}
+.student-potential.positive{color:#116344;background:#e8f6ef;border-color:#a5d8bf}.student-potential.support{color:#8a4d0a;background:#fff4df;border-color:#f0d097}.student-potential.neutral{color:#325078;background:#edf3fb}
+.student-remark{padding:.75rem 1rem;background:#f7f9fd;border-left:3px solid #5e7fb5;border-radius:8px;white-space:pre-wrap}
+.attendance-alert{margin:1rem 0;padding:1rem 1.2rem;border:1px solid #e7b6a5;border-left:5px solid #b84536;border-radius:13px;background:#fff6f2;color:#69241d}.attendance-alert p{margin:.35rem 0}
+.calendar-toolbar{display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap}.calendar-toolbar>p{max-width:38rem;color:var(--muted)}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35rem;margin:1rem 0 1.5rem}
+.calendar-weekday{padding:.4rem;text-align:center;font-size:.78rem;font-weight:750;color:var(--muted)}
+.calendar-empty{min-height:75px}
+.calendar-day{display:flex;flex-direction:column;gap:.22rem;min-height:82px;padding:.42rem;border:1px solid var(--line);border-radius:9px;background:#fffffff0}
+.calendar-day>strong{font-size:.87rem}.calendar-holiday{border-color:#d7b56a;background:#fff9eb}
+.calendar-mark{display:block;border-radius:6px;padding:.18rem .3rem;font-size:.68rem;line-height:1.25;overflow-wrap:anywhere}
+.holiday-mark{background:#fff0c9;color:#694b0b}.event-mark{background:#e5efff;color:#214e8a}
+.calendar-item{display:grid;gap:.4rem;margin:.55rem 0;padding:.8rem 1rem;border:1px solid var(--line);border-radius:11px;background:#fff}.calendar-item span{color:var(--muted)}
+.event-item{border-left:4px solid #517cc1}.holiday-item{border-left:4px solid #cf9c35}
+.bulletin{width:min(100%,900px);margin:1.25rem auto;border:1px solid #9baac0;border-radius:10px;padding:1.15rem;background:#fff;box-shadow:0 3px 14px #20344c12}
+.bulletin-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;border-bottom:2px solid var(--board);padding:.4rem 0 .8rem;margin-bottom:1rem}
+.bulletin-heading h2,.bulletin-heading p{margin:0}.bulletin-heading p{color:var(--muted);font-size:.88rem}
+.bulletin-section-title{margin:1rem 0 .45rem;border-bottom:1px solid #9baac0;padding-bottom:.35rem}
+.bulletin-meta-grid,.bulletin-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin:.8rem 0}
+.bulletin-cell{display:grid;gap:.25rem;min-height:68px;padding:.55rem .7rem;border:1px solid #aab6c7;border-radius:6px}
+.bulletin-cell>span{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.bulletin-cell>strong{font-size:1rem}
+.bulletin .wrap{border:1px solid #8999ae}.bulletin table{border-collapse:collapse}.bulletin th,.bulletin td{border:1px solid #aab6c7;padding:.55rem .65rem}
+.bulletin-comment{padding:.7rem .85rem;border:1px solid #b6c1cf;border-radius:6px;margin:1rem 0}.bulletin-comment p{margin:.25rem 0 0;white-space:pre-wrap}
+.bulletin-signature-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.8rem}
+.bulletin-signature{display:flex;flex-direction:column;justify-content:space-between;gap:2.8rem;padding:.7rem;border:1px solid #aab6c7;border-radius:6px}.bulletin-signature span{border-top:1px solid #aab6c7;padding-top:.35rem;font-size:.82rem}
+.teacher-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem}
+@media(max-width:620px){.calendar-day{min-height:58px;padding:.3rem}.calendar-mark{font-size:.58rem}.bulletin{padding:.65rem}.bulletin-heading{display:block}.bulletin-meta-grid,.bulletin-summary-grid{grid-template-columns:1fr 1fr}.bulletin-signature-grid{grid-template-columns:1fr}.student-search-tools{display:grid}}
+@media print{.bulletin{width:100%;max-width:none;margin:0;border:1px solid #444;border-radius:0;padding:.6rem;box-shadow:none;break-inside:avoid}.bulletin th,.bulletin td,.bulletin-cell,.bulletin-signature,.bulletin-comment{border-color:#333!important;background:#fff!important;color:#000!important}.bulletin-heading{border-color:#000}.bulletin-section-title{border-color:#555}.bulletin table{width:100%;font-size:10pt}.bulletin th,.bulletin td{padding:.38rem}.bulletin-summary-grid{margin:.5rem 0}.bulletin-signature-grid{break-inside:avoid}}
+.about-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0}.about-tabs button[aria-pressed="true"]{background:var(--board);color:white;border-color:var(--board)}.about-content{line-height:1.7}.about-content h3{margin-top:1rem}.about-content p{padding:.65rem 0;border-bottom:1px solid var(--line)}.faq-item{background:#fbfcff}.faq-item p{margin:.6rem 0 0}.flag-preferences{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.35rem;margin:.6rem 0}.flag-preferences label{padding:.5rem;border:1px solid var(--line);border-radius:9px}.school-document-flags{font-size:1.25rem;letter-spacing:.2em;margin:.2rem 0}
+
+/* Drapeaux visibles dans l'application et sur l'accueil */
+.welcome-flag-stage{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(.55rem,2vw,1rem);margin:1.15rem 0 1rem;min-height:clamp(76px,10vw,112px);perspective:700px}
+.welcome-flag{display:inline-grid;place-items:center;font-family:system-ui,sans-serif;font-size:clamp(3.4rem,7vw,5.5rem);line-height:1;filter:drop-shadow(0 9px 12px #071a3c55);transform-origin:50% 65%;animation:welcomeFlagWave 3.2s ease-in-out infinite;animation-delay:calc(var(--flag-index,0)*.18s);will-change:transform}
+.welcome-flag-primary{position:relative;display:block;width:clamp(150px,24vw,250px);height:clamp(100px,16vw,166px);font-size:0;filter:drop-shadow(0 12px 18px #061b3d66);animation:none;transform:none;perspective:650px}
+.welcome-flag-primary:before{content:"";position:absolute;z-index:2;left:-7px;top:-5%;height:110%;width:7px;border-radius:5px;background:linear-gradient(90deg,#657080,#f8fafc 48%,#64748b);box-shadow:2px 2px 5px #061b3d55}
+.congo-flag-svg{display:block;width:100%;height:100%;overflow:visible;border-radius:0 3px 3px 0;transform-origin:left center;transform-style:preserve-3d;animation:congoFlagFlutter 1.55s ease-in-out infinite;filter:drop-shadow(2px 1px 2px #071a3c22)}
+@keyframes congoFlagFlutter{0%,100%{transform:perspective(650px) rotateY(-16deg) skewY(2deg) scaleX(.96)}25%{transform:perspective(650px) rotateY(8deg) skewY(-1.5deg) scaleX(1)}50%{transform:perspective(650px) rotateY(-10deg) skewY(1deg) scaleX(.97)}75%{transform:perspective(650px) rotateY(14deg) skewY(-2deg) scaleX(.94)}}
+@media(prefers-reduced-motion:reduce){.welcome-flag,.congo-flag-svg{animation:none;will-change:auto}}
+@media print{.class-bulletin{break-after:page}.class-bulletin:last-child{break-after:auto}}
+.congo-flag,.flag-mini{display:inline-block;width:1.5em;height:1em;vertical-align:-.15em;border-radius:2px;background:center/100% 100% no-repeat;font-size:1rem}
+.flag-mini{margin-right:.4rem}.congo-flag{background-image:url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-cg%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3CclipPath%20id%3D%22cg-a%22%3E%0A%20%20%20%20%20%20%3Cpath%20fill-opacity%3D%22.7%22%20d%3D%22M-79.5%2032h640v480h-640z%22/%3E%0A%20%20%20%20%3C/clipPath%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%20stroke-width%3D%221pt%22%20clip-path%3D%22url%28%23cg-a%29%22%20transform%3D%22translate%2879.5%20-32%29%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff0%22%20d%3D%22M-119.5%2032h720v480h-720z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%2300ca00%22%20d%3D%22M-119.5%2032v480l480-480z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22red%22%20d%3D%22M120.5%20512h480V32z%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E")}
+.welcome-flag,.welcome-flag.welcome-flag-primary{animation:none;transform:none;filter:none;width:clamp(78px,11vw,112px);height:clamp(52px,7.3vw,75px);font-size:0}
+.welcome-flag.welcome-flag-primary{width:clamp(150px,24vw,250px);height:clamp(100px,16vw,166px)}
+.welcome-flag-stage{row-gap:2.4rem;margin-bottom:2.4rem}
+.wf-flag{display:flex;width:100%;height:100%}
+.wf-pole{flex:none;width:5px;height:135%;border-radius:6px 6px 2px 2px;background:linear-gradient(90deg,#6b7280,#f3f4f6,#6b7280)}
+.wf-cloth{display:flex;flex:1;height:100%;filter:drop-shadow(0 8px 10px #061b3d55)}
+.wf-cloth i{flex:1;margin-right:-.5px;animation:wfWave 2.2s linear infinite}
+@keyframes wfWave{0%,50%,100%{transform:translateY(0);filter:brightness(1)}25%{transform:translateY(calc(var(--a)*9%));filter:brightness(calc(1 - var(--a)*.22))}75%{transform:translateY(calc(var(--a)*-9%));filter:brightness(calc(1 + var(--a)*.18))}}
+@media(prefers-reduced-motion:reduce){.wf-cloth i{animation:none}}
+</style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
+</head>
+<body>
+<header><div class="brand"><svg class="school-logo" viewBox="0 0 64 64" role="img" aria-label="Logo EduKongo, livre et mortier scolaire"><defs><linearGradient id="logoBlue" x2="1" y2="1"><stop stop-color="#193c83"/><stop offset="1" stop-color="#147b9c"/></linearGradient></defs><rect x="1" y="1" width="62" height="62" rx="17" fill="url(#logoBlue)"/><path d="M9 35c8-2 15-1 23 4 8-5 15-6 23-4v16c-9-2-16 0-23 5-7-5-14-7-23-5z" fill="#f5c45e"/><path d="M12 32c7-1 14 0 20 5 6-5 13-6 20-5v15c-8-1-14 1-20 6-6-5-12-7-20-6z" fill="#fff"/><path d="M32 38v13M16 37c5 0 9 1 12 3m-12 2c5 0 9 1 12 3m8-5c4-2 8-3 12-3m-12 8c4-2 8-3 12-3" fill="none" stroke="#67a8c0" stroke-width="1.7" stroke-linecap="round"/><path d="m9 21 23-11 23 11-23 11z" fill="#f5c45e"/><path d="M19 28v5c8 5 18 5 26 0v-5l-13 6z" fill="#fff"/><path d="M51 23v10" stroke="#f5c45e" stroke-width="2.5" stroke-linecap="round"/><circle cx="51" cy="35" r="2.5" fill="#f5c45e"/></svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><div class="session" id="session"></div><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
+<nav id="nav"></nav>
+<main><section id="app-intro" aria-labelledby="intro-title"><div class="intro-icon" aria-hidden="true">✦</div><div><h2 id="intro-title">Bienvenue sur EduKongo</h2><p>EduKongo est une application de gestion scolaire qui aide les équipes à inscrire les élèves, suivre les présences, saisir les notes, éditer les bulletins et enregistrer les paiements. Les données sont conservées sur cet appareil et peuvent être sauvegardées ou synchronisées.</p></div></section>
+<div id="home"></div><section id="win" class="workspace-page" aria-labelledby="workspace-title-0" hidden><div class="workspace-bar"><div><h2 id="workspace-title-0" tabindex="-1"></h2><p class="workspace-sub"></p></div><button type="button" class="workspace-close">← Tableau de bord</button></div><div id="main"></div></section></main>
+<div id="toast-region" class="toast-region" hidden role="status" aria-live="polite" aria-atomic="true"></div>
+<script src="supabase-config.js"></script>
+<script>
+(()=>{"use strict";
+ document.getElementById("about-open").addEventListener("click",()=>navigate("#/a-propos"));
+// Configuration publique centralisée. Une clé secrète ne doit jamais être utilisée ici.
+const centralCloud=()=>{
+  const c=window.EDUKONGO_CONFIG??{},url=String(c.url??"").trim().replace(/\/$/,""),key=String(c.publishableKey??"").trim();
+  let publicKey=key.startsWith("sb_publishable_");
+  if(!publicKey&&key.split(".").length===3){
+    try{publicKey=JSON.parse(atob(key.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).role==="anon"}catch{}
+  }
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)&&publicKey?{url,key}:null;
+};
+// Chaque école possède son propre espace de stockage sur cet appareil.
+const rawStore=window.localStorage, registryKey="edukongo.schools.v1", activeKey="edukongo.activeSchool";
+const readRegistry=()=>{try{const a=JSON.parse(rawStore.getItem(registryKey));return Array.isArray(a)?a:[]}catch{return[]}};
+const writeRegistry=a=>rawStore.setItem(registryKey,JSON.stringify(a));
+let schools=readRegistry();
+if(!schools.length&&(rawStore.getItem("edukongo.comptes")||rawStore.getItem("edukongo.gestion.v1"))){
+  let old={};try{old=JSON.parse(rawStore.getItem("edukongo.gestion.v1"))??{}}catch{}
+  schools=[{id:"legacy",name:old.school||"École existante"}];writeRegistry(schools);
+}
+let activeSchool=sessionStorage.getItem(activeKey);
+if(!schools.some(s=>s.id===activeSchool))activeSchool=schools[0]?.id??null;
+const scopedKey=k=>activeSchool==="legacy"?k:"edukongo.tenant."+(activeSchool??"unselected")+"."+k;
+const localStorage={getItem:k=>rawStore.getItem(scopedKey(k)),setItem:(k,v)=>rawStore.setItem(scopedKey(k),v)};
+const selectSchool=id=>{sessionStorage.setItem(activeKey,id);location.reload()};
+const schoolName=()=>schools.find(s=>s.id===activeSchool)?.name??"";
+const KEY="edukongo.gestion.v1";
+let db={students:[],attendance:{},grades:[],payments:[],incidents:[],schoolProfile:{}};
+let locked=false,role=null,vaultKey=null;
+const demo=()=>{const d={students:[],attendance:{},grades:[],payments:[],incidents:[],schoolProfile:{},demo:true};
+  ["Élève Exemple A","Élève Exemple B","Élève Exemple C"].forEach((name,i)=>{const id="demo"+i;d.students.push({id,name,cls:"3e"});
+    d.grades.push({sid:id,term:"1",subject:"Mathématiques",note:9+i*3,coef:4},{sid:id,term:"1",subject:"Français",note:12+i,coef:3});
+    if(i<2)d.payments.push({id:"pay"+i,no:i+1,sid:id,amount:15000,motif:"Scolarité (exemple)",date:new Date().toLocaleDateString("fr-CA")})});
+  return d};
+const valid=d=>d&&Array.isArray(d.students)&&Array.isArray(d.grades)&&Array.isArray(d.payments)&&d.attendance&&typeof d.attendance==="object";
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d?.kind==="edukongo-aes-gcm"){locked=true;db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}}}else{if(!valid(d))throw 0;db=d}}else db=demo();db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile&&typeof db.schoolProfile==="object"?db.schoolProfile:{}}catch{locked=true}
+const save=async(announce=true,queueServer=true)=>{try{if(locked&&!vaultKey)throw 0;if(activeSchool&&!vaultKey)throw 0;
+  const stored=vaultKey?await seal(db,vaultKey):db;localStorage.setItem(KEY,JSON.stringify(stored));
+  if(activeSchool&&db.school){const list=readRegistry();const school=list.find(x=>x.id===activeSchool);if(school&&school.name!==db.school){school.name=db.school;writeRegistry(list);schools=list}}
+  applySchoolTheme();if(queueServer)queueAutoSync();if(announce)notify("Modifications enregistrées.");return true
+}catch{const failure=Object.assign(new Error("Données non enregistrées. Vérifiez le code de l’école ou exportez une sauvegarde."),{saveFailure:true});notify(failure.message,"error");throw failure}};
+const $=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props))k.startsWith("aria-")?e.setAttribute(k,v):e[k]=v;e.append(...kids);return e};
+const main=document.getElementById("main"),nav=document.getElementById("nav");
+const show=(...n)=>main.replaceChildren(...n);
+// Page dédiée à un détail : le bouton Retour du navigateur ramène à la rubrique.
+const detailPage=(...n)=>{
+  if(!location.hash.endsWith("/detail"))history.pushState(null,"",location.hash+"/detail");
+  show(btn("← Retour",()=>history.back(),"noprint"),...n);window.scrollTo(0,0);
+};
+const btn=(t,onclick,className="")=>$("button",{type:"button",textContent:t,className,onclick:async e=>{try{await onclick?.(e)}catch(err){if(!err?.saveFailure)notify(err?.message||"Cette action n’a pas abouti.","error")}}});
+const field=(t,el)=>$("label",{},t,el);
+const input=(props={})=>$("input",{required:true,...props});
+const visibleSecret=el=>{const toggle=$("button",{type:"button",className:"reveal-secret",textContent:"Afficher", "aria-label":"Afficher le code ou le mot de passe","aria-pressed":"false"});
+  toggle.onclick=()=>{const visible=el.type==="password";el.type=visible?"text":"password";toggle.textContent=visible?"Masquer":"Afficher";toggle.setAttribute("aria-pressed",String(visible))};
+  return $("span",{className:"secret-field"},el,toggle)};
+const select=items=>$("select",{},...items.map(([value,textContent])=>$("option",{value,textContent})));
+const table=(head,rows)=>$("div",{className:"wrap"},$("table",{},$("tr",{},...head.map(h=>$("th",{textContent:h}))),...rows.map(r=>$("tr",{},...r.map(c=>$("td",{},c))))));
+const form=(onsubmit,label,...kids)=>$("form",{className:"noprint",onsubmit:async e=>{e.preventDefault();try{await onsubmit(e.target)}catch(err){if(!err?.saveFailure)notify(err?.message||"Cette action n’a pas abouti.","error")}}},...kids,$("button",{textContent:label,className:"primary"}));
+let toastTimer=0;
+function notify(message,kind="success"){
+  const region=document.getElementById("toast-region");if(!region)return;
+  window.clearTimeout(toastTimer);region.className="toast-region "+kind;region.replaceChildren(
+    $("span",{className:"toast-mark","aria-hidden":"true",textContent:kind==="error"?"!":"✓"}),
+    $("span",{className:"toast-message",textContent:String(message)}),
+    btn("Fermer",()=>{window.clearTimeout(toastTimer);region.hidden=true}));
+  region.hidden=false;region.setAttribute("role",kind==="error"?"alert":"status");
+  toastTimer=window.setTimeout(()=>{region.hidden=true},5200);
+}
+let autoSyncHandler=null,autoSyncTimer=0,autoSyncBusy=false,autoSyncAgain=false,autoSyncLastError="";
+function queueAutoSync(){
+  if(!autoSyncHandler||!navigator.onLine)return;
+  window.clearTimeout(autoSyncTimer);
+  autoSyncTimer=window.setTimeout(async()=>{
+    if(autoSyncBusy){autoSyncAgain=true;return}
+    autoSyncBusy=true;
+    try{
+      await autoSyncHandler();autoSyncLastError="";
+      notify("Données envoyées au serveur.");
+    }catch(error){
+      const message=error?.message||"Échec de l’envoi au serveur. Les données restent sur cet appareil.";
+      if(message!==autoSyncLastError){autoSyncLastError=message;notify(message,"error")}
+    }finally{
+      autoSyncBusy=false;
+      if(autoSyncAgain){autoSyncAgain=false;queueAutoSync()}
+    }
+  },650);
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
+const byId=id=>db.students.find(s=>s.id===id);
+const LEVELS=["6e","5e","4e","3e","2nde","1re","Terminale"];
+const classes=()=>[...new Set([...LEVELS,...db.students.map(s=>s.cls)])];
+db.students.forEach(s=>{if(s.id.startsWith("demo")&&s.cls==="3e A")s.cls="3e"});
+const inClass=c=>db.students.filter(s=>s.cls===c).sort((a,b)=>a.name.localeCompare(b.name,"fr",{numeric:true,sensitivity:"base"}));
+const classSelect=()=>{const el=select(classes().map(c=>[c,c]));el.value=classes().find(c=>inClass(c).length)??classes()[0];return el};
+const termSelect=()=>select([["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]);
+const needStudents=()=>db.students.length?false:(show($("p",{textContent:"Inscrivez d’abord un élève dans l’onglet Élèves."})),true);
+const average=(sid,term)=>{const g=db.grades.filter(x=>x.sid===sid&&x.term===term),w=g.reduce((a,x)=>a+x.coef,0);return w?g.reduce((a,x)=>a+x.note*x.coef,0)/w:null};
+function applySchoolTheme(){
+  const color=db.schoolProfile?.accentColor;
+  if(/^#[0-9a-f]{6}$/i.test(color??""))document.documentElement.style.setProperty("--board",color);
+}
+function schoolDocHeader(){
+  const p=db.schoolProfile??{},name=db.school||"Établissement scolaire";
+  const lines=[p.slogan,p.motto,p.address,[p.phone,p.email].filter(Boolean).join(" · ")].filter(Boolean);
+  const identity=$("div",{className:"school-document-identity"},$("strong",{textContent:name}),...lines.map(x=>$("p",{textContent:x})));
+  return $("div",{className:"school-document-heading"},...(p.logo?[$("img",{src:p.logo,alt:"Logo de "+name})]:[]),identity);
+}
+function incidents(){
+  if(needStudents())return;
+  const student=select(db.students.map(s=>[s.id,s.name+" ("+s.cls+")"])),
+    date=input({type:"date",value:today()}),
+    category=select([["Bousculade ou désordre","Bousculade ou désordre"],["Bagarre","Bagarre"],["Perturbation du cours","Perturbation du cours"],["Dégradation","Dégradation"],["Retard ou déplacement non autorisé","Retard ou déplacement non autorisé"],["Autre","Autre"]]),
+    facts=$("textarea",{rows:4,maxLength:1200,placeholder:"Décrire les faits observés, sans jugement."}),
+    followup=$("textarea",{rows:3,maxLength:800,placeholder:"Mesure prise ou suite à donner."});
+  const list=$("div");
+  const draw=()=>list.replaceChildren(...db.incidents.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>
+    $("article",{className:"incident-card"},$("div",{className:"incident-card-head"},$("strong",{textContent:String(byId(x.sid)?.name??"Élève supprimé")+" · "+x.category}),$("span",{textContent:x.date})),
+      $("p",{textContent:x.description}),$("p",{textContent:x.action?"Suite : "+x.action:"Aucune suite renseignée."}),
+      btn("Ouvrir le dossier",()=>openStudentDossier(x.sid,"Incidents")))));
+  show(form(async()=>{if(!facts.value.trim())return notify("Décrivez les faits observés avant d’enregistrer.","error");
+    db.incidents.push({id:uid(),sid:student.value,date:date.value,category:category.value,description:facts.value.trim(),action:followup.value.trim(),recordedBy:current?.prenom||role||"Surveillant",createdAt:new Date().toISOString()});
+    await save(false);notify("Incident ajouté au dossier de l’élève.");facts.value="";followup.value="";draw();
+  },"Enregistrer l’incident",field("Élève",student),field("Date",date),field("Motif",category),field("Faits observés",facts),field("Suite donnée",followup)),
+    $("p",{className:"form-hint",textContent:"Consignez uniquement des faits précis et une suite vérifiable."}),
+    $("h3",{textContent:"Incidents récents"}),list);
+}
+function openStudentDossier(id,back="Incidents"){
+  const st=byId(id);if(!st)return;
+  const records=db.incidents.filter(x=>x.sid===id).sort((a,b)=>b.date.localeCompare(a.date)),
+    attendanceRows=Object.entries(db.attendance).filter(([date,day])=>day[id]===false).map(([date])=>date).sort();
+  win.querySelector("h2").textContent="Dossier de "+st.name;
+  win.querySelector(".workspace-sub").textContent=[role,schoolName(),"Classe "+st.cls].filter(Boolean).join(" · ");
+  const parts=[btn("← Retour à "+back,()=>navigate("#/rubrique/"+encodeURIComponent(back)),"route-back"),schoolDocHeader(),
+    $("h3",{textContent:"Informations de l’élève"}),$("p",{textContent:"Nom : "+st.name+" · Classe : "+st.cls}),
+    $("h3",{textContent:"Bilan pédagogique"}),
+    $("p",{className:"student-potential "+(st.potential==="Très prometteur"?"positive":st.potential==="À accompagner"?"support":"neutral"),textContent:"Appréciation : "+(st.potential||"À suivre")}),
+    $("p",{className:"student-remark",textContent:st.remark||"Aucune remarque pédagogique enregistrée."})];
+  if(role==="Directeur"||role==="Enseignant"){
+    const potential=select([["Très prometteur","Très prometteur"],["En progrès","En progrès"],["À accompagner","À accompagner"],["À suivre","À suivre"]]);
+    potential.value=st.potential||"À suivre";
+    const remark=$("textarea",{rows:4,maxLength:1200,placeholder:"Observation individuelle, points forts et pistes de progrès."});
+    remark.value=st.remark||"";
+    parts.push(form(async()=>{
+      st.potential=potential.value;st.remark=remark.value.trim();st.remarkBy=current?.prenom||role;st.remarkAt=new Date().toISOString();
+      await save(false);notify("Bilan de "+st.name+" enregistré.");openStudentDossier(id,back);
+    },"Enregistrer le bilan",field("Appréciation",potential),field("Remarque individuelle",remark)));
+  }
+  parts.push($("h3",{textContent:"Présences et absences"}),
+    $("p",{textContent:"Présences : "+Object.values(db.attendance).filter(d=>d[id]===true).length+" · Absences : "+attendanceRows.length}),
+    ...(attendanceRows.length?[$("p",{className:"student-remark",textContent:"Jours d’absence : "+attendanceRows.join(", ")})]:[]),
+    $("h3",{textContent:"Incidents consignés ("+records.length+")"}));
+  if(records.length)parts.push(...records.map(x=>$("article",{className:"incident-card"},
+    $("div",{className:"incident-card-head"},$("strong",{textContent:x.category}),$("span",{textContent:x.date})),
+    $("p",{textContent:x.description}),$("p",{textContent:x.action?"Suite donnée : "+x.action:"Aucune suite renseignée."}),
+    $("small",{textContent:"Saisi par "+(x.recordedBy||"le personnel scolaire")}))));
+  else parts.push($("p",{textContent:"Aucun incident consigné pour cet élève."}));
+  if(allowed(role).includes("Notes"))parts.push($("h3",{textContent:"Notes"}),table(["Trimestre","Matière","Note"],db.grades.filter(x=>x.sid===id).map(x=>[x.term,x.subject,String(x.note)])));
+  if(allowed(role).includes("Frais"))parts.push($("h3",{textContent:"Paiements"}),table(["Reçu","Motif","Montant FCFA","Date"],db.payments.filter(x=>x.sid===id).map(x=>[String(x.no),x.motif,String(x.amount),x.date])));
+  parts.push(btn("Imprimer le dossier",()=>print(),"primary"));
+  show(...parts);window.scrollTo(0,0);
+}function schoolIdentity(){
+  const name=input({value:db.school??""}),slogan=input({value:db.schoolProfile?.slogan??""}),
+    motto=input({value:db.schoolProfile?.motto??""}),address=input({value:db.schoolProfile?.address??""}),
+    phone=input({value:db.schoolProfile?.phone??""}),email=input({type:"email",value:db.schoolProfile?.email??""}),
+    color=input({type:"color",value:/^#[0-9a-f]{6}$/i.test(db.schoolProfile?.accentColor??"")?db.schoolProfile.accentColor:"#2254a5"}),
+    logo=input({type:"file",accept:"image/png,image/jpeg,image/webp"}),preview=$("div");
+  const draw=()=>preview.replaceChildren(schoolDocHeader());
+  show(form(async()=>{
+    if(!name.value.trim())return notify("Renseignez le nom de l’école.","error");
+    const profile={...db.schoolProfile,slogan:slogan.value.trim(),motto:motto.value.trim(),address:address.value.trim(),phone:phone.value.trim(),email:email.value.trim(),accentColor:color.value};
+    const file=logo.files?.[0];
+    if(file){
+      if(file.size>700000)return notify("Le logo doit peser moins de 700 Ko.","error");
+      try{profile.logo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error("Lecture impossible"));reader.readAsDataURL(file)})}
+      catch{return notify("Impossible de lire ce logo.","error")}
+    }
+    db.school=name.value.trim();db.schoolProfile=profile;applySchoolTheme();await save(false);notify("Identité et personnalisation enregistrées.");draw();
+  },"Enregistrer l’identité",field("Nom de l’école",name),field("Slogan",slogan),field("Devise",motto),
+    field("Adresse",address),field("Téléphone",phone),field("E-mail",email),field("Couleur principale",color),field("Logo de l’école (PNG, JPEG ou WebP)",logo)),
+    $("h3",{textContent:"Aperçu des documents"}),preview);draw();
+}
+
+function orderedClasses(){return classes().sort((a,b)=>{
+  const ai=LEVELS.indexOf(a),bi=LEVELS.indexOf(b);
+  if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return-1;if(bi>=0)return 1;
+  return a.localeCompare(b,"fr",{numeric:true,sensitivity:"base"});
+})}
+function students(){
+  const name=input(),cls=select(LEVELS.map(c=>[c,c]));
+  const search=$("input",{type:"search",placeholder:"Nom de l’élève ou classe"}),
+    classFilter=select([["*","Toutes les classes"],...orderedClasses().map(c=>[c,c])]),
+    status=$("p",{role:"status",className:"search-status"});
+  const filter=()=>{
+    const q=plain(search.value.trim()),chosen=classFilter.value;let count=0;
+    main.querySelectorAll(".classe").forEach(section=>{
+      let found=0;const sectionName=section.dataset.class;
+      section.querySelectorAll("tr:not(:first-child)").forEach(row=>{
+        const match=(!q||plain(row.textContent+" "+sectionName).includes(q))&&(chosen==="*"||sectionName===chosen);
+        row.hidden=!match;if(match)found++;
+      });
+      section.hidden=!found;count+=found;
+    });
+    status.textContent=(q||chosen!=="*")?count+" élève(s) trouvé(s), par classe et ordre alphabétique.":"";
+  };
+  search.oninput=classFilter.onchange=filter;
+  show(form(async()=>{if(!name.value.trim()||!cls.value.trim())return;db.students.push({id:uid(),name:name.value.trim(),cls:cls.value.trim(),potential:"À suivre",remark:""});await save(false);notify("Élève inscrit.");students()},"Inscrire",field("Nom complet",name),field("Classe",cls)),
+    $("div",{className:"student-search-tools"},field("Rechercher",search),field("Filtrer par classe",classFilter)),status,
+    ...orderedClasses().filter(c=>inClass(c).length).map(c=>{
+      const list=inClass(c),section=$("section",{className:"classe"});section.dataset.class=c;
+      section.append($("h2",{textContent:`Classe ${c} · ${list.length} élève(s)`}),
+        table(["N°","Élève","Présences","Absences",...(allowed(role).includes("Incidents")?["Dossier"]:[])],list.map((st,i)=>{
+          const attendance=Object.values(db.attendance).filter(d=>d[st.id]===true).length,
+            absences=Object.values(db.attendance).filter(d=>d[st.id]===false).length;
+          return[String(i+1),st.name,String(attendance),String(absences),...(allowed(role).includes("Incidents")?[btn("Ouvrir le dossier",()=>openStudentDossier(st.id,"Élèves"))]:[])];
+        })));return section;
+    }));
+}function attendance(){
+  if(needStudents())return;
+  const cls=classSelect(),date=input({type:"date",value:today()}),list=$("div");
+  const mark=v=>list.querySelectorAll("[data-id]").forEach(b=>b.checked=v);
+  const draw=()=>list.replaceChildren($("div",{className:"quick-actions"},btn("Tous présents",()=>mark(true)),btn("Tous absents",()=>mark(false))),table(["Élève","Présent"],inClass(cls.value).map(s=>{
+    const box=$("input",{type:"checkbox",checked:db.attendance[date.value]?.[s.id]!==false});box.dataset.id=s.id;return[s.name,box]})));
+  cls.onchange=date.onchange=draw;draw();
+  show(form(async()=>{const day=db.attendance[date.value]??={};list.querySelectorAll("[data-id]").forEach(b=>day[b.dataset.id]=b.checked);await save(false);notify("Appel enregistré.")},"Enregistrer l’appel",field("Classe",cls),field("Date",date),list));
+}
+function grades(){
+  if(needStudents())return;
+  const cls=classSelect(),term=termSelect(),subject=$("select"),coef=input({type:"number",min:1,max:10,value:1}),list=$("div");
+  const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(m=>$("option",{value:m,textContent:m})));
+  const draw=()=>list.replaceChildren(table(["Élève","Note sur 20"],inClass(cls.value).map(s=>{
+    const old=db.grades.find(g=>g.sid===s.id&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase());const n=$("input",{type:"number",min:0,max:20,step:"0.25",value:old?.note??""});if(old)coef.value=old.coef;n.dataset.id=s.id;return[s.name,n]})));
+  cls.onchange=()=>{fill();draw()};term.onchange=subject.onchange=draw;fill();draw();
+  show(form(async()=>{const sub=subject.value.trim();if(!sub)return;
+    list.querySelectorAll("[data-id]").forEach(n=>{if(n.value==="")return;const sid=n.dataset.id;
+      db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
+      db.grades.push({sid,term:term.value,subject:sub,note:+n.value,coef:+coef.value})});
+    await save(false);draw();notify("Notes enregistrées.")},"Enregistrer les notes",field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient",coef),list));
+}
+function reports(){
+  if(needStudents())return;
+  const sortedStudents=orderedClasses().flatMap(c=>inClass(c)),
+    who=select(sortedStudents.map(st=>[st.id,st.cls+" · "+st.name])),
+    term=termSelect(),out=$("div",{className:"bulletin"}),settings=$("details",{className:"noprint"});
+  const teacher=(c,m)=>db.teachers?.[c+"|"+m]??"";
+  const cell=(label,value)=>$("div",{className:"bulletin-cell"},$("span",{textContent:label}),$("strong",{textContent:value||"—"}));
+  const mention=a=>a>=16?"Très bien":a>=14?"Bien":a>=12?"Assez bien":a>=10?"Passable":"Insuffisant";
+  const bulletin=st=>{
+    const avg=average(st.id,term.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value)).filter(x=>x!==null),
+      notes=db.grades.filter(g=>g.sid===st.id&&g.term===term.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
+      rank=ranked.filter(x=>avg!==null&&x>avg).length+1;
+    return[schoolDocHeader(),
+      $("div",{className:"bulletin-heading"},$("h2",{textContent:"Bulletin scolaire"}),$("p",{textContent:"Trimestre "+term.value+" · Année "+new Date().getFullYear()+" · Édité le "+today()})),
+      $("div",{className:"bulletin-meta-grid"},cell("Élève",st.name),cell("Classe",st.cls),cell("Effectif de la classe",String(inClass(st.cls).length))),
+      $("h3",{className:"bulletin-section-title",textContent:"Résultats par matière"}),
+      table(["Matière","Professeur","Note sur 20","Coefficient"],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",String(g.note),String(g.coef)])),
+      $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"Aucune note":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Appréciation",st.potential||"À suivre")),
+      $("div",{className:"bulletin-comment"},$("strong",{textContent:"Observation pédagogique"}),$("p",{textContent:st.remark||"Aucune remarque enregistrée."})),
+      $("div",{className:"bulletin-signature-grid"},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Signature du directeur"}),$("span",{textContent:"Date :"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Signature du parent"}),$("span",{textContent:"Date :"})))];
+  };
+  const draw=()=>{const st=byId(who.value);if(st)out.replaceChildren(...bulletin(st))};
+  const printClass=()=>{
+    const c=byId(who.value)?.cls;if(!c)return;
+    detailPage(btn("Imprimer les bulletins de "+c,()=>window.print(),"noprint"),
+      ...inClass(c).map(st=>$("div",{className:"bulletin class-bulletin"},...bulletin(st))));
+  };
+  const edit=()=>{
+    const c=byId(who.value)?.cls;if(!c)return;const school=$("input",{value:db.school??""});
+    school.onchange=async()=>{db.school=school.value.trim();await save(false);notify("Nom de l’école enregistré.");draw()};
+    const names=[...new Set([...subjectsOf(c),...db.grades.filter(g=>byId(g.sid)?.cls===c).map(g=>g.subject)])].sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
+    settings.replaceChildren($("summary",{textContent:"Nom de l’école et professeurs de la classe "+c}),field("Nom de l’école",school),
+      $("div",{className:"teacher-fields"},...names.map(m=>{const i=$("input",{value:teacher(c,m)});
+        i.onchange=async()=>{(db.teachers??={})[c+"|"+m]=i.value.trim();await save(false);notify("Professeur enregistré.");draw()};return field(m,i)})));
+  };
+  who.onchange=()=>{edit();draw()};term.onchange=draw;edit();draw();
+  show($("div",{className:"noprint"},field("Élève · classe et ordre alphabétique",who),field("Trimestre",term),btn("Imprimer le bulletin",()=>print(),"primary"),btn("Bulletins de toute la classe",printClass)),...(role==="Directeur"?[settings]:[]),out);
+}// Reste à payer : montant annuel fixé par classe, comparé aux paiements de scolarité.
+function balances(){
+  const boss=role==="Directeur",due=()=>db.schoolProfile?.fees??{},money=n=>Number(n||0).toLocaleString("fr-FR")+" FCFA";
+  const classes=[...new Set(db.students.map(x=>x.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+  const pick=select([["","Toutes les classes"],...classes.map(c=>[c,c])]),only=$("input",{type:"checkbox",checked:false}),out=$("div");
+  const draw=()=>{
+    const paid=new Map();
+    // Seuls les motifs contenant « Scolarité » sont pris en compte, sans distinction de casse ni d’accent.
+    for(const p of db.payments){
+      if(plain(String(p.motif??"")).includes("scolarite")){
+        const amount=Number(p.amount);
+        if(Number.isFinite(amount)&&amount>0)paid.set(p.sid,(paid.get(p.sid)??0)+amount);
+      }
+    }
+    const all=db.students.filter(x=>!pick.value||x.cls===pick.value).map(x=>{
+      const fees=due(),configured=Object.prototype.hasOwnProperty.call(fees,x.cls)&&fees[x.cls]!==null&&fees[x.cls]!==""&&Number.isFinite(Number(fees[x.cls]));
+      const d=configured?Math.max(0,Number(fees[x.cls])):null,v=paid.get(x.id)??0;
+      return{...x,d,v,r:d===null?null:Math.max(0,d-v)};
+    });
+    const rows=all.filter(x=>!only.checked||x.r===null||x.r>0)
+      .sort((a,b)=>a.cls.localeCompare(b.cls,"fr",{numeric:true})||a.name.localeCompare(b.name,"fr"));
+    const configured=all.filter(x=>x.d!==null);
+    const totalDue=configured.reduce((t,x)=>t+x.d,0);
+    const totalPaid=all.reduce((t,x)=>t+x.v,0);
+    const totalRemaining=all.reduce((t,x)=>t+(x.r??0),0);
+    out.replaceChildren(
+      $("div",{className:"cards"},
+        $("div",{},$("span",{textContent:"Scolarité annuelle"}),$("b",{textContent:money(totalDue)})),
+        $("div",{},$("span",{textContent:"Total payé (Scolarité)"}),$("b",{textContent:money(totalPaid)})),
+        $("div",{},$("span",{textContent:"Total restant"}),$("b",{textContent:money(totalRemaining)}))
+      ),
+      $("p",{textContent:`Élèves affichés : ${rows.length} / ${all.length}. Élèves avec un reste à payer : ${all.filter(x=>x.r!==null&&x.r>0).length}. ${all.some(x=>x.r===null)?"Certains montants annuels ne sont pas encore fixés.":""}`}),
+      table(["Élève","Classe","Scolarité annuelle","Payé (Scolarité)","Reste sur l’année"],rows.map(x=>[x.name,x.cls,x.d===null?"Non fixé":money(x.d),money(x.v),x.r===null?"—":money(x.r)]))
+    );
+  };
+  const amount=input({type:"number",min:0,step:1}),target=select(classes.map(c=>[c,c]));
+  const setFee=form(async()=>{
+    if(!target.value){alert("Aucune classe disponible.");return}
+    if(amount.value===""||!Number.isFinite(Number(amount.value))||Number(amount.value)<0){alert("Saisissez un montant annuel valide.");return}
+    const before=db.schoolProfile;
+    db.schoolProfile={...before,fees:{...due(),[target.value]:Number(amount.value)}};
+    try{await save(false)}catch(e){db.schoolProfile=before;throw e}
+    amount.value="";draw();notify("Scolarité annuelle enregistrée pour la classe.");
+  },"Enregistrer le montant annuel",field("Classe",target),field("Scolarité annuelle (FCFA)",amount));
+  pick.onchange=draw;only.onchange=draw;
+  detailPage(schoolDocHeader(),$("h2",{textContent:"Reste à payer sur l’année"}),
+    ...(boss?[setFee]:[]),
+    $("div",{className:"noprint"},field("Classe affichée",pick),field("Masquer les élèves à jour",only)),
+    out,btn("Imprimer",()=>window.print(),"noprint"));
+  draw();
+}
+function fees(){
+  if(needStudents())return;
+  const who=select(db.students.map(s=>[s.id,`${s.name} (${s.cls})`])),amount=input({type:"number",min:1,step:1}),motif=input({value:"Scolarité"}),receipt=$("div");
+  const open=p=>{detailPage(schoolDocHeader(),$("h2",{textContent:`Reçu n° ${p.no}`}),$("p",{textContent:`Reçu de ${byId(p.sid)?.name} : ${p.amount.toLocaleString("fr-FR")} FCFA. Motif : ${p.motif}. Date : ${p.date}.`}),$("p",{textContent:"Signature du caissier :"}),btn("Imprimer le reçu",()=>print(),"noprint"))};
+  const list=()=>table(["N°","Élève","Montant","Date",""],db.payments.map(p=>[String(p.no),byId(p.sid)?.name??"",`${p.amount} FCFA`,p.date,btn("Voir le reçu",()=>open(p))]));
+  const history=$("div",{className:"noprint"},list());
+  show(form(async()=>{const p={id:uid(),no:Math.max(0,...db.payments.map(p=>p.no))+1,sid:who.value,amount:+amount.value,motif:motif.value,date:today()};db.payments.push(p);await save(false);amount.value="";history.replaceChildren(list());open(p)},"Encaisser",field("Élève",who),field("Montant (FCFA)",amount),field("Motif",motif)),btn("Voir le reste à payer",balances,"noprint"),receipt,history);
+}
+async function backup(){
+  const file=$("input",{type:"file",accept:".json"}),merge=$("input",{type:"checkbox",checked:true,disabled:role!=="Directeur"});
+  file.onchange=async()=>{try{
+    const loaded=JSON.parse(await file.files[0].text()),d=loaded?.kind==="edukongo-aes-gcm"?await unseal(loaded,vaultKey):loaded;
+    if(!valid(d))throw 0;
+    if(merge.checked&&!locked){
+      if(!!db.demo!==!!d.demo){alert("Effacez d’abord les données d’exemple.");return}
+      const join=(a,b,key)=>[...new Map([...a,...b].map(x=>[key(x),x])).values()];
+      db.students=join(db.students,d.students,x=>x.id);
+      db.grades=join(db.grades,d.grades,x=>[x.sid,x.term,x.subject.toLowerCase()].join("|"));
+      db.payments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,x.no].join("|")).map((x,i)=>({...x,no:i+1}));
+      for(const f of ["attendance","subjectAttendance"])for(const k in d[f])(db[f]??={})[k]={...db[f][k],...d[f][k]};
+      for(const k in d.subjects)(db.subjects??={})[k]=[...new Set([...subjectsOf(k),...d.subjects[k]])];
+      db.incidents=[...new Map([...(db.incidents??[]),...(d.incidents??[])].map(x=>[x.id,x])).values()];
+      db.events=[...new Map([...(db.events??[]),...(d.events??[])].map(x=>[x.id,x])).values()];
+    }else{if(!confirm("Remplacer toutes les données de cet appareil ?"))return;db=d;locked=false}
+    db.school=db.school||d.school;db.teachers={...d.teachers,...db.teachers};db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.events=Array.isArray(db.events)?db.events:[];
+    await save(false);notify("Données importées.");closeWorkspacePage();dashboard()
+  }catch{alert("Fichier de sauvegarde invalide ou code de chiffrement incorrect.")}};
+  const download=async(data,name)=>{
+    const content=vaultKey?await seal(data,vaultKey):data,url=URL.createObjectURL(new Blob([JSON.stringify(content)],{type:"application/json"}));
+    $("a",{href:url,download:name}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  let recovery=null;try{recovery=await readPrivate(localStorage,"edukongo.sync.recovery")}catch{}
+  show(btn("Exporter une sauvegarde chiffrée",async()=>download(db,"edukongo-"+today()+"-chiffre.json"),"primary"),
+    ...(valid(recovery)?[btn("Exporter la copie avant conflit",async()=>download(recovery,"edukongo-avant-conflit-chiffre.json"))]:[]),
+    $("p",{},field("Fusionner avec les données de cet appareil",merge),field("Importer un fichier JSON",file)),
+    $("p",{className:"form-hint",textContent:"Les exports sont chiffrés avec le code de l’école. Conservez ce code pour les restaurer."}));
+}
+function congoHolidays(year){
+  const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+    h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+    n=h+l-7*m+114,month=Math.floor(n/31),day=n%31+1,easter=new Date(year,month-1,day);
+  const key=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  const move=(offset)=>{const d=new Date(easter);d.setDate(d.getDate()+offset);return d};
+  return [
+    [`${year}-01-01`,"Jour de l’An"],[key(move(1)),"Lundi de Pâques"],[key(move(39)),"Ascension"],
+    [key(move(50)),"Lundi de Pentecôte"],[`${year}-05-01`,"Fête du Travail"],
+    [`${year}-06-10`,"Commémoration de la Conférence nationale souveraine"],
+    [`${year}-08-15`,"Fête nationale"],[`${year}-11-01`,"Toussaint"],[`${year}-12-25`,"Noël"]
+  ].map(([date,name])=>({date,name}));
+}
+function calendar(){
+  const month=input({type:"month",value:today().slice(0,7)}),events=$("div"),grid=$("div",{className:"calendar-grid"}),
+    heading=$("h3"),list=$("div");
+  const eventTitle=input({maxLength:120,placeholder:"Ex. Composition de mathématiques"}),
+    eventClass=select(orderedClasses().map(c=>[c,c])),
+    eventSubject=input({maxLength:80,placeholder:"Matière"}),
+    eventType=select([["Devoir","Devoir"],["Composition","Composition"],["Examen","Examen"],["Autre","Autre"]]),
+    eventDate=input({type:"date",value:today()}),
+    description=$("textarea",{rows:3,maxLength:1800,placeholder:"Sujet ou consignes à communiquer au directeur."});
+  const canSubmit=role==="Directeur"||role==="Enseignant";
+  const draw=()=>{
+    const [year,mm]=(month.value||today().slice(0,7)).split("-").map(Number),monthIndex=mm-1,
+      first=new Date(year,monthIndex,1),days=new Date(year,monthIndex+1,0).getDate(),offset=(first.getDay()+6)%7,
+      holidays=congoHolidays(year),all=Array.isArray(db.events)?db.events:[],
+      visible=all.filter(e=>e.status==="Validé"||role==="Directeur"||e.submittedBy===(current?.nom||current?.email||"").trim().toLowerCase());
+    heading.textContent=first.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+    const cells=[...["Lun.","Mar.","Mer.","Jeu.","Ven.","Sam.","Dim."].map(x=>$("div",{className:"calendar-weekday",textContent:x})),
+      ...Array.from({length:offset},()=> $("div",{className:"calendar-empty"}))];
+    for(let d=1;d<=days;d++){
+      const date=[year,String(monthIndex+1).padStart(2,"0"),String(d).padStart(2,"0")].join("-"),
+        holiday=holidays.find(h=>h.date===date),todayEvents=visible.filter(e=>e.date===date),
+        cell=$("div",{className:"calendar-day"+(holiday?" calendar-holiday":"")});
+      cell.append($("strong",{textContent:String(d)}));
+      if(holiday)cell.append($("span",{className:"calendar-mark holiday-mark",textContent:holiday.name}));
+      if(todayEvents.length)cell.append($("span",{className:"calendar-mark event-mark",textContent:todayEvents.length+" activité(s)"}));
+      cells.push(cell);
+    }
+    grid.replaceChildren(...cells);
+    const monthHolidays=holidays.filter(h=>h.date.startsWith(year+"-"+String(monthIndex+1).padStart(2,"0")));
+    const monthEvents=visible.filter(e=>e.date.startsWith(year+"-"+String(monthIndex+1).padStart(2,"0"))).sort((a,b)=>a.date.localeCompare(b.date));
+    list.replaceChildren(
+      $("h3",{textContent:"Jours fériés et activités du mois"}),
+      ...(monthHolidays.length?monthHolidays.map(h=>$("article",{className:"calendar-item holiday-item"},$("strong",{textContent:h.name}),$("span",{textContent:new Date(h.date+"T12:00:00").toLocaleDateString("fr-FR",{dateStyle:"long"})}))):[$("p",{textContent:"Aucun jour férié légal ce mois-ci."})]),
+      ...(monthEvents.length?monthEvents.map(e=>$("article",{className:"calendar-item event-item"},
+        $("div",{className:"incident-card-head"},$("strong",{textContent:e.type+" · "+e.title}),$("span",{textContent:new Date(e.date+"T12:00:00").toLocaleDateString("fr-FR",{dateStyle:"long"})})),
+        $("p",{textContent:e.cls+" · "+e.subject+" · "+(e.submittedBy||"Direction")}),
+        e.description?$("p",{textContent:e.description}):$("span"),
+        e.status!=="Validé"?$("p",{className:"form-hint",textContent:"À valider par le directeur"}):$("span"),
+        role==="Directeur"&&e.status!=="Validé"?btn("Valider le sujet",async()=>{e.status="Validé";e.approvedBy=current?.prenom||"Direction";await save(false);draw();notify("Sujet validé et publié.")}):$("span"))):[$("p",{textContent:"Aucun devoir ou examen planifié."})]));
+  };
+  month.onchange=draw;draw();
+  const formNode=canSubmit?form(async()=>{
+    if(!eventTitle.value.trim()||!eventSubject.value.trim()||!eventDate.value)return notify("Renseignez le titre, la matière et la date.","error");
+    const event={id:uid(),title:eventTitle.value.trim(),cls:eventClass.value,subject:eventSubject.value.trim(),type:eventType.value,date:eventDate.value,
+      description:description.value.trim(),submittedBy:(current?.nom||current?.email||role).trim().toLowerCase(),
+      status:role==="Directeur"?"Validé":"À valider",createdAt:new Date().toISOString()};
+    (db.events??=[]).push(event);await save(false);eventTitle.value="";description.value="";notify(role==="Directeur"?"Évaluation programmée.":"Sujet envoyé au directeur pour validation.");draw();
+  },role==="Directeur"?"Programmer une évaluation":"Envoyer le sujet au directeur",
+    field("Type",eventType),field("Titre",eventTitle),field("Classe",eventClass),field("Matière",eventSubject),field("Date",eventDate),field("Sujet / consignes",description)):
+    $("p",{className:"form-hint",textContent:"Seuls les enseignants et la direction peuvent envoyer ou programmer un sujet."});
+  show($("div",{className:"calendar-toolbar"},$("p",{textContent:"Jours fériés légaux de la République du Congo et calendrier de l’école."}),field("Mois affiché",month)),
+    heading,grid,list,$("h3",{textContent:role==="Directeur"?"Programmer un devoir ou un examen":"Soumettre un sujet à la direction"}),formNode);
+}
+const views={"Élèves":students,"Présences":attendance,"Notes":grades,"Bulletins":reports,"Frais":fees,"Incidents":incidents,"Calendrier et examens":calendar,"Identité de l’école":schoolIdentity,"Sauvegarde":backup};
+const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SVT","Sciences physiques","Éducation civique","EPS"];
+const subjectsOf=c=>db.subjects?.[c]??(["6e","5e","4e","3e"].includes(c)?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]);
+function subjectWindow(cls,subject){
+  const term=termSelect(),date=input({type:"date",value:today()}),coef=input({type:"number",min:1,max:10,value:1}),body=$("div");
+  const dlg=$("dialog",{className:"matiere"}),list=inClass(cls),key=()=>[date.value,cls,subject].join("|");
+  const draw=()=>{
+    const rows=list.map(st=>{const old=db.grades.find(g=>g.sid===st.id&&g.term===term.value&&g.subject===subject);
+      if(old)coef.value=old.coef;
+      const note=$("input",{type:"number",min:0,max:20,step:"0.25",value:old?.note??""}),
+        here=$("input",{type:"checkbox",checked:db.subjectAttendance?.[key()]?.[st.id]!==false});
+      note.dataset.note=here.dataset.here=st.id;return[st.name,here,note]});
+    body.replaceChildren(list.length?table(["Élève","Présent","Note sur 20"],rows):$("p",{textContent:"Aucun élève dans cette classe."}));
+  };
+  term.onchange=date.onchange=draw;draw();
+  dlg.append($("h2",{textContent:`${subject}, classe ${cls}`}),
+    form(async()=>{if(!list.length)return;const day=(db.subjectAttendance??={})[key()]={};
+      body.querySelectorAll("[data-here]").forEach(b=>day[b.dataset.here]=b.checked);
+      body.querySelectorAll("[data-note]").forEach(n=>{const sid=n.dataset.note;
+        db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject===subject));
+        if(n.value!=="")db.grades.push({sid,term:term.value,subject,note:+n.value,coef:+coef.value})});
+      await save(false);notify("Matière enregistrée.")},"Enregistrer",field("Trimestre",term),field("Date du cours",date),field("Coefficient",coef),body),
+    btn("Retour",()=>{dlg.close();dlg.remove()}));
+  dlg.oncancel=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
+}
+views["Matières"]=()=>{
+  const cls=classSelect(),area=$("div");
+  const draw=()=>area.replaceChildren($("div",{className:"cards"},...subjectsOf(cls.value).map(m=>btn(m,()=>subjectWindow(cls.value,m)))));
+  cls.onchange=draw;draw();
+  const name=input();
+  show(field("Classe",cls),area,form(async()=>{const m=name.value.trim(),now=subjectsOf(cls.value);if(!m||now.includes(m))return;
+    (db.subjects??={})[cls.value]=[...now,m];await save(false);name.value="";notify("Matière ajoutée.");draw()},"Ajouter la matière",field("Nouvelle matière",name)));
+};
+const plain=t=>t.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
+views.Recherche=()=>{
+  const q=$("input",{type:"search",placeholder:"Nom ou classe de l’élève"}),found=$("div"),sheet=$("div");
+  const open=st=>{const parts=[schoolDocHeader(),$("h2",{textContent:`${st.name}, classe ${st.cls}`})],can=n=>allowed(role).includes(n);
+    if(["Élèves","Présences","Bulletins"].some(can)){const days=Object.values(db.attendance);
+      parts.push($("p",{textContent:`Présences : ${days.filter(d=>d[st.id]===true).length}. Absences : ${days.filter(d=>d[st.id]===false).length}.`}))}
+    if(can("Notes")||can("Bulletins"))parts.push(table(["Trimestre","Matière","Note sur 20"],db.grades.filter(g=>g.sid===st.id).map(g=>[g.term,g.subject,String(g.note)])),
+      $("p",{textContent:["1","2","3"].map(t=>{const a=average(st.id,t);return `Moyenne T${t} : ${a===null?"aucune":a.toFixed(2)}`}).join(". ")}));
+    if(can("Frais"))parts.push(table(["Reçu","Motif","Montant (FCFA)","Date"],db.payments.filter(p=>p.sid===st.id).map(p=>[String(p.no),p.motif,String(p.amount),p.date])));
+    if(can("Incidents"))parts.push(table(["Date","Motif","Faits observés","Suite donnée"],db.incidents.filter(x=>x.sid===st.id).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>[x.date,x.category,x.description,x.action])));
+    detailPage(...parts)};
+  q.oninput=()=>{found.hidden=false;const words=plain(q.value).split(/\s+/).filter(Boolean);sheet.replaceChildren();
+    if(!words.length){found.replaceChildren();return}
+    const hits=db.students.filter(st=>words.every(w=>plain(st.name+" "+st.cls).includes(w)));
+    found.replaceChildren(...(hits.length?hits.slice(0,20).map(st=>btn(`${st.name} (${st.cls})`,()=>open(st))):[$("p",{textContent:"Aucun élève trouvé."})]))};
+  show(field("Rechercher un élève",q),found,sheet);q.focus();
+};
+const flat=d=>{const m=new Map(),put=(...k)=>v=>m.set(JSON.stringify(k),v);
+  d.students.forEach(x=>put("students",x.id)(x));d.payments.forEach(x=>put("payments",x.id??(String(x.sid)+"|"+String(x.date)+"|"+String(x.no)))(x));
+  d.grades.forEach(x=>put("grades",x.sid,x.term,x.subject)(x));
+  (d.incidents??[]).forEach(x=>put("incidents",x.id??(String(x.sid)+"|"+String(x.date)+"|"+String(x.category)))(x));
+  (d.events??[]).forEach(x=>put("events",x.id)(x));
+  for(const f of ["attendance","subjectAttendance"])for(const day in d[f])for(const sid in d[f][day])put(f,day,sid)(d[f][day][sid]);
+  for(const f of ["subjects","teachers"])for(const k in d[f])put(f,k)(d[f][k]);
+  if(d.school)put("school")(d.school);if(d.schoolProfile)put("schoolProfile")(d.schoolProfile);return m};
+const unflat=m=>{const d={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],subjectAttendance:{},subjects:{},teachers:{},schoolProfile:{}};
+  for(const[key,v]of m){const[f,a,b]=JSON.parse(key);
+    if(["students","grades","payments","incidents","events"].includes(f))d[f].push({...v});else if(f.endsWith("ttendance"))(d[f][a]??={})[b]=v;else if(f==="school")d.school=v;else if(f==="schoolProfile")d.schoolProfile=v;else d[f][a]=v}
+  return d};
+const stableJson=v=>JSON.stringify(v,(_,x)=>x&&typeof x==="object"&&!Array.isArray(x)
+  ?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+const sameValue=(a,b)=>stableJson(a)===stableJson(b);
+function syncConflicts(base,local,remote){
+  const b=flat(base),l=flat(local),r=flat(remote),out=[];
+  for(const k of new Set([...b.keys(),...l.keys(),...r.keys()]))
+    if(!sameValue(l.get(k),b.get(k))&&!sameValue(r.get(k),b.get(k))&&!sameValue(l.get(k),r.get(k)))out.push(k);
+  return out;
+}
+function merge3(base,local,remote,preference="local"){
+  const b=flat(base),l=flat(local),r=flat(remote),result=new Map(r);
+  for(const k of new Set([...b.keys(),...l.keys(),...r.keys()])){
+    const bv=b.get(k),lv=l.get(k),rv=r.get(k);
+    if(sameValue(lv,bv))continue;
+    if(sameValue(rv,bv)||sameValue(lv,rv)||preference==="local"){
+      if(l.has(k))result.set(k,lv);else result.delete(k);
+    }
+  }
+  const d=unflat(result),used=new Set();let next=Math.max(0,...d.payments.map(x=>x.no));
+  d.payments.forEach(x=>{if(used.has(x.no))x.no=++next;used.add(x.no)});return d;
+}
+async function chooseSyncPolicy(base,local,remote){
+  if(!valid(base))return "local";
+  const conflicts=syncConflicts(base,local,remote);
+  if(!conflicts.length)return "local";
+  return new Promise(resolve=>{
+    let choice=null;
+    const dlg=$("dialog",{className:"workspace-dialog sync-choice"});
+    const select=async value=>{
+      try{await writePrivate(localStorage,"edukongo.sync.recovery",local)}
+      catch{if(!confirm("La copie locale de secours n’a pas pu être créée. Continuer quand même ?"))return}
+      choice=value;dlg.close()
+    };
+    dlg.setAttribute("aria-labelledby","sync-choice-title");
+    dlg.append($("div",{className:"workspace-bar"},$("div",{},$("h2",{id:"sync-choice-title",textContent:"Modifications en conflit"}))),
+      $("div",{className:"sync-choice-body"},
+        $("p",{textContent:conflicts.length+" élément(s) ont été modifiés sur cet appareil et sur le serveur depuis le dernier échange."}),
+        $("p",{textContent:"Choisissez la version à conserver pour ces éléments. Les autres modifications seront fusionnées."}),
+        $("div",{className:"sync-actions"},btn("Garder cet appareil",async()=>await select("local"),"primary"),
+          btn("Garder le serveur",async()=>await select("remote")),btn("Annuler",()=>dlg.close()))));
+    dlg.addEventListener("close",()=>{dlg.remove();resolve(choice)},{once:true});
+    document.body.append(dlg);dlg.showModal();
+  });
+}
+const markSyncTime=()=>{try{localStorage.setItem("edukongo.sync.last",new Date().toISOString())}catch{}};
+const PREFS="edukongo.prefs";
+const readPrefs=()=>{try{return JSON.parse(localStorage.getItem(PREFS))??{}}catch{return{}}};
+// Dessins : flag-icons 7.6.0 (licence MIT).
+const FLAG_ART={cg:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-cg%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3CclipPath%20id%3D%22cg-a%22%3E%0A%20%20%20%20%20%20%3Cpath%20fill-opacity%3D%22.7%22%20d%3D%22M-79.5%2032h640v480h-640z%22/%3E%0A%20%20%20%20%3C/clipPath%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%20stroke-width%3D%221pt%22%20clip-path%3D%22url%28%23cg-a%29%22%20transform%3D%22translate%2879.5%20-32%29%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff0%22%20d%3D%22M-119.5%2032h720v480h-720z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%2300ca00%22%20d%3D%22M-119.5%2032v480l480-480z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22red%22%20d%3D%22M120.5%20512h480V32z%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",cd:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-cd%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cpath%20fill%3D%22%23007fff%22%20d%3D%22M0%200h640v480H0z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23f7d618%22%20d%3D%22M28.8%2096H96l20.8-67.2L137.6%2096h67.2l-54.4%2041.6%2020.8%2067.2-54.4-41.6-54.4%2041.6%2020.8-67.2zM600%200%200%20360v120h40l600-360V0z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23ce1021%22%20d%3D%22M640%200%200%20384v96L640%2096z%22/%3E%0A%3C/svg%3E",ga:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-ga%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ffe700%22%20d%3D%22M640%20480H0V0h640z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%2336a100%22%20d%3D%22M640%20160H0V0h640z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23006dbc%22%20d%3D%22M640%20480H0V320h640z%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",cm:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20xmlns%3Axlink%3D%22http%3A//www.w3.org/1999/xlink%22%20id%3D%22flag-icons-cm%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cpath%20fill%3D%22%23007a5e%22%20d%3D%22M0%200h213.3v480H0z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23ce1126%22%20d%3D%22M213.3%200h213.4v480H213.3z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23fcd116%22%20d%3D%22M426.7%200H640v480H426.7z%22/%3E%0A%20%20%3Cg%20fill%3D%22%23fcd116%22%20transform%3D%22translate%28320%20240%29scale%287.1111%29%22%3E%0A%20%20%20%20%3Cg%20id%3D%22cm-b%22%3E%0A%20%20%20%20%20%20%3Cpath%20id%3D%22cm-a%22%20d%3D%22M0-8-2.5-.4%201.3.9z%22/%3E%0A%20%20%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-a%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22scale%28-1%201%29%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-b%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22rotate%2872%29%22/%3E%0A%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-b%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22rotate%28144%29%22/%3E%0A%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-b%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22rotate%28-144%29%22/%3E%0A%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-b%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22rotate%28-72%29%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",cf:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-cf%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3CclipPath%20id%3D%22cf-a%22%3E%0A%20%20%20%20%20%20%3Cpath%20fill-opacity%3D%22.7%22%20d%3D%22M-12.4%2032h640v480h-640z%22/%3E%0A%20%20%20%20%3C/clipPath%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%20clip-path%3D%22url%28%23cf-a%29%22%20transform%3D%22translate%2812.4%20-32%29%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%2300f%22%20d%3D%22M-52%2032h719.3v119H-52z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff0%22%20d%3D%22M-52%20391.6h719.3V512H-52z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23009a00%22%20d%3D%22M-52%20271.3h719.3v120.3H-52z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-52%20151h719.3v120.3H-52z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22red%22%20d%3D%22M247.7%2032.5h119.9V512H247.7z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff0%22%20d%3D%22m99.3%20137.7-31.5-21.8-31.3%2022L47.4%20101%2016.9%2078l38.2-1%2012.5-36.3L80.3%2077l38.1.7L88.2%20101%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",ao:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-ao%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%20stroke-width%3D%221pt%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22red%22%20d%3D%22M0%200h640v243.6H0z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23000001%22%20d%3D%22M0%20236.4h640V480H0z%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cpath%20fill%3D%22%23ffec00%22%20fill-rule%3D%22evenodd%22%20d%3D%22M228.7%20148.2c165.2%2043.3%2059%20255.6-71.3%20167.2l-8.8%2013.6c76.7%2054.6%20152.6%2010.6%20174-46.4%2022.2-58.8-7.6-141.5-92.6-150z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23ffec00%22%20fill-rule%3D%22evenodd%22%20d%3D%22m170%20330.8%2021.7%2010.1-10.2%2021.8-21.7-10.2zm149-99.5h24v24h-24zm-11.7-38.9%2022.3-8.6%208.7%2022.3-22.3%208.7zm-26-29.1%2017.1-16.9%2016.9%2017-17%2016.9zm-26.2-39.8%2022.4%208.4-8.5%2022.4-22.4-8.4zM316%20270l22.3%208.9-9%2022.2-22.2-8.9zm-69.9%2070%2022-9.3%209.5%2022-22%209.4zm-39.5%202.8h24v24h-24zm41.3-116-20.3-15-20.3%2014.6%208-23-20.3-15h24.5l8.5-22.6%207.8%2022.7%2024.7-.3-19.6%2015.3z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23fe0%22%20fill-rule%3D%22evenodd%22%20d%3D%22M336%20346.4c-1.2.4-6.2%2012.4-9.7%2018.2l3.7%201c13.6%204.8%2020.4%209.2%2026.2%2017.5a8%208%200%200%200%2010.2.7s2.8-1%206.4-5c3-4.5%202.2-8-1.4-11.1-11-8-22.9-14-35.4-21.3%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23000001%22%20fill-rule%3D%22evenodd%22%20d%3D%22M365.3%20372.8a4.3%204.3%200%201%201-8.7%200%204.3%204.3%200%200%201%208.6%200zm-21.4-13.6a4.3%204.3%200%201%201-8.7%200%204.3%204.3%200%200%201%208.7%200m10.9%207a4.3%204.3%200%201%201-8.7%200%204.3%204.3%200%200%201%208.7%200%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23fe0%22%20fill-rule%3D%22evenodd%22%20d%3D%22M324.5%20363.7c-42.6-24.3-87.3-50.5-130-74.8-18.7-11.7-19.6-33.4-7-49.9%201.2-2.3%202.8-1.8%203.4-.5%201.5%208%206%2016.3%2011.4%2021.5A5288%205288%200%200%201%20334%20345.6c-3.4%205.8-6%2012.3-9.5%2018z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23ffec00%22%20fill-rule%3D%22evenodd%22%20d%3D%22m297.2%20305.5%2017.8%2016-16%2017.8-17.8-16z%22/%3E%0A%20%20%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223%22%20d%3D%22m331.5%20348.8-125-75.5m109.6%2058.1L274%20304.1m18.2%2042.7L249.3%20322%22/%3E%0A%3C/svg%3E",fr:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-fr%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cpath%20fill%3D%22%23000091%22%20d%3D%22M0%200h213.3v480H0z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M213.3%200h213.4v480H213.3z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23e1000f%22%20d%3D%22M426.7%200H640v480H426.7z%22/%3E%0A%3C/svg%3E",ci:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-ci%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23009a44%22%20d%3D%22M426.8%200H640v480H426.8z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff8200%22%20d%3D%22M0%200h212.9v480H0z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M212.9%200h214v480h-214z%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",sn:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-sn%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%20stroke-width%3D%221pt%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%230b7226%22%20d%3D%22M0%200h213.3v480H0z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff0%22%20d%3D%22M213.3%200h213.3v480H213.3z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23bc0000%22%20d%3D%22M426.6%200H640v480H426.6z%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cpath%20fill%3D%22%230b7226%22%20d%3D%22M342%20218.8h71.8l-56.6%2043.6%2020.7%2069.3-56.6-43.6-56.6%2041.6%2020.7-67.3-56.6-43.6h69.8l22.7-71.3z%22/%3E%0A%3C/svg%3E"};
+const flagIcon=code=>{const i=$("span",{className:"flag-mini"});i.style.backgroundImage=`url("${FLAG_ART[code]}")`;return i};
+// Le tissu est découpé en bandes décalées dans le temps : l'onde part du mât.
+function wavingFlag(code,strips=40){
+  const cloth=$("span",{className:"wf-cloth"});
+  for(let n=0;n<strips;n++){
+    const strip=$("i");
+    strip.style.cssText=`--a:${(n/strips).toFixed(3)};animation-delay:${((n-strips)*.055).toFixed(3)}s;background-image:url("${FLAG_ART[code]}");background-size:${strips*100}% 100%;background-position:${n/(strips-1)*100}% 0`;
+    cloth.append(strip);
+  }
+  return $("span",{className:"wf-flag"},$("span",{className:"wf-pole"}),cloth);
+}
+const FLAG_OPTIONS=[["cg","🇨🇬 République du Congo"],["cd","🇨🇩 République démocratique du Congo"],["ga","🇬🇦 Gabon"],["cm","🇨🇲 Cameroun"],["cf","🇨🇫 République centrafricaine"],["ao","🇦🇴 Angola"],["fr","🇫🇷 France"],["ci","🇨🇮 Côte d’Ivoire"],["sn","🇸🇳 Sénégal"]];
+const savePrefs=patch=>{try{localStorage.setItem(PREFS,JSON.stringify({...readPrefs(),...patch}))}catch{alert("Préférences non enregistrées sur cet appareil.")}};
+const applyPrefs=()=>{const p=readPrefs(),st=document.documentElement.style;st.fontSize=p.size||"";p.color?st.setProperty("--board",p.color):st.removeProperty("--board")};
+applyPrefs();
+const ICONS={Recherche:"🔍","Matières":"📚","Présences":"✅",Notes:"📝",Bulletins:"📄",Frais:"💰",Synchronisation:"🔄",Sauvegarde:"💾",Restrictions:"🔒","Élèves":"🎓","Paramètres":"⚙️",Aide:"❓"};
+views["Paramètres"]=()=>{
+  const prefs=readPrefs(),size=select([["","Normale"],["112.5%","Grande"],["125%","Très grande"]]),color=select([["","Violet"],["#005fb8","Bleu"],["#00704a","Vert"],["#b4005a","Rose"]]);
+  size.value=prefs.size??"";color.value=prefs.color??"";
+  size.onchange=color.onchange=()=>{savePrefs({size:size.value,color:color.value});applyPrefs()};
+  const flagsBox=$("div",{className:"flag-preferences"}),flagPreview=$("p",{className:"form-hint","aria-live":"polite"});
+  const selectedFlags=new Set(Array.isArray(prefs.flags)?prefs.flags:["cg"]);
+  const drawFlags=()=>{const chosen=FLAG_OPTIONS.filter(([code])=>selectedFlags.has(code));flagPreview.textContent=chosen.length?"Aperçu dans l’application : "+chosen.map(x=>x[1].slice(x[1].indexOf(" ")+1)).join(", ")+" · Les drapeaux apparaîtront dans l’interface, notamment sur l’écran d’accueil.":"Aucun drapeau supplémentaire sélectionné. Le Congo-Brazzaville reste affiché sur l’accueil."};
+  flagsBox.replaceChildren(...FLAG_OPTIONS.map(([code,label])=>{const box=$("input",{type:"checkbox",checked:selectedFlags.has(code)});box.onchange=()=>{if(box.checked)selectedFlags.add(code);else selectedFlags.delete(code);savePrefs({flags:[...selectedFlags]});drawFlags()};const row=field(label.slice(label.indexOf(" ")+1),box);row.prepend(flagIcon(code));return row}));drawFlags();
+  const old=input({type:"password"}),next=input({type:"password",minLength:6}),school=input({value:db.school??""});
+  show($("h2",{textContent:"Affichage"}),field("Taille du texte",size),field("Couleur principale",color),$("h2",{textContent:"Drapeaux de l’application"}),$("p",{textContent:"Choisissez les drapeaux qui seront visibles dans l’interface et sur l’écran d’accueil. Le drapeau du Congo-Brazzaville reste toujours le drapeau principal."}),flagsBox,flagPreview,
+    $("h2",{textContent:"Mon mot de passe"}),form(async()=>{
+      const list=readAccounts(),me=list.find(a=>same(a,current.nom,current.prenom));
+      if(!me||await derive(old.value,me.salt)!==me.hash){alert("Mot de passe actuel incorrect.");return}
+      if(next.value.length<6){alert("Au moins 6 caractères.");return}
+      me.salt=uid()+uid();me.hash=await derive(next.value,me.salt);
+      if(writeAccounts(list)){current=me;old.value=next.value="";notify("Mot de passe modifié.")}},"Changer le mot de passe",field("Actuel",visibleSecret(old)),field("Nouveau",visibleSecret(next))),
+    ...(role==="Directeur"?[$("h2",{textContent:"École"}),form(async()=>{db.school=school.value.trim();await save(false);notify("Nom enregistré.")},"Enregistrer",field("Nom de l’école",school))]:[]));
+};
+views.Aide=()=>show($("h2",{textContent:"Premiers pas"}),$("ol",{},...["Le directeur définit le nom et le code de l’école.","Inscrivez les élèves dans leur classe.","Faites l’appel et saisissez les notes.","Imprimez les bulletins.","Après l’association au serveur, les changements sont envoyés automatiquement; exportez régulièrement une sauvegarde."].map(t=>$("li",{textContent:t}))));
+const CLOUD="edukongo.cloud.v2";
+views.Synchronisation=()=>{
+  if(role!=="Directeur"){staffSync();return}
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
+  const url=input({type:"url",value:centralCloud()?.url??cfg.url??"",placeholder:"https://projet.supabase.co"}),
+    key=input({value:centralCloud()?.key??cfg.key??"",placeholder:"Clé publique du projet"}),
+    id=input({value:cfg.id??"",placeholder:"UUID de l’école sur le serveur"}),
+    mail=input({type:"email",value:cfg.mail??"",autocomplete:"username"}),
+    pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
+  let busy=false,session=null;
+  const sync=async(automatic=false)=>{
+    if(busy){if(automatic)throw Error("Une synchronisation est déjà en cours.");return false}
+    if(db.demo||locked)throw Error("Retirez les données d’exemple avant de synchroniser.");
+    const host=url.value.trim().replace(/\/$/,""),sid=id.value.trim().toLowerCase(),publicKey=key.value.trim();
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(sid))
+      throw Error("Vérifiez l’adresse Supabase et l’identifiant UUID de l’école.");
+    busy=true;if(!automatic)status.textContent="Connexion au serveur…";
+    try{
+      const call=async(path,options={},anonymous=false)=>{
+        const make=()=>fetch(host+path,{...options,headers:{apikey:publicKey,"Content-Type":"application/json",Prefer:"return=representation",...(!anonymous&&session?.access_token?{Authorization:"Bearer "+session.access_token}:{})}});
+        if(!anonymous){
+          if(!session&&pass.value)session=await cloudAuth(host,publicKey,mail.value.trim(),pass.value);
+          if(session&&session.expires_at<Date.now()+30000)session=await renewCloudAuth(host,publicKey,session);
+          if(!session?.access_token)throw Error("Connectez le compte Supabase dans Synchronisation pour activer l’envoi automatique.");
+        }
+        let res=await make();
+        if(res.status===401&&!anonymous&&session?.refresh_token){session=await renewCloudAuth(host,publicKey,session);res=await make()}
+        const body=await res.json().catch(()=>null);
+        if(!res.ok)throw Error(body?.message??body?.error_description??body?.error??"Accès refusé par le serveur ("+res.status+").");
+        return body;
+      };
+      if(!session)session=await call("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:mail.value.trim(),password:pass.value})},true);
+      if(session?.expires_at&&session.expires_at<1000000000000)session.expires_at*=1000;
+      if(session&&!session.expires_at)session.expires_at=Date.now()+Number(session.expires_in??3600)*1000;
+      if(!session?.access_token)throw Error("Connexion au serveur impossible.");
+      const rows=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&select=id,name,data,version");
+      const row=rows[0];if(!row||!valid(row.data))throw Error("École inaccessible ou données du serveur invalides.");
+      const name=db.school||schoolName();
+      if(plain(row.name.trim())!==plain(name.trim()))throw Error("Le nom de l’école locale ne correspond pas à celui du serveur.");
+      const binding=host+"|"+sid;
+      if(cfg.binding&&cfg.binding!==binding)throw Error("Cet espace est déjà associé à une autre école en ligne.");
+      if(!cfg.binding&&!automatic&&!confirm("Associer cet espace à « "+row.name+" » et fusionner ses données avec le serveur ?"))return false;
+      const baseKey="edukongo.base.v2."+binding;
+      let base;try{base=await readPrivate(localStorage,baseKey)}catch{}
+      const baseline=valid(base)?base:{students:[],attendance:{},grades:[],payments:[],incidents:[],events:[]},
+        conflicts=syncConflicts(baseline,db,row.data);
+      if(automatic&&conflicts.length)throw Error("Conflit avec une modification du serveur. Ouvrez Synchronisation pour choisir la version à garder.");
+      const policy=automatic?"local":await chooseSyncPolicy(base,db,row.data);
+      if(!policy)return false;
+      const merged=merge3(baseline,db,row.data,policy);merged.school=name;
+      const sent=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&version=eq."+row.version,
+        {method:"PATCH",body:JSON.stringify({data:merged,version:row.version+1})});
+      if(!sent.length)throw Error("Une autre personne a modifié les données. Ouvrez Synchronisation pour résoudre le conflit.");
+      db=merged;await save(false,false);await writePrivate(localStorage,baseKey,merged);
+      cfg={url:host,key:publicKey,id:sid,mail:mail.value.trim(),binding};
+      localStorage.setItem(CLOUD,JSON.stringify(cfg));markSyncTime();pass.value="";
+      autoSyncHandler=()=>sync(true);
+      if(!automatic){status.textContent="Synchronisation réussie. "+db.students.length+" élève(s).";dashboard()}
+      return true;
+    }catch(e){if(automatic)throw e;status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false}
+    finally{busy=false}
+  };
+  show($("p",{textContent:"Après l’association initiale, chaque enregistrement est envoyé automatiquement pendant cette session. Si la connexion tombe, les données restent sur l’appareil et repartent au retour du réseau."}),
+    form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("Identifiant de l’école",id),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
+};
+const BLOCKS="edukongo.blocks";
+const readBlocks=()=>{try{return JSON.parse(localStorage.getItem(BLOCKS))??{}}catch{return{}}};
+const allowed=r=>(RIGHTS[r]??[]).filter(n=>r==="Directeur"||!readBlocks()[r]?.includes(n));
+views.Restrictions=()=>{
+  const blocks=readBlocks();
+  const people=()=>readAccounts().filter(a=>a.role!=="Directeur").map(a=>{
+    const change=fn=>{if(role!=="Directeur")return;writeAccounts(fn(readAccounts()));views.Restrictions()};
+    return[`${a.prenom} ${a.nom}`,a.role,a.blocked?"Bloqué":"Actif",
+      btn(a.blocked?"Débloquer":"Bloquer",()=>change(l=>l.map(x=>same(x,a.nom,a.prenom)?{...x,blocked:!a.blocked}:x))),
+      btn("Supprimer",()=>{if(confirm(`Supprimer définitivement le compte de ${a.prenom} ${a.nom} ?`))change(l=>l.filter(x=>!same(x,a.nom,a.prenom)))})]});
+  const newCode=input({type:"password",minLength:6});
+  show($("h2",{textContent:"Code de l’école"}),form(async()=>{if(role!=="Directeur"||newCode.value.length<6)return;try{await rotateSchoolCode(newCode.value);newCode.value="";notify("Code de l’école modifié. Partagez-le avec le personnel autorisé.")}catch(e){notify(e.message,"error")}},"Enregistrer le code",field("Nouveau code (6 caractères minimum)",visibleSecret(newCode))),
+    $("h2",{textContent:"Comptes"}),table(["Personne","Rôle","Accès","",""],people()),$("p",{textContent:"Cochez une rubrique pour la bloquer."}),...Object.keys(RIGHTS).filter(r=>r!=="Directeur").map(r=>$("fieldset",{},$("legend",{textContent:r}),
+    ...RIGHTS[r].map(n=>{const box=$("input",{type:"checkbox",checked:!!blocks[r]?.includes(n)});
+      box.onchange=()=>{const set=new Set(blocks[r]);box.checked?set.add(n):set.delete(n);blocks[r]=[...set];
+        try{localStorage.setItem(BLOCKS,JSON.stringify(blocks))}catch{alert("Restriction non enregistrée.")}};
+      return $("label",{},box," "+n)}))));
+};
+const staffWritable={Enseignant:["grades","attendance","subjectAttendance","subjects","events"],Surveillant:["attendance","subjectAttendance","incidents"],"Secrétaire":["students"],Caissier:["payments"]};
+const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Adresse Supabase non valide.");return h};
+const cloudRequest=async(host,key,token,path,body)=>{
+  const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok)throw Error(result?.error??"Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et les droits.");
+  return result;
+};
+const cloudAuth=async(h,k,email,password)=>{
+  const session=await cloudRequest(h,k,"","/auth/v1/token?grant_type=password",{email,password});
+  if(!session.access_token)throw Error("Connexion au serveur impossible.");
+  session.expires_at=session.expires_at?session.expires_at*1000:Date.now()+Number(session.expires_in??3600)*1000;
+  return session;
+};
+const renewCloudAuth=async(h,k,session)=>{
+  if(!session?.refresh_token)throw Error("Reconnectez-vous à Supabase pour reprendre l’envoi automatique.");
+  const next=await cloudRequest(h,k,"","/auth/v1/token?grant_type=refresh_token",{refresh_token:session.refresh_token});
+  if(!next.access_token)throw Error("Session Supabase expirée. Reconnectez-vous pour synchroniser.");
+  next.expires_at=next.expires_at?next.expires_at*1000:Date.now()+Number(next.expires_in??3600)*1000;return next;
+};
+const cloudLogin=async(h,k,email,password)=>(await cloudAuth(h,k,email,password)).access_token;
+async function installStaff(container){
+  let saved={};try{saved=JSON.parse(rawStore.getItem("edukongo.staff.connection"))??{}}catch{}
+  const url=input({type:"url",value:centralCloud()?.url??saved.url??"",placeholder:"https://projet.supabase.co"}),
+    key=input({value:centralCloud()?.key??saved.key??"",placeholder:"Clé publique"}),
+    email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),vaultCode=input({type:"password",minLength:6,autocomplete:"off"}),
+    status=$("p",{role:"status"}),step=$("div");
+  let busy=false;
+  const prefixFor=id=>id==="legacy"?"":"edukongo.tenant."+id+".";
+  const finish=async id=>{
+    const prefix=prefixFor(id);let codeInfo;
+    try{codeInfo=JSON.parse(rawStore.getItem(prefix+CODE))}catch{}
+    if(!codeInfo||await derive(vaultCode.value,codeInfo.salt)!==codeInfo.hash){status.textContent="Code de chiffrement local incorrect.";return}
+    try{
+      vaultKey=await deriveVaultKey(vaultCode.value,codeInfo.salt);
+      const stored=rawStore.getItem(prefix+KEY);
+      if(stored){const value=JSON.parse(stored);if(value?.kind==="edukongo-aes-gcm")await unseal(value,vaultKey);
+        else if(valid(value))rawStore.setItem(prefix+KEY,JSON.stringify(await seal(value,vaultKey)))}
+      await saveSessionVaultKey(vaultKey);sessionStorage.setItem("edukongo.staff.ready",id);selectSchool(id)
+    }catch{status.textContent="Impossible de déverrouiller les données locales."}
+  };
+  const cached=(host,mail,schoolId,staffRole)=>schools.find(s=>{
+    try{const c=JSON.parse(rawStore.getItem(prefixFor(s.id)+"edukongo.staff.cloud"))??{};
+      return (!host||c.url===host)&&plain(c.mail??"")===plain(mail)&&(!schoolId||c.id===schoolId)&&(!staffRole||c.role===staffRole)
+    }catch{return false}
+  });
+  const open=async(host,publicKey,mail,password,m,token,code)=>{
+    const previous=cached(host,mail,m.id,m.role),snapshot=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_staff_read",{p_school:m.id});
+    if(snapshot.role!==m.role||!valid(snapshot.data))throw Error("Accès ou données invalides.");
+    if(code.length<6)throw Error("Choisissez un code local de chiffrement de 6 caractères minimum.");
+    const id=previous?.id??crypto.randomUUID(),prefix=prefixFor(id),binding=host+"|"+m.id;
+    let codeInfo;try{codeInfo=JSON.parse(rawStore.getItem(prefix+CODE))}catch{}
+    if(codeInfo&&await derive(code,codeInfo.salt)!==codeInfo.hash)throw Error("Code local incorrect pour cette école.");
+    if(!codeInfo){const cs=crypto.randomUUID();codeInfo={salt:cs,hash:await derive(code,cs)}}
+    const localKey=await deriveVaultKey(code,codeInfo.salt),accountSalt=crypto.randomUUID(),
+      account={nom:mail,prenom:"Personnel",role:m.role,salt:accountSalt,hash:await derive(password,accountSalt)},
+      data={...snapshot.data,incidents:Array.isArray(snapshot.data.incidents)?snapshot.data.incidents:[],events:Array.isArray(snapshot.data.events)?snapshot.data.events:[]};
+    const localRaw=rawStore.getItem(prefix+KEY);
+    if(!previous||!localRaw||JSON.parse(localRaw)?.kind!=="edukongo-aes-gcm"){
+      rawStore.setItem(prefix+KEY,JSON.stringify(await seal(data,localKey)));
+      rawStore.setItem(prefix+"edukongo.base.staff."+binding,JSON.stringify(await seal(data,localKey)));
+    }
+    rawStore.setItem(prefix+CODE,JSON.stringify(codeInfo));
+    rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
+    rawStore.setItem(prefix+"edukongo.staff.cloud",JSON.stringify({url:host,key:publicKey,id:m.id,mail,role:m.role,binding}));
+    rawStore.setItem("edukongo.staff.connection",JSON.stringify({url:host,key:publicKey}));
+    if(!previous)writeRegistry([...schools,{id,name:m.name,label:m.name+" · "+m.role+" · "+mail}]);
+    pass.value="";await saveSessionVaultKey(localKey);sessionStorage.setItem("edukongo.staff.ready",id);await finish(id);
+  };
+  const connect=async()=>{
+    if(busy)return;busy=true;status.textContent="Connexion…";step.replaceChildren();
+    try{
+      const host=cloudHost(url.value),publicKey=key.value.trim(),mail=email.value.trim(),password=pass.value;
+      const token=await cloudLogin(host,publicKey,mail,password);
+      const memberships=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_my_staff",{});
+      if(!memberships.length)throw Error("Aucune école ne vous a attribué de rôle. Contactez le directeur.");
+      if(memberships.length===1){await open(host,publicKey,mail,password,memberships[0],token,vaultCode.value);return}
+      const pick=select(memberships.map(m=>[m.id,m.name+" · "+m.role]));
+      step.replaceChildren(form(async()=>{
+        if(busy)return;busy=true;
+        try{await open(host,publicKey,mail,password,memberships.find(m=>m.id===pick.value),token,vaultCode.value)}
+        catch(e){status.textContent=e.message}finally{busy=false}
+      },"Ouvrir mon école",field("École",pick)));
+      status.textContent="Choisissez votre école.";
+    }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message}
+    finally{busy=false}
+  };
+  const joinName=input({maxLength:120,placeholder:"Nom exact de votre école"});
+  const signup=btn("Créer un compte du personnel",async()=>{
+    if(busy||!url.reportValidity()||!key.reportValidity()||!email.reportValidity()||!pass.reportValidity())return;
+    if(pass.value.length<6){status.textContent="Utilisez au moins 6 caractères.";return}
+    if(joinName.value.trim().length<3){status.textContent="Saisissez le nom exact de votre école.";joinName.focus();return}
+    busy=true;
+    try{
+      const h=cloudHost(url.value);await cloudRequest(h,key.value.trim(),"","/auth/v1/signup",{email:email.value.trim(),password:pass.value,data:{join_school:joinName.value.trim()}});
+      pass.value="";status.textContent="Demande enregistrée. Confirmez votre e-mail, puis attendez l’accord du directeur.";
+    }catch(e){status.textContent=e.message}finally{busy=false}
+  });
+  const offline=btn("Se connecter hors ligne",async()=>{
+    if(busy||!email.reportValidity()||!pass.reportValidity()||!vaultCode.reportValidity())return;
+    busy=true;
+    try{
+      const mail=email.value.trim(),matches=schools.filter(s=>{
+        try{const c=JSON.parse(rawStore.getItem(prefixFor(s.id)+"edukongo.staff.cloud"))??{};return plain(c.mail??"")===plain(mail)}catch{return false}
+      });
+      const verified=[];
+      for(const s of matches){
+        const accounts=JSON.parse(rawStore.getItem(prefixFor(s.id)+"edukongo.comptes")??"[]");
+        if(accounts[0]&&await derive(pass.value,accounts[0].salt)===accounts[0].hash)verified.push(s);
+      }
+      if(!verified.length){status.textContent="Aucun compte local correspondant. Connectez-vous en ligne une première fois.";return}
+      if(verified.length===1){await finish(verified[0].id);return}
+      const pick=select(verified.map(s=>[s.id,s.label??s.name]));
+      step.replaceChildren(form(async()=>await finish(pick.value),"Ouvrir",field("École",pick)));
+      status.textContent="Choisissez votre école.";    }catch{status.textContent="Lecture du compte local impossible."}finally{busy=false}
+  });
+  container.replaceChildren($("h2",{textContent:"Connexion du personnel"}),
+    $("p",{textContent:"Connectez-vous avec votre e-mail et votre mot de passe. Votre rôle détermine les données disponibles dans votre espace."}),
+    form(connect,"Se connecter",...(centralCloud()?[]:[field("Projet Supabase",url),field("Clé publique",key)]),field("E-mail",email),field("Mot de passe",visibleSecret(pass)),field("Code de chiffrement local",visibleSecret(vaultCode))),field("Nom de votre école (pour créer un compte)",joinName),signup,offline,step,status);
+}
+function staffSync(){
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.staff.cloud"))??{}}catch{}
+  if(!cfg.id||!cfg.binding||cfg.role!==role){show($("p",{textContent:"Utilisez « Connexion du personnel » sur votre appareil."}));return}
+  const pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
+  let busy=false,session=null;
+  const ensureSession=async()=>{
+    if(session&&session.expires_at>Date.now()+30000)return session;
+    if(session?.refresh_token)session=await renewCloudAuth(cfg.url,cfg.key,session);
+    else if(pass.value)session=await cloudAuth(cfg.url,cfg.key,cfg.mail,pass.value);
+    else throw Error("Reconnectez-vous dans Synchronisation pour autoriser l’envoi automatique.");
+    return session;
+  };
+  const call=async(path,body)=>{
+    await ensureSession();
+    try{return await cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/"+path,body)}
+    catch(e){if(session?.refresh_token&&/401/.test(e.message)){session=await renewCloudAuth(cfg.url,cfg.key,session);return cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/"+path,body)}throw e}
+  };
+  const sync=async(automatic=false)=>{
+    if(busy){if(automatic)throw Error("Une synchronisation est déjà en cours.");return false}
+    if(db.demo||locked)throw Error("Retirez les données d’exemple avant de synchroniser.");
+    busy=true;if(!automatic)status.textContent="Synchronisation…";
+    try{
+      const remote=await call("edukongo_staff_read",{p_school:cfg.id});
+      if(remote.role!==role||!valid(remote.data))throw Error("Votre rôle a changé ou votre accès a été retiré. Contactez le directeur.");
+      const baseKey="edukongo.base.staff."+cfg.binding;
+      let base;try{base=await readPrivate(localStorage,baseKey)}catch{}
+      const baseline=valid(base)?base:{students:[],attendance:{},grades:[],payments:[],incidents:[],events:[]},
+        conflicts=syncConflicts(baseline,db,remote.data);
+      if(automatic&&conflicts.length)throw Error("Conflit avec une modification du serveur. Ouvrez Synchronisation pour choisir la version à garder.");
+      const policy=automatic?"local":await chooseSyncPolicy(base,db,remote.data);
+      if(!policy)return false;
+      const merged=merge3(baseline,db,remote.data,policy);
+      const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
+      const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
+      if(role==="Enseignant"){
+        const remoteEventIds=new Set((remote.data.events??[]).map(e=>e.id));
+        const newEvents=(merged.events??[]).filter(e=>!remoteEventIds.has(e.id));
+        if(newEvents.length)patch.events=newEvents;
+      }
+      const saved=await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
+      if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
+      db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";
+      autoSyncHandler=()=>sync(true);
+      if(!automatic){status.textContent="Synchronisation réussie.";dashboard()}
+      return true;
+    }catch(e){
+      if(automatic){
+        if(e?.message==="Champ interdit"&&role==="Enseignant")throw Error("Exécutez EduKongo-Calendrier-Enseignants.sql dans Supabase pour activer l’envoi des sujets.");
+        throw e;
+      }
+      status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false;
+    }finally{busy=false}
+  };
+  show($("p",{textContent:"Après la connexion au serveur, chaque enregistrement est envoyé automatiquement pendant cette session. Hors connexion, les données restent sur l’appareil et repartent au retour du réseau."}),
+    form(()=>sync(false),"Connecter et synchroniser",field("Mot de passe serveur",visibleSecret(pass))),status);
+}
+views["Personnel en ligne"]=()=>{
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.cloud.v2"))??{}}catch{}
+  if(role!=="Directeur"||!cfg.id||!cfg.binding){show($("p",{textContent:"Configurez d’abord la synchronisation de votre école."}));return}
+  const pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div");
+  let token="",busy=false;
+  const call=(path,body)=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+path,body);
+  const refresh=async()=>{
+    const list=await call("edukongo_staff_list",{p_school:cfg.id});
+    const pending=await call("edukongo_staff_pending",{p_school:cfg.id});
+    const reject=async mail=>{
+      if(busy||!confirm("Refuser la demande de "+mail+" ?"))return;busy=true;
+      try{await call("edukongo_staff_reject",{p_school:cfg.id,p_email:mail});await refresh();status.textContent="Demande refusée."}
+      catch(e){status.textContent=e.message}finally{busy=false}
+    };
+    const email=input({type:"email",autocomplete:"email"}),kind=select(Object.keys(staffWritable).map(r=>[r,r]));
+    const inviteEmail=input({type:"email",autocomplete:"email"}),inviteRole=select(Object.keys(staffWritable).map(r=>[r,r]));
+    const change=async(mail,roleName)=>{
+      if(busy)return;busy=true;
+      try{await call("edukongo_staff_manage",{p_school:cfg.id,p_email:mail,p_role:roleName});await refresh();status.textContent="Accès mis à jour."}
+      catch(e){status.textContent=e.message}finally{busy=false}
+    };
+    const invite=async()=>{
+      if(busy||!inviteEmail.reportValidity())return;
+      const mail=inviteEmail.value.trim().toLowerCase();busy=true;status.textContent="Envoi de l’invitation…";
+      try{
+        await cloudRequest(cfg.url,cfg.key,token,"/functions/v1/edukongo-invite-staff",{school_id:cfg.id,email:mail,staff_role:inviteRole.value});
+        inviteEmail.value="";status.textContent="Invitation envoyée à "+mail+". Le membre du personnel doit confirmer son e-mail.";
+        await refresh();
+      }catch(e){status.textContent=e.message}finally{busy=false}
+    };
+    area.replaceChildren(
+      $("h3",{textContent:"Demandes en attente ("+pending.length+")"}),
+      table(["E-mail","Rôle","",""],pending.map(x=>{const r=select(Object.keys(staffWritable).map(n=>[n,n]));
+        return[x.email,r,btn("Approuver",()=>change(x.email,r.value)),btn("Refuser",()=>reject(x.email))]})),
+      $("h3",{textContent:"Inviter un membre par e-mail"}),
+      $("p",{textContent:"Supabase créera son compte et lui enverra un lien de confirmation."}),
+      form(invite,"Envoyer l’invitation",field("Adresse e-mail",inviteEmail),field("Rôle",inviteRole)),
+      $("h3",{textContent:"Attribuer un rôle à un compte existant"}),
+      form(()=>change(email.value.trim(),kind.value),"Autoriser",field("E-mail confirmé du personnel",email),field("Rôle",kind)),
+      table(["E-mail","Rôle",""],list.map(x=>[x.email,x.role,btn("Retirer l’accès",()=>{if(confirm("Retirer l’accès en ligne de "+x.email+" ?"))change(x.email,null)})])));
+  };
+  show($("p",{textContent:"Les comptes doivent avoir une adresse confirmée dans Supabase. Attribuez ensuite un rôle pour cette école."}),
+    form(async()=>{
+      if(busy)return;busy=true;
+      try{token=await cloudLogin(cloudHost(cfg.url),cfg.key,cfg.mail,pass.value);await refresh();pass.value="";status.textContent="Personnel chargé."}
+      catch(e){token="";status.textContent=e.message}finally{busy=false}
+    },"Gérer le personnel",field("Mot de passe serveur du directeur",visibleSecret(pass))),status,area);
+};
+views["Emploi du temps"]=()=>{
+  const DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],boss=role==="Directeur";
+  const all=()=>db.schoolProfile?.timetable??{};
+  const classes=[...new Set([...db.students.map(x=>x.cls),...Object.keys(all())])].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+  if(!classes.length){show($("p",{textContent:"Inscrivez d’abord des élèves pour créer les classes."}));return}
+  const cls=select(classes.map(c=>[c,c])),area=$("div"),grid=$("div");
+  const persist=async list=>{
+    const before=db.schoolProfile;
+    db.schoolProfile={...before,timetable:{...all(),[cls.value]:list}};
+    try{await save(false)}catch(e){db.schoolProfile=before;throw e}
+    draw();
+  };
+  const overlap=(a,b)=>a.day===b.day&&a.start<b.end&&b.start<a.end;
+  const draw=()=>{
+    const c=cls.value,list=[...(all()[c]??[])].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.start.localeCompare(b.start));
+    grid.replaceChildren($("h3",{textContent:"Emploi du temps · "+c}),list.length?table(["Jour","Horaire","Matière","Professeur","Salle",...(boss?[""]:[])],
+      list.map(x=>[x.day,x.start+" – "+x.end,x.subject,x.teacher||"—",x.room||"—",...(boss?[btn("Supprimer",async()=>{
+        if(confirm("Supprimer ce cours ?"))await persist(all()[c].filter(y=>y.id!==x.id))},"noprint")]:[])])):$("p",{textContent:"Aucun cours programmé."}));
+    if(!boss){area.replaceChildren();return}
+    const day=select(DAYS.map(d=>[d,d])),start=input({type:"time",required:true}),end=input({type:"time",required:true}),
+      subject=select(subjectsOf(c).map(m=>[m,m])),teacher=input({maxLength:80,required:false}),room=input({maxLength:30,required:false});
+    const fill=()=>{teacher.value=db.teachers?.[c+"|"+subject.value]??""};subject.onchange=fill;fill();
+    area.replaceChildren(form(async()=>{
+      const item={id:uid(),day:day.value,start:start.value,end:end.value,subject:subject.value,teacher:teacher.value.trim(),room:room.value.trim()};
+      if(item.end<=item.start)return notify("L’heure de fin doit suivre l’heure de début.","error");
+      for(const[other,rows]of Object.entries(all()))for(const y of rows){
+        if(!overlap(item,y))continue;
+        if(other===c)return notify("La classe a déjà un cours à cette heure.","error");
+        if(item.teacher&&plain(y.teacher??"")===plain(item.teacher))return notify(item.teacher+" enseigne déjà en "+other+" à cette heure.","error");
+        if(item.room&&plain(y.room??"")===plain(item.room))return notify("La salle est déjà occupée par la classe "+other+".","error");
+      }
+      await persist([...(all()[c]??[]),item]);notify("Cours ajouté.");
+    },"Ajouter le cours",field("Jour",day),field("Début",start),field("Fin",end),field("Matière",subject),field("Professeur",teacher),field("Salle",room)));
+  };
+  cls.onchange=draw;
+  show(field("Classe",cls),area,grid,btn("Imprimer",()=>window.print(),"noprint"));draw();
+};
+const RIGHTS={Directeur:Object.keys(views),Enseignant:["Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Caissier:["Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide"],"Secrétaire":["Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Surveillant:["Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide"]};
+const home=document.getElementById("home"),PINS="edukongo.pins";let win=document.getElementById("win");
+const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+const paths={Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
+paths.Incidents='<path d="M12 3 2.8 19h18.4L12 3Zm0 5v5m0 3h.01"/>';paths["Identité de l’école"]='<path d="M4 21h16M6 21V8l6-5 6 5v13M9 21v-6h6v6"/>';paths["Calendrier et examens"]='<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h2"/>';
+const icon=n=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","ui-icon");s.setAttribute("aria-hidden","true");s.innerHTML=paths[n]||paths.Aide;return s};
+const iconBtn=(n,action)=>{const b=btn("",action);b.append(icon(n),document.createTextNode(n));return b};
+const navLink=(n,href)=>{const a=$("a",{href});a.append(icon(n),document.createTextNode(n));return a};
+const card=(label,value)=>$("div",{},$("b",{textContent:value}),label);
+function workspaceLauncher(names){
+  const search=$("input",{type:"search",placeholder:"Rechercher une rubrique","aria-label":"Rechercher une rubrique"});
+  const grid=$("div",{className:"workspace-launch-grid"}),count=$("p",{className:"launch-count",role:"status"});
+  const draw=()=>{
+    const q=plain(search.value.trim()),matches=names.filter(n=>plain(n+" "+(workspaceDescriptions[n]??"")).includes(q));
+    grid.replaceChildren(...matches.map(n=>{
+      const b=$("a",{href:"#/rubrique/"+encodeURIComponent(n),className:"workspace-launch-card"});
+      b.append($("span",{className:"tile-icon"},icon(n)),$("span",{className:"workspace-launch-copy"},
+        $("strong",{textContent:n}),$("small",{textContent:workspaceDescriptions[n]??"Ouvrir la rubrique"})),
+        $("span",{className:"workspace-launch-arrow","aria-hidden":"true",textContent:"›"}));return b;
+    }));
+    count.textContent=q?matches.length+" rubrique(s) trouvée(s).":"";
+  };
+  search.addEventListener("input",draw);draw();
+  return $("section",{className:"workspace-launcher","aria-label":"Lanceur des rubriques"},search,count,grid);
+}
+function syncOverview(){
+  let cfg={},last="";
+  try{cfg=JSON.parse(localStorage.getItem(role==="Directeur"?"edukongo.cloud.v2":"edukongo.staff.cloud"))??{};last=localStorage.getItem("edukongo.sync.last")??""}catch{}
+  const stateEl=$("span",{className:"sync-state local",textContent:cfg.binding?"Lecture de l’état local…":"Association au serveur à configurer"}),
+    info=$("p"),network=$("span",{className:"network-indicator",textContent:navigator.onLine?"Navigateur en ligne":"Navigateur hors ligne"}),
+    date=last?new Date(last):null,stamp=date&&!Number.isNaN(date.getTime())?date.toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}):"";
+  const autoMessage=autoSyncHandler?"Envoi automatique actif pour cette session.":cfg.binding?"Ouvrez Synchronisation pour autoriser l’envoi automatique.":"";
+  info.textContent=(stamp?"Dernier échange local enregistré le "+stamp:"Aucun échange daté sur cet appareil.")+(autoMessage?" "+autoMessage:"");
+  const refresh=async()=>{
+    if(!cfg.binding)return;
+    try{
+      const base=await readPrivate(localStorage,(role==="Directeur"?"edukongo.base.v2.":"edukongo.base.staff.")+cfg.binding);
+      if(!valid(base)){stateEl.textContent="État local à vérifier";return}
+      const a=flat(db),b=flat(base),changed=a.size!==b.size||[...a].some(([k,v])=>!sameValue(v,b.get(k)));
+      stateEl.textContent=changed?"Modifications locales en attente":"Aucune modification locale en attente";
+      stateEl.className="sync-state "+(changed?"pending":"ready");
+    }catch{stateEl.textContent="État chiffré indisponible";stateEl.className="sync-state local"}
+  };
+  void refresh();
+  return $("section",{className:"sync-overview","aria-label":"État de synchronisation"},
+    $("div",{className:"sync-overview-info"},stateEl,info,network),btn("Ouvrir la synchronisation",()=>go("Synchronisation")));
+}
+for(const event of ["online","offline"])window.addEventListener(event,()=>{
+  document.querySelectorAll(".network-indicator").forEach(el=>el.textContent=navigator.onLine?"Navigateur en ligne":"Navigateur hors ligne");
+  if(navigator.onLine)queueAutoSync();
+});
+function monthlyAbsenceWarnings(){
+  const counts=new Map();
+  for(const [date,day] of Object.entries(db.attendance??{})){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+    for(const student of db.students)if(day?.[student.id]===false){
+      const key=student.id+"|"+date.slice(0,7),row=counts.get(key)??{student,month:date.slice(0,7),count:0};row.count++;counts.set(key,row);
+    }
+  }
+  return [...counts.values()].filter(x=>x.count>10).sort((a,b)=>b.count-a.count||a.student.name.localeCompare(b.student.name,"fr"));
+}
+function dashboard(){
+  const paid=db.payments.reduce((a,p)=>a+p.amount,0),avgs=db.students.map(s=>average(s.id,"1")).filter(x=>x!==null);
+  const absent=Object.values(db.attendance[today()]??{}).filter(x=>x===false).length;
+  const stats=[card("Élèves inscrits",db.students.length),card("Classes avec élèves",new Set(db.students.map(s=>s.cls)).size)];
+  if(allowed(role).includes("Présences"))stats.push(card("Absents aujourd’hui",absent));
+  if(allowed(role).includes("Notes"))stats.push(card("Moyenne générale · trimestre 1",avgs.length?(avgs.reduce((a,x)=>a+x,0)/avgs.length).toFixed(2)+" / 20":"—"));
+  if(allowed(role).includes("Frais"))stats.push(card("Total encaissé · FCFA",paid.toLocaleString("fr-FR")));
+  const tiles=workspaceLauncher(allowed(role));
+  home.replaceChildren($("section",{className:"hero"},$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
+    ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",async()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;await save(false);closeWorkspacePage();dashboard()}}))]:[]),
+    ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de 10 absences ce mois : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
+    ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
+    $("h2",{className:"section-title",textContent:"Vue d’ensemble"}),$("div",{className:"cards"},...stats),
+    $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
+}
+const workspaceDescriptions={"Élèves":"Inscriptions et listes des classes","Présences":"Appel et suivi des absences","Incidents":"Signalement des faits et suivi par élève","Identité de l’école":"Logo, devise et informations imprimées sur les documents","Calendrier et examens":"Jours fériés, devoirs, compositions et sujets à valider","Notes":"Saisie des notes par matière","Matières":"Cours et suivi des matières","Bulletins":"Consultation et impression des bulletins","Frais":"Encaissements et reçus","Recherche":"Recherche dans les dossiers autorisés","Synchronisation":"Échange des données avec le serveur","Sauvegarde":"Export et import des données locales","Restrictions":"Gestion des droits locaux","Personnel en ligne":"Attribution des rôles sur le serveur","Paramètres":"Préférences et compte","Aide":"Conseils d’utilisation"};
+
+let pendingWorkspace=null;
+const pendingKey="edukongo.route.pending";
+function rememberWorkspace(name){pendingWorkspace=name;try{if(name)sessionStorage.setItem(pendingKey,name);else sessionStorage.removeItem(pendingKey)}catch{}}
+function navigate(hash){if(location.hash===hash)route();else location.hash=hash}
+function hideWorkspace(){win.hidden=true;home.hidden=false}
+function closeWorkspacePage(){
+  hideWorkspace();
+  if(role&&location.hash.startsWith("#/rubrique/"))history.replaceState(null,"","#/accueil");
+}
+function go(name){if(allowed(role).includes(name))navigate("#/rubrique/"+encodeURIComponent(name))}
+function renderWorkspace(name){
+  home.hidden=true;win.hidden=false;document.getElementById("app-intro").hidden=true;
+  win.querySelector("h2").textContent=name;
+  win.querySelector(".workspace-sub").textContent=[role,schoolName(),workspaceDescriptions[name]].filter(Boolean).join(" · ");
+  win.querySelector(".workspace-close").onclick=()=>navigate("#/accueil");
+  views[name]();
+  [...nav.children].forEach(b=>b.setAttribute("aria-current",b.textContent===name?"page":"false"));
+  document.title=name+" · EduKongo";
+  win.querySelector("h2").focus({preventScroll:true});window.scrollTo(0,0);
+}
+const ACCOUNTS="edukongo.comptes";
+const readAccounts=()=>{try{const a=JSON.parse(localStorage.getItem(ACCOUNTS));return Array.isArray(a)?a:[]}catch{return[]}};
+const writeAccounts=a=>{try{localStorage.setItem(ACCOUNTS,JSON.stringify(a));return true}catch{alert("Compte non enregistré sur cet appareil.");return false}};
+const derive=async(password,salt)=>{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  return[...new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:150000},k,256))].join(".")};
+const CODE="edukongo.code";
+const readCode=()=>{try{return JSON.parse(localStorage.getItem(CODE))}catch{return null}};
+const setCode=async value=>{const salt=uid()+uid();try{localStorage.setItem(CODE,JSON.stringify({salt,hash:await derive(value,salt)}));return true}catch{alert("Code non enregistré sur cet appareil.");return false}};
+const deriveVaultKey=async(code,salt)=>{const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:250000},material,{name:"AES-GCM",length:256},true,["encrypt","decrypt"])};
+const bytesToBase64=bytes=>{let raw="";for(let i=0;i<bytes.length;i+=0x8000)raw+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(raw)};
+const base64ToBytes=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+const seal=async(value,key=vaultKey)=>{if(!key)throw Error("Coffre verrouillé");const iv=crypto.getRandomValues(new Uint8Array(12));
+  const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(value)));
+  return{kind:"edukongo-aes-gcm",version:1,iv:bytesToBase64(iv),cipher:bytesToBase64(new Uint8Array(cipher))}};
+const unseal=async(value,key=vaultKey)=>{if(!key||value?.kind!=="edukongo-aes-gcm"||value.version!==1)throw Error("Sauvegarde chiffrée invalide");
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBytes(value.iv)},key,base64ToBytes(value.cipher));
+  return JSON.parse(new TextDecoder().decode(plain))};
+const writePrivate=async(storage,key,value)=>storage.setItem(key,JSON.stringify(vaultKey?await seal(value,vaultKey):value));
+const readPrivate=async(storage,key)=>{const raw=storage.getItem(key);if(!raw)return null;const value=JSON.parse(raw);return value?.kind==="edukongo-aes-gcm"?await unseal(value):value};
+const saveSessionVaultKey=async key=>sessionStorage.setItem("edukongo.vault.session",bytesToBase64(new Uint8Array(await crypto.subtle.exportKey("raw",key))));
+async function unlockSchoolData(code,account){
+  let storedCode=readCode();
+  if(!storedCode){if(account?.role!=="Directeur")throw Error("Le directeur doit initialiser le code de l’école.");if(code.length<6||!await setCode(code))throw Error("Code de l’école invalide.");storedCode=readCode()}
+  if(!code||await derive(code,storedCode.salt)!==storedCode.hash)throw Error("Code de l’école incorrect.");
+  vaultKey=await deriveVaultKey(code,storedCode.salt);
+  const raw=localStorage.getItem(KEY);
+  if(raw){const value=JSON.parse(raw);if(value?.kind==="edukongo-aes-gcm")db=await unseal(value,vaultKey);else if(valid(value))db=value;else throw Error("Données locales illisibles.")}
+  db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile??{};
+  locked=false;await saveSessionVaultKey(vaultKey);await save(false);
+}
+async function restoreVaultSession(){
+  const raw=sessionStorage.getItem("edukongo.vault.session");if(!raw)return false;
+  try{vaultKey=await crypto.subtle.importKey("raw",base64ToBytes(raw),"AES-GCM",true,["encrypt","decrypt"]);
+    const stored=localStorage.getItem(KEY);if(stored){const value=JSON.parse(stored);if(value?.kind==="edukongo-aes-gcm")db=await unseal(value,vaultKey)}
+
+    locked=false;return true
+  }catch{vaultKey=null;sessionStorage.removeItem("edukongo.vault.session");return false}
+}
+async function rotateSchoolCode(code){
+  if(!vaultKey)throw Error("Déverrouillez d’abord les données de l’école.");
+  const prefix=activeSchool==="legacy"?"":"edukongo.tenant."+activeSchool+".",protectedKeys=[];
+  for(let i=0;i<rawStore.length;i++){
+    const key=rawStore.key(i);if(!key||!key.startsWith(prefix))continue;
+    if(key===prefix+KEY||key.includes("edukongo.base.v2.")||key.includes("edukongo.base.staff.")||key===prefix+"edukongo.sync.recovery"){
+      const raw=rawStore.getItem(key);if(!raw)continue;
+      try{const value=JSON.parse(raw);protectedKeys.push([key,value?.kind==="edukongo-aes-gcm"?await unseal(value,vaultKey):value])}catch{}
+    }
+  }
+  const salt=uid()+uid(),newKey=await deriveVaultKey(code,salt),record={salt,hash:await derive(code,salt)};
+  const encrypted=await Promise.all(protectedKeys.map(async([key,value])=>[key,await seal(value,newKey)]));
+  for(const [key,value] of encrypted)rawStore.setItem(key,JSON.stringify(value));
+  localStorage.setItem(CODE,JSON.stringify(record));vaultKey=newKey;await saveSessionVaultKey(newKey);
+}
+
+const same=(a,nom,prenom)=>plain(a.nom)===plain(nom)&&plain(a.prenom)===plain(prenom);
+let current=null;
+
+function enter(account){
+  closeAuth();current=account;role=account.role;
+  document.getElementById("session").textContent=account.prenom+" "+account.nom+" · "+role+" · "+schoolName();
+  nav.replaceChildren(navLink("Accueil","#/accueil"),...allowed(role).map(n=>navLink(n,"#/rubrique/"+encodeURIComponent(n))),iconBtn("Se déconnecter",()=>login()));
+  let pending=pendingWorkspace;try{pending=pending||sessionStorage.getItem(pendingKey)}catch{}
+  rememberWorkspace(null);
+  const direct=decodeRoute(location.hash);
+  const target=pending&&allowed(role).includes(pending)? "#/rubrique/"+encodeURIComponent(pending):
+    direct[0]==="rubrique"&&allowed(role).includes(direct[1])?location.hash:
+    direct[0]==="a-propos" ? location.hash : "#/accueil";
+  navigate(target);
+}
+async function joinSchool(container){
+  const url=input({type:"url",value:centralCloud()?.url??"",placeholder:"https://projet.supabase.co"}),key=input({value:centralCloud()?.key??"",placeholder:"Clé publique Supabase"}),
+    email=input({type:"email",autocomplete:"username"}),password=input({type:"password",autocomplete:"current-password"}),
+    status=$("p",{role:"status",className:"auth-status"}),step=$("div");
+  let busy=false,host="",publicKey="",token="";
+  const request=async(path,options={})=>{
+    const res=await fetch(host+path,{...options,headers:{apikey:publicKey,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})}});
+    if(!res.ok)throw Error("Accès au serveur refusé ("+res.status+"). Vérifiez vos identifiants et vos droits.");
+    return res.json();
+  };
+  const connect=async()=>{
+    if(busy)return;
+    host=url.value.trim().replace(/\/$/,"");publicKey=key.value.trim();token="";
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host)){status.textContent="Adresse Supabase non valide.";return}
+    busy=true;status.textContent="Connexion au serveur…";
+    try{
+      token=(await request("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:email.value.trim(),password:password.value})})).access_token;
+      if(!token)throw Error("Connexion impossible.");
+      const rows=await request("/rest/v1/edukongo_schools?select=id,name");
+      if(!rows.length)throw Error("Aucune école autorisée pour ce compte. Contactez l’administrateur du serveur.");
+      password.value="";
+      const pick=select(rows.map(s=>[s.id,s.name])),nom=input({autocomplete:"family-name"}),prenom=input({autocomplete:"given-name"}),
+        localPass=input({type:"password",minLength:6,autocomplete:"new-password"}),code=input({type:"password",minLength:6});
+      step.replaceChildren($("h2",{textContent:"Installer l’école sur cet appareil"}),
+        form(async()=>{
+          if(busy)return;
+          const school=rows.find(s=>s.id===pick.value);
+          if(!school||!nom.value.trim()||!prenom.value.trim()||localPass.value.length<6||code.value.length<6)return;
+          if(schools.some(s=>plain(s.name)===plain(school.name))){status.textContent="Cette école existe déjà sur cet appareil. Revenez à la connexion locale.";return}
+          busy=true;status.textContent="Téléchargement des données…";
+          try{
+            const remote=await request("/rest/v1/edukongo_schools?id=eq."+school.id+"&select=id,name,data,version");
+            if(!remote[0]||!valid(remote[0].data))throw Error("Données de l’école indisponibles.");
+            const data={...remote[0].data,school:school.name};
+            const id=crypto.randomUUID(),salt=crypto.randomUUID(),cs=crypto.randomUUID();
+            const account={nom:nom.value.trim(),prenom:prenom.value.trim(),role:"Directeur",salt,hash:await derive(localPass.value,salt)};
+            const schoolCode={salt:cs,hash:await derive(code.value,cs)};
+            const prefix="edukongo.tenant."+id+".",binding=host+"|"+school.id;
+            const localKey=await deriveVaultKey(code.value,cs);
+            data.incidents=Array.isArray(data.incidents)?data.incidents:[];data.events=Array.isArray(data.events)?data.events:[];
+            rawStore.setItem(prefix+"edukongo.gestion.v1",JSON.stringify(await seal(data,localKey)));
+            rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
+            rawStore.setItem(prefix+"edukongo.code",JSON.stringify(schoolCode));
+            rawStore.setItem(prefix+"edukongo.cloud.v2",JSON.stringify({url:host,key:publicKey,id:school.id,mail:email.value.trim(),binding}));
+            rawStore.setItem(prefix+"edukongo.base.v2."+binding,JSON.stringify(await seal(data,localKey)));
+            await saveSessionVaultKey(localKey);sessionStorage.setItem("edukongo.staff.ready",id);
+            writeRegistry([...schools,{id,name:school.name}]);selectSchool(id);
+          }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message}
+          finally{busy=false}
+        },"Télécharger et installer",field("École autorisée",pick),field("Nom du directeur",nom),field("Prénom",prenom),
+          field("Mot de passe pour cet appareil",visibleSecret(localPass)),field("Code local du personnel",visibleSecret(code))));
+      status.textContent="Compte serveur autorisé. Choisissez l’école à installer.";
+    }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message}
+    finally{busy=false}
+  };
+  container.replaceChildren($("h2",{textContent:"Installer une école existante"}),
+    $("p",{textContent:"Utilisez le compte administrateur Supabase autorisé pour cette école. Les données seront téléchargées sur cet appareil."}),
+    form(connect,"Rechercher mes écoles",...(centralCloud()?[]:[field("Adresse du projet Supabase",url),field("Clé publique",key)]),
+      field("E-mail du compte serveur",email),field("Mot de passe du compte serveur",visibleSecret(password))),step,status);
+}
+const authWindows=new Map();let activeAuth=null;
+function closeAuth(){
+  const dlg=activeAuth;activeAuth=null;if(dlg?.open)dlg.close();
+  if(dlg)dlg.querySelector(".auth-window-content").replaceChildren();
+}
+function schoolEnrollment(container){
+  const cfg=centralCloud();
+  if(!cfg){container.append($("p",{textContent:"La configuration Supabase doit être renseignée par l’administrateur."}));return}
+  const email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",minLength:8,autocomplete:"current-password"}),
+    status=$("p",{role:"status"}),area=$("div");
+  const rpc=(token,name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
+  let busy=false,token="";
+  const refresh=async()=>{
+    const requests=await rpc(token,"edukongo_my_school_requests");
+    const name=input({minLength:3,maxLength:120,placeholder:"Nom officiel de l’école"});
+    const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
+    area.replaceChildren($("h3",{textContent:"Demander l’inscription d’une école"}),
+      form(async()=>{
+        if(busy||name.value.trim().length<3)return;busy=true;
+        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim()});await refresh();status.textContent="Demande enregistrée."}
+        catch(e){status.textContent=e.message}finally{busy=false}
+      },"Envoyer la demande",field("Nom de l’école",name)),
+      $("h3",{textContent:"Mes demandes"}),...requests.map(r=>$("p",{},r.name+" · "+(labels[r.status]??r.status),
+        ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[]))));
+  };
+  const signin=async()=>{
+    if(busy)return;busy=true;status.textContent="Connexion…";
+    try{token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);pass.value="";await refresh();status.textContent="Compte connecté."}
+    catch(e){token="";status.textContent=e.message}finally{busy=false}
+  };
+  const signup=btn("Créer mon compte",async()=>{
+    if(busy||!email.reportValidity()||!pass.reportValidity()||pass.value.length<8)return;
+    busy=true;
+    try{const result=await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
+      pass.value="";token=result?.access_token??result?.session?.access_token??"";
+      if(token){await refresh();status.textContent="Compte créé et connecté. Envoyez maintenant la demande de votre école."}
+      else status.textContent="Compte créé. Confirmez le lien reçu par e-mail, puis connectez-vous ici pour envoyer la demande."}
+    catch(e){status.textContent=e.message}finally{busy=false}
+  });
+  container.replaceChildren($("p",{textContent:"Créez votre compte directeur, confirmez votre e-mail si Supabase le demande, puis connectez-vous ici pour envoyer la demande. L’administrateur EduKongo validera l’école."}),
+    form(signin,"Se connecter",field("E-mail du directeur",email),field("Mot de passe",visibleSecret(pass))),signup,status,area);
+}
+function platformAdmin(container){
+  const cfg=centralCloud();
+  if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
+  const email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),
+    status=$("p",{role:"status"}),area=$("div");
+  let token="",busy=false;
+  const rpc=(name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
+  const refresh=async()=>{
+    const [rows,overview]=await Promise.all([rpc("edukongo_school_requests_list"),rpc("edukongo_platform_overview")]);
+    const review=async(id,approve,name)=>{
+      if(busy||!confirm((approve?"Approuver":"Refuser")+" la demande pour "+name+" ?"))return;
+      busy=true;
+      try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await refresh();notify("Décision enregistrée pour "+name+".")}
+      catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    };
+    const assign=async(s,mail)=>{
+      if(busy)return;const target=mail.value.trim();if(!target)return notify("Saisissez l’e-mail confirmé du directeur.","error");
+      busy=true;
+      try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await refresh();notify("Accès directeur accordé à "+target+".")}
+      catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    };
+    const remove=async(s,mail)=>{
+      if(busy||!confirm("Retirer "+mail+" des administrateurs de "+s.name+" ?"))return;
+      busy=true;
+      try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await refresh();notify("Accès retiré pour "+mail+".")}
+      catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    };
+    const schoolsList=overview?.schools??[];
+    const schoolCards=schoolsList.map(s=>{
+      const mail=input({type:"email",placeholder:"directeur@ecole.cg"}),admins=(s.admins??[]);
+      return $("article",{className:"admin-school"},$("div",{className:"admin-school-head"},$("h4",{textContent:s.name}),$("span",{className:"admin-school-count",textContent:String(s.students??0)+" élève(s)"}),
+        $("p",{textContent:String(admins.length)+" administrateur(s) d’école"})),
+        $("div",{className:"admin-school-admins"},...(admins.length?admins.map(a=>$("div",{className:"admin-admin-row"},$("span",{textContent:a}),btn("Retirer",()=>remove(s,a)))):[$("p",{textContent:"Aucun administrateur attribué."})])),
+        form(()=>assign(s,mail),"Accorder l’accès directeur",field("E-mail d’un compte confirmé",mail)));
+    });
+    const requestCards=rows.map(r=>$("article",{className:"notice"},$("strong",{textContent:r.name}),$("p",{textContent:r.email+" · "+({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)}),
+      ...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[])));
+    area.replaceChildren($("h3",{textContent:"Écoles enregistrées"}),$("div",{className:"admin-school-list"},...(schoolCards.length?schoolCards:[$("p",{textContent:"Aucune école enregistrée."})])),
+      $("h3",{textContent:"Demandes d’inscription"}),...(requestCards.length?requestCards:[$("p",{textContent:"Aucune demande."})]));
+  };
+  container.replaceChildren($("p",{textContent:"Réservé aux administrateurs EduKongo autorisés sur le serveur. L’accès directeur exige un compte Supabase confirmé."}),
+    form(async()=>{
+      if(busy)return;busy=true;
+      try{token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);await refresh();pass.value="";status.textContent="Administration ouverte."}
+      catch(e){token="";status.textContent=e.message;area.replaceChildren()}finally{busy=false}
+    },"Ouvrir l’administration",field("E-mail administrateur",email),field("Mot de passe",visibleSecret(pass))),status,area);
+}
+const launcherArt="<svg viewBox=\"0 0 360 220\" role=\"presentation\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs>\n <linearGradient id=\"la-sky\" x2=\"1\" y2=\"1\"><stop stop-color=\"#28559a\"/><stop offset=\"1\" stop-color=\"#16356b\"/></linearGradient>\n <linearGradient id=\"la-wall\" x2=\"0\" y2=\"1\"><stop stop-color=\"#f6f0df\"/><stop offset=\"1\" stop-color=\"#ddd7c9\"/></linearGradient>\n <linearGradient id=\"la-roof\" x2=\"1\" y2=\"1\"><stop stop-color=\"#ffcf76\"/><stop offset=\"1\" stop-color=\"#f09b42\"/></linearGradient>\n</defs>\n<circle cx=\"190\" cy=\"102\" r=\"88\" fill=\"url(#la-sky)\" stroke=\"#80aff3\" stroke-opacity=\".32\"/>\n<circle cx=\"190\" cy=\"102\" r=\"70\" fill=\"none\" stroke=\"#a9ccff\" stroke-opacity=\".17\"/>\n<path d=\"M24 182H338M42 190h270M63 198h230\" stroke=\"#9dc4ff\" stroke-opacity=\".42\" stroke-linecap=\"round\"/>\n<path d=\"M56 168h244v15H56z\" fill=\"#6483ad\"/>\n<path d=\"M69 109h74v59H69zM226 109h64v59h-64z\" fill=\"url(#la-wall)\"/>\n<path d=\"m61 110 16-15h60l15 15zM217 110l15-15h51l15 15z\" fill=\"#82b1e6\"/>\n<path d=\"M130 85h101v83H130z\" fill=\"url(#la-wall)\"/>\n<path d=\"m119 86 61-35 61 35z\" fill=\"url(#la-roof)\"/>\n<path d=\"M128 86h105v7H128z\" fill=\"#e2a052\"/>\n<path d=\"M178 52V28\" stroke=\"#f4d59b\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\n<path d=\"M179 29q12-7 23 0v12q-12-7-23 0z\" fill=\"#ffca65\"/>\n<circle cx=\"181\" cy=\"79\" r=\"7\" fill=\"#315c93\" stroke=\"#fff1d2\" stroke-width=\"2\"/>\n<path d=\"M178 79h6m-3-3v6\" stroke=\"#cfdef3\" stroke-width=\"1.2\"/>\n<g fill=\"#38689f\" stroke=\"#f9f3e5\" stroke-width=\"2\">\n <rect x=\"80\" y=\"119\" width=\"16\" height=\"22\" rx=\"2\"/><rect x=\"107\" y=\"119\" width=\"16\" height=\"22\" rx=\"2\"/>\n <rect x=\"238\" y=\"119\" width=\"15\" height=\"22\" rx=\"2\"/><rect x=\"264\" y=\"119\" width=\"15\" height=\"22\" rx=\"2\"/>\n <rect x=\"143\" y=\"103\" width=\"17\" height=\"22\" rx=\"2\"/><rect x=\"172\" y=\"103\" width=\"17\" height=\"22\" rx=\"2\"/><rect x=\"201\" y=\"103\" width=\"17\" height=\"22\" rx=\"2\"/>\n</g>\n<path d=\"M165 168v-20a16 16 0 0 1 32 0v20z\" fill=\"#315789\" stroke=\"#fcf3df\" stroke-width=\"3\"/>\n<path d=\"M181 135v33\" stroke=\"#a8c4e6\" stroke-width=\"1.5\"/>\n<path d=\"M149 169h64l7 6h-78z\" fill=\"#b9c4d1\"/><path d=\"M142 176h78l5 6h-88z\" fill=\"#93a8c2\"/>\n<g fill=\"#60a795\"><circle cx=\"49\" cy=\"151\" r=\"14\"/><circle cx=\"57\" cy=\"144\" r=\"12\"/><circle cx=\"307\" cy=\"150\" r=\"14\"/><circle cx=\"299\" cy=\"143\" r=\"12\"/></g>\n<path d=\"M53 157v24m251-24v24\" stroke=\"#d5bb91\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n<g fill=\"#ffcb72\"><circle cx=\"48\" cy=\"71\" r=\"3\"/><circle cx=\"307\" cy=\"62\" r=\"3\"/></g>\n<path d=\"m76 52 2 5 5 2-5 2-2 5-2-5-5-2 5-2zm246 46 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z\" fill=\"#b9d5ff\"/>\n</svg>";
+const launcherPaths={
+ signin:'<path d="M4 4h11v16H4zM9 12h12m-4-4 4 4-4 4"/>',
+ staffdevice:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.5-7 6.5-7s6.5 3 6.5 7M17 5a3.5 3.5 0 0 1 0 7m1 2c2.5 1 4 3 4 6"/>',
+ enroll:'<path d="m3 9 9-6 9 6M5 9v12h14V9M9 21v-6h6v6M12 7v3m-1.5-1.5h3"/>',
+ platform:'<path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6zM8.5 12l2.5 2.5 4.5-5"/>',
+ join:'<path d="M3 7h7l2 2h9v11H3zM5 7V4h7l2 3h5v2"/>'
+};
+function launcherIcon(key){
+  const el=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  el.setAttribute("viewBox","0 0 24 24");el.setAttribute("class","launcher-icon");el.setAttribute("aria-hidden","true");
+  el.innerHTML=launcherPaths[key]??launcherPaths.signin;return el;
+}
+function renderLauncher(){
+  const choices=[
+    ["Connexion directeur","signin","Accéder au tableau de bord de votre école."],
+    ["Connexion du personnel","staffdevice","Retrouver les outils associés à votre rôle."],
+    ["Inscrire une école en ligne","enroll","Créer un compte directeur puis envoyer la demande d’inscription."],
+    ["Ouvrir une école existante","join","Récupérer une école sur cet appareil."],
+    ["Administration EduKongo","platform","Examiner les demandes d’inscription."]
+  ];
+  const art=$("figure",{className:"launch-art"});
+  art.append($("img",{className:"launch-photo",src:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Pupils_in_school_uniform.jpg/960px-Pupils_in_school_uniform.jpg",alt:"Élèves en uniforme à carreaux tenant leurs manuels scolaires, dont une sourit face à l’objectif",loading:"eager",decoding:"async"}),
+    $("figcaption",{textContent:"Photo : Laura Lartigue / USAID · Domaine public"}));
+  const savedFlags=Array.isArray(readPrefs().flags)?readPrefs().flags:["cg"];
+  const visibleFlags=FLAG_OPTIONS.filter(([code])=>code==="cg"||savedFlags.includes(code));
+  const flagStage=$("div",{className:"welcome-flag-stage","aria-label":"Drapeaux de l’application"});
+  visibleFlags.forEach(([code,label],index)=>{
+    const flag=$("span",{className:"welcome-flag"+(code==="cg"?" welcome-flag-primary":""),"aria-label":label,title:label});
+    flag.append(wavingFlag(code));flag.setAttribute("role","img");
+    flag.style.setProperty("--flag-index",String(index));flagStage.append(flag);
+  });
+  const hero=$("section",{className:"launch-hero","aria-labelledby":"launch-title"},
+    $("div",{className:"launch-copy"},$("span",{className:"launch-eyebrow"},$("i",{className:"launch-dot"}),"République du Congo · Portail scolaire"),
+      $("h2",{id:"launch-title",textContent:"Bienvenue sur EduKongo"}),
+      flagStage,
+      $("p",{textContent:"Un espace pour gérer les élèves, les cours et la vie de votre école."})),art);
+  const cards=choices.map(([label,target,desc],i)=>{
+    const mode=target==="signin"&&!schools.length?"join":target;
+    const b=$("a",{href:"#/connexion/"+encodeURIComponent(mode)});
+    b.className="launch-card"+(i>2?" launch-secondary":"");b.dataset.kind=target;
+    b.append($("span",{className:"launch-icon-wrap"},launcherIcon(target)),
+      $("span",{className:"launch-card-copy"},$("strong",{textContent:label}),$("span",{textContent:desc})),
+      $("span",{className:"launch-arrow","aria-hidden":"true",textContent:"›"}));return b;
+  });
+  home.replaceChildren($("div",{className:"launcher-shell"},hero,
+    $("div",{className:"launch-section-head"},$("h3",{textContent:"Choisir un espace"}),$("p",{textContent:"Sélectionnez votre accès pour continuer."})),
+    $("div",{className:"launch-grid"},...cards)));
+}
+
+function login(mode=""){
+  if(typeof mode!=="string")mode="";
+  closeAuth();
+  if(!mode||mode==="welcome"){
+    current=null;role=null;rememberWorkspace(null);vaultKey=null;locked=!!activeSchool;db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}};
+    try{sessionStorage.removeItem("edukongo.vault.session")}catch{}
+    autoSyncHandler=null;autoSyncLastError="";window.clearTimeout(autoSyncTimer);
+    document.getElementById("session").textContent="";nav.replaceChildren();
+    navigate("#/");return;
+  }
+  if(mode==="signin"&&!schools.length)mode="join";
+  navigate("#/connexion/"+encodeURIComponent(mode));
+}
+function renderAuth(mode="signin"){
+  if(typeof mode!=="string")mode="signin";
+  current=null;role=null;document.getElementById("session").textContent="";
+  closeWorkspacePage();main.replaceChildren();nav.replaceChildren();
+  const hasSchool=!!activeSchool;
+  if(!hasSchool&&["signin","staff"].includes(mode))mode="welcome";
+
+  const panel=$("section",{className:"auth-panel"});
+  const tabs=$("div",{className:"auth-tabs"});
+  const content=$("div");
+  const choose=()=>{
+    const pick=select(schools.map((s,i)=>[s.id,"Espace école "+(i+1)]));pick.value=activeSchool??"";
+    pick.onchange=()=>selectSchool(pick.value);
+    return field("Espace école sur cet appareil",pick);
+  };
+  const render=()=>{
+    if(mode==="welcome"){content.replaceChildren($("h2",{textContent:"Bienvenue sur EduKongo"}),$("p",{textContent:"Choisissez votre espace pour continuer."}),$("div",{className:"auth-tabs"},btn("Connexion du personnel",()=>login("staffdevice")),btn("Créer un compte directeur et demander une école",()=>login("enroll")),btn("Ouvrir une école existante",()=>login("join"))));return}
+    const links={signin:[["staff","Créer un compte sur cet appareil"],["school","Créer une école hors ligne"]],join:[["school","Créer une école hors ligne"]],staff:[["signin","J’ai déjà un compte"]]};
+    tabs.replaceChildren(...(links[mode]??[]).map(([m,t])=>btn(t,()=>login(m))));
+    if(mode==="join"){joinSchool(content);return}
+    if(mode==="staffdevice"){installStaff(content);return}
+    const nom=input({autocomplete:"family-name"}),prenom=input({autocomplete:"given-name"}),
+      pass=input({type:"password",minLength:6,autocomplete:mode==="signin"?"current-password":"new-password"}),
+      code=input({type:"password",minLength:6,autocomplete:"off"}),name=input({placeholder:"Nom de l’école",maxLength:100}),
+      kind=select(Object.keys(RIGHTS).filter(r=>r!=="Directeur").map(r=>[r,r])),
+      status=$("p",{role:"status",className:"auth-status"});
+    let busy=false;
+    const submit=async()=>{
+      if(busy)return;
+      const n=nom.value.trim(),pn=prenom.value.trim();if(!n||!pn||pass.value.length<6)return;
+      busy=true;status.textContent="Traitement en cours…";
+      try{
+        if(mode==="school"){
+          const school=name.value.trim();if(!school||code.value.length<6){status.textContent="Renseignez le nom et un code de 6 caractères minimum.";return}
+          if(schools.some(s=>plain(s.name)===plain(school))){status.textContent="Une école porte déjà ce nom sur cet appareil.";return}
+          const id=crypto.randomUUID(),salt=crypto.randomUUID(),cs=crypto.randomUUID();
+          const account={nom:n,prenom:pn,role:"Directeur",salt,hash:await derive(pass.value,salt)};
+          const schoolCode={salt:cs,hash:await derive(code.value,cs)};
+          const prefix="edukongo.tenant."+id+".";
+          rawStore.setItem(prefix+"edukongo.gestion.v1",JSON.stringify({school,students:[],attendance:{},grades:[],payments:[]}));
+          rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
+          rawStore.setItem(prefix+"edukongo.code",JSON.stringify(schoolCode));
+          writeRegistry([...schools,{id,name:school}]);selectSchool(id);return;
+        }
+        if(!activeSchool){status.textContent="Ajoutez une école pour continuer.";return}
+        const accounts=readAccounts(),found=accounts.find(a=>same(a,n,pn));
+        if(mode==="staff"){
+          if(found){status.textContent="Ce compte existe déjà dans cette école.";return}
+          const c=readCode();
+          if(!c||await derive(code.value,c.salt)!==c.hash){status.textContent="Code de l’école incorrect. Demandez-le au directeur.";return}
+          const salt=crypto.randomUUID(),account={nom:n,prenom:pn,role:kind.value,salt,hash:await derive(pass.value,salt)};
+          if(writeAccounts([...accounts,{...account,blocked:true}])){login("signin");notify("Compte créé. Le directeur doit le débloquer dans Restrictions.")}else status.textContent="Enregistrement impossible.";
+        }else{
+          if(!found||await derive(pass.value,found.salt)!==found.hash){status.textContent="Identifiants incorrects pour cette école.";return}
+          if(found.blocked){status.textContent="Compte bloqué. Contactez le directeur.";return}
+          await unlockSchoolData(code.value,found);enter(found);
+        }
+      }catch(e){status.textContent=e?.message||"Impossible d’enregistrer ou de lire les données sur cet appareil."}
+      finally{busy=false}
+    };
+    const fields=[...(mode==="school"?[field("Nom de la nouvelle école",name)]:[]),
+      field("Nom",nom),field("Prénom",prenom),field("Mot de passe (6 caractères minimum)",visibleSecret(pass)),
+      ...(mode==="staff"?[field("Rôle",kind),field("Code donné par le directeur",visibleSecret(code))]:[]),
+      ...(mode==="signin"?[field("Code de l’école pour déverrouiller les données",visibleSecret(code))]:[]),
+      ...(mode==="school"?[field("Code d’accès du personnel (6 caractères minimum)",visibleSecret(code))]:[])];
+    content.replaceChildren($("h2",{textContent:mode==="signin"?"Connexion à votre école":mode==="staff"?"Créer un compte du personnel":"Créer une école sur cet appareil"}),
+      ...(mode==="school"?[$("p",{className:"form-hint",textContent:"Cette option reste sur cet appareil. Pour envoyer une demande en ligne, choisissez « Inscrire une école en ligne » depuis l’accueil."})]:[]),
+      ...(hasSchool&&mode!=="school"?[choose()]:[]),
+      form(submit,mode==="signin"?"Se connecter":mode==="staff"?"Créer mon compte":"Créer l’école sur cet appareil",...fields),status);
+  };
+  panel.append(tabs,content);home.replaceChildren(panel);render();
+}
+
+
+function decodeRoute(hash){
+  try{return (hash.replace(/^#\/?/,"").split("/").filter(Boolean)).map(decodeURIComponent)}
+  catch{return ["invalid"]}
+}
+const authTitles={enroll:"Inscrire une école en ligne",platform:"Administration EduKongo",signin:"Connexion directeur",staffdevice:"Connexion du personnel",school:"Créer une école",join:"Ouvrir une école existante",staff:"Créer un compte du personnel"};
+function pageBack(label,hash){return btn("← "+label,()=>navigate(hash),"route-back")}
+function renderAuthPage(mode){
+  hideWorkspace();document.getElementById("app-intro").hidden=true;
+  if(mode==="enroll"||mode==="platform"){
+    const panel=$("section",{className:"auth-panel"});home.replaceChildren(panel);
+    if(mode==="enroll")schoolEnrollment(panel);else platformAdmin(panel);
+  }else renderAuth(mode);
+  const panel=home.firstElementChild;
+  home.replaceChildren($("div",{className:"route-page"},pageBack("Retour à l’accueil","#/"),panel));
+  document.title=authTitles[mode]+" · EduKongo";
+}
+function renderCompany(){
+  hideWorkspace();document.getElementById("app-intro").hidden=true;
+  [...nav.children].forEach(b=>b.setAttribute("aria-current","false"));
+  const contact=(label,content)=>$("div",{className:"company-contact"},$("strong",{textContent:label}),content);
+  const whatsapp=$("a",{href:"https://wa.me/242065060611",target:"_blank",rel:"noopener noreferrer",textContent:"065060611"});
+  const email=$("a",{href:"mailto:glodiepeni@gmail.com",textContent:"glodiepeni@gmail.com"});
+  const tabs=[
+    ["presentation","Présentation",()=>[
+      $("h3",{textContent:"EduKongo"}),
+      $("p",{textContent:"EduKongo est une application de gestion scolaire conçue pour aider les établissements à organiser leurs activités administratives et pédagogiques : élèves, classes, matières, présences, notes, bulletins, frais et calendrier."}),
+      $("p",{textContent:"L’application propose des espaces adaptés au directeur, au caissier, au secrétaire, aux enseignants et aux surveillants. Les fonctions visibles dépendent des autorisations attribuées à chaque rôle."}),
+      $("p",{textContent:"EduKongo est un outil d’aide à la gestion. Les décisions administratives et pédagogiques restent sous la responsabilité de l’établissement."})
+    ]],
+    ["entreprise","Entreprise",()=>[
+      $("h3",{textContent:"Francis Glodi compagnie"}),
+      $("p",{textContent:"Entreprise porteuse du projet EduKongo. Conception et développement : Francis Glodi."}),
+      $("p",{textContent:"EduKongo vise à faciliter la gestion quotidienne des établissements scolaires et à rendre leurs informations plus faciles à organiser, consulter et imprimer."}),
+      $("p",{textContent:"Les informations d’immatriculation et le statut juridique ne sont pas renseignés dans cette version de l’application."}),
+      $("h3",{textContent:"Nous contacter"}),
+      $("div",{className:"company-contacts"},contact("WhatsApp",whatsapp),contact("E-mail",email),contact("Adresse",$("span",{textContent:"33 rue des chants Nkombo, Brazzaville, République du Congo 🇨🇬"})))
+    ]],
+    ["conditions","Conditions d’utilisation",()=>[
+      $("h3",{textContent:"Conditions générales d’utilisation"}),$("p",{textContent:"Version 1.0 · Mise à jour : 24 décembre 2026"}),
+      $("p",{textContent:"1. Objet. EduKongo fournit des outils numériques de gestion scolaire. En utilisant l’application, l’utilisateur accepte les présentes conditions."}),
+      $("p",{textContent:"2. Comptes et sécurité. Chaque utilisateur doit garder ses identifiants et codes confidentiels. Le directeur est responsable de la création des accès et de l’attribution des rôles."}),
+      $("p",{textContent:"3. Utilisation autorisée. Chaque membre du personnel doit utiliser uniquement les fonctions autorisées pour son rôle. Il est interdit d’accéder sans autorisation aux données, de perturber le service ou de saisir des contenus illicites."}),
+      $("p",{textContent:"4. Exactitude des données. L’établissement est responsable de la légalité, de l’exactitude et de la mise à jour des informations saisies, notamment celles concernant les élèves, les familles, les notes, les présences et les paiements."}),
+      $("p",{textContent:"5. Données et sauvegardes. Les données peuvent être conservées sur l’appareil utilisé. Si la synchronisation en ligne est configurée, certaines données sont transmises au service associé. L’établissement doit effectuer régulièrement des sauvegardes et protéger ses codes de restauration."}),
+      $("p",{textContent:"6. Disponibilité. Le service peut évoluer, être temporairement indisponible ou nécessiter des mises à jour. Aucune disponibilité permanente ni absence totale d’erreur n’est garantie."}),
+      $("p",{textContent:"7. Vérification. L’établissement doit vérifier les informations et documents générés avant toute décision ou communication officielle et respecter les règles applicables à la protection des données."}),
+      $("p",{textContent:"8. Évolution. Les présentes conditions peuvent être actualisées. La version affichée dans l’application est celle à consulter avant utilisation."}),
+      $("p",{textContent:"9. Contact. Pour toute question, contactez Francis Glodi compagnie aux coordonnées indiquées dans la page Entreprise."})
+    ]],
+    ["confidentialite","Confidentialité",()=>[
+      $("h3",{textContent:"Données et confidentialité"}),
+      $("p",{textContent:"Les données saisies peuvent comprendre des informations sur les élèves, les responsables, le personnel, les résultats scolaires, les présences et les paiements."}),
+      $("p",{textContent:"Stockage local : une partie des données est enregistrée dans le navigateur et sur l’appareil de l’établissement. Les personnes ayant accès à cet appareil ou à sa session peuvent potentiellement accéder aux informations."}),
+      $("p",{textContent:"Synchronisation : si le directeur configure un projet Supabase, les données de l’école peuvent être synchronisées avec ce service. L’établissement doit contrôler la configuration, les accès et les autorisations de ce service."}),
+      $("p",{textContent:"Sauvegardes : les exports proposés par l’application sont chiffrés avec le code de l’école. Conservez ce code séparément et dans un endroit sûr ; sans lui, la restauration peut être impossible."}),
+      $("p",{textContent:"Minimisation : ne saisissez que les informations nécessaires à la gestion scolaire. Ne partagez pas les fichiers de sauvegarde, les mots de passe ou les codes de l’école avec des personnes non autorisées."}),
+      $("p",{textContent:"Les responsables de l’établissement doivent informer les personnes concernées et respecter les obligations légales applicables. Pour une demande relative aux données, contactez l’établissement ou Francis Glodi compagnie."})
+    ]],
+    ["faq","Questions fréquentes",()=>[
+      $("h3",{textContent:"Questions et réponses"}),
+      ...[
+        ["À qui s’adresse EduKongo ?","Aux établissements scolaires et à leurs équipes administratives et pédagogiques."],
+        ["Qui crée l’espace de l’école ?","Le directeur crée l’espace, définit le nom de l’école et son code, puis peut créer ou autoriser les accès du personnel."],
+        ["Que peut faire le caissier ?","Le caissier accède à la rubrique Frais pour enregistrer les paiements et consulter le reste à payer selon les droits prévus."],
+        ["Les enseignants peuvent-ils voir les paiements ?","Non. La rubrique Frais est réservée au directeur et au caissier dans la configuration actuelle des rôles."],
+        ["Comment calculer le reste de scolarité ?","Le directeur fixe le montant annuel par classe. Seuls les paiements dont le motif contient « Scolarité » sont déduits. Le calcul porte sur l’année, pas sur un retard d’échéance."],
+        ["Peut-on imprimer les documents ?","Oui. Les pages qui proposent une commande Imprimer utilisent la fonction d’impression du navigateur. Vous pouvez aussi enregistrer en PDF si votre appareil le permet."],
+        ["EduKongo fonctionne-t-il hors ligne ?","Les données locales et plusieurs fonctions peuvent être utilisées sans connexion après ouverture de l’application. La synchronisation en ligne nécessite Internet."],
+        ["Comment sauvegarder les données ?","Ouvrez Sauvegarde et choisissez l’export chiffré. Gardez le fichier et le code de l’école en lieu sûr."],
+        ["Comment changer d’appareil ?","Exportez une sauvegarde depuis l’ancien appareil, puis restaurez-la sur le nouvel appareil avec le code de l’école. Si la synchronisation est configurée, reconnectez également l’espace."],
+        ["Comment personnaliser les drapeaux ?","Ouvrez Paramètres, puis « Drapeaux sur les documents scolaires ». Cochez un ou plusieurs drapeaux. Le drapeau du Congo-Brazzaville reste seul sur l’écran d’accueil."],
+        ["Qui contacter en cas de difficulté ?","Contactez Francis Glodi compagnie par WhatsApp au 065060611 ou par e-mail à glodiepeni@gmail.com."]
+      ].map(([q,v])=>$("details",{className:"faq-item"},$("summary",{textContent:q}),$("p",{textContent:v})))
+    ]]
+  ];
+  let active="presentation";
+  const content=$("div",{className:"about-content"}),navTabs=$("div",{className:"about-tabs","aria-label":"Pages À propos"});
+  const render=()=>{
+    navTabs.replaceChildren(...tabs.map(([id,label])=>btn(label,()=>{active=id;render()})));
+    navTabs.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(tabs[i][0]===active)));
+    content.replaceChildren(...tabs.find(x=>x[0]===active)[2]());
+  };
+  home.replaceChildren($("div",{className:"route-page"},
+    pageBack(role?"Tableau de bord":"Retour à l’accueil",role?"#/accueil":"#/"),
+    $("section",{className:"company-page","aria-labelledby":"company-title"},
+      $("span",{className:"launch-eyebrow",textContent:"🇨🇬 À propos d’EduKongo"}),
+      $("h2",{id:"company-title",textContent:"EduKongo · Informations et assistance"}),
+      $("p",{textContent:"Découvrez le projet, son entreprise, les conditions d’utilisation et les réponses aux questions courantes."}),
+      navTabs,content)));
+  render();document.title="À propos · EduKongo";
+}
+function route(){
+  const [section,item]=decodeRoute(location.hash);
+  document.title="EduKongo · Gestion scolaire";
+  if(section==="rubrique"&&item){
+    if(!role){
+      rememberWorkspace(item);hideWorkspace();nav.replaceChildren();
+      document.getElementById("app-intro").hidden=true;renderLauncher();
+      home.prepend($("section",{className:"route-notice"},
+        $("strong",{textContent:"Connectez-vous pour ouvrir la rubrique « "+item+" »."}),
+        $("div",{},btn("Connexion directeur",()=>login("signin")),btn("Connexion du personnel",()=>login("staffdevice")))));
+    }else if(allowed(role).includes(item)&&typeof views[item]==="function"){renderWorkspace(item);return}
+    else{navigate("#/accueil");return}
+  }else if(section==="connexion"&&Object.hasOwn(authTitles,item)){
+    if(role){navigate("#/accueil");return}
+    if(item==="signin"&&!schools.length){navigate("#/connexion/join");return}
+    renderAuthPage(item);
+  }else if(section==="a-propos"){renderCompany()}
+  else if(!section||section==="accueil"){
+    hideWorkspace();
+    if(role){
+      document.getElementById("app-intro").hidden=true;dashboard();
+      [...nav.children].forEach((b,i)=>b.setAttribute("aria-current",i===0?"page":"false"));
+      document.title="Tableau de bord · EduKongo";
+    }else{
+      rememberWorkspace(null);nav.replaceChildren();
+      document.getElementById("app-intro").hidden=false;renderLauncher();
+    }
+  }else{history.replaceState(null,"","#/");route();return}
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+
+if(typeof applySchoolTheme==="function")applySchoolTheme();
+async function boot(){
+  const unlocked=await restoreVaultSession();
+  var ready=sessionStorage.getItem("edukongo.staff.ready");
+  if(ready)sessionStorage.removeItem("edukongo.staff.ready");
+  if(ready&&ready===activeSchool&&readAccounts()[0]&&unlocked)enter(readAccounts()[0]);else{
+    if(activeSchool){
+      vaultKey=null;sessionStorage.removeItem("edukongo.vault.session");
+      db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}};locked=true;
+    }
+    route();
+  }
+  if(locked&&activeSchool)notify("Les données de l’école restent verrouillées. Connectez-vous avec le code de l’école.","error");
+}
+function choosePassword(){
+  const link=new URLSearchParams(location.hash.slice(1)),token=link.get("access_token");
+  if(!token||!["invite","recovery"].includes(link.get("type")))return;
+  history.replaceState(null,"",location.pathname);
+  const cfg=centralCloud(),box=document.createElement("dialog"),f=document.createElement("form"),
+    title=document.createElement("h2"),pw=document.createElement("input"),ok=document.createElement("button"),msg=document.createElement("p");
+  title.textContent="Choisir mon mot de passe";
+  Object.assign(pw,{type:"password",required:true,minLength:8,autocomplete:"new-password",placeholder:"8 caractères minimum"});
+  ok.textContent="Enregistrer";msg.setAttribute("role","status");
+  f.append(title,pw,ok,msg);box.append(f);document.body.append(box);box.showModal();
+  f.onsubmit=async e=>{
+    e.preventDefault();ok.disabled=true;
+    try{
+      const res=await fetch(cloudHost(cfg.url)+"/auth/v1/user",{method:"PUT",headers:{apikey:cfg.key,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({password:pw.value})});
+      if(!res.ok)throw Error();
+      pw.remove();ok.remove();msg.textContent="Mot de passe enregistré. Vous pouvez vous connecter.";
+      const close=document.createElement("button");close.type="button";close.textContent="Continuer";close.onclick=()=>box.remove();f.append(close);
+    }catch{msg.textContent="Échec. Le lien a peut-être expiré ou le mot de passe est refusé.";ok.disabled=false}
+  };
+}
+choosePassword();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+void boot();
+})();
+</script>
+</body>
+</html>
