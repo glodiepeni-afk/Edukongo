@@ -6,7 +6,9 @@ self.addEventListener("install", event => {
     const cache = await caches.open(CACHE);
     const page = await fetch("/", { cache: "reload" });
     const html = await page.clone().text();
-    const assets = [...html.matchAll(/(?:src|href)="\.?(\/[^"/][^"]*\.(?:js|css))"/g)].map(m => m[1]);
+    const assets = [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|css))(?:\?[^"']*)?["']/g)]
+      .map(match => new URL(match[1], self.location.origin).href)
+      .filter(url => new URL(url).origin === self.location.origin);
     await cache.put("/", page);
     await cache.addAll(assets);
     await self.skipWaiting();
