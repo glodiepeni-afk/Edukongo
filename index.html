@@ -1522,6 +1522,54 @@ views.Synchronisation=()=>{
   show($("p",{textContent:"Après l’association initiale, chaque enregistrement est envoyé automatiquement pendant cette session. Si la connexion tombe, les données restent sur l’appareil et repartent au retour du réseau."}),
     form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("Identifiant de l’école",id),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
 };
+
+views["Comptes élèves"]=()=>{
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
+  if(role!=="Directeur"||!cfg.id||!cfg.binding){
+    show($("h2",{textContent:"Portail élèves"}),$("p",{textContent:"Associez d’abord cette école à Supabase dans la rubrique Synchronisation."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
+  }
+  const password=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div"),credentials=$("section",{className:"notice",hidden:true});
+  let token="",busy=false,accounts=[];
+  const endpoint=(body)=>cloudRequest(cfg.url,cfg.key,token,"/functions/v1/edukongo-create-student",{school_id:cfg.id,...body});
+  const load=async()=>{
+    const result=await endpoint({action:"list"});
+    accounts=result.accounts??[];
+    const byId=new Map(accounts.map(a=>[a.student_id,a]));
+    const rows=db.students.map(st=>{
+      const account=byId.get(st.id);
+      if(account)return [st.name+" · "+st.cls,account.email,account.enabled?"Actif":"Suspendu",
+        btn(account.enabled?"Suspendre":"Réactiver",async()=>{
+          await endpoint({action:"toggle",student_id:st.id,enabled:!account.enabled});
+          await load();status.textContent="État du compte mis à jour.";
+        })];
+      const mail=input({type:"email",placeholder:"E-mail de l’élève ou du parent",autocomplete:"email"});
+      return [st.name+" · "+st.cls,mail,"Aucun compte",btn("Créer l’accès",async()=>{
+        if(!mail.reportValidity())return;
+        const result=await endpoint({action:"create",student_id:st.id,email:mail.value.trim()});
+        credentials.hidden=false;
+        credentials.replaceChildren($("strong",{textContent:"Accès créé pour "+result.student_name}),
+          $("p",{textContent:"Identifiant : "+result.login_email}),
+          $("p",{textContent:"Mot de passe provisoire : "+result.temporary_password}),
+          $("p",{textContent:"Copiez ces informations et transmettez-les en privé. Elles ne seront plus affichées après fermeture de cette page."}),
+          btn("Copier les identifiants",()=>navigator.clipboard?.writeText("EduKongo\nIdentifiant : "+result.login_email+"\nMot de passe provisoire : "+result.temporary_password).then(()=>notify("Identifiants copiés.")).catch(()=>notify("Copie indisponible.","error"))));
+        await load();status.textContent="Compte élève créé.";
+      })];
+    });
+    area.replaceChildren($("h3",{textContent:"Comptes activés ("+accounts.filter(x=>x.enabled).length+")"}),
+      $("p",{textContent:"Créez un accès individuel pour chaque élève. Un e-mail valide de l’élève ou de son parent est nécessaire."}),
+      table(["Élève · classe","Adresse e-mail","État","Action"],rows));
+  };
+  show($("h2",{textContent:"Accès au portail élèves"}),
+    $("p",{textContent:"Les élèves consultent uniquement leurs propres résultats. Le serveur vérifie le paiement complet des frais de scolarité avant chaque consultation."}),
+    form(async()=>{
+      if(busy)return;busy=true;status.textContent="Vérification du compte directeur…";
+      try{token=await cloudLogin(cfg.url,cfg.key,cfg.mail,password.value);password.value="";await load();status.textContent="Comptes chargés."}
+      catch(e){status.textContent=e.message;area.replaceChildren()}
+      finally{busy=false}
+    },"Gérer les accès élèves",field("Mot de passe Supabase du directeur",visibleSecret(password))),
+    status,credentials,area);
+};
+
 const BLOCKS="edukongo.blocks";
 const readBlocks=()=>{try{return JSON.parse(localStorage.getItem(BLOCKS))??{}}catch{return{}}};
 const allowed=r=>(RIGHTS[r]??[]).filter(n=>r==="Directeur"||!readBlocks()[r]?.includes(n));
@@ -2289,6 +2337,7 @@ function renderLauncher(){
     ["Connexion du personnel","staffdevice","Accédez aux outils correspondant à votre fonction.","staffdevice"],
     ["Inscrire une école en ligne","enroll","Créez votre espace et soumettez votre demande d’inscription.","enroll"],
     ["Ouvrir une école existante","join","Retrouvez les données d’une école déjà enregistrée.","join"],
+    ["Espace Élève / Parent","student","Consultez vos bulletins et résultats depuis votre téléphone.","student"],
     ["Administration EduKongo","platform","Espace réservé à l’administration de la plateforme.","platform"]
   ];
   const art=$("figure",{className:"launch-art"});
@@ -2418,11 +2467,12 @@ function decodeRoute(hash){
   try{return (hash.replace(/^#\/?/,"").split("/").filter(Boolean)).map(decodeURIComponent)}
   catch{return ["invalid"]}
 }
-const authTitles={enroll:"Inscrire une école en ligne",platform:"Administration EduKongo",signin:"Connexion directeur",staffdevice:"Connexion du personnel",school:"Créer une école",join:"Ouvrir une école existante",staff:"Créer un compte du personnel"};
+const authTitles={student:"Espace Élève / Parent",enroll:"Inscrire une école en ligne",platform:"Administration EduKongo",signin:"Connexion directeur",staffdevice:"Connexion du personnel",school:"Créer une école",join:"Ouvrir une école existante",staff:"Créer un compte du personnel"};
 function pageBack(label,hash){return btn("← "+label,()=>navigate(hash),"route-back")}
 function renderAuthPage(mode){
   hideWorkspace();document.getElementById("app-intro").hidden=true;
-  if(mode==="enroll"||mode==="platform"){
+  if(mode==="student"){studentPortal();}
+  else if(mode==="enroll"||mode==="platform"){
     const panel=$("section",{className:"auth-panel"});home.replaceChildren(panel);
     if(mode==="enroll")schoolEnrollment(panel);else platformAdmin(panel);
   }else renderAuth(mode);
@@ -2430,6 +2480,49 @@ function renderAuthPage(mode){
   home.replaceChildren($("div",{className:"route-page"},pageBack("Retour à l’accueil","#/"),panel));
   document.title=authTitles[mode]+" · EduKongo";
 }
+
+function studentPortal(){
+  const cfg=centralCloud()??{},url=input({type:"url",value:cfg.url??"",placeholder:"https://projet.supabase.co"}),
+    key=input({value:cfg.key??"",placeholder:"Clé publique Supabase"}),
+    email=input({type:"email",autocomplete:"username",placeholder:"Adresse e-mail"}),
+    password=input({type:"password",autocomplete:"current-password",placeholder:"Mot de passe"}),
+    term=select([["","Toutes les notes"],["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]),
+    status=$("p",{role:"status"}),result=$("div");
+  let busy=false,session=null;
+  const renderBulletin=data=>{
+    const pupil=data.student??{},payment=data.payment??{};
+    result.replaceChildren(
+      $("section",{className:"notice"},$("strong",{textContent:pupil.name??pupil.nom??"Mon bulletin"}),
+        $("p",{textContent:[pupil.cls??"",data.school??""].filter(Boolean).join(" · ")}),
+        $("p",{textContent:"Année scolaire : "+(data.school_year??"—")}),
+        $("p",{textContent:"Frais de scolarité : "+Number(payment.paid??0).toLocaleString("fr-FR")+" / "+Number(payment.annual_fee??0).toLocaleString("fr-FR")+" FCFA · Solde : "+Number(payment.remaining??0).toLocaleString("fr-FR")+" FCFA"})),
+      $("h3",{textContent:"Résultats scolaires"}),
+      table(["Matière","Note","Coefficient"],(data.grades??[]).map(g=>[g.subject??"—",g.note==null?"—":String(g.note)+"/20",String(g.coef??1)])),
+      $("h3",{textContent:"Moyenne générale : "+(data.average==null?"—":Number(data.average).toFixed(2)+"/20")}),
+      btn("Actualiser mes résultats",load));
+  };
+  const load=async()=>{
+    if(!session?.access_token)throw Error("Connectez-vous pour consulter votre bulletin.");
+    const data=await cloudRequest(url.value.trim().replace(/\/$/,""),key.value.trim(),session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
+    renderBulletin(data);
+  };
+  show($("section",{className:"auth-panel"},
+    $("h2",{textContent:"Mon espace scolaire"}),
+    $("p",{textContent:"Connectez-vous pour consulter votre bulletin personnel. Les résultats sont accessibles uniquement si les frais de scolarité sont entièrement réglés."}),
+    form(async()=>{
+      if(busy)return;busy=true;status.textContent="Connexion sécurisée…";result.replaceChildren();
+      try{
+        const host=url.value.trim().replace(/\/$/,"");
+        session=await cloudAuth(host,key.value.trim(),email.value.trim(),password.value);
+        await load();password.value="";status.textContent="Bienvenue dans votre espace élève.";
+      }catch(e){session=null;status.textContent=e.message||"Connexion impossible. Vérifiez vos identifiants et votre connexion."}
+      finally{busy=false}
+    },"Se connecter",...(centralCloud()?[]:[field("Adresse du projet Supabase",url),field("Clé publique Supabase",key)]),
+      field("Adresse e-mail",email),field("Mot de passe",visibleSecret(password)),field("Période",term)),
+    status,result));
+  term.onchange=()=>{if(session)load().catch(e=>status.textContent=e.message)};
+}
+
 function renderCompany(){
   hideWorkspace();document.getElementById("app-intro").hidden=true;
   [...nav.children].forEach(b=>b.setAttribute("aria-current","false"));
