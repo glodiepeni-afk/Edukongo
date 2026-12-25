@@ -2293,7 +2293,7 @@ function platformAdmin(container){
     status=$("p",{role:"status",className:"admin-status"}),
     loginCard=$("section",{className:"admin-login-card"}),
     adminPanel=$("section",{className:"platform-admin-dashboard"});
-  let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],deviceRows=[],query="",activeTab="overview";
+  let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],deviceRows=[],deviceTrackingAvailable=true,query="",activeTab="overview";
   const rpc=(name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
   const stats=$("div",{className:"admin-metrics"});
   const search=input({type:"search",placeholder:"Rechercher une école ou une demande…","aria-label":"Rechercher dans l’administration"});
@@ -2307,14 +2307,14 @@ function platformAdmin(container){
       rpc("edukongo_platform_owner_announcements_list"),
       rpc("edukongo_platform_owner_plans_list"),
       rpc("edukongo_platform_owner_audit_list",{p_limit:50}),
-      rpc("edukongo_platform_owner_devices_list")
+      rpc("edukongo_platform_owner_devices_list").catch(()=>null)
     ]);
     schoolRows=Array.isArray(overview?.schools)?overview.schools:[];
     requestRows=Array.isArray(requests)?requests:[];
     announcements=Array.isArray(ann)?ann:[];
     plans=Array.isArray(pl)?pl:[];
     auditRows=Array.isArray(aud)?aud:[];
-    deviceRows=Array.isArray(devices)?devices:[];
+    deviceTrackingAvailable=Array.isArray(devices);deviceRows=deviceTrackingAvailable?devices:[];
     const pending=requestRows.filter(x=>x.status==="pending").length;
     stats.replaceChildren(
       card("Établissements",String(overview?.school_count??schoolRows.length)),
@@ -2443,7 +2443,7 @@ function platformAdmin(container){
     });
     content.replaceChildren(
       $("div",{className:"admin-section-heading"},$("h3",{textContent:"Appareils et synchronisation"}),
-        $("p",{textContent:"Les appareils apparaissent après une synchronisation réussie depuis un espace directeur ou personnel. Un appareil est considéré actif s’il a envoyé un signal au cours des 10 dernières minutes."})),
+        $("p",{textContent:deviceTrackingAvailable?"Les appareils apparaissent après une synchronisation réussie depuis un espace directeur ou personnel. Un appareil est considéré actif s’il a envoyé un signal au cours des 10 dernières minutes.":"Le suivi des appareils doit être activé dans Supabase en exécutant EduKongo-Platform-Devices.sql."})),
       $("div",{className:"owner-overview-grid"},card("Appareils connus",String(deviceRows.length)),card("Actifs récemment",String(deviceRows.filter(d=>now-new Date(d.last_seen).getTime()<10*60*1000).length))),
       $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucun appareil enregistré pour le moment. Les appareils seront ajoutés lors de leur prochaine synchronisation."})]))
     );
