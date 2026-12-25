@@ -1132,6 +1132,27 @@ function schoolDocHeader(){
   const identity=$("div",{className:"school-document-identity"},$("strong",{textContent:name}),...lines.map(x=>$("p",{textContent:x})));
   return $("div",{className:"school-document-heading"},...(p.logo?[$("img",{src:p.logo,alt:"Logo de "+name})]:[]),identity);
 }
+function evidencePicker(label="Justificatif ou document"){
+  const file=$("input",{type:"file",accept:"image/*,application/pdf"});
+  const camera=$("input",{type:"file",accept:"image/*"});
+  file.hidden=true;camera.hidden=true;camera.setAttribute("capture","environment");
+  const status=$("span",{className:"form-hint",textContent:"Aucun fichier sélectionné · image ou PDF · 900 Ko maximum."});
+  let selected=null;
+  const choose=input=>{const f=input.files?.[0];if(!f)return;
+    if(!String(f.type||"").startsWith("image/")&&f.type!=="application/pdf"){notify("Choisissez une image ou un fichier PDF.","error");input.value="";return}
+    if(f.size>900*1024){notify("Le fichier dépasse 900 Ko. Réduisez sa taille avant de recommencer.","error");input.value="";return}
+    selected=f;status.textContent=f.name+" · "+Math.ceil(f.size/1024)+" Ko";
+  };
+  file.onchange=()=>choose(file);camera.onchange=()=>choose(camera);
+  const box=$("div",{className:"evidence-picker"},
+    btn("Joindre un fichier",()=>file.click(),"secondary"),
+    btn("Prendre une photo",()=>camera.click(),"secondary"),status,file,camera);
+  return {element:box,read:()=>new Promise((resolve,reject)=>{
+    if(!selected){resolve(null);return}
+    const reader=new FileReader();reader.onload=()=>resolve({name:selected.name,type:selected.type,data:reader.result});
+    reader.onerror=()=>reject(Error("Lecture du justificatif impossible."));reader.readAsDataURL(selected);
+  })};
+}
 function incidents(){
   if(needStudents())return;
   const classNames=orderedClasses().filter(c=>inClass(c).length);
@@ -1152,7 +1173,7 @@ function incidents(){
       date=input({type:"date",value:today()}),
       category=select([["Bousculade ou désordre","Bousculade ou désordre"],["Bagarre","Bagarre"],["Perturbation du cours","Perturbation du cours"],["Dégradation","Dégradation"],["Retard ou déplacement non autorisé","Retard ou déplacement non autorisé"],["Autre","Autre"]]),
       facts=$("textarea",{rows:4,maxLength:1200,placeholder:"Décrire les faits observés, sans jugement."}),
-      followup=$("textarea",{rows:3,maxLength:800,placeholder:"Mesure prise ou suite à donner."}),list=$("div");
+      followup=$("textarea",{rows:3,maxLength:800,placeholder:"Mesure prise ou suite à donner."}),evidence=evidencePicker("Justificatif"),list=$("div");
     const drawList=()=>{
       const records=db.incidents.filter(x=>ids.has(x.sid)).sort((a,b)=>b.date.localeCompare(a.date));
       list.replaceChildren();
@@ -1165,6 +1186,7 @@ function incidents(){
             ),
             $("p",{textContent:x.description}),
             $("p",{textContent:x.action?"Suite : "+x.action:"Aucune suite renseignée."}),
+            ...(x.attachment?[ $("a",{href:x.attachment.data,target:"_blank",rel:"noopener noreferrer",download:x.attachment.name,textContent:"Voir le justificatif : "+x.attachment.name}) ]:[]),
             btn("Ouvrir le dossier",()=>openStudentDossier(x.sid,"Incidents"))
           ));
         }
@@ -1176,9 +1198,9 @@ function incidents(){
       $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"SUIVI DISCIPLINAIRE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+db.incidents.filter(x=>ids.has(x.sid)).length+" incident(s) enregistré(s)"})),
       form(async()=>{
         if(!student.value||!facts.value.trim())return notify("Sélectionnez un élève et décrivez les faits observés.","error");
-        db.incidents.push({id:uid(),sid:student.value,date:date.value,category:category.value,description:facts.value.trim(),action:followup.value.trim(),recordedBy:current?.prenom||role||"Surveillant",createdAt:new Date().toISOString()});
+        const attachment=await evidence.read();db.incidents.push({id:uid(),sid:student.value,date:date.value,category:category.value,description:facts.value.trim(),action:followup.value.trim(),attachment,recordedBy:current?.prenom||role||"Surveillant",createdAt:new Date().toISOString()});
         await save(false);notify("Incident ajouté au dossier de l’élève.");facts.value="";followup.value="";drawList();
-      },"Enregistrer l’incident",field("Élève · Classe "+activeClass,student),field("Date",date),field("Motif",category),field("Faits observés",facts),field("Suite donnée",followup)),
+      },"Enregistrer l’incident",field("Élève · Classe "+activeClass,student),field("Date",date),field("Motif",category),field("Faits observés",facts),field("Suite donnée",followup),evidence.element),
       $("p",{className:"form-hint",textContent:"Consignez uniquement des faits précis et une suite vérifiable."}),
       $("h3",{textContent:"Incidents de la classe "+activeClass}),list);
     drawList();
