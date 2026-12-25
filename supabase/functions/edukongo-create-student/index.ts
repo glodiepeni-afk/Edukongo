@@ -92,7 +92,7 @@ Deno.serve(async (request: Request) => {
       const pupil = students.find((item: Record<string, unknown>) => String(item.id ?? "") === studentId);
       if (!pupil) return reply(404, { error: "Cet élève n’existe pas dans cette école." });
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return reply(400, { error: "Adresse e-mail valide du parent obligatoire." });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(400, { error: "Adresse e-mail valide du parent obligatoire." });
 
       let parentUser: any = null;
       for (let page = 1; page <= 20 && !parentUser; page++) {
