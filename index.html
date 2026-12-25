@@ -3286,7 +3286,7 @@ function studentPortal(){
         $("strong",{textContent:pupil.name??pupil.nom??"Mon bulletin"}),
         $("p",{textContent:[pupil.cls??"",data.school??""].filter(Boolean).join(" · ")}),
         $("p",{textContent:"Année scolaire : "+(data.school_year??"—")}),
-        $("p",{textContent:"Frais de scolarité : "+Number(payment.paid??0).toLocaleString("fr-FR")+" / "+Number(payment.annual_fee??0).toLocaleString("fr-FR")+" FCFA · Solde : "+Number(payment.remaining??0).toLocaleString("fr-FR")+" FCFA")),
+        $("p",{textContent:"Frais de scolarité : "+Number(payment.paid??0).toLocaleString("fr-FR")+" / "+Number(payment.annual_fee??0).toLocaleString("fr-FR")+" FCFA · Solde : "+Number(payment.remaining??0).toLocaleString("fr-FR")+" FCFA"})),
       $("h3",{textContent:"Résultats scolaires"}),
       table(["Matière","Note","Coefficient"],(data.grades??[]).map(g=>[g.subject??"—",g.note==null?"—":String(g.note)+"/20",String(g.coef??1)])),
       $("h3",{textContent:"Moyenne générale : "+(data.average==null?"—":Number(data.average).toFixed(2)+"/20")}),
