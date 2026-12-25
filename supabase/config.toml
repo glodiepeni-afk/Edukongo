@@ -1,2 +1,5 @@
 [functions.edukongo-invite-staff]
 verify_jwt = true
+
+[functions.edukongo-create-student]
+verify_jwt = true
