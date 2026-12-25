@@ -168,6 +168,8 @@ begin
 end;
 $$;
 
+revoke all on function public.edukongo_platform_school_is_active(uuid) from public,anon;
+grant execute on function public.edukongo_platform_school_is_active(uuid) to authenticated;
 revoke all on function public.edukongo_platform_owner_check() from public,anon;
 revoke all on function public.edukongo_platform_owner_overview() from public,anon;
 revoke all on function public.edukongo_platform_owner_set_school_status(uuid,text,text) from public,anon;
@@ -187,14 +189,23 @@ grant execute on function public.edukongo_platform_owner_plan_save(text,text,num
 grant execute on function public.edukongo_platform_owner_audit_list(integer) to authenticated;
 
 
+-- Fonction sécurisée utilisée par les politiques RLS pour vérifier l'état d'une école.
+create or replace function public.edukongo_platform_school_is_active(p_school uuid)
+returns boolean language sql stable security definer set search_path=public
+as $
+  select not exists(select 1 from public.edukongo_platform_school_controls c
+    where c.school_id=p_school and c.status='suspended');
+$;
+revoke all on function public.edukongo_platform_school_is_active(uuid) from public,anon;
+grant execute on function public.edukongo_platform_school_is_active(uuid) to authenticated;
+
 -- Une école suspendue perd aussi ses accès serveur (lecture et synchronisation).
 drop policy if exists school_admin_read on public.edukongo_schools;
 create policy school_admin_read on public.edukongo_schools
   for select to authenticated using (
     exists (select 1 from public.edukongo_school_admins a
       where a.school_id = edukongo_schools.id and a.user_id = (select auth.uid()))
-    and not exists (select 1 from public.edukongo_platform_school_controls c
-      where c.school_id = edukongo_schools.id and c.status = 'suspended')
+    and public.edukongo_platform_school_is_active(edukongo_schools.id)
   );
 
 drop policy if exists school_admin_update on public.edukongo_schools;
