@@ -1,5 +1,5 @@
 // EduKongo : garde l'application disponible sans réseau (les données restent gérées par l'app).
-const CACHE = "edukongo-v1";
+const CACHE = "edukongo-v2";
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
