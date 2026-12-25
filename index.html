@@ -1914,8 +1914,8 @@ views.Synchronisation=()=>{
     }catch(e){if(automatic)throw e;status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false}
     finally{busy=false}
   };
-  show($("p",{textContent:"Après l’association initiale, chaque enregistrement est envoyé automatiquement pendant cette session. Si la connexion tombe, les données restent sur l’appareil et repartent au retour du réseau."}),
-    form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("Identifiant sécurisé de l’école",id),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
+  show($("p",{textContent:cfg.binding?"Cette école est déjà associée. Son identifiant est conservé en arrière-plan et n’est plus affiché pour éviter toute modification accidentelle. Après l’association initiale, les enregistrements sont synchronisés automatiquement.":"Après l’association initiale, chaque enregistrement est envoyé automatiquement pendant cette session. Si la connexion tombe, les données restent sur l’appareil et repartent au retour du réseau."}),
+    form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),...(!cfg.binding?[field("Identifiant de l’école (configuration initiale)",id)]:[]),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
 };
 
 views["Comptes élèves"]=()=>{
