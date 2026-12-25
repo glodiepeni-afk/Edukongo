@@ -253,6 +253,37 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
  body.sidebar-collapsed nav{display:none}
  .sidebar-toggle span{display:none}
 }
+
+/* EDUKONGO SIDEBAR + ADMIN WORKSPACE FIX */
+@media(min-width:851px){
+ body.sidebar-collapsed{grid-template-columns:0 minmax(0,1fr)!important}
+ body.sidebar-collapsed #nav{display:none!important}
+}
+@media(max-width:850px){body.sidebar-collapsed #nav{display:none!important}}
+#nav[hidden]{display:none!important}
+.platform-admin-dashboard{width:100%;max-width:1250px;margin:0 auto;padding:clamp(1rem,2.5vw,2rem);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.admin-login-card{width:min(100%,620px);margin:clamp(1rem,5vh,3rem) auto;padding:clamp(1.2rem,3vw,2.2rem);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.admin-login-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--accent);color:var(--board);font-size:1.5rem;font-weight:800}
+.admin-eyebrow{margin:.8rem 0 .25rem;color:var(--board);font-size:.72rem;font-weight:800;letter-spacing:.14em}
+.admin-dashboard-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-bottom:1.2rem;border-bottom:1px solid var(--line)}
+.admin-dashboard-header h2{margin:.2rem 0}.admin-dashboard-header p:last-child{margin:0;color:var(--muted)}
+.admin-header-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.admin-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem;margin:1.3rem 0}
+.admin-metrics>div{padding:1rem;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.admin-metrics b{display:block;font-size:1.8rem;color:var(--board)}
+.admin-toolbar{display:flex;align-items:end;gap:.8rem;margin:1rem 0;padding:1rem;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.admin-toolbar label{width:min(100%,520px)}
+.admin-section-heading{margin:1.6rem 0 .8rem}.admin-section-heading h3{margin:0}.admin-section-heading p{margin:.2rem 0 0;color:var(--muted);font-size:.9rem}
+.admin-school-list,.admin-request-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:.85rem}
+.admin-school,.admin-request-card{min-width:0;padding:1rem;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.admin-school-head,.admin-request-meta{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem}
+.admin-school-head h4{margin:0}.admin-school-head p,.admin-request-card p{margin:.2rem 0 .7rem;color:var(--muted);font-size:.88rem}
+.admin-school-count,.admin-status-pill{flex:none;padding:.25rem .6rem;border-radius:99px;background:var(--accent);color:var(--board);font-size:.78rem;font-weight:700}
+.admin-status-pill.status-approved{background:#e1f5ed;color:#09634b}.admin-status-pill.status-rejected{background:#fce8e8;color:#9c2e2e}
+.admin-school-admins{display:grid;gap:.4rem;margin:.8rem 0}.admin-admin-row{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.4rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.admin-school form{margin:.7rem 0 0;padding:.8rem;background:var(--bg)}
+.admin-status{color:var(--muted);min-height:1.3em}
+@media(max-width:600px){.admin-toolbar{display:block}.admin-header-actions{width:100%}.admin-header-actions button{flex:1}.platform-admin-dashboard{padding:.9rem}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -265,7 +296,16 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 <script src="supabase-config.js"></script>
 <script>
 (()=>{"use strict";
- document.getElementById("sidebar-toggle").addEventListener("click",()=>{const closed=document.body.classList.toggle("sidebar-collapsed");const b=document.getElementById("sidebar-toggle");b.setAttribute("aria-expanded",String(!closed));b.setAttribute("aria-label",closed?"Ouvrir le menu de navigation":"Fermer le menu de navigation");b.title=closed?"Ouvrir le menu":"Fermer le menu";});
+ const sidebarButton=document.getElementById("sidebar-toggle"),sidebarNav=document.getElementById("nav");
+ sidebarButton.addEventListener("click",()=>{
+   const closed=!sidebarNav.hidden;
+   sidebarNav.hidden=closed;
+   document.body.classList.toggle("sidebar-collapsed",closed);
+   sidebarButton.setAttribute("aria-expanded",String(!closed));
+   sidebarButton.setAttribute("aria-label",closed?"Ouvrir le menu de navigation":"Fermer le menu de navigation");
+   sidebarButton.title=closed?"Ouvrir le menu":"Fermer le menu";
+   sidebarButton.querySelector("span").textContent=closed?"Ouvrir le menu":"Fermer le menu";
+ });
  document.getElementById("about-open").addEventListener("click",()=>navigate("#/a-propos"));
 // Configuration publique centralisée. Une clé secrète ne doit jamais être utilisée ici.
 const centralCloud=()=>{
@@ -1518,48 +1558,89 @@ function platformAdmin(container){
   const cfg=centralCloud();
   if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
   const email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),
-    status=$("p",{role:"status"}),area=$("div");
-  let token="",busy=false;
+    status=$("p",{role:"status",className:"admin-status"}),area=$("div",{className:"platform-admin-content"}),
+    loginCard=$("section",{className:"admin-login-card"}),
+    adminPanel=$("section",{className:"platform-admin-dashboard"});
+  let token="",busy=false,schoolRows=[],requestRows=[],query="";
   const rpc=(name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
-  const refresh=async()=>{
-    const [rows,overview]=await Promise.all([rpc("edukongo_school_requests_list"),rpc("edukongo_platform_overview")]);
-    const review=async(id,approve,name)=>{
-      if(busy||!confirm((approve?"Approuver":"Refuser")+" la demande pour "+name+" ?"))return;
-      busy=true;
-      try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await refresh();notify("Décision enregistrée pour "+name+".")}
-      catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
-    };
-    const assign=async(s,mail)=>{
-      if(busy)return;const target=mail.value.trim();if(!target)return notify("Saisissez l’e-mail confirmé du directeur.","error");
-      busy=true;
-      try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await refresh();notify("Accès directeur accordé à "+target+".")}
-      catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
-    };
-    const remove=async(s,mail)=>{
-      if(busy||!confirm("Retirer "+mail+" des administrateurs de "+s.name+" ?"))return;
-      busy=true;
-      try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await refresh();notify("Accès retiré pour "+mail+".")}
-      catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
-    };
-    const schoolsList=overview?.schools??[];
+  const stats=$("div",{className:"admin-metrics"});
+  const search=input({type:"search",placeholder:"Rechercher une école ou une demande…","aria-label":"Rechercher dans l’administration"});
+  const refreshButton=btn("Actualiser",async()=>{if(busy)return;busy=true;status.textContent="Actualisation…";try{await refresh();status.textContent="Données actualisées."}catch(e){status.textContent=e.message}finally{busy=false}});
+  const renderLists=()=>{
+    const q=plain(query.trim());
+    const schoolsList=schoolRows.filter(s=>plain(s.name+" "+(s.admins??[]).join(" ")).includes(q));
+    const requests=requestRows.filter(r=>plain(r.name+" "+r.email+" "+r.status).includes(q));
     const schoolCards=schoolsList.map(s=>{
       const mail=input({type:"email",placeholder:"directeur@ecole.cg"}),admins=(s.admins??[]);
-      return $("article",{className:"admin-school"},$("div",{className:"admin-school-head"},$("h4",{textContent:s.name}),$("span",{className:"admin-school-count",textContent:String(s.students??0)+" élève(s)"}),
-        $("p",{textContent:String(admins.length)+" administrateur(s) d’école"})),
+      return $("article",{className:"admin-school"},$("div",{className:"admin-school-head"},$("div",{},$("h4",{textContent:s.name}),$("p",{textContent:String(admins.length)+" administrateur(s) d’école"})),$("span",{className:"admin-school-count",textContent:String(s.students??0)+" élève(s)"})),
         $("div",{className:"admin-school-admins"},...(admins.length?admins.map(a=>$("div",{className:"admin-admin-row"},$("span",{textContent:a}),btn("Retirer",()=>remove(s,a)))):[$("p",{textContent:"Aucun administrateur attribué."})])),
         form(()=>assign(s,mail),"Accorder l’accès directeur",field("E-mail d’un compte confirmé",mail)));
     });
-    const requestCards=rows.map(r=>$("article",{className:"notice"},$("strong",{textContent:r.name}),$("p",{textContent:r.email+" · "+({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)}),
-      ...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[])));
-    area.replaceChildren($("h3",{textContent:"Écoles enregistrées"}),$("div",{className:"admin-school-list"},...(schoolCards.length?schoolCards:[$("p",{textContent:"Aucune école enregistrée."})])),
-      $("h3",{textContent:"Demandes d’inscription"}),...(requestCards.length?requestCards:[$("p",{textContent:"Aucune demande."})]));
+    const requestCards=requests.map(r=>$("article",{className:"admin-request-card"},$("div",{className:"admin-request-meta"},$("strong",{textContent:r.name}),$("span",{className:"admin-status-pill status-"+r.status,textContent:({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)})),
+      $("p",{textContent:r.email}),...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[])));
+    area.replaceChildren(
+      $("div",{className:"admin-section-heading"},$("div",{},$("h3",{textContent:"Établissements"}),$("p",{textContent:"Gérer les écoles enregistrées et leurs accès directeurs."}))),
+      $("div",{className:"admin-school-list"},...(schoolCards.length?schoolCards:[$("p",{textContent:q?"Aucune école ne correspond à la recherche.":"Aucune école enregistrée."})])),
+      $("div",{className:"admin-section-heading"},$("div",{},$("h3",{textContent:"Demandes d’inscription"}),$("p",{textContent:"Examiner les demandes et suivre leur statut."}))),
+      $("div",{className:"admin-request-list"},...(requestCards.length?requestCards:[$("p",{textContent:q?"Aucune demande ne correspond à la recherche.":"Aucune demande d’inscription."})]))
+    );
   };
-  container.replaceChildren($("p",{textContent:"Réservé aux administrateurs EduKongo autorisés sur le serveur. L’accès directeur exige un compte Supabase confirmé."}),
+  const review=async(id,approve,name)=>{
+    if(busy||!confirm((approve?"Approuver":"Refuser")+" la demande pour "+name+" ?"))return;
+    busy=true;status.textContent="Enregistrement de la décision…";
+    try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await refresh();notify("Décision enregistrée pour "+name+".")}
+    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+  };
+  const assign=async(s,mail)=>{
+    if(busy)return;const target=mail.value.trim();if(!target)return notify("Saisissez l’e-mail confirmé du directeur.","error");
+    busy=true;status.textContent="Attribution de l’accès…";
+    try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await refresh();notify("Accès directeur accordé à "+target+".")}
+    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+  };
+  const remove=async(s,mail)=>{
+    if(busy||!confirm("Retirer "+mail+" des administrateurs de "+s.name+" ?"))return;
+    busy=true;status.textContent="Retrait de l’accès…";
+    try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await refresh();notify("Accès retiré pour "+mail+".")}
+    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+  };
+  async function refresh(){
+    const [rows,overview]=await Promise.all([rpc("edukongo_school_requests_list"),rpc("edukongo_platform_overview")]);
+    requestRows=Array.isArray(rows)?rows:[];
+    schoolRows=Array.isArray(overview?.schools)?overview.schools:[];
+    const pending=requestRows.filter(x=>x.status==="pending").length;
+    stats.replaceChildren(
+      card("Établissements",String(schoolRows.length)),
+      card("Demandes en attente",String(pending)),
+      card("Demandes approuvées",String(requestRows.filter(x=>x.status==="approved").length)),
+      card("Demandes refusées",String(requestRows.filter(x=>x.status==="rejected").length))
+    );
+    renderLists();
+  }
+  search.addEventListener("input",()=>{query=search.value;renderLists()});
+  loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
+    $("p",{className:"admin-eyebrow",textContent:"ESPACE SÉCURISÉ"}),
+    $("h2",{textContent:"Administration EduKongo"}),
+    $("p",{textContent:"Connectez-vous avec un compte administrateur autorisé sur le serveur pour gérer les établissements et les inscriptions."}),
     form(async()=>{
-      if(busy)return;busy=true;
-      try{token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);await refresh();pass.value="";status.textContent="Administration ouverte."}
-      catch(e){token="";status.textContent=e.message;area.replaceChildren()}finally{busy=false}
-    },"Ouvrir l’administration",field("E-mail administrateur",email),field("Mot de passe",visibleSecret(pass))),status,area);
+      if(busy)return;busy=true;status.textContent="Vérification des accès…";
+      try{
+        token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);
+        await refresh();pass.value="";
+        adminPanel.replaceChildren(
+          $("div",{className:"admin-dashboard-header"},$("div",{},$("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE"}),$("h2",{textContent:"Administration EduKongo"}),$("p",{textContent:"Vue générale des établissements, demandes et autorisations."})),
+            $("div",{className:"admin-header-actions"},refreshButton,btn("Se déconnecter",()=>{token="";query="";search.value="";container.replaceChildren(loginCard);status.textContent="Session fermée."}))),
+          stats,
+          $("div",{className:"admin-toolbar"},field("Recherche",search)),
+          status,area
+        );
+        container.replaceChildren(adminPanel);
+        status.textContent="Administration ouverte.";
+        document.title="Administration EduKongo · Centre de contrôle";
+      }catch(e){token="";status.textContent=e.message;area.replaceChildren()}finally{busy=false}
+    },"Ouvrir le centre d’administration",field("E-mail administrateur",email),field("Mot de passe",visibleSecret(pass))),
+    status
+  );
+  container.replaceChildren(loginCard);
 }
 const launcherArt="<svg viewBox=\"0 0 360 220\" role=\"presentation\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs>\n <linearGradient id=\"la-sky\" x2=\"1\" y2=\"1\"><stop stop-color=\"#28559a\"/><stop offset=\"1\" stop-color=\"#16356b\"/></linearGradient>\n <linearGradient id=\"la-wall\" x2=\"0\" y2=\"1\"><stop stop-color=\"#f6f0df\"/><stop offset=\"1\" stop-color=\"#ddd7c9\"/></linearGradient>\n <linearGradient id=\"la-roof\" x2=\"1\" y2=\"1\"><stop stop-color=\"#ffcf76\"/><stop offset=\"1\" stop-color=\"#f09b42\"/></linearGradient>\n</defs>\n<circle cx=\"190\" cy=\"102\" r=\"88\" fill=\"url(#la-sky)\" stroke=\"#80aff3\" stroke-opacity=\".32\"/>\n<circle cx=\"190\" cy=\"102\" r=\"70\" fill=\"none\" stroke=\"#a9ccff\" stroke-opacity=\".17\"/>\n<path d=\"M24 182H338M42 190h270M63 198h230\" stroke=\"#9dc4ff\" stroke-opacity=\".42\" stroke-linecap=\"round\"/>\n<path d=\"M56 168h244v15H56z\" fill=\"#6483ad\"/>\n<path d=\"M69 109h74v59H69zM226 109h64v59h-64z\" fill=\"url(#la-wall)\"/>\n<path d=\"m61 110 16-15h60l15 15zM217 110l15-15h51l15 15z\" fill=\"#82b1e6\"/>\n<path d=\"M130 85h101v83H130z\" fill=\"url(#la-wall)\"/>\n<path d=\"m119 86 61-35 61 35z\" fill=\"url(#la-roof)\"/>\n<path d=\"M128 86h105v7H128z\" fill=\"#e2a052\"/>\n<path d=\"M178 52V28\" stroke=\"#f4d59b\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\n<path d=\"M179 29q12-7 23 0v12q-12-7-23 0z\" fill=\"#ffca65\"/>\n<circle cx=\"181\" cy=\"79\" r=\"7\" fill=\"#315c93\" stroke=\"#fff1d2\" stroke-width=\"2\"/>\n<path d=\"M178 79h6m-3-3v6\" stroke=\"#cfdef3\" stroke-width=\"1.2\"/>\n<g fill=\"#38689f\" stroke=\"#f9f3e5\" stroke-width=\"2\">\n <rect x=\"80\" y=\"119\" width=\"16\" height=\"22\" rx=\"2\"/><rect x=\"107\" y=\"119\" width=\"16\" height=\"22\" rx=\"2\"/>\n <rect x=\"238\" y=\"119\" width=\"15\" height=\"22\" rx=\"2\"/><rect x=\"264\" y=\"119\" width=\"15\" height=\"22\" rx=\"2\"/>\n <rect x=\"143\" y=\"103\" width=\"17\" height=\"22\" rx=\"2\"/><rect x=\"172\" y=\"103\" width=\"17\" height=\"22\" rx=\"2\"/><rect x=\"201\" y=\"103\" width=\"17\" height=\"22\" rx=\"2\"/>\n</g>\n<path d=\"M165 168v-20a16 16 0 0 1 32 0v20z\" fill=\"#315789\" stroke=\"#fcf3df\" stroke-width=\"3\"/>\n<path d=\"M181 135v33\" stroke=\"#a8c4e6\" stroke-width=\"1.5\"/>\n<path d=\"M149 169h64l7 6h-78z\" fill=\"#b9c4d1\"/><path d=\"M142 176h78l5 6h-88z\" fill=\"#93a8c2\"/>\n<g fill=\"#60a795\"><circle cx=\"49\" cy=\"151\" r=\"14\"/><circle cx=\"57\" cy=\"144\" r=\"12\"/><circle cx=\"307\" cy=\"150\" r=\"14\"/><circle cx=\"299\" cy=\"143\" r=\"12\"/></g>\n<path d=\"M53 157v24m251-24v24\" stroke=\"#d5bb91\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n<g fill=\"#ffcb72\"><circle cx=\"48\" cy=\"71\" r=\"3\"/><circle cx=\"307\" cy=\"62\" r=\"3\"/></g>\n<path d=\"m76 52 2 5 5 2-5 2-2 5-2-5-5-2 5-2zm246 46 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z\" fill=\"#b9d5ff\"/>\n</svg>";
 const launcherPaths={
