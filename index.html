@@ -957,6 +957,11 @@ input,select,textarea{border-radius:10px}
  .module-metric,.module-content button,.module-content tbody tr,.module-content .cards>div,.module-content .incident-card,.module-content .classe,.class-hub-grid button,.student-profile-grid>div{transition:none!important}
 }
 </style>
+<style id="edukongo-parent-account-tabs">
+.account-mode-tabs{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.account-mode-tabs button{flex:1 1 190px;min-height:54px;padding:14px 18px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-weight:800;font-size:1rem}
+.account-mode-tabs button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:#fff}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -1960,8 +1965,13 @@ views["Comptes élèves"]=()=>{
     parents=parentResult.parents??[];
     if(mode==="students")renderStudents();else renderParents();
   };
+  const modePicker=$("div",{className:"account-mode-tabs", "aria-label":"Type de comptes à gérer"},
+    btn("👨‍🎓 Comptes élèves",()=>{mode="students";modePicker.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===0)))}),
+    btn("👪 Comptes parents",()=>{mode="parents";modePicker.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===1)))}));
+  modePicker.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===0)));
   show($("h2",{textContent:"Accès au portail élèves et parents"}),
-    $("p",{textContent:"Créez des identifiants séparés pour les élèves et les parents. Les associations parents-enfants sont limitées aux dossiers autorisés."}),
+    $("p",{textContent:"Choisissez d’abord le type de compte à gérer, puis connectez-vous avec le mot de passe Supabase du directeur."}),
+    modePicker,
     form(async()=>{
       if(busy)return;busy=true;status.textContent="Vérification du compte directeur…";
       try{
@@ -1974,9 +1984,9 @@ views["Comptes élèves"]=()=>{
             $("h2",{textContent:"Comptes élèves et parents"}),
             $("p",{textContent:"Gérez séparément les accès des élèves et les associations des parents."})),
           status,credentials,
-          $("div",{className:"account-mode-tabs"},
-            btn("Comptes élèves",()=>{mode="students";selectedClass=null;renderStudents()}),
-            btn("Comptes parents",()=>{mode="parents";selectedClass=null;renderParents()})),
+          $("div",{className:"account-mode-tabs", "aria-label":"Choisir la gestion des comptes"},
+            btn("👨‍🎓 Comptes élèves",()=>{mode="students";selectedClass=null;renderStudents()}),
+            btn("👪 Comptes parents",()=>{mode="parents";selectedClass=null;renderParents()})),
           area));
         if(mode==="students")renderStudents();else renderParents();
       }catch(e){status.textContent=e.message;area.replaceChildren()}
