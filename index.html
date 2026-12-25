@@ -3369,6 +3369,40 @@ void boot();
 })();
 </script>
 
+
+<style id="edukongo-options-visibility-fix">
+/* Correctif d'affichage : boutons et options toujours entièrement visibles */
+button,.route-page button,.auth-panel button,.connection-choice{
+  min-width:0!important;max-width:100%;white-space:normal!important;
+  overflow-wrap:anywhere;word-break:normal;line-height:1.35;
+}
+.route-page,.route-page>.auth-panel,.route-page .auth-panel,
+.route-page .auth-panel form,.route-page .auth-tabs,
+.route-page .connection-options{min-width:0;max-width:100%}
+.route-page .auth-panel{width:100%;overflow:visible}
+.route-page .auth-panel form{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+.route-page .auth-tabs{display:flex;flex-wrap:wrap;align-items:stretch;gap:.55rem}
+.route-page .auth-tabs button{flex:1 1 135px;min-height:44px;padding:.65rem .8rem}
+.route-page .connection-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:.75rem}
+.route-page .connection-choice{width:100%;min-height:0;align-items:flex-start}
+.route-page .auth-panel form label{min-width:0;width:100%}
+.route-page .auth-panel form input,
+.route-page .auth-panel form select,
+.route-page .auth-panel form textarea{width:100%;min-width:0;max-width:100%}
+@media(max-width:650px){
+ .route-page .auth-panel form{grid-template-columns:minmax(0,1fr)}
+ .route-page .auth-panel form>*{grid-column:1/-1;min-width:0}
+ .route-page .auth-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .route-page .auth-tabs button{width:100%;min-width:0}
+ .route-page .connection-options{grid-template-columns:minmax(0,1fr)}
+ .route-page .auth-panel{padding:1rem}
+}
+@media(max-width:380px){
+ .route-page .auth-tabs{grid-template-columns:minmax(0,1fr)}
+ .route-page .auth-panel form{padding:.75rem}
+}
+</style>
+
 </body>
 </html>
 
