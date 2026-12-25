@@ -2280,7 +2280,6 @@ function platformAdmin(container){
   const tabBar=$("div",{className:"owner-tabs","aria-label":"Rubriques de gestion propriétaire"});
   const content=$("div",{className:"owner-tab-content"});
   const refreshButton=btn("Actualiser",async()=>{if(busy)return;busy=true;status.textContent="Actualisation…";try{await refresh();renderTab();status.textContent="Données actualisées."}catch(e){status.textContent=e.message}finally{busy=false}});
-  const audit=(action,targetType,targetId,details={})=>rpc("edukongo_platform_owner_audit_list",{p_limit:50});
   async function refresh(){
     const [overview,requests,ann,pl,aud]=await Promise.all([
       rpc("edukongo_platform_owner_overview"),
@@ -2305,13 +2304,13 @@ function platformAdmin(container){
   async function assign(s,mail){
     if(busy)return;const target=mail.value.trim();if(!target)return notify("Saisissez l’e-mail confirmé du directeur.","error");
     busy=true;status.textContent="Attribution de l’accès…";
-    try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await refresh();renderTab();notify("Accès directeur accordé à "+target+".")}
+    try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_assigned",p_target_type:"school",p_target_id:s.id,p_details:{email:target}});await refresh();renderTab();notify("Accès directeur accordé à "+target+".")}
     catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
   }
   async function remove(s,mail){
     if(busy||!confirm("Retirer "+mail+" des administrateurs de "+s.name+" ?"))return;
     busy=true;status.textContent="Retrait de l’accès…";
-    try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await refresh();renderTab();notify("Accès retiré pour "+mail+".")}
+    try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_removed",p_target_type:"school",p_target_id:s.id,p_details:{email:mail}});await refresh();renderTab();notify("Accès retiré pour "+mail+".")}
     catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
   }
   const renderSchools=()=>{
@@ -2353,7 +2352,7 @@ function platformAdmin(container){
   async function review(id,approve,name){
     if(busy||!confirm((approve?"Approuver":"Refuser")+" la demande pour "+name+" ?"))return;
     busy=true;status.textContent="Enregistrement de la décision…";
-    try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await refresh();renderTab();notify("Décision enregistrée pour "+name+".")}
+    try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await rpc("edukongo_platform_owner_audit_write",{p_action:approve?"school_request_approved":"school_request_rejected",p_target_type:"school_request",p_target_id:String(id),p_details:{school:name}});await refresh();renderTab();notify("Décision enregistrée pour "+name+".")}
     catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
   }
   const renderAnnouncements=()=>{
