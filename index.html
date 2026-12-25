@@ -191,6 +191,7 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 .teacher-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem}
 @media(max-width:620px){.calendar-day{min-height:58px;padding:.3rem}.calendar-mark{font-size:.58rem}.bulletin{padding:.65rem}.bulletin-heading{display:block}.bulletin-meta-grid,.bulletin-summary-grid{grid-template-columns:1fr 1fr}.bulletin-signature-grid{grid-template-columns:1fr}.student-search-tools{display:grid}}
 @media print{.bulletin{width:100%;max-width:none;margin:0;border:1px solid #444;border-radius:0;padding:.6rem;box-shadow:none;break-inside:avoid}.bulletin th,.bulletin td,.bulletin-cell,.bulletin-signature,.bulletin-comment{border-color:#333!important;background:#fff!important;color:#000!important}.bulletin-heading{border-color:#000}.bulletin-section-title{border-color:#555}.bulletin table{width:100%;font-size:10pt}.bulletin th,.bulletin td{padding:.38rem}.bulletin-summary-grid{margin:.5rem 0}.bulletin-signature-grid{break-inside:avoid}}
+.about-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0}.about-tabs button[aria-pressed="true"]{background:var(--board);color:white;border-color:var(--board)}.about-content{line-height:1.7}.about-content h3{margin-top:1rem}.about-content p{padding:.65rem 0;border-bottom:1px solid var(--line)}.faq-item{background:#fbfcff}.faq-item p{margin:.6rem 0 0}.flag-preferences{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.35rem;margin:.6rem 0}.flag-preferences label{padding:.5rem;border:1px solid var(--line);border-radius:9px}.school-document-flags{font-size:1.25rem;letter-spacing:.2em;margin:.2rem 0}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -307,7 +308,9 @@ function applySchoolTheme(){
 function schoolDocHeader(){
   const p=db.schoolProfile??{},name=db.school||"Établissement scolaire";
   const lines=[p.slogan,p.motto,p.address,[p.phone,p.email].filter(Boolean).join(" · ")].filter(Boolean);
-  const identity=$("div",{className:"school-document-identity"},$("strong",{textContent:name}),...lines.map(x=>$("p",{textContent:x})));
+  const flags=Array.isArray(readPrefs().flags)?readPrefs().flags:[];
+  const flagStrip=flags.length?[$("div",{className:"school-document-flags","aria-label":"Drapeaux sélectionnés",textContent:flags.map(code=>FLAG_OPTIONS.find(x=>x[0]===code)?.[1].split(" ")[0]??"").join(" ")})]:[];
+  const identity=$("div",{className:"school-document-identity"},$("strong",{textContent:name}),...flagStrip,...lines.map(x=>$("p",{textContent:x})));
   return $("div",{className:"school-document-heading"},...(p.logo?[$("img",{src:p.logo,alt:"Logo de "+name})]:[]),identity);
 }
 function incidents(){
@@ -735,15 +738,21 @@ async function chooseSyncPolicy(base,local,remote){
 const markSyncTime=()=>{try{localStorage.setItem("edukongo.sync.last",new Date().toISOString())}catch{}};
 const PREFS="edukongo.prefs";
 const readPrefs=()=>{try{return JSON.parse(localStorage.getItem(PREFS))??{}}catch{return{}}};
+const FLAG_OPTIONS=[["cg","🇨🇬 République du Congo"],["cd","🇨🇩 République démocratique du Congo"],["ga","🇬🇦 Gabon"],["cm","🇨🇲 Cameroun"],["cf","🇨🇫 République centrafricaine"],["ao","🇦🇴 Angola"],["fr","🇫🇷 France"],["ci","🇨🇮 Côte d’Ivoire"],["sn","🇸🇳 Sénégal"]];
+const savePrefs=patch=>{try{localStorage.setItem(PREFS,JSON.stringify({...readPrefs(),...patch}))}catch{alert("Préférences non enregistrées sur cet appareil.")}};
 const applyPrefs=()=>{const p=readPrefs(),st=document.documentElement.style;st.fontSize=p.size||"";p.color?st.setProperty("--board",p.color):st.removeProperty("--board")};
 applyPrefs();
 const ICONS={Recherche:"🔍","Matières":"📚","Présences":"✅",Notes:"📝",Bulletins:"📄",Frais:"💰",Synchronisation:"🔄",Sauvegarde:"💾",Restrictions:"🔒","Élèves":"🎓","Paramètres":"⚙️",Aide:"❓"};
 views["Paramètres"]=()=>{
   const prefs=readPrefs(),size=select([["","Normale"],["112.5%","Grande"],["125%","Très grande"]]),color=select([["","Violet"],["#005fb8","Bleu"],["#00704a","Vert"],["#b4005a","Rose"]]);
   size.value=prefs.size??"";color.value=prefs.color??"";
-  size.onchange=color.onchange=()=>{try{localStorage.setItem(PREFS,JSON.stringify({size:size.value,color:color.value}))}catch{}applyPrefs()};
+  size.onchange=color.onchange=()=>{savePrefs({size:size.value,color:color.value});applyPrefs()};
+  const flagsBox=$("div",{className:"flag-preferences"}),flagPreview=$("p",{className:"form-hint","aria-live":"polite"});
+  const selectedFlags=new Set(Array.isArray(prefs.flags)?prefs.flags:["cg"]);
+  const drawFlags=()=>{const chosen=FLAG_OPTIONS.filter(([code])=>selectedFlags.has(code));flagPreview.textContent=chosen.length?"Aperçu : "+chosen.map(x=>x[1].split(" ")[0]).join(" ")+" · Ces drapeaux apparaîtront sur les documents scolaires.":"Aucun drapeau supplémentaire sélectionné."};
+  flagsBox.replaceChildren(...FLAG_OPTIONS.map(([code,label])=>{const box=$("input",{type:"checkbox",checked:selectedFlags.has(code)});box.onchange=()=>{if(box.checked)selectedFlags.add(code);else selectedFlags.delete(code);savePrefs({flags:[...selectedFlags]});drawFlags()};return field(label,box)}));drawFlags();
   const old=input({type:"password"}),next=input({type:"password",minLength:6}),school=input({value:db.school??""});
-  show($("h2",{textContent:"Affichage"}),field("Taille du texte",size),field("Couleur principale",color),
+  show($("h2",{textContent:"Affichage"}),field("Taille du texte",size),field("Couleur principale",color),$("h2",{textContent:"Drapeaux sur les documents scolaires"}),$("p",{textContent:"Choisissez un ou plusieurs drapeaux. Le drapeau du Congo-Brazzaville reste le seul affiché sur l’écran d’accueil."}),flagsBox,flagPreview,
     $("h2",{textContent:"Mon mot de passe"}),form(async()=>{
       const list=readAccounts(),me=list.find(a=>same(a,current.nom,current.prenom));
       if(!me||await derive(old.value,me.salt)!==me.hash){alert("Mot de passe actuel incorrect.");return}
@@ -1440,7 +1449,7 @@ function renderLauncher(){
   art.append($("img",{className:"launch-photo",src:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Pupils_in_school_uniform.jpg/960px-Pupils_in_school_uniform.jpg",alt:"Élèves en uniforme à carreaux tenant leurs manuels scolaires, dont une sourit face à l’objectif",loading:"eager",decoding:"async"}),
     $("figcaption",{textContent:"Photo : Laura Lartigue / USAID · Domaine public"}));
   const hero=$("section",{className:"launch-hero","aria-labelledby":"launch-title"},
-    $("div",{className:"launch-copy"},$("span",{className:"launch-eyebrow"},$("i",{className:"launch-dot"}),"Portail scolaire"),
+    $("div",{className:"launch-copy"},$("span",{className:"launch-eyebrow"},$("i",{className:"launch-dot"}),"🇨🇬 République du Congo · Portail scolaire"),
       $("h2",{id:"launch-title",textContent:"Bienvenue sur EduKongo"}),
       $("p",{textContent:"Un espace pour gérer les élèves, les cours et la vie de votre école."})),art);
   const cards=choices.map(([label,target,desc],i)=>{
@@ -1565,17 +1574,74 @@ function renderCompany(){
   const contact=(label,content)=>$("div",{className:"company-contact"},$("strong",{textContent:label}),content);
   const whatsapp=$("a",{href:"https://wa.me/242065060611",target:"_blank",rel:"noopener noreferrer",textContent:"065060611"});
   const email=$("a",{href:"mailto:glodiepeni@gmail.com",textContent:"glodiepeni@gmail.com"});
+  const tabs=[
+    ["presentation","Présentation",()=>[
+      $("h3",{textContent:"EduKongo"}),
+      $("p",{textContent:"EduKongo est une application de gestion scolaire conçue pour aider les établissements à organiser leurs activités administratives et pédagogiques : élèves, classes, matières, présences, notes, bulletins, frais et calendrier."}),
+      $("p",{textContent:"L’application propose des espaces adaptés au directeur, au caissier, au secrétaire, aux enseignants et aux surveillants. Les fonctions visibles dépendent des autorisations attribuées à chaque rôle."}),
+      $("p",{textContent:"EduKongo est un outil d’aide à la gestion. Les décisions administratives et pédagogiques restent sous la responsabilité de l’établissement."})
+    ]],
+    ["entreprise","Entreprise",()=>[
+      $("h3",{textContent:"Francis Glodi compagnie"}),
+      $("p",{textContent:"Entreprise porteuse du projet EduKongo. Conception et développement : Francis Glodi."}),
+      $("p",{textContent:"EduKongo vise à faciliter la gestion quotidienne des établissements scolaires et à rendre leurs informations plus faciles à organiser, consulter et imprimer."}),
+      $("p",{textContent:"Les informations d’immatriculation et le statut juridique ne sont pas renseignés dans cette version de l’application."}),
+      $("h3",{textContent:"Nous contacter"}),
+      $("div",{className:"company-contacts"},contact("WhatsApp",whatsapp),contact("E-mail",email),contact("Adresse",$("span",{textContent:"33 rue des chants Nkombo, Brazzaville, République du Congo 🇨🇬"})))
+    ]],
+    ["conditions","Conditions d’utilisation",()=>[
+      $("h3",{textContent:"Conditions générales d’utilisation"}),$("p",{textContent:"Version 1.0 · Mise à jour : 24 décembre 2026"}),
+      $("p",{textContent:"1. Objet. EduKongo fournit des outils numériques de gestion scolaire. En utilisant l’application, l’utilisateur accepte les présentes conditions."}),
+      $("p",{textContent:"2. Comptes et sécurité. Chaque utilisateur doit garder ses identifiants et codes confidentiels. Le directeur est responsable de la création des accès et de l’attribution des rôles."}),
+      $("p",{textContent:"3. Utilisation autorisée. Chaque membre du personnel doit utiliser uniquement les fonctions autorisées pour son rôle. Il est interdit d’accéder sans autorisation aux données, de perturber le service ou de saisir des contenus illicites."}),
+      $("p",{textContent:"4. Exactitude des données. L’établissement est responsable de la légalité, de l’exactitude et de la mise à jour des informations saisies, notamment celles concernant les élèves, les familles, les notes, les présences et les paiements."}),
+      $("p",{textContent:"5. Données et sauvegardes. Les données peuvent être conservées sur l’appareil utilisé. Si la synchronisation en ligne est configurée, certaines données sont transmises au service associé. L’établissement doit effectuer régulièrement des sauvegardes et protéger ses codes de restauration."}),
+      $("p",{textContent:"6. Disponibilité. Le service peut évoluer, être temporairement indisponible ou nécessiter des mises à jour. Aucune disponibilité permanente ni absence totale d’erreur n’est garantie."}),
+      $("p",{textContent:"7. Vérification. L’établissement doit vérifier les informations et documents générés avant toute décision ou communication officielle et respecter les règles applicables à la protection des données."}),
+      $("p",{textContent:"8. Évolution. Les présentes conditions peuvent être actualisées. La version affichée dans l’application est celle à consulter avant utilisation."}),
+      $("p",{textContent:"9. Contact. Pour toute question, contactez Francis Glodi compagnie aux coordonnées indiquées dans la page Entreprise."})
+    ]],
+    ["confidentialite","Confidentialité",()=>[
+      $("h3",{textContent:"Données et confidentialité"}),
+      $("p",{textContent:"Les données saisies peuvent comprendre des informations sur les élèves, les responsables, le personnel, les résultats scolaires, les présences et les paiements."}),
+      $("p",{textContent:"Stockage local : une partie des données est enregistrée dans le navigateur et sur l’appareil de l’établissement. Les personnes ayant accès à cet appareil ou à sa session peuvent potentiellement accéder aux informations."}),
+      $("p",{textContent:"Synchronisation : si le directeur configure un projet Supabase, les données de l’école peuvent être synchronisées avec ce service. L’établissement doit contrôler la configuration, les accès et les autorisations de ce service."}),
+      $("p",{textContent:"Sauvegardes : les exports proposés par l’application sont chiffrés avec le code de l’école. Conservez ce code séparément et dans un endroit sûr ; sans lui, la restauration peut être impossible."}),
+      $("p",{textContent:"Minimisation : ne saisissez que les informations nécessaires à la gestion scolaire. Ne partagez pas les fichiers de sauvegarde, les mots de passe ou les codes de l’école avec des personnes non autorisées."}),
+      $("p",{textContent:"Les responsables de l’établissement doivent informer les personnes concernées et respecter les obligations légales applicables. Pour une demande relative aux données, contactez l’établissement ou Francis Glodi compagnie."})
+    ]],
+    ["faq","Questions fréquentes",()=>[
+      $("h3",{textContent:"Questions et réponses"}),
+      ...[
+        ["À qui s’adresse EduKongo ?","Aux établissements scolaires et à leurs équipes administratives et pédagogiques."],
+        ["Qui crée l’espace de l’école ?","Le directeur crée l’espace, définit le nom de l’école et son code, puis peut créer ou autoriser les accès du personnel."],
+        ["Que peut faire le caissier ?","Le caissier accède à la rubrique Frais pour enregistrer les paiements et consulter le reste à payer selon les droits prévus."],
+        ["Les enseignants peuvent-ils voir les paiements ?","Non. La rubrique Frais est réservée au directeur et au caissier dans la configuration actuelle des rôles."],
+        ["Comment calculer le reste de scolarité ?","Le directeur fixe le montant annuel par classe. Seuls les paiements dont le motif contient « Scolarité » sont déduits. Le calcul porte sur l’année, pas sur un retard d’échéance."],
+        ["Peut-on imprimer les documents ?","Oui. Les pages qui proposent une commande Imprimer utilisent la fonction d’impression du navigateur. Vous pouvez aussi enregistrer en PDF si votre appareil le permet."],
+        ["EduKongo fonctionne-t-il hors ligne ?","Les données locales et plusieurs fonctions peuvent être utilisées sans connexion après ouverture de l’application. La synchronisation en ligne nécessite Internet."],
+        ["Comment sauvegarder les données ?","Ouvrez Sauvegarde et choisissez l’export chiffré. Gardez le fichier et le code de l’école en lieu sûr."],
+        ["Comment changer d’appareil ?","Exportez une sauvegarde depuis l’ancien appareil, puis restaurez-la sur le nouvel appareil avec le code de l’école. Si la synchronisation est configurée, reconnectez également l’espace."],
+        ["Comment personnaliser les drapeaux ?","Ouvrez Paramètres, puis « Drapeaux sur les documents scolaires ». Cochez un ou plusieurs drapeaux. Le drapeau du Congo-Brazzaville reste seul sur l’écran d’accueil."],
+        ["Qui contacter en cas de difficulté ?","Contactez Francis Glodi compagnie par WhatsApp au 065060611 ou par e-mail à glodiepeni@gmail.com."]
+      ].map(([q,v])=>$("details",{className:"faq-item"},$("summary",{textContent:q}),$("p",{textContent:v})))
+    ]]
+  ];
+  let active="presentation";
+  const content=$("div",{className:"about-content"}),navTabs=$("div",{className:"about-tabs","aria-label":"Pages À propos"});
+  const render=()=>{
+    navTabs.replaceChildren(...tabs.map(([id,label])=>btn(label,()=>{active=id;render()})));
+    navTabs.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(tabs[i][0]===active)));
+    content.replaceChildren(...tabs.find(x=>x[0]===active)[2]());
+  };
   home.replaceChildren($("div",{className:"route-page"},
     pageBack(role?"Tableau de bord":"Retour à l’accueil",role?"#/accueil":"#/"),
     $("section",{className:"company-page","aria-labelledby":"company-title"},
-      $("span",{className:"launch-eyebrow",textContent:"À propos d’EduKongo"}),
-      $("h2",{id:"company-title",textContent:"Francis Glodi compagnie"}),
-      $("p",{textContent:"EduKongo accompagne les équipes scolaires dans la gestion des élèves, des présences, des notes, des bulletins et des paiements."}),
-      $("h3",{textContent:"Nous contacter"}),
-      $("div",{className:"company-contacts"},
-        contact("WhatsApp",whatsapp),contact("E-mail",email),
-        contact("Adresse",$("span",{textContent:"33 rue des chants Nkombo, Brazzaville, République du Congo 🇨🇬"}))))));
-  document.title="À propos · EduKongo";
+      $("span",{className:"launch-eyebrow",textContent:"🇨🇬 À propos d’EduKongo"}),
+      $("h2",{id:"company-title",textContent:"EduKongo · Informations et assistance"}),
+      $("p",{textContent:"Découvrez le projet, son entreprise, les conditions d’utilisation et les réponses aux questions courantes."}),
+      navTabs,content)));
+  render();document.title="À propos · EduKongo";
 }
 function route(){
   const [section,item]=decodeRoute(location.hash);
