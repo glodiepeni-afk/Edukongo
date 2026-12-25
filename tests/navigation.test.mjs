@@ -88,5 +88,5 @@ test("la connexion du personnel réutilise le formulaire sécurisé existant", (
 
 test("la validation des e-mails des parents accepte les adresses usuelles", () => {
   const source = readFileSync(new URL("../supabase/functions/edukongo-create-student/index.ts", import.meta.url), "utf8");
-  assert.match(source, String.raw`/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$/`);
+  assert.ok(source.includes(String.raw`if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))`));
 });
