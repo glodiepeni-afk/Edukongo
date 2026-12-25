@@ -1914,8 +1914,8 @@ views.Synchronisation=()=>{
     }catch(e){if(automatic)throw e;status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false}
     finally{busy=false}
   };
-  show($("p",{textContent:cfg.binding?"Cette école est déjà associée. Son identifiant est conservé en arrière-plan et n’est plus affiché pour éviter toute modification accidentelle. Après l’association initiale, les enregistrements sont synchronisés automatiquement.":"Après l’association initiale, chaque enregistrement est envoyé automatiquement pendant cette session. Si la connexion tombe, les données restent sur l’appareil et repartent au retour du réseau."}),
-    form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),...(!cfg.binding?[field("Identifiant de l’école (configuration initiale)",id)]:[]),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
+  show($("p",{textContent:cfg.id?"L’identifiant de cette école est conservé uniquement en arrière-plan et n’est plus affiché pour éviter toute modification accidentelle. Les données de tous les espaces autorisés sont synchronisées selon les droits de chaque rôle.":"Renseignez l’identifiant uniquement lors de la première association. Il sera ensuite masqué dans cet écran. Les données restent sur l’appareil hors connexion et sont synchronisées au retour du réseau."}),
+    form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),...(!cfg.id?[field("Identifiant de l’école (configuration initiale)",id)]:[]),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
 };
 
 views["Comptes élèves"]=()=>{
@@ -2813,10 +2813,23 @@ async function joinSchool(container){
     }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message}
     finally{busy=false}
   };
+  const recover=btn("Mot de passe oublié ?",async()=>{
+    if(busy||!email.reportValidity())return;
+    host=url.value.trim().replace(/\/$/,"");publicKey=key.value.trim();
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host)||!publicKey){status.textContent="Vérifiez la configuration Supabase.";return}
+    recover.disabled=true;status.textContent="Envoi du lien de récupération…";
+    try{
+      const redirect=encodeURIComponent(location.origin+location.pathname);
+      const res=await fetch(host+"/auth/v1/recover?redirect_to="+redirect,{method:"POST",headers:{apikey:publicKey,"Content-Type":"application/json"},body:JSON.stringify({email:email.value.trim()})});
+      if(!res.ok){const body=await res.json().catch(()=>null);throw Error(body?.msg||body?.message||"Impossible d’envoyer le lien de récupération.")}
+      status.textContent="Si cette adresse possède un compte, un lien de récupération vient d’être envoyé. Ouvrez-le sur cet appareil puis choisissez un nouveau mot de passe.";
+    }catch(e){status.textContent=e.message||"Échec de l’envoi du lien."}
+    finally{recover.disabled=false}
+  });
   container.replaceChildren($("h2",{textContent:"Installer une école existante"}),
-    $("p",{textContent:"Utilisez le compte administrateur Supabase autorisé pour cette école. Les données seront téléchargées sur cet appareil."}),
-    form(connect,"Rechercher mes écoles",...(centralCloud()?[]:[field("Adresse du projet Supabase",url),field("Clé publique",key)]),
-      field("E-mail du compte serveur",email),field("Mot de passe du compte serveur",visibleSecret(password))),step,status);
+    $("p",{textContent:"Pour récupérer votre école sur un nouvel appareil, connectez-vous avec le même e-mail et mot de passe du compte directeur utilisé lors de l’inscription. Choisissez ensuite l’école : les données en ligne seront téléchargées sur cet appareil. Créez un nouveau mot de passe local et un code de chiffrement pour cet appareil."}),
+    form(connect,"Rechercher mes écoles",...(centralCloud()?[]:[field("Adresse du projet Supabase",url),field("Clé publique Supabase",key)]),
+      field("E-mail du compte directeur",email),field("Mot de passe du compte directeur",visibleSecret(password))),recover,step,status);
 }
 const authWindows=new Map();let activeAuth=null;
 function closeAuth(){
