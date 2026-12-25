@@ -43,7 +43,8 @@ Deno.serve(async (req) => {
     if (body.action === "request") {
       if (!resendKey) return json({ error: "Envoi e-mail non configuré côté serveur" }, 500);
       const email = typeof user.email === "string" ? user.email : "";
-      if (!email) return json({ error: "Aucune adresse e-mail associée au compte connecté" }, 400);
+      if (!email || !user.email_confirmed_at)
+        return json({ error: "Confirmez d’abord l’adresse e-mail de votre compte directeur." }, 400);
       const schoolId = String(body.school_id ?? "");
       const phone = String(body.phone ?? "").replace(/[\s+()-]/g, "");
       const reference = String(body.transaction_reference ?? "").trim();
