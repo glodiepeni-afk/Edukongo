@@ -132,6 +132,6 @@ revoke all on function public.edukongo_manual_payment_owner_list() from public,a
 revoke all on function public.edukongo_manual_payment_owner_decide(uuid,boolean,text) from public,anon,authenticated;
 grant execute on function public.edukongo_manual_payment_create(uuid,text,text,text,text) to authenticated;
 grant execute on function public.edukongo_manual_payment_verify(uuid,text) to authenticated;
-grant execute on function public.edukongo_manual_payment_owner_list() to service_role;
-grant execute on function public.edukongo_manual_payment_owner_decide(uuid,boolean,text) to service_role;
+grant execute on function public.edukongo_manual_payment_owner_list() to authenticated;
+grant execute on function public.edukongo_manual_payment_owner_decide(uuid,boolean,text) to authenticated;
 commit;
