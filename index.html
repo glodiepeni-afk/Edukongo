@@ -668,6 +668,177 @@ body:has(.launcher-shell) main{max-width:1320px;padding:clamp(1rem,3vw,2.8rem)}
 .student-profile-grid span{display:block;color:var(--muted);font-size:.72rem;font-weight:700}
 .student-profile-grid strong{display:block;margin-top:.2rem;font-size:.9rem;overflow-wrap:anywhere}
 @media(max-width:520px){.student-profile-grid{grid-template-columns:1fr}.dashboard-class-grid{grid-template-columns:1fr}}
+
+/* EduKongo — finition visuelle premium (styles uniquement, logique inchangée) */
+:root{
+ --bg:#f3f6fb;--surface:#ffffff;--ink:#14243b;--muted:#64748b;
+ --board:#174b83;--accent:#eaf2fb;--line:#e1e8f1;--green:#087a63;
+ --radius:18px;--shadow:0 10px 30px rgba(22,48,82,.07);
+}
+html{scroll-behavior:smooth}
+body{
+ background:
+  radial-gradient(ellipse at 8% 0%,rgba(43,105,164,.08),transparent 34%),
+  radial-gradient(ellipse at 95% 12%,rgba(17,139,143,.06),transparent 30%),
+  #f4f7fb!important;
+ color:var(--ink);letter-spacing:-.008em;
+}
+header{
+ position:sticky;top:0;z-index:30;
+ background:rgba(255,255,255,.94)!important;
+ border-bottom:1px solid rgba(218,228,240,.9);
+ box-shadow:0 4px 18px rgba(25,49,78,.045);
+ backdrop-filter:blur(16px);
+ padding:.8rem clamp(1rem,3vw,2.2rem)!important;
+}
+.brand{gap:1rem}
+.school-logo{width:50px;height:50px;filter:drop-shadow(0 5px 9px rgba(20,65,112,.16))}
+.brand h1{font-size:1.35rem;font-weight:820;letter-spacing:-.055em;color:#173b65}
+.brand .sub{font-size:.78rem;color:#718198}
+.header-tools{gap:.55rem}
+.header-tools button,.sidebar-toggle{
+ min-height:42px;border-radius:12px;padding:.55rem .9rem;
+ border:1px solid #e1e8f1;background:#fff;color:#244e7b;
+ box-shadow:0 2px 7px rgba(20,48,80,.035);
+}
+.header-tools button:hover,.sidebar-toggle:hover{background:#edf4fc;border-color:#b9cce2}
+#nav{
+ background:rgba(255,255,255,.9);border-right:1px solid #e4eaf2;
+ padding:1.1rem .8rem;gap:.4rem;
+}
+#nav button{
+ min-height:46px;border-radius:12px;padding:.7rem .85rem;
+ color:#5d6e84;font-weight:620;transition:all .18s ease;
+}
+#nav button:hover{background:#f1f6fc;color:#194d80}
+#nav button[aria-current=true]{background:linear-gradient(100deg,#e8f1fc,#f2f7fd);color:#174b83;border-color:#d9e7f7;box-shadow:inset 3px 0 #2675b9}
+main{padding:clamp(1.1rem,3vw,2.8rem)!important}
+#home{width:100%}
+#app-intro{
+ background:linear-gradient(110deg,#fff,#f8fbff);
+ border:1px solid #e1eaf4;border-left:4px solid #1c83a1;
+ border-radius:18px;box-shadow:0 8px 24px rgba(20,48,80,.045);
+ padding:1.2rem 1.4rem;
+}
+#app-intro .intro-icon{width:42px;height:42px;border-radius:14px}
+.launcher-shell{gap:1.7rem}
+.launch-hero{
+ border:1px solid #244f7d;border-radius:26px;
+ background:radial-gradient(ellipse at 82% 18%,rgba(70,143,185,.42),transparent 38%),linear-gradient(120deg,#102c50 0%,#174c7b 58%,#146d79 100%);
+ box-shadow:0 20px 48px rgba(17,55,93,.18);
+ padding:clamp(1.6rem,4vw,3.3rem);
+}
+.launch-copy h2{letter-spacing:-.065em}
+.launch-eyebrow{backdrop-filter:blur(8px)}
+.launch-grid{gap:1rem;margin-top:0}
+.launch-card{
+ min-height:174px;border:1px solid #e2eaf3;border-radius:19px;
+ padding:1.25rem;background:linear-gradient(155deg,#fff,#fbfdff);
+ box-shadow:0 7px 20px rgba(24,52,86,.045);
+}
+.launch-card:hover{transform:translateY(-4px);border-color:#b7cce3;box-shadow:0 15px 28px rgba(24,65,105,.10)}
+.launch-icon-wrap{width:46px;height:46px;border-radius:14px}
+.launch-card-copy strong{font-size:1.05rem}
+.launch-card-copy>span{line-height:1.55}
+.launch-secondary{min-height:94px}
+.hero{
+ border-radius:22px;padding:clamp(1.4rem,3vw,2.2rem);
+ box-shadow:0 14px 30px rgba(20,57,100,.12);
+}
+.cards{gap:1rem}
+.cards>*{border-radius:17px;border-color:#e3eaf3;box-shadow:0 7px 20px rgba(20,48,80,.045);padding:1.15rem}
+#home .cards:not(.tiles)>div{border-top-width:3px;border-radius:17px}
+.tiles button{
+ border:1px solid #e2eaf3;border-radius:17px;min-height:118px;
+ padding:1.1rem;background:#fff;box-shadow:0 5px 16px rgba(20,48,80,.04);
+}
+.tiles button:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(20,48,80,.08)}
+.tile-icon{width:42px;height:42px;border-radius:13px}
+.workspace-dialog{
+ border:1px solid #dce6f1;border-radius:22px;
+ box-shadow:0 28px 90px rgba(12,35,62,.24);
+}
+.workspace-dialog::backdrop{background:rgba(13,31,54,.62);backdrop-filter:blur(5px)}
+.workspace-bar{
+ padding:1.1rem 1.4rem;background:rgba(255,255,255,.97);
+ border-bottom:1px solid #e7edf4;
+}
+.workspace-bar h2{font-weight:780;letter-spacing:-.04em}
+.workspace-close{border-radius:11px}
+#main{padding:clamp(1rem,2.8vw,2rem)!important}
+form,.auth-panel form{
+ border:1px solid #e3eaf3;border-radius:16px;
+ background:linear-gradient(145deg,#fbfdff,#f5f8fc);
+ padding:1.1rem;gap:.9rem;
+}
+label{color:#52657d;font-weight:650}
+input,select,textarea{
+ border:1px solid #d4deea;border-radius:11px;min-height:45px;
+ padding:.65rem .8rem;background:#fff;
+ transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{
+ border-color:#5b91c5;box-shadow:0 0 0 4px rgba(43,111,174,.12);outline:0;
+}
+button{border-radius:11px;transition:transform .16s,box-shadow .16s,background .16s}
+button:active{transform:translateY(1px)}
+button.primary,form>button[type=submit],form>button:not([type]){
+ background:linear-gradient(120deg,#174b83,#216ca1);
+ border-color:#174b83;box-shadow:0 5px 12px rgba(23,75,131,.16);
+}
+button.primary:hover,form>button:not([type]):hover{background:linear-gradient(120deg,#123d6c,#195d8d);box-shadow:0 8px 17px rgba(23,75,131,.2)}
+.wrap{border-color:#e1e8f1;border-radius:13px;box-shadow:0 3px 12px rgba(20,48,80,.025)}
+table{font-size:.93rem}
+th{background:#f0f5fa;color:#3b526e;padding:.8rem .9rem}
+td{padding:.78rem .9rem}
+tbody tr:nth-child(even){background:#fbfcfe}
+tbody tr:hover{background:#f0f6fc}
+details,fieldset{border-color:#e0e8f1;border-radius:13px;background:#fff}
+.notice{border-radius:13px}
+.connection-landing,.company-page,.route-page{
+ border:1px solid #e1e9f2;border-radius:20px;background:#fff;
+ box-shadow:0 10px 30px rgba(20,48,80,.055);padding:clamp(1rem,3vw,1.7rem);
+}
+.connection-choice{border:1px solid #e1e9f2;background:#fbfdff;border-radius:15px;min-height:112px}
+.connection-choice:hover{border-color:#aac4df;box-shadow:0 8px 18px rgba(20,48,80,.07)}
+.auth-window{border:1px solid #dfe8f2;border-radius:22px;box-shadow:0 24px 75px rgba(12,35,62,.22)}
+.auth-window-content{padding:clamp(1.2rem,3vw,2rem)}
+.auth-tabs button{border-radius:99px;padding:.6rem 1rem}
+.auth-tabs button[aria-pressed=true]{box-shadow:0 5px 13px rgba(23,75,131,.18)}
+.toast-region{border-radius:14px;box-shadow:0 12px 32px rgba(12,35,62,.16)}
+@media(max-width:850px){
+ header{position:sticky;top:0}
+ #nav{background:#fff;box-shadow:0 5px 15px rgba(20,48,80,.035)}
+ #nav button{white-space:nowrap}
+ main{padding:1rem!important}
+ .launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .launch-card{grid-column:span 1}
+ .launch-secondary{grid-column:span 1;min-height:120px}
+}
+@media(max-width:600px){
+ header{gap:.5rem;padding:.65rem .8rem!important}
+ .brand{gap:.6rem}.school-logo{width:40px;height:40px}
+ .brand h1{font-size:1.12rem}.brand .sub{font-size:.68rem}
+ .header-tools button{min-height:38px;padding:.42rem .62rem;font-size:.78rem}
+ .launch-hero{grid-template-columns:1fr;border-radius:20px;padding:1.35rem}
+ .launch-copy h2{font-size:2rem}
+ .launch-art{max-width:230px;margin:0 auto}
+ .launch-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+ .launch-card{min-height:155px;padding:.9rem;border-radius:15px}
+ .launch-secondary{min-height:100px}
+ .launch-arrow{right:.8rem;top:.8rem}
+ .cards{gap:.65rem}
+ .cards>*{padding:.9rem}
+ .workspace-dialog{width:98vw;max-height:96dvh;border-radius:15px}
+ .workspace-bar{padding:.8rem .9rem}
+ #main{padding:.85rem!important}
+ form{padding:.85rem}
+ td,th{padding:.6rem .65rem}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 
