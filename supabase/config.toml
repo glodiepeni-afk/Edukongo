@@ -1,5 +1,13 @@
-[functions.edukongo-invite-staff]
-verify_jwt = true
+project_id = "zuqaabqievjkjjquyjfj"
 
 [functions.edukongo-create-student]
 verify_jwt = true
+
+[functions.edukongo-invite-staff]
+verify_jwt = true
+
+[functions.edukongo-openpay-start]
+verify_jwt = true
+
+[functions.edukongo-openpay-callback]
+verify_jwt = false
