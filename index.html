@@ -834,7 +834,7 @@ function incidents(){
       list.replaceChildren(...(records.length?records.map(x=>
         $("article",{className:"incident-card"},$("div",{className:"incident-card-head"},$("strong",{textContent:String(byId(x.sid)?.name??"Élève supprimé")+" · "+x.category}),$("span",{textContent:x.date})),
           $("p",{textContent:x.description}),$("p",{textContent:x.action?"Suite : "+x.action:"Aucune suite renseignée."}),
-          btn("Ouvrir le dossier",()=>openStudentDossier(x.sid,"Incidents"))):[ $("p",{className:"document-empty",textContent:"Aucun incident enregistré dans la classe "+activeClass+".")} ]));
+          btn("Ouvrir le dossier",()=>openStudentDossier(x.sid,"Incidents")))):[  $("p",{className:"document-empty",textContent:"Aucun incident enregistré dans la classe "+activeClass+".")} ]));
     };
     root.replaceChildren(btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back"),
       $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"SUIVI DISCIPLINAIRE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+db.incidents.filter(x=>ids.has(x.sid)).length+" incident(s) enregistré(s)"})),
