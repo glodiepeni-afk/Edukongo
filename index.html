@@ -905,6 +905,58 @@ input,select,textarea{border-radius:10px}
 @media(max-width:600px){#app-intro{align-items:flex-start;padding:.95rem;border-radius:15px;gap:.75rem}#app-intro .intro-icon{width:40px;height:40px;border-radius:12px}#app-intro p{font-size:.83rem}#nav button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){#app-intro,#home,#win.workspace-page:not([hidden]),#home>.route-page{animation:none!important}}
 </style>
+
+<style id="edukongo-modules-refinement">
+/* Finition des espaces intérieurs : formulaires, listes, tableaux et actions */
+.module-page{gap:1.35rem}
+.module-hero{isolation:isolate;min-height:142px;padding:clamp(1.2rem,2.8vw,2rem);box-shadow:0 12px 30px rgba(24,55,91,.07)}
+.module-hero:after{z-index:-1}
+.module-icon{width:58px;height:58px;border:1px solid rgba(255,255,255,.35);box-shadow:0 9px 22px color-mix(in srgb,var(--module-accent) 24%,transparent)}
+.module-eyebrow{letter-spacing:.16em}
+.module-heading-copy p{max-width:620px}
+.module-metric{transition:transform .2s ease,box-shadow .2s ease}
+.module-metric:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(25,55,90,.07)}
+.module-content{gap:1.15rem}
+.module-content>h2,.module-content>h3{padding-bottom:.55rem;border-bottom:1px solid #e6edf5}
+.module-content>form{gap:1rem;box-shadow:0 9px 26px rgba(22,48,82,.045)}
+.module-content form label{display:grid;gap:.38rem}
+.module-content input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),.module-content select,.module-content textarea{width:100%;max-width:100%;transition:border-color .18s ease,box-shadow .18s ease;background:#fff}
+.module-content input:focus,.module-content select:focus,.module-content textarea:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--module-accent) 10%,transparent)}
+.module-content button{min-height:42px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.module-content button:hover{box-shadow:0 5px 14px rgba(25,55,90,.09)}
+.module-content button.primary,.module-content form button[type=submit]{box-shadow:0 5px 14px color-mix(in srgb,var(--module-accent) 18%,transparent)}
+.module-content .wrap{box-shadow:0 8px 22px rgba(22,48,82,.035)}
+.module-content table{min-width:560px}
+.module-content th{position:sticky;top:0;z-index:1;letter-spacing:.025em}
+.module-content tbody tr{transition:background .15s ease}
+.module-content tbody tr:hover{background:#f7faff}
+.module-content td{color:#344a63}
+.module-content .cards>div,.module-content .incident-card,.module-content .classe{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.module-content .cards>div:hover,.module-content .incident-card:hover,.module-content .classe:hover{transform:translateY(-2px);border-color:#cbdced;box-shadow:0 10px 22px rgba(22,48,82,.07)}
+.module-content .quick-actions{align-items:center;padding:.25rem 0}
+.module-content .quick-actions button{flex:0 0 auto}
+.module-content .form-hint{line-height:1.55}
+.class-hub-grid button{border-radius:16px;min-height:94px;transition:transform .2s ease,box-shadow .2s ease}
+.class-hub-grid button:hover{transform:translateY(-3px)}
+.dashboard-class-card,.student-profile-card{box-shadow:0 8px 22px rgba(22,48,82,.045)}
+.student-profile-grid>div{transition:border-color .18s ease,background .18s ease}
+.student-profile-grid>div:hover{border-color:#c7d9ed;background:#f9fbff}
+@media(max-width:600px){
+ .module-page{gap:.9rem}
+ .module-hero{min-height:0;gap:.9rem}
+ .module-hero-top{align-items:center}
+ .module-metrics{gap:.5rem}
+ .module-metric strong{font-size:.95rem}
+ .module-content{gap:.85rem}
+ .module-content>form{gap:.8rem}
+ .module-content .wrap{margin-inline:-.05rem}
+ .module-content table{min-width:520px}
+ .module-content .quick-actions button{flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){
+ .module-metric,.module-content button,.module-content tbody tr,.module-content .cards>div,.module-content .incident-card,.module-content .classe,.class-hub-grid button,.student-profile-grid>div{transition:none!important}
+}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
