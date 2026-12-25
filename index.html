@@ -965,6 +965,9 @@ input,select,textarea{border-radius:10px}
 #notifications-toggle{border-radius:99px;background:#edf4ff;border-color:#c8d9f2;color:#2457a6;font-weight:700}
 #notifications-toggle[aria-pressed=true]{background:#e1f5ed;border-color:#b8e1d0;color:#09634b}
 @media(max-width:600px){#notifications-toggle{font-size:.76rem;padding:.4rem .55rem}}
+
+.notification-intro-actions{display:flex;gap:.65rem;flex-wrap:wrap;margin-top:1rem}
+.notification-intro-actions button{min-height:46px;padding:.7rem 1rem;border-radius:12px}
 </style>
 </head>
 <body>
@@ -3590,6 +3593,55 @@ notificationButton?.addEventListener("click",async()=>{
 });
 updateNotificationButton();
 document.addEventListener("visibilitychange",updateNotificationButton);
+
+// À la première ouverture, présenter la demande d'autorisation clairement.
+// Le navigateur exige un clic explicite : il est interdit de déclencher la boîte
+// native d'autorisation automatiquement au chargement de la page.
+const notificationIntroKey="edukongo.notifications.intro.v1";
+const showNotificationIntro=()=>{
+  if(!("Notification" in window)||Notification.permission==="granted"||localStorage.getItem("edukongo.notifications")==="on")return;
+  if(localStorage.getItem(notificationIntroKey)==="seen")return;
+  localStorage.setItem(notificationIntroKey,"seen");
+  const dialog=document.createElement("dialog");
+  dialog.className="workspace-dialog";
+  dialog.setAttribute("aria-labelledby","edukongo-notice-title");
+  const panel=document.createElement("section");
+  panel.className="auth-panel";
+  const title=document.createElement("h2");
+  title.id="edukongo-notice-title";
+  title.textContent="Activer les notifications EduKongo";
+  const description=document.createElement("p");
+  description.textContent="Autorisez les notifications pour être averti des alertes importantes de votre espace scolaire sur cet appareil.";
+  const actions=document.createElement("div");
+  actions.className="notification-intro-actions";
+  const allow=document.createElement("button");
+  allow.type="button";allow.className="primary";allow.textContent="Autoriser les notifications";
+  const later=document.createElement("button");
+  later.type="button";later.textContent="Plus tard";
+  actions.append(allow,later);panel.append(title,description,actions);dialog.append(panel);
+  document.body.append(dialog);
+  later.addEventListener("click",()=>dialog.close());
+  allow.addEventListener("click",async()=>{
+    allow.disabled=true;
+    try{
+      const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
+      if(permission==="granted"){
+        localStorage.setItem("edukongo.notifications","on");
+        const registration=await navigator.serviceWorker?.ready;
+        if(registration)await registration.showNotification("EduKongo est prêt !",{body:"Les notifications sont activées sur cet appareil.",tag:"edukongo-enabled"});
+        notify("Notifications activées sur cet appareil.");
+      }else{
+        localStorage.setItem("edukongo.notifications","off");
+        notify("Autorisation non accordée. Vous pourrez la modifier dans les paramètres du navigateur.","error");
+      }
+    }catch{notify("Impossible d’activer les notifications sur cet appareil.","error")}
+    updateNotificationButton();dialog.close();
+  });
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",showNotificationIntro,{once:true});
+else window.setTimeout(showNotificationIntro,0);
 void boot();
 })();
 </script>
