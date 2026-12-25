@@ -2431,7 +2431,7 @@ function platformAdmin(container){
           $("div",{className:"admin-dashboard-header"},$("div",{},$("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE PROPRIÉTAIRE"}),$("h2",{textContent:"EduKongo · Administration centrale"}),$("p",{textContent:"Connecté en tant que "+ownerEmail+" · Données centralisées Supabase"})),
           $("div",{className:"admin-header-actions"},refreshButton,btn("Se déconnecter",()=>{token="";query="";search.value="";container.replaceChildren(loginCard);loginCard.append(status);status.textContent="Session fermée.";document.title="Administration EduKongo · Connexion"})),
           stats,tabBar,
-          ...(activeTab==="schools"?[$("div",{className:"admin-toolbar"},field("Recherche",search))]:[]),
+          $("div",{className:"admin-toolbar"},field("Recherche",search)),
           status,content
         );
         renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
