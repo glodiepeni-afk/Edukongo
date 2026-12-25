@@ -2501,6 +2501,7 @@ function login(mode=""){
 }
 function renderAuth(mode="signin"){
   if(typeof mode!=="string")mode="signin";
+  if(mode==="staffdevice")mode="signin";
   current=null;role=null;document.getElementById("session").textContent="";
   closeWorkspacePage();main.replaceChildren();nav.replaceChildren();
   const hasSchool=!!activeSchool;
@@ -2514,7 +2515,6 @@ function renderAuth(mode="signin"){
     const links={signin:[["staff","Créer un compte sur cet appareil"],["school","Créer une école hors ligne"]],join:[["school","Créer une école hors ligne"]],staff:[["signin","J’ai déjà un compte"]]};
     tabs.replaceChildren(...(links[mode]??[]).map(([m,t])=>btn(t,()=>login(m))));
     if(mode==="join"){joinSchool(content);return}
-    if(mode==="staffdevice")mode="signin";
     const nom=input({autocomplete:"family-name"}),prenom=input({autocomplete:"given-name"}),
       pass=input({type:"password",minLength:6,autocomplete:mode==="signin"?"current-password":"new-password"}),
       code=input({type:"password",minLength:6,autocomplete:"off"}),name=input({placeholder:"Nom de l’école",maxLength:100}),
