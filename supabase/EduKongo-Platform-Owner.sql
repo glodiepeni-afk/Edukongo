@@ -231,8 +231,7 @@ create policy school_admin_update on public.edukongo_schools
   ) with check (
     exists (select 1 from public.edukongo_school_admins a
       where a.school_id = edukongo_schools.id and a.user_id = (select auth.uid()))
-    and not exists (select 1 from public.edukongo_platform_school_controls c
-      where c.school_id = edukongo_schools.id and c.status = 'suspended')
+    and public.edukongo_platform_school_is_active(edukongo_schools.id)
   );
 
 commit;
