@@ -486,6 +486,43 @@ body:has(.launcher-shell) main{max-width:1320px;padding:clamp(1rem,3vw,2.8rem)}
   .launch-art,.launch-card,.workspace-launch-card{transition:none!important;transform:none!important}
 }
 
+
+/* Accueil principal — nouvelle composition éditoriale */
+.launcher-shell{max-width:1240px;margin:0 auto;gap:1.8rem}
+.launch-hero{min-height:360px;grid-template-columns:minmax(0,1.2fr) minmax(280px,.82fr);gap:clamp(1.2rem,3vw,2.8rem);padding:clamp(1.6rem,4vw,3.4rem);border-radius:28px;background:linear-gradient(115deg,#0c2347 0%,#153d72 56%,#1b5684 100%);box-shadow:0 22px 55px #102d5533}
+.launch-hero:after{content:"";position:absolute;width:360px;height:360px;border-radius:50%;right:22%;bottom:-285px;border:1px solid #ffffff24;box-shadow:0 0 0 35px #ffffff08,0 0 0 70px #ffffff06;pointer-events:none}
+.launch-copy h2{max-width:680px;font-size:clamp(2.2rem,4.2vw,3.65rem);line-height:1.04;letter-spacing:-.065em;margin:1.15rem 0 .9rem}
+.launch-copy p{max-width:620px;font-size:clamp(1rem,1.5vw,1.15rem);line-height:1.7;color:#dce9fa}
+.launch-eyebrow{font-size:.72rem;letter-spacing:.1em;padding:.48rem .85rem;background:#ffffff13}
+.launch-art{margin:0;justify-self:stretch;position:relative;max-width:500px;width:100%;justify-self:end}
+.launch-art:before{content:"";position:absolute;inset:12px -12px -12px 12px;border:1px solid #ffffff50;border-radius:22px;pointer-events:none}
+.launch-art .launch-photo{display:block;width:100%;height:270px;object-fit:cover;border-radius:20px;box-shadow:0 20px 45px #06172d66;position:relative;z-index:1}
+.launch-art figcaption{position:relative;z-index:2;margin:.65rem .2rem 0;text-align:right;color:#d9e7fa;font-size:.78rem}
+.launch-highlights{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.45rem}
+.launch-highlights span{padding:.42rem .7rem;border:1px solid #ffffff35;border-radius:99px;background:#ffffff10;color:#edf5ff;font-size:.78rem;font-weight:600}
+.launch-access{padding:0 .15rem}
+.launch-section-head{align-items:end;margin-bottom:1.1rem}
+.launch-section-head h3{font-size:clamp(1.35rem,2vw,1.7rem);margin:.18rem 0 0;color:#142943;letter-spacing:-.045em}
+.launch-section-head p{max-width:360px;color:#60738b;font-size:.9rem}
+.launch-kicker{font-size:.68rem;letter-spacing:.13em;font-weight:800;color:#2c62a5}
+.launch-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:.8rem;margin:0}
+.launch-card{grid-column:auto;min-height:205px;padding:1.15rem;border-radius:18px;gap:1rem;background:#fff;border-color:#dce5f0;box-shadow:0 7px 24px #1a36550b}
+.launch-card:hover{transform:translateY(-4px);border-color:#8eacd5;box-shadow:0 15px 32px #1a36551a}
+.launch-icon-wrap{width:48px;height:48px;border-radius:15px}
+.launch-card-copy{gap:.4rem}
+.launch-card-copy strong{font-size:.98rem;line-height:1.35}
+.launch-card-copy>span{font-size:.83rem;line-height:1.55}
+.launch-card-copy em{font-style:normal;color:#2457a6;font-size:.77rem;font-weight:750;margin-top:.3rem}
+.launch-arrow{top:1.2rem;right:1.15rem;color:#7890ad;font-size:1.25rem}
+.launch-footnote{display:flex;align-items:center;gap:1rem;padding:1.15rem 1.3rem;border:1px solid #dce6f1;border-radius:18px;background:linear-gradient(105deg,#fff,#f1f6fc)}
+.launch-footnote>div{flex:1;min-width:0}
+.launch-footnote strong{display:block;color:#18395f;font-size:.95rem;margin-bottom:.18rem}
+.launch-footnote p{margin:0;color:#657991;font-size:.83rem;line-height:1.5}
+.launch-foot-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:13px;background:#e7f0ff;color:#2457a6;font-size:1.4rem}
+.launch-country{font-size:.68rem;font-weight:800;letter-spacing:.1em;color:#55708e;white-space:nowrap}
+@media(max-width:1050px){.launch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.launch-card{min-height:180px}}
+@media(max-width:760px){.launch-hero{grid-template-columns:1fr;min-height:0;padding:1.4rem;border-radius:20px}.launch-copy h2{font-size:clamp(2rem,7vw,2.8rem)}.launch-art{justify-self:center;max-width:none}.launch-art .launch-photo{height:clamp(205px,52vw,290px)}.launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.launch-card{min-height:180px;padding:1rem}.launch-section-head{display:block}.launch-section-head p{margin-top:.4rem}.launch-footnote{align-items:flex-start}.launch-country{display:none}}
+@media(max-width:430px){.launch-grid{grid-template-columns:1fr}.launch-card{min-height:112px;flex-direction:row;align-items:center;padding:1rem}.launch-card-copy{padding-right:1rem}.launch-arrow{top:1rem;right:1rem}.launch-highlights{gap:.4rem}.launch-highlights span{font-size:.7rem}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -1889,32 +1926,48 @@ function launcherIcon(key){
 }
 function renderLauncher(){
   const choices=[
-    ["Connexion directeur","signin","Accéder au tableau de bord de votre école."],
-    ["Connexion du personnel","staffdevice","Retrouver les outils associés à votre rôle."],
-    ["Inscrire une école en ligne","enroll","Créer un compte directeur puis envoyer la demande d’inscription."],
-    ["Ouvrir une école existante","join","Récupérer une école sur cet appareil."],
-    ["Administration EduKongo","platform","Examiner les demandes d’inscription."]
+    ["Connexion directeur","signin","Gérez votre établissement, vos élèves et vos résultats.","direction"],
+    ["Connexion du personnel","staffdevice","Accédez aux outils correspondant à votre fonction.","staffdevice"],
+    ["Inscrire une école en ligne","enroll","Créez votre espace et soumettez votre demande d’inscription.","enroll"],
+    ["Ouvrir une école existante","join","Retrouvez les données d’une école déjà enregistrée.","join"],
+    ["Administration EduKongo","platform","Espace réservé à l’administration de la plateforme.","platform"]
   ];
   const art=$("figure",{className:"launch-art"});
-  art.append($("img",{className:"launch-photo",src:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Pupils_in_school_uniform.jpg/960px-Pupils_in_school_uniform.jpg",alt:"Élèves en uniforme à carreaux tenant leurs manuels scolaires, dont une sourit face à l’objectif",loading:"eager",decoding:"async"}),
-    $("figcaption",{textContent:"Photo : Laura Lartigue / USAID · Domaine public"}));
+  art.append($("img",{className:"launch-photo",src:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Pupils_in_school_uniform.jpg/960px-Pupils_in_school_uniform.jpg",alt:"Élèves en uniforme scolaire avec leurs manuels",loading:"eager",decoding:"async"}),
+    $("figcaption",{textContent:"L’éducation, au cœur du développement."}));
   const hero=$("section",{className:"launch-hero hero-flags","aria-labelledby":"launch-title"},flagBackdrop("cg"),
-    $("div",{className:"launch-copy"},$("span",{className:"launch-eyebrow"},$("i",{className:"launch-dot"}),"République du Congo · Portail scolaire"),
-      $("h2",{id:"launch-title",textContent:"Bienvenue sur EduKongo"}),
-      $("p",{textContent:"Un espace pour gérer les élèves, les cours et la vie de votre école."})),art);
-  const cards=choices.map(([label,target,desc],i)=>{
+    $("div",{className:"launch-copy"},
+      $("span",{className:"launch-eyebrow"},$("i",{className:"launch-dot"}),"RÉPUBLIQUE DU CONGO · ÉDUCATION"),
+      $("h2",{id:"launch-title",textContent:"L’école mieux organisée, l’avenir mieux préparé."}),
+      $("p",{textContent:"EduKongo simplifie la gestion scolaire : inscriptions, suivi des élèves, présences, notes et bulletins réunis dans un seul espace."}),
+      $("div",{className:"launch-highlights"},
+        $("span",{},"✓ Gestion centralisée"),
+        $("span",{},"✓ Accès sécurisé"),
+        $("span",{},"✓ Pensé pour les écoles"))),
+    art);
+  const cards=choices.map(([label,target,desc,kind])=>{
     const mode=target==="signin"&&!schools.length?"join":target;
     const b=$("a",{href:"#/connexion/"+encodeURIComponent(mode)});
-    b.className="launch-card"+(i>2?" launch-secondary":"");b.dataset.kind=target;
+    b.className="launch-card";b.dataset.kind=kind;
     b.append($("span",{className:"launch-icon-wrap"},launcherIcon(target)),
-      $("span",{className:"launch-card-copy"},$("strong",{textContent:label}),$("span",{textContent:desc})),
-      $("span",{className:"launch-arrow","aria-hidden":"true",textContent:"›"}));return b;
+      $("span",{className:"launch-card-copy"},$("strong",{textContent:label}),$("span",{textContent:desc}),$("em",{textContent:"Accéder à l’espace"})),
+      $("span",{className:"launch-arrow","aria-hidden":"true",textContent:"↗"}));
+    return b;
   });
-  home.replaceChildren($("div",{className:"launcher-shell"},hero,
-    $("div",{className:"launch-section-head"},$("h3",{textContent:"Choisir un espace"}),$("p",{textContent:"Sélectionnez votre accès pour continuer."})),
-    $("div",{className:"launch-grid"},...cards)));
+  home.replaceChildren($("div",{className:"launcher-shell"},
+    hero,
+    $("section",{className:"launch-access","aria-labelledby":"launch-access-title"},
+      $("div",{className:"launch-section-head"},
+        $("div",{},$("span",{className:"launch-kicker",textContent:"VOTRE PORTAIL"}),$("h3",{id:"launch-access-title",textContent:"Choisissez votre espace"})),
+        $("p",{textContent:"Un accès adapté à chaque profil de votre établissement."})),
+      $("div",{className:"launch-grid"},...cards)),
+    $("div",{className:"launch-footnote"},
+      $("span",{className:"launch-foot-icon",textContent:"✦"}),
+      $("div",{},$("strong",{textContent:"Une plateforme au service de la réussite scolaire"}),
+        $("p",{textContent:"EduKongo accompagne les établissements dans leur organisation quotidienne, avec une interface simple et accessible sur ordinateur, tablette et téléphone."})),
+      $("span",{className:"launch-country",textContent:"CONGO · BRAZZAVILLE"}))
+  ));
 }
-
 function login(mode=""){
   if(typeof mode!=="string")mode="";
   closeAuth();
