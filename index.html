@@ -196,9 +196,11 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 /* Drapeaux visibles dans l'application et sur l'accueil */
 .welcome-flag-stage{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(.55rem,2vw,1rem);margin:1.15rem 0 1rem;min-height:clamp(76px,10vw,112px);perspective:700px}
 .welcome-flag{display:inline-grid;place-items:center;font-family:system-ui,sans-serif;font-size:clamp(3.4rem,7vw,5.5rem);line-height:1;filter:drop-shadow(0 9px 12px #071a3c55);transform-origin:50% 65%;animation:welcomeFlagWave 3.2s ease-in-out infinite;animation-delay:calc(var(--flag-index,0)*.18s);will-change:transform}
-.welcome-flag-primary{width:clamp(150px,24vw,250px);height:clamp(100px,16vw,166px);font-size:0;filter:drop-shadow(0 12px 18px #061b3d66)}.congo-flag-svg{display:block;width:100%;height:100%;overflow:visible;border-radius:5px}
-@keyframes welcomeFlagWave{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}50%{transform:translateY(-9px) rotate(3deg) scale(1.035)}}
-@media(prefers-reduced-motion:reduce){.welcome-flag{animation:none;will-change:auto}}
+.welcome-flag-primary{position:relative;display:block;width:clamp(150px,24vw,250px);height:clamp(100px,16vw,166px);font-size:0;filter:drop-shadow(0 12px 18px #061b3d66);animation:none;transform:none;perspective:650px}
+.welcome-flag-primary:before{content:"";position:absolute;z-index:2;left:-7px;top:-5%;height:110%;width:7px;border-radius:5px;background:linear-gradient(90deg,#657080,#f8fafc 48%,#64748b);box-shadow:2px 2px 5px #061b3d55}
+.congo-flag-svg{display:block;width:100%;height:100%;overflow:visible;border-radius:0 3px 3px 0;transform-origin:left center;transform-style:preserve-3d;animation:congoFlagFlutter 1.55s ease-in-out infinite;filter:drop-shadow(2px 1px 2px #071a3c22)}
+@keyframes congoFlagFlutter{0%,100%{transform:perspective(650px) rotateY(-16deg) skewY(2deg) scaleX(.96)}25%{transform:perspective(650px) rotateY(8deg) skewY(-1.5deg) scaleX(1)}50%{transform:perspective(650px) rotateY(-10deg) skewY(1deg) scaleX(.97)}75%{transform:perspective(650px) rotateY(14deg) skewY(-2deg) scaleX(.94)}}
+@media(prefers-reduced-motion:reduce){.welcome-flag,.congo-flag-svg{animation:none;will-change:auto}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -1459,7 +1461,7 @@ function renderLauncher(){
   visibleFlags.forEach(([code,label],index)=>{
     const flag=$("span",{className:"welcome-flag"+(code==="cg"?" welcome-flag-primary":""),"aria-label":label,title:label});
     if(code==="cg"){
-      flag.innerHTML='<svg class="congo-flag-svg" viewBox="0 0 3 2" role="img" aria-label="Drapeau de la République du Congo"><rect width="3" height="2" fill="#d21034"/><path d="M0 0H3L0 2Z" fill="#009543"/><path d="M0 1.36V2L3 0V.64Z" fill="#fbde4a"/></svg>';
+      flag.innerHTML='<svg class="congo-flag-svg" viewBox="0 0 3 2" role="img" aria-label="Drapeau de la République du Congo"><path d="M0 0H2.25L0 1.25Z" fill="#009543"/><path d="M.75 2H3V.75Z" fill="#DC241F"/><path d="M0 1.25L.75 2 3 .75V0H2.25Z" fill="#FBDE4A"/><path d="M0 0H3V2H0Z" fill="none" stroke="#000" stroke-opacity=".08" stroke-width=".012"/></svg>';
     }else{flag.textContent=label.split(" ")[0]}
     flag.style.setProperty("--flag-index",String(index));flagStage.append(flag);
   });
