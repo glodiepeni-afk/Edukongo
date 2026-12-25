@@ -101,10 +101,10 @@ begin
       update public.edukongo_payment_orders set status='success',paid_at=coalesce(paid_at,now()),
         raw_callback=coalesce(p_payload,'{}'::jsonb),updated_at=now() where id=v_order.id;
       insert into public.edukongo_school_subscriptions(school_id,status,plan_name,amount,currency,started_at,expires_at,last_payment_reference,updated_at)
-      values(v_order.school_id,'active','Abonnement mensuel',1600,'XAF',now(),now()+interval '30 days',p_reference,now())
+      values(v_order.school_id,'active','Abonnement mensuel',1600,'XAF',now(),now()+interval '1 month',p_reference,now())
       on conflict (school_id) do update set status='active',plan_name='Abonnement mensuel',amount=1600,currency='XAF',
         started_at=coalesce(public.edukongo_school_subscriptions.started_at,now()),
-        expires_at=greatest(coalesce(public.edukongo_school_subscriptions.expires_at,now()),now())+interval '30 days',
+        expires_at=greatest(coalesce(edukongo_school_subscriptions.expires_at,now()),now())+interval '1 month',
         last_payment_reference=p_reference,updated_at=now();
     end if;
   elsif p_status in ('failed','cancelled') then
