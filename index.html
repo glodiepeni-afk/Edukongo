@@ -1047,11 +1047,6 @@ const schoolName=()=>schools.find(s=>s.id===activeSchool)?.name??"";
 const KEY="edukongo.gestion.v1";
 let db={students:[],attendance:{},grades:[],payments:[],incidents:[],schoolProfile:{}};
 let locked=false,role=null,vaultKey=null;
-const demo=()=>{const d={students:[],attendance:{},grades:[],payments:[],incidents:[],schoolProfile:{},demo:true};
-  ["Élève Exemple A","Élève Exemple B","Élève Exemple C"].forEach((name,i)=>{const id="demo"+i;d.students.push({id,name,cls:"3e"});
-    d.grades.push({sid:id,term:"1",subject:"Mathématiques",note:9+i*3,coef:4},{sid:id,term:"1",subject:"Français",note:12+i,coef:3});
-    if(i<2)d.payments.push({id:"pay"+i,no:i+1,sid:id,amount:15000,motif:"Scolarité (exemple)",date:new Date().toLocaleDateString("fr-CA")})});
-  return d};
 const valid=d=>d&&Array.isArray(d.students)&&Array.isArray(d.grades)&&Array.isArray(d.payments)&&d.attendance&&typeof d.attendance==="object";
 try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d?.kind==="edukongo-aes-gcm"){locked=true;db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}}}else{if(!valid(d))throw 0;db=d}}else db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}};db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.parentMessages=Array.isArray(db.parentMessages)?db.parentMessages:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile&&typeof db.schoolProfile==="object"?db.schoolProfile:{}}catch{locked=true}
 const save=async(announce=true,queueServer=true)=>{try{if(locked&&!vaultKey)throw 0;if(activeSchool&&!vaultKey)throw 0;
