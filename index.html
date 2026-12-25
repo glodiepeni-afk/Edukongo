@@ -1895,13 +1895,22 @@ window.addEventListener("hashchange",route);
 
 if(typeof applySchoolTheme==="function")applySchoolTheme();
 async function boot(){
+  // La clé du coffre est conservée dans sessionStorage : elle survit à un rechargement
+  // de la page, mais disparaît à la fermeture de la session du navigateur.
   const unlocked=await restoreVaultSession();
-  var ready=sessionStorage.getItem("edukongo.staff.ready");
+  const account=readAccounts()[0];
+  const ready=sessionStorage.getItem("edukongo.staff.ready");
   if(ready)sessionStorage.removeItem("edukongo.staff.ready");
-  if(ready&&ready===activeSchool&&readAccounts()[0]&&unlocked)enter(readAccounts()[0]);else{
+  // Toute session locale dont le coffre a été déverrouillé est restaurée,
+  // y compris après F5, sans exiger un marqueur temporaire de connexion.
+  if(unlocked&&activeSchool&&account&&!account.blocked){
+    enter(account);
+  }else{
     if(activeSchool){
-      vaultKey=null;sessionStorage.removeItem("edukongo.vault.session");
-      db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}};locked=true;
+      vaultKey=null;
+      try{sessionStorage.removeItem("edukongo.vault.session")}catch{}
+      db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}};
+      locked=true;
     }
     route();
   }
