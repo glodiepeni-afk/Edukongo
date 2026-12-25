@@ -79,6 +79,7 @@ begin
         'id',s.id,'name',s.name,
         'students',case when jsonb_typeof(s.data->'students')='array' then jsonb_array_length(s.data->'students') else 0 end,
         'admins',(select count(*) from public.edukongo_school_admins a where a.school_id=s.id),
+        'admin_emails',coalesce((select jsonb_agg(u.email order by u.email) from public.edukongo_school_admins a join auth.users u on u.id=a.user_id where a.school_id=s.id),'[]'::jsonb),
         'status',coalesce(c.status,'active'),
         'updated_at',c.updated_at
       ) order by s.name) from public.edukongo_schools s
