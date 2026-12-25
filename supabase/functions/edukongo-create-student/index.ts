@@ -95,7 +95,16 @@ Deno.serve(async (request: Request) => {
       email, password, email_confirm: true,
       user_metadata: { app: "EduKongo", account_type: "student", school_id: schoolId, student_id: studentId }
     });
-    if (createError || !created.user) return reply(409, { error: "Création impossible. Cette adresse e-mail est peut-être déjà utilisée." });
+    if (createError || !created.user) {
+      const message = String(createError?.message ?? "Supabase n’a pas retourné de compte.");
+      const lower = message.toLowerCase();
+      const duplicate = lower.includes("already") || lower.includes("registered") || lower.includes("already_exists") || lower.includes("user_already_exists");
+      return reply(duplicate ? 409 : 400, {
+        error: duplicate
+          ? "Cette adresse e-mail est déjà associée à un compte Supabase. Essayez une autre adresse ou vérifiez les utilisateurs existants."
+          : "Supabase a refusé la création du compte : " + message
+      });
+    }
     createdUserId = created.user.id;
     const { error: linkError } = await admin.from("edukongo_student_accounts").insert({
       school_id: schoolId, student_id: studentId, user_id: created.user.id, enabled: true
