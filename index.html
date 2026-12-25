@@ -869,6 +869,42 @@ details,fieldset{border-color:#e0e8f1;border-radius:13px;background:#fff}
 .owner-tab-content textarea{width:100%;min-height:110px}
 @media(max-width:600px){.owner-tabs{margin:.65rem -0.2rem}.owner-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+
+<style id="edukongo-premium-ui">
+/* EduKongo — finition visuelle chaleureuse et animations légères */
+:root{--ek-navy:#12345b;--ek-blue:#2365ad;--ek-cyan:#0e8794;--ek-gold:#e8b957;--ek-soft:#edf4fc;--ek-shadow:0 14px 38px rgba(18,52,91,.09)}
+body{background:radial-gradient(ellipse at 90% 0%,rgba(35,101,173,.08),transparent 34%),linear-gradient(145deg,#f7f9fd,#eef3f9)!important}
+header{background:rgba(255,255,255,.94)!important;backdrop-filter:blur(14px);box-shadow:0 5px 24px rgba(18,52,91,.045);border-bottom-color:#e5ebf3!important}
+.brandmark,.school-logo{filter:drop-shadow(0 5px 10px rgba(18,52,91,.16))}
+#app-intro{display:flex;align-items:center;gap:1rem;padding:1.15rem 1.35rem;margin:0 auto 1.2rem;max-width:1200px;border:1px solid #e1eaf4;border-radius:18px;background:linear-gradient(110deg,#fff,#f3f8ff);box-shadow:var(--ek-shadow);animation:ekFadeUp .55s both}
+#app-intro .intro-icon{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#e7f1ff,#d9f4f2);color:var(--ek-blue);font-size:1.5rem}
+#app-intro h2{margin:0 0 .25rem;color:var(--ek-navy);font-size:clamp(1.12rem,2.4vw,1.45rem)}
+#app-intro p{margin:0;color:#60738b;font-size:.91rem;line-height:1.55}
+#nav{gap:.42rem;padding:1.25rem .85rem;background:rgba(255,255,255,.9);border-right:1px solid #e4ebf3}
+#nav button{border-radius:12px;min-height:46px;transition:transform .2s ease,background .2s ease,box-shadow .2s ease}
+#nav button:hover{transform:translateX(3px);background:#f0f6ff}
+#nav button[aria-current=true]{background:linear-gradient(100deg,#e7f0ff,#edf7fb);color:#174f8c;box-shadow:inset 3px 0 #2670bd}
+main{padding-top:clamp(1rem,2.6vw,2rem)}
+#home{animation:ekFadeUp .45s both}
+#win.workspace-page:not([hidden]),#home>.route-page{animation:ekPageIn .32s cubic-bezier(.2,.75,.25,1) both}
+.workspace-bar{background:linear-gradient(105deg,#fff,#f4f8fe);position:sticky;top:0;z-index:3;backdrop-filter:blur(12px)}
+.workspace-bar h2{color:var(--ek-navy)}
+.workspace-close{border-radius:999px;background:#edf4fc;color:#245889;border-color:#dbe8f6}
+button,.launch-card,.launch-secondary,.cards>*{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background .2s ease}
+button:active{transform:scale(.985)}
+.cards>*{border-color:#e5ebf3;box-shadow:0 7px 22px rgba(18,52,91,.055)}
+.cards>*:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(18,52,91,.10)}
+.tiles button,.launch-card,.launch-secondary{position:relative;overflow:hidden;border:1px solid #e1eaf4!important;box-shadow:0 8px 24px rgba(18,52,91,.065)!important}
+.tiles button:hover,.launch-card:hover,.launch-secondary:hover{transform:translateY(-4px);box-shadow:0 16px 32px rgba(18,52,91,.12)!important}
+.tile-icon{background:linear-gradient(145deg,#e7f1ff,#e4f6f4)!important}
+input,select,textarea{border-radius:10px}
+:focus-visible{scroll-margin:6rem}
+@keyframes ekFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ekPageIn{from{opacity:0;transform:translateY(9px) scale(.997)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:850px){#app-intro{margin:.2rem 0 1rem}#nav{border-radius:0 0 16px 16px}}
+@media(max-width:600px){#app-intro{align-items:flex-start;padding:.95rem;border-radius:15px;gap:.75rem}#app-intro .intro-icon{width:40px;height:40px;border-radius:12px}#app-intro p{font-size:.83rem}#nav button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){#app-intro,#home,#win.workspace-page:not([hidden]),#home>.route-page{animation:none!important}}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
