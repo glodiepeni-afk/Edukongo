@@ -1950,16 +1950,7 @@ views["Comptes élèves"]=()=>{
       $("p",{textContent:"Un même parent peut être associé à plusieurs enfants, y compris dans différentes écoles. Un enfant peut avoir plusieurs parents associés. Si l’adresse existe déjà comme compte parent, le compte est réutilisé sans changer son mot de passe."}),
       table(["Élève","Parents associés","E-mail à associer","Action"],rows));
   };
-  const render=()=>{
-    area.replaceChildren(
-      $("div",{className:"account-mode-tabs"},
-        btn("Comptes élèves",()=>{mode="students";selectedClass=null;render()}),
-        btn("Comptes parents",()=>{mode="parents";selectedClass=null;render()})),
-      $("div",{className:"account-mode-content"}));
-    const content=area.lastElementChild;
-    const previous=area;
-    if(mode==="students")renderStudents();else renderParents();
-  };
+  const render=()=>{if(mode==="students")renderStudents();else renderParents()};
   const load=async()=>{
     const [studentResult,parentResult]=await Promise.all([
       endpoint({action:"list"}),
