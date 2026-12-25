@@ -157,6 +157,17 @@ begin
 end;
 $$;
 
+create or replace function public.edukongo_platform_owner_audit_write(p_action text,p_target_type text,p_target_id text default null,p_details jsonb default '{}'::jsonb)
+returns boolean language plpgsql security definer set search_path=public,auth
+as $
+begin
+  if not public.edukongo_platform_owner_check() then raise exception 'Accès réservé au propriétaire de la plateforme.'; end if;
+  insert into public.edukongo_platform_audit(actor,action,target_type,target_id,details)
+  values(auth.uid(),left(coalesce(p_action,'action'),100),left(coalesce(p_target_type,'platform'),80),left(p_target_id,200),coalesce(p_details,'{}'::jsonb));
+  return true;
+end;
+$;
+
 create or replace function public.edukongo_platform_owner_audit_list(p_limit integer default 50)
 returns jsonb language plpgsql stable security definer set search_path=public,auth
 as $$
@@ -178,6 +189,8 @@ revoke all on function public.edukongo_platform_owner_announcements_list() from 
 revoke all on function public.edukongo_platform_owner_announcement_save(text,text,text,boolean) from public,anon;
 revoke all on function public.edukongo_platform_owner_plans_list() from public,anon;
 revoke all on function public.edukongo_platform_owner_plan_save(text,text,numeric,text,integer,boolean) from public,anon;
+revoke all on function public.edukongo_platform_owner_audit_write(text,text,text,jsonb) from public,anon;
+grant execute on function public.edukongo_platform_owner_audit_write(text,text,text,jsonb) to authenticated;
 revoke all on function public.edukongo_platform_owner_audit_list(integer) from public,anon;
 
 grant execute on function public.edukongo_platform_owner_check() to authenticated;
