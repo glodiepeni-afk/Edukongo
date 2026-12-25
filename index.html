@@ -196,7 +196,7 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 /* Drapeaux visibles dans l'application et sur l'accueil */
 .welcome-flag-stage{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(.55rem,2vw,1rem);margin:1.15rem 0 1rem;min-height:clamp(76px,10vw,112px);perspective:700px}
 .welcome-flag{display:inline-grid;place-items:center;font-family:system-ui,sans-serif;font-size:clamp(3.4rem,7vw,5.5rem);line-height:1;filter:drop-shadow(0 9px 12px #071a3c55);transform-origin:50% 65%;animation:welcomeFlagWave 3.2s ease-in-out infinite;animation-delay:calc(var(--flag-index,0)*.18s);will-change:transform}
-.welcome-flag-primary{font-size:clamp(5.2rem,11vw,8rem);filter:drop-shadow(0 12px 18px #061b3d66)}
+.welcome-flag-primary{width:clamp(150px,24vw,250px);height:clamp(100px,16vw,166px);font-size:0;filter:drop-shadow(0 12px 18px #061b3d66)}.congo-flag-svg{display:block;width:100%;height:100%;overflow:visible;border-radius:5px}
 @keyframes welcomeFlagWave{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}50%{transform:translateY(-9px) rotate(3deg) scale(1.035)}}
 @media(prefers-reduced-motion:reduce){.welcome-flag{animation:none;will-change:auto}}
 </style>
@@ -1457,7 +1457,10 @@ function renderLauncher(){
   const visibleFlags=FLAG_OPTIONS.filter(([code])=>code==="cg"||savedFlags.includes(code));
   const flagStage=$("div",{className:"welcome-flag-stage","aria-label":"Drapeaux de l’application"});
   visibleFlags.forEach(([code,label],index)=>{
-    const flag=$("span",{className:"welcome-flag"+(code==="cg"?" welcome-flag-primary":""),"aria-label":label,title:label,textContent:label.split(" ")[0]});
+    const flag=$("span",{className:"welcome-flag"+(code==="cg"?" welcome-flag-primary":""),"aria-label":label,title:label});
+    if(code==="cg"){
+      flag.innerHTML='<svg class="congo-flag-svg" viewBox="0 0 3 2" role="img" aria-label="Drapeau de la République du Congo"><rect width="3" height="2" fill="#d21034"/><path d="M0 0H3L0 2Z" fill="#009543"/><path d="M0 1.36V2L3 0V.64Z" fill="#fbde4a"/></svg>';
+    }else{flag.textContent=label.split(" ")[0]}
     flag.style.setProperty("--flag-index",String(index));flagStage.append(flag);
   });
   const hero=$("section",{className:"launch-hero","aria-labelledby":"launch-title"},
