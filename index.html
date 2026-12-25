@@ -2553,13 +2553,24 @@ function platformAdmin(container){
         const allowedOwner=await rpc("edukongo_platform_owner_check");
         if(allowedOwner!==true)throw Error("Ce compte n’est pas enregistré comme propriétaire dans Supabase. Exécutez le script EduKongo-Platform-Owner.sql après avoir créé ce compte Auth.");
         await refresh();pass.value="";
-        adminPanel.replaceChildren(
-          $("div",{className:"admin-dashboard-header"},$("div",{},$("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE PROPRIÉTAIRE"}),$("h2",{textContent:"EduKongo · Administration centrale"}),$("p",{textContent:"Connecté en tant que "+ownerEmail+" · Données centralisées Supabase"})),
-          $("div",{className:"admin-header-actions"},refreshButton,btn("Se déconnecter",()=>{token="";query="";search.value="";container.replaceChildren(loginCard);loginCard.append(status);status.textContent="Session fermée.";document.title="Administration EduKongo · Connexion"})),
-          stats,tabBar,
-          $("div",{className:"admin-toolbar"},field("Recherche",search)),
-          status,content
-        );
+        const dashboardHeader=$("div",{className:"admin-dashboard-header"});
+        const dashboardIdentity=$("div",{});
+        dashboardIdentity.append($("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE PROPRIÉTAIRE"}));
+        dashboardIdentity.append($("h2",{textContent:"EduKongo · Administration centrale"}));
+        dashboardIdentity.append($("p",{textContent:"Connecté en tant que "+ownerEmail+" · Données centralisées Supabase"}));
+        dashboardHeader.append(dashboardIdentity);
+        const dashboardActions=$("div",{className:"admin-header-actions"});
+        dashboardActions.append(refreshButton);
+        dashboardActions.append(btn("Se déconnecter",()=>{
+          token="";query="";search.value="";
+          container.replaceChildren(loginCard);
+          loginCard.append(status);
+          status.textContent="Session fermée.";
+          document.title="Administration EduKongo · Connexion";
+        }));
+        const dashboardToolbar=$("div",{className:"admin-toolbar"});
+        dashboardToolbar.append(field("Recherche",search));
+        adminPanel.replaceChildren(dashboardHeader,dashboardActions,stats,tabBar,dashboardToolbar,status,content);
         renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
         document.title="Administration propriétaire · EduKongo";
       }catch(e){token="";status.textContent=e.message;pass.value=""}finally{busy=false}
