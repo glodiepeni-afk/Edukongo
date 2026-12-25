@@ -17,8 +17,8 @@ Deno.serve(async (request: Request) => {
   let createdUserId: string | null = null;
   try {
     const projectUrl = "https://zuqaabqievjkjjquyjfj.supabase.co";
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!serviceKey) return reply(500, { error: "Clé serveur SUPABASE_SERVICE_ROLE_KEY absente dans les secrets de la fonction." });
+    const serviceKey = Deno.env.get("EDUKONGO_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return reply(500, { error: "Clé serveur EDUKONGO_SERVICE_ROLE_KEY absente dans les secrets de la fonction." });
     const token = request.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) return reply(401, { error: "Connexion directeur requise." });
 
@@ -38,6 +38,12 @@ Deno.serve(async (request: Request) => {
       .eq("school_id", schoolId).eq("user_id", auth.user.id).maybeSingle();
     if (membershipError) return reply(500, { error: "Vérification des droits impossible." });
     if (!membership) return reply(403, { error: "Seul le directeur de cette école peut gérer les accès élèves." });
+
+    const { data: schoolControl, error: controlError } = await admin
+      .from("edukongo_platform_school_controls").select("status")
+      .eq("school_id", schoolId).maybeSingle();
+    if (controlError) return reply(500, { error: "Vérification du statut de l’école impossible. Appliquez la migration propriétaire EduKongo." });
+    if (schoolControl?.status === "suspended") return reply(403, { error: "Les accès de cette école sont suspendus par l’administration EduKongo." });
 
     const { data: school, error: schoolError } = await admin
       .from("edukongo_schools").select("data").eq("id", schoolId).maybeSingle();
