@@ -318,6 +318,34 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
  .route-page .auth-tabs button{width:100%;text-align:left}
 }
 
+
+/* Modernisation de la page À propos */
+.company-page{max-width:1080px;margin:0 auto;display:grid;gap:1.1rem}
+.company-page>.launch-eyebrow{width:max-content;max-width:100%;padding:.42rem .85rem;background:#e8f0ff;color:#2457a6;border:1px solid #d5e3fa;font-size:.8rem}
+.company-page>h2{font-size:clamp(1.7rem,3.5vw,2.45rem);letter-spacing:-.055em;line-height:1.12;margin:.1rem 0 -.55rem;color:var(--ink)}
+.company-page>p{max-width:760px;color:var(--muted);font-size:1rem;line-height:1.65;margin:0 0 .25rem}
+.about-tabs{display:flex;align-items:center;gap:.45rem;padding:.45rem;background:#eaf0f8;border:1px solid #dce5f0;border-radius:15px;overflow-x:auto;scrollbar-width:thin}
+.about-tabs button{flex:none;min-height:42px;padding:.58rem .9rem;border:1px solid transparent;border-radius:10px;background:transparent;color:#536782;font-size:.9rem;font-weight:650;white-space:nowrap}
+.about-tabs button[aria-pressed=true]{background:#fff;color:#2457a6;border-color:#d8e4f4;box-shadow:0 2px 8px #1d3e6812}
+.about-content{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(1.1rem,3vw,2rem);box-shadow:0 8px 28px #1c35500c;animation:about-enter .22s ease both}
+.about-content>h3{font-size:1.2rem;letter-spacing:-.025em;color:#204b87;margin:.15rem 0 .75rem}
+.about-content>p{color:#52657e;line-height:1.75;margin:.65rem 0;max-width:900px}
+.about-content>p:first-of-type{margin-top:.2rem}
+.about-content .company-contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:.75rem;margin-top:.8rem}
+.company-contact{display:grid;align-content:start;gap:.3rem;min-width:0;padding:1rem;border:1px solid #dce6f2;border-radius:14px;background:linear-gradient(145deg,#fff,#f7faff);color:#52657e;overflow-wrap:anywhere}
+.company-contact strong{font-size:.78rem;text-transform:uppercase;letter-spacing:.075em;color:#71839b}
+.company-contact a{color:#2457a6;font-weight:700;text-decoration:none}
+.company-contact a:hover{text-decoration:underline}
+.about-content .faq-item{margin:.65rem 0;padding:.95rem 1rem;border:1px solid #dce5f0;border-radius:13px;background:#fbfcff}
+.about-content .faq-item[open]{background:#f5f8fe;border-color:#b9cce6}
+.about-content .faq-item summary{position:relative;padding-right:1.8rem;color:#203c63;font-size:.96rem;line-height:1.5}
+.about-content .faq-item summary::marker{color:#2457a6}
+.about-content .faq-item p{margin:.75rem 0 .1rem;color:#596d86;line-height:1.65}
+.route-page>.route-back{margin-bottom:1rem}
+@keyframes about-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.company-page{gap:.8rem}.company-page>h2{font-size:1.65rem}.about-tabs{margin:0 -.1rem;border-radius:12px}.about-tabs button{padding:.52rem .72rem;font-size:.84rem}.about-content{padding:1rem;border-radius:15px}.about-content .company-contacts{grid-template-columns:1fr}.about-content .faq-item{padding:.8rem}}
+@media(prefers-reduced-motion:reduce){.about-content{animation:none}}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
