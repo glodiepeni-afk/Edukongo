@@ -29,7 +29,7 @@ Deno.serve(async (request: Request) => {
     const body = await request.json();
     const schoolId = typeof body.school_id === "string" ? body.school_id.trim() : "";
     const studentId = typeof body.student_id === "string" ? body.student_id.trim() : "";
-    const allowedActions = ["list","toggle","create","list_parents","create_parent","toggle_parent","toggle_parent_link"];
+    const allowedActions = ["list","toggle","create","list_parents","create_parent","toggle_parent_link"];
     const action = allowedActions.includes(body.action) ? body.action : "create";
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) {
       return reply(400, { error: "École invalide." });
@@ -137,17 +137,6 @@ Deno.serve(async (request: Request) => {
         ...(temporaryPassword ? { temporary_password: temporaryPassword } : {}),
         message: createdHere ? "Compte parent créé et associé à l’élève." : "Compte parent existant associé à cet élève. Les identifiants actuels restent inchangés."
       });
-    }
-
-    if (action === "toggle_parent") {
-      const parentId = typeof body.parent_user_id === "string" ? body.parent_user_id : "";
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parentId) || typeof body.enabled !== "boolean") return reply(400, { error: "Compte parent ou état invalide." });
-      const { data: linked, error: linkedError } = await admin.from("edukongo_parent_student_links").select("parent_user_id").eq("school_id", schoolId).eq("parent_user_id", parentId).limit(1);
-      if (linkedError) return reply(500, { error: "Vérification du compte parent impossible." });
-      if (!linked?.length) return reply(404, { error: "Ce parent n’est pas associé à cette école." });
-      const { error } = await admin.from("edukongo_parent_accounts").update({ enabled: body.enabled }).eq("user_id", parentId);
-      if (error) return reply(500, { error: "Modification du compte parent impossible." });
-      return reply(200, { ok: true, enabled: body.enabled });
     }
 
     if (action === "toggle_parent_link") {
