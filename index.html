@@ -2022,7 +2022,13 @@ views["Abonnement"]=()=>{
   },"Confirmer le code",field("Code reçu par e-mail",manualCode));
   const manualPanel=$("section",{className:"admin-request-card"},
     $("h3",{textContent:"Paiement MTN manuel"}),
-    $("p",{textContent:"Tarif : 1 600 FCFA pour 30 jours. Effectuez d’abord le transfert vers le numéro marchand MTN officiel communiqué par EduKongo, puis saisissez ici votre numéro et la référence exacte de la transaction."}),
+    $("p",{textContent:"Tarif : 1 600 FCFA pour 30 jours. Effectuez le transfert vers l’un des numéros marchands ci-dessous, puis saisissez votre numéro payeur et la référence exacte de la transaction."}),
+    $("div",{className:"admin-request-card"},
+      $("p",{textContent:"MTN Mobile Money · Congo (+242)"}),
+      $("strong",{textContent:"+242 06 506 06 11"}),
+      $("p",{textContent:"Airtel Money · Congo (+242)"}),
+      $("strong",{textContent:"+242 05 624 59 09"})
+    ),
     $("p",{className:"notice",textContent:"La vérification de l’e-mail ne confirme pas le paiement. L’accès ne sera rétabli qu’après contrôle du reçu et approbation manuelle du propriétaire."}),
     manualRequest,manualVerify,manualStatus);
   show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Payez 1 600 FCFA pour prolonger l’accès de votre école de 30 jours. OpenPay reste disponible et son fonctionnement n’est pas modifié."})),
