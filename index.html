@@ -688,6 +688,19 @@ body:has(.launcher-shell) main{max-width:1320px;padding:clamp(1rem,3vw,2.8rem)}
 #home[hidden],#win[hidden]{display:none!important}
 </style>
 <style id="edukongo-student-class-layout">.student-class-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}.student-class-grid .class-card{min-height:76px;padding:16px;text-align:left;white-space:normal;border-radius:14px}.student-accounts-screen table{width:100%;min-width:620px}</style>
+<style id="edukongo-owner-console">
+.owner-tabs{display:flex;gap:.45rem;overflow-x:auto;padding:.55rem 0;margin:1rem 0;border-bottom:1px solid var(--line)}
+.owner-tabs button{flex:0 0 auto;border-radius:999px;background:#f5f8fd;color:#38516f}
+.owner-tabs button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:#fff}
+.owner-tab-content{min-width:0}
+.owner-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.75rem;margin:1rem 0}
+.owner-overview-grid>*{padding:1rem;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.owner-notice{padding:1rem;border:1px solid var(--line);border-radius:12px;background:#f5f8fd;margin:1rem 0}
+.owner-notice p{margin:.3rem 0 0;color:var(--muted)}
+.owner-tab-content form{margin:1rem 0}
+.owner-tab-content textarea{width:100%;min-height:110px}
+@media(max-width:600px){.owner-tabs{margin:.65rem -0.2rem}.owner-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -2869,16 +2882,4 @@ void boot();
 </body>
 </html>
 
-<style id="edukongo-owner-console">
-.owner-tabs{display:flex;gap:.45rem;overflow-x:auto;padding:.55rem 0;margin:1rem 0;border-bottom:1px solid var(--line)}
-.owner-tabs button{flex:0 0 auto;border-radius:999px;background:#f5f8fd;color:#38516f}
-.owner-tabs button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:#fff}
-.owner-tab-content{min-width:0}
-.owner-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.75rem;margin:1rem 0}
-.owner-overview-grid>*{padding:1rem;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.owner-notice{padding:1rem;border:1px solid var(--line);border-radius:12px;background:#f5f8fd;margin:1rem 0}
-.owner-notice p{margin:.3rem 0 0;color:var(--muted)}
-.owner-tab-content form{margin:1rem 0}
-.owner-tab-content textarea{width:100%;min-height:110px}
-@media(max-width:600px){.owner-tabs{margin:.65rem -0.2rem}.owner-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style>
+
