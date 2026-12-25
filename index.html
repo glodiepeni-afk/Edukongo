@@ -213,6 +213,16 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 .wf-cloth i{flex:1;margin-right:-.5px;animation:wfWave 2.2s linear infinite}
 @keyframes wfWave{0%,50%,100%{transform:translateY(0);filter:brightness(1)}25%{transform:translateY(calc(var(--a)*9%));filter:brightness(calc(1 - var(--a)*.22))}75%{transform:translateY(calc(var(--a)*-9%));filter:brightness(calc(1 + var(--a)*.18))}}
 @media(prefers-reduced-motion:reduce){.wf-cloth i{animation:none}}
+.hero.hero-flags{position:relative;overflow:hidden;isolation:isolate;min-height:200px;display:flex;flex-direction:column;justify-content:flex-end;background:#10264a}
+.hero-flags>h2,.hero-flags>p{position:relative;color:#fff;text-shadow:0 2px 8px #000c}
+.flag-backdrop{position:absolute;inset:-14% 0;z-index:-1;display:flex;pointer-events:none}
+.flag-backdrop .wf-flag{flex:1;min-width:0;height:100%}.flag-backdrop .wf-pole{display:none}.flag-backdrop .wf-cloth{filter:none}
+.hero.hero-flags::before{content:none}
+.hero.hero-flags::after{content:"";position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;transform:none;opacity:1;z-index:-1;background:linear-gradient(0deg,#06142bb3,#06142b00 75%)}
+@media print{.flag-backdrop{display:none}}
+.launch-hero.hero-flags{position:relative;overflow:hidden;isolation:isolate}
+.launch-hero.hero-flags::before{content:none}
+.launch-hero.hero-flags::after{content:"";position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;transform:none;opacity:1;z-index:-1;background:linear-gradient(90deg,#06142ba6,#06142b4d 55%,#06142b00)}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -786,11 +796,11 @@ views["Paramètres"]=()=>{
   size.value=prefs.size??"";color.value=prefs.color??"";
   size.onchange=color.onchange=()=>{savePrefs({size:size.value,color:color.value});applyPrefs()};
   const flagsBox=$("div",{className:"flag-preferences"}),flagPreview=$("p",{className:"form-hint","aria-live":"polite"});
-  const selectedFlags=new Set(Array.isArray(prefs.flags)?prefs.flags:["cg"]);
-  const drawFlags=()=>{const chosen=FLAG_OPTIONS.filter(([code])=>selectedFlags.has(code));flagPreview.textContent=chosen.length?"Aperçu dans l’application : "+chosen.map(x=>x[1].slice(x[1].indexOf(" ")+1)).join(", ")+" · Les drapeaux apparaîtront dans l’interface, notamment sur l’écran d’accueil.":"Aucun drapeau supplémentaire sélectionné. Le Congo-Brazzaville reste affiché sur l’accueil."};
-  flagsBox.replaceChildren(...FLAG_OPTIONS.map(([code,label])=>{const box=$("input",{type:"checkbox",checked:selectedFlags.has(code)});box.onchange=()=>{if(box.checked)selectedFlags.add(code);else selectedFlags.delete(code);savePrefs({flags:[...selectedFlags]});drawFlags()};const row=field(label.slice(label.indexOf(" ")+1),box);row.prepend(flagIcon(code));return row}));drawFlags();
+  let picked=chosenFlag();
+  const drawFlags=()=>{flagPreview.textContent="Fond du tableau de bord : "+FLAG_OPTIONS.find(([c])=>c===picked)[1].replace(/^\S+ /,"")};
+  flagsBox.replaceChildren(...FLAG_OPTIONS.map(([code,label])=>{const box=$("input",{type:"radio",name:"school-flag",checked:code===picked});box.onchange=()=>{picked=code;savePrefs({flags:[code]});drawFlags()};const row=field(label.slice(label.indexOf(" ")+1),box);row.prepend(flagIcon(code));return row}));drawFlags();
   const old=input({type:"password"}),next=input({type:"password",minLength:6}),school=input({value:db.school??""});
-  show($("h2",{textContent:"Affichage"}),field("Taille du texte",size),field("Couleur principale",color),$("h2",{textContent:"Drapeaux de l’application"}),$("p",{textContent:"Choisissez les drapeaux qui seront visibles dans l’interface et sur l’écran d’accueil. Le drapeau du Congo-Brazzaville reste toujours le drapeau principal."}),flagsBox,flagPreview,
+  show($("h2",{textContent:"Affichage"}),field("Taille du texte",size),field("Couleur principale",color),$("h2",{textContent:"Drapeaux de l’application"}),$("p",{textContent:"Choisissez le drapeau affiché en fond de votre tableau de bord. L’écran d’accueil public garde celui du Congo-Brazzaville."}),flagsBox,flagPreview,
     $("h2",{textContent:"Mon mot de passe"}),form(async()=>{
       const list=readAccounts(),me=list.find(a=>same(a,current.nom,current.prenom));
       if(!me||await derive(old.value,me.salt)!==me.hash){alert("Mot de passe actuel incorrect.");return}
@@ -1205,7 +1215,13 @@ function monthlyAbsenceWarnings(){
   }
   return [...counts.values()].filter(x=>x.count>10).sort((a,b)=>b.count-a.count||a.student.name.localeCompare(b.student.name,"fr"));
 }
+function flagBackdrop(code){
+  const back=$("div",{className:"flag-backdrop"},wavingFlag(code));
+  back.setAttribute("aria-hidden","true");return back;
+}
+const chosenFlag=()=>{const code=readPrefs().flags?.[0];return FLAG_ART[code]?code:"cg"};
 function dashboard(){
+  const flags=flagBackdrop(chosenFlag());
   const paid=db.payments.reduce((a,p)=>a+p.amount,0),avgs=db.students.map(s=>average(s.id,"1")).filter(x=>x!==null);
   const absent=Object.values(db.attendance[today()]??{}).filter(x=>x===false).length;
   const stats=[card("Élèves inscrits",db.students.length),card("Classes avec élèves",new Set(db.students.map(s=>s.cls)).size)];
@@ -1213,7 +1229,7 @@ function dashboard(){
   if(allowed(role).includes("Notes"))stats.push(card("Moyenne générale · trimestre 1",avgs.length?(avgs.reduce((a,x)=>a+x,0)/avgs.length).toFixed(2)+" / 20":"—"));
   if(allowed(role).includes("Frais"))stats.push(card("Total encaissé · FCFA",paid.toLocaleString("fr-FR")));
   const tiles=workspaceLauncher(allowed(role));
-  home.replaceChildren($("section",{className:"hero"},$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
+  home.replaceChildren($("section",{className:"hero hero-flags"},flags,$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
     ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",async()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;await save(false);closeWorkspacePage();dashboard()}}))]:[]),
     ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de 10 absences ce mois : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
     ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
@@ -1485,18 +1501,9 @@ function renderLauncher(){
   const art=$("figure",{className:"launch-art"});
   art.append($("img",{className:"launch-photo",src:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Pupils_in_school_uniform.jpg/960px-Pupils_in_school_uniform.jpg",alt:"Élèves en uniforme à carreaux tenant leurs manuels scolaires, dont une sourit face à l’objectif",loading:"eager",decoding:"async"}),
     $("figcaption",{textContent:"Photo : Laura Lartigue / USAID · Domaine public"}));
-  const savedFlags=Array.isArray(readPrefs().flags)?readPrefs().flags:["cg"];
-  const visibleFlags=FLAG_OPTIONS.filter(([code])=>code==="cg"||savedFlags.includes(code));
-  const flagStage=$("div",{className:"welcome-flag-stage","aria-label":"Drapeaux de l’application"});
-  visibleFlags.forEach(([code,label],index)=>{
-    const flag=$("span",{className:"welcome-flag"+(code==="cg"?" welcome-flag-primary":""),"aria-label":label,title:label});
-    flag.append(wavingFlag(code));flag.setAttribute("role","img");
-    flag.style.setProperty("--flag-index",String(index));flagStage.append(flag);
-  });
-  const hero=$("section",{className:"launch-hero","aria-labelledby":"launch-title"},
+  const hero=$("section",{className:"launch-hero hero-flags","aria-labelledby":"launch-title"},flagBackdrop("cg"),
     $("div",{className:"launch-copy"},$("span",{className:"launch-eyebrow"},$("i",{className:"launch-dot"}),"République du Congo · Portail scolaire"),
       $("h2",{id:"launch-title",textContent:"Bienvenue sur EduKongo"}),
-      flagStage,
       $("p",{textContent:"Un espace pour gérer les élèves, les cours et la vie de votre école."})),art);
   const cards=choices.map(([label,target,desc],i)=>{
     const mode=target==="signin"&&!schools.length?"join":target;
@@ -1668,7 +1675,7 @@ function renderCompany(){
         ["EduKongo fonctionne-t-il hors ligne ?","Les données locales et plusieurs fonctions peuvent être utilisées sans connexion après ouverture de l’application. La synchronisation en ligne nécessite Internet."],
         ["Comment sauvegarder les données ?","Ouvrez Sauvegarde et choisissez l’export chiffré. Gardez le fichier et le code de l’école en lieu sûr."],
         ["Comment changer d’appareil ?","Exportez une sauvegarde depuis l’ancien appareil, puis restaurez-la sur le nouvel appareil avec le code de l’école. Si la synchronisation est configurée, reconnectez également l’espace."],
-        ["Comment personnaliser les drapeaux ?","Ouvrez Paramètres, puis « Drapeaux sur les documents scolaires ». Cochez un ou plusieurs drapeaux. Le drapeau du Congo-Brazzaville reste seul sur l’écran d’accueil."],
+        ["Comment personnaliser les drapeaux ?","Ouvrez Paramètres, puis choisissez un drapeau. Il s’affiche seul en fond de votre tableau de bord."],
         ["Qui contacter en cas de difficulté ?","Contactez Francis Glodi compagnie par WhatsApp au 065060611 ou par e-mail à glodiepeni@gmail.com."]
       ].map(([q,v])=>$("details",{className:"faq-item"},$("summary",{textContent:q}),$("p",{textContent:v})))
     ]]
