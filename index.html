@@ -989,7 +989,7 @@ function students(){
   show(form(async()=>{
     if(!name.value.trim()||!cls.value.trim())return;
     const id=uid(),sequence=String(db.students.length+1).padStart(4,"0");
-    db.students.push({id,name:name.value.trim(),cls:cls.value.trim(),matricule:"EK-"+new Date().getFullYear()+"-"+sequence,
+    db.students.push({id,name:name.value.trim(),cls:cls.value.trim(),matricule:"EK-"+new Date().getFullYear()+"-"+sequence+"-"+id.slice(-4).toUpperCase(),
       birthDate:birthDate.value||"",guardian:guardian.value.trim(),guardianPhone:guardianPhone.value.trim(),
       address:address.value.trim(),potential:"À suivre",remark:""});
     await save(false);notify("Élève inscrit et dossier créé.");students();
