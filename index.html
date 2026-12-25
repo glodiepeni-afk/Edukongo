@@ -3224,8 +3224,14 @@ function studentPortal(){
   const load=async()=>{
     if(!session?.access_token)throw Error("Connectez-vous pour consulter votre bulletin.");
     const host=url.value.trim().replace(/\/$/,""),publicKey=key.value.trim();
-    const data=await cloudRequest(host,publicKey,session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
-    renderBulletin(data);
+    let bulletinError=null;
+    try{
+      const data=await cloudRequest(host,publicKey,session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
+      renderBulletin(data);
+    }catch(e){
+      bulletinError=e;
+      result.replaceChildren($("section",{className:"notice"},$("strong",{textContent:"Bulletin scolaire"}),$("p",{textContent:e.message||"Bulletin momentanément indisponible."})));
+    }
     const messages=await cloudRequest(host,publicKey,session.access_token,"/rest/v1/rpc/edukongo_student_messages",{});
     const inbox=$("section",{className:"notice student-inbox"});
     const unread=(messages??[]).filter(m=>!m.readAt).length;
@@ -3241,6 +3247,7 @@ function studentPortal(){
       inbox.append(item);
     }
     result.append(inbox);
+    if(bulletinError)throw bulletinError;
   };
   home.replaceChildren($("section",{className:"auth-panel"},
     $("h2",{textContent:"Mon espace scolaire"}),
