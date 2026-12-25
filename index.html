@@ -474,28 +474,53 @@ function reports(){
   show($("div",{className:"noprint"},field("Élève · classe et ordre alphabétique",who),field("Trimestre",term),btn("Imprimer le bulletin",()=>print(),"primary")),...(role==="Directeur"?[settings]:[]),out);
 }// Reste à payer : montant annuel fixé par classe, comparé aux paiements de scolarité.
 function balances(){
-  const boss=role==="Directeur",due=()=>db.schoolProfile?.fees??{},money=n=>n.toLocaleString("fr-FR")+" FCFA";
-  const classes=[...new Set(db.students.map(x=>x.cls))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
-  const pick=select([["","Toutes les classes"],...classes.map(c=>[c,c])]),only=$("input",{type:"checkbox",checked:true}),out=$("div");
+  const boss=role==="Directeur",due=()=>db.schoolProfile?.fees??{},money=n=>Number(n||0).toLocaleString("fr-FR")+" FCFA";
+  const classes=[...new Set(db.students.map(x=>x.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+  const pick=select([["","Toutes les classes"],...classes.map(c=>[c,c])]),only=$("input",{type:"checkbox",checked:false}),out=$("div");
   const draw=()=>{
     const paid=new Map();
-    for(const p of db.payments)if(plain(p.motif??"").includes("scolarite"))paid.set(p.sid,(paid.get(p.sid)??0)+Number(p.amount));
-    const all=db.students.filter(x=>!pick.value||x.cls===pick.value)
-      .map(x=>{const d=due()[x.cls],v=paid.get(x.id)??0;return{...x,d,v,r:d?Math.max(0,d-v):null}});
-    const rows=all.filter(x=>!only.checked||x.r===null||x.r>0).sort((a,b)=>a.cls.localeCompare(b.cls,"fr",{numeric:true})||a.name.localeCompare(b.name,"fr"));
-    out.replaceChildren($("p",{textContent:`Élèves avec un reste à payer : ${all.filter(x=>x.r>0).length}. Total restant : ${money(all.reduce((t,x)=>t+(x.r??0),0))}.`}),
-      table(["Élève","Classe","À payer","Payé","Reste"],rows.map(x=>[x.name,x.cls,x.d?money(x.d):"Non fixé",money(x.v),x.r===null?"—":money(x.r)])));
+    // Seuls les motifs contenant « Scolarité » sont pris en compte, sans distinction de casse ni d’accent.
+    for(const p of db.payments){
+      if(plain(String(p.motif??"")).includes("scolarite")){
+        const amount=Number(p.amount);
+        if(Number.isFinite(amount)&&amount>0)paid.set(p.sid,(paid.get(p.sid)??0)+amount);
+      }
+    }
+    const all=db.students.filter(x=>!pick.value||x.cls===pick.value).map(x=>{
+      const fees=due(),configured=Object.prototype.hasOwnProperty.call(fees,x.cls)&&fees[x.cls]!==null&&fees[x.cls]!==""&&Number.isFinite(Number(fees[x.cls]));
+      const d=configured?Math.max(0,Number(fees[x.cls])):null,v=paid.get(x.id)??0;
+      return{...x,d,v,r:d===null?null:Math.max(0,d-v)};
+    });
+    const rows=all.filter(x=>!only.checked||x.r===null||x.r>0)
+      .sort((a,b)=>a.cls.localeCompare(b.cls,"fr",{numeric:true})||a.name.localeCompare(b.name,"fr"));
+    const configured=all.filter(x=>x.d!==null);
+    const totalDue=configured.reduce((t,x)=>t+x.d,0);
+    const totalPaid=all.reduce((t,x)=>t+x.v,0);
+    const totalRemaining=all.reduce((t,x)=>t+(x.r??0),0);
+    out.replaceChildren(
+      $("div",{className:"cards"},
+        $("div",{},$("span",{textContent:"Scolarité annuelle"}),$("b",{textContent:money(totalDue)})),
+        $("div",{},$("span",{textContent:"Total payé (Scolarité)"}),$("b",{textContent:money(totalPaid)})),
+        $("div",{},$("span",{textContent:"Total restant"}),$("b",{textContent:money(totalRemaining)}))
+      ),
+      $("p",{textContent:`Élèves affichés : ${rows.length} / ${all.length}. Élèves avec un reste à payer : ${all.filter(x=>x.r!==null&&x.r>0).length}. ${all.some(x=>x.r===null)?"Certains montants annuels ne sont pas encore fixés.":""}`}),
+      table(["Élève","Classe","Scolarité annuelle","Payé (Scolarité)","Reste sur l’année"],rows.map(x=>[x.name,x.cls,x.d===null?"Non fixé":money(x.d),money(x.v),x.r===null?"—":money(x.r)]))
+    );
   };
   const amount=input({type:"number",min:0,step:1}),target=select(classes.map(c=>[c,c]));
   const setFee=form(async()=>{
+    if(!target.value){alert("Aucune classe disponible.");return}
+    if(amount.value===""||!Number.isFinite(Number(amount.value))||Number(amount.value)<0){alert("Saisissez un montant annuel valide.");return}
     const before=db.schoolProfile;
     db.schoolProfile={...before,fees:{...due(),[target.value]:Number(amount.value)}};
     try{await save(false)}catch(e){db.schoolProfile=before;throw e}
-    amount.value="";draw();notify("Montant enregistré.");
-  },"Enregistrer le montant",field("Classe",target),field("Scolarité annuelle (FCFA)",amount));
+    amount.value="";draw();notify("Scolarité annuelle enregistrée pour la classe.");
+  },"Enregistrer le montant annuel",field("Classe",target),field("Scolarité annuelle (FCFA)",amount));
   pick.onchange=draw;only.onchange=draw;
-  detailPage(schoolDocHeader(),$("h2",{textContent:"Reste à payer"}),...(boss?[setFee]:[]),
-    $("div",{className:"noprint"},field("Classe affichée",pick),field("Masquer les élèves à jour",only)),out,btn("Imprimer",()=>window.print(),"noprint"));
+  detailPage(schoolDocHeader(),$("h2",{textContent:"Reste à payer sur l’année"}),
+    ...(boss?[setFee]:[]),
+    $("div",{className:"noprint"},field("Classe affichée",pick),field("Masquer les élèves à jour",only)),
+    out,btn("Imprimer",()=>window.print(),"noprint"));
   draw();
 }
 function fees(){
