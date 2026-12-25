@@ -2468,16 +2468,16 @@ function platformAdmin(container){
       catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
     },"Enregistrer la formule",field("Code",id),field("Nom",name),field("Prix (XAF)",price),field("Périodicité",period),field("Nombre maximum d’élèves (0 = illimité)",limit),field("Formule active",active));
     const list=plans.map(p=>{
-      return $("article",{className:"admin-school"},
-        $("div",{className:"admin-school-head"},
-          $("div",{},
-            $("h4",{textContent:p.name}),
-            $("p",{textContent:p.price+" "+p.currency+" · "+({monthly:"mensuel",yearly:"annuel",one_time:"paiement unique"}[p.billing_period]??p.billing_period)})
-          )
-        ),
-        $("span",{className:"admin-status-pill "+(p.active?"status-approved":"status-rejected"),textContent:p.active?"Active":"Inactive"}),
-        $("p",{className:"sub",textContent:"Code : "+p.id+" · Limite élèves : "+(p.max_students===0?"Illimitée":p.max_students)})
-      );
+      const article=$("article",{className:"admin-school"});
+      const head=$("div",{className:"admin-school-head"});
+      const details=$("div",{});
+      details.append($("h4",{textContent:p.name}));
+      details.append($("p",{textContent:p.price+" "+p.currency+" · "+({monthly:"mensuel",yearly:"annuel",one_time:"paiement unique"}[p.billing_period]??p.billing_period)}));
+      head.append(details);
+      article.append(head);
+      article.append($("span",{className:"admin-status-pill "+(p.active?"status-approved":"status-rejected"),textContent:p.active?"Active":"Inactive"}));
+      article.append($("p",{className:"sub",textContent:"Code : "+p.id+" · Limite élèves : "+(p.max_students===0?"Illimitée":p.max_students)}));
+      return article;
     });
     content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Formules et abonnements"}),$("p",{textContent:"Définissez les offres commerciales et leurs limites. La facturation automatique et le rapprochement des paiements ne sont pas encore activés."})),
       save,$("div",{className:"admin-section-heading"},$("h3",{textContent:"Formules configurées"})),
