@@ -800,22 +800,44 @@ function schoolDocHeader(){
 }
 function incidents(){
   if(needStudents())return;
-  const student=select(db.students.map(s=>[s.id,s.name+" ("+s.cls+")"])),
-    date=input({type:"date",value:today()}),
-    category=select([["Bousculade ou désordre","Bousculade ou désordre"],["Bagarre","Bagarre"],["Perturbation du cours","Perturbation du cours"],["Dégradation","Dégradation"],["Retard ou déplacement non autorisé","Retard ou déplacement non autorisé"],["Autre","Autre"]]),
-    facts=$("textarea",{rows:4,maxLength:1200,placeholder:"Décrire les faits observés, sans jugement."}),
-    followup=$("textarea",{rows:3,maxLength:800,placeholder:"Mesure prise ou suite à donner."});
-  const list=$("div");
-  const draw=()=>list.replaceChildren(...db.incidents.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>
-    $("article",{className:"incident-card"},$("div",{className:"incident-card-head"},$("strong",{textContent:String(byId(x.sid)?.name??"Élève supprimé")+" · "+x.category}),$("span",{textContent:x.date})),
-      $("p",{textContent:x.description}),$("p",{textContent:x.action?"Suite : "+x.action:"Aucune suite renseignée."}),
-      btn("Ouvrir le dossier",()=>openStudentDossier(x.sid,"Incidents")))));
-  show(form(async()=>{if(!facts.value.trim())return notify("Décrivez les faits observés avant d’enregistrer.","error");
-    db.incidents.push({id:uid(),sid:student.value,date:date.value,category:category.value,description:facts.value.trim(),action:followup.value.trim(),recordedBy:current?.prenom||role||"Surveillant",createdAt:new Date().toISOString()});
-    await save(false);notify("Incident ajouté au dossier de l’élève.");facts.value="";followup.value="";draw();
-  },"Enregistrer l’incident",field("Élève",student),field("Date",date),field("Motif",category),field("Faits observés",facts),field("Suite donnée",followup)),
-    $("p",{className:"form-hint",textContent:"Consignez uniquement des faits précis et une suite vérifiable."}),
-    $("h3",{textContent:"Incidents récents"}),list);
+  const classNames=orderedClasses().filter(c=>inClass(c).length);
+  let activeClass="";
+  const root=$("div",{className:"class-hub"});
+  const draw=()=>{
+    if(!activeClass){
+      root.replaceChildren($("h3",{textContent:"Suivi des incidents par classe"}),
+        $("p",{className:"form-hint",textContent:"Chaque classe dispose de son propre espace de suivi. Les incidents d’une classe ne sont pas mélangés à ceux des autres."}),
+        $("div",{className:"class-hub-grid"},...classNames.map(c=>{
+          const ids=new Set(inClass(c).map(x=>x.id)),count=db.incidents.filter(x=>ids.has(x.sid)).length;
+          return btn("Classe "+c+" · "+count+" incident(s)",()=>{activeClass=c;draw()});
+        })));
+      return;
+    }
+    const students=inClass(activeClass),ids=new Set(students.map(x=>x.id));
+    const student=select(students.map(st=>[st.id,st.name])),
+      date=input({type:"date",value:today()}),
+      category=select([["Bousculade ou désordre","Bousculade ou désordre"],["Bagarre","Bagarre"],["Perturbation du cours","Perturbation du cours"],["Dégradation","Dégradation"],["Retard ou déplacement non autorisé","Retard ou déplacement non autorisé"],["Autre","Autre"]]),
+      facts=$("textarea",{rows:4,maxLength:1200,placeholder:"Décrire les faits observés, sans jugement."}),
+      followup=$("textarea",{rows:3,maxLength:800,placeholder:"Mesure prise ou suite à donner."}),list=$("div");
+    const drawList=()=>{
+      const records=db.incidents.filter(x=>ids.has(x.sid)).sort((a,b)=>b.date.localeCompare(a.date));
+      list.replaceChildren(...(records.length?records.map(x=>
+        $("article",{className:"incident-card"},$("div",{className:"incident-card-head"},$("strong",{textContent:String(byId(x.sid)?.name??"Élève supprimé")+" · "+x.category}),$("span",{textContent:x.date})),
+          $("p",{textContent:x.description}),$("p",{textContent:x.action?"Suite : "+x.action:"Aucune suite renseignée."}),
+          btn("Ouvrir le dossier",()=>openStudentDossier(x.sid,"Incidents")))):[ $("p",{className:"document-empty",textContent:"Aucun incident enregistré dans la classe "+activeClass+".")} ]));
+    };
+    root.replaceChildren(btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back"),
+      $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"SUIVI DISCIPLINAIRE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+db.incidents.filter(x=>ids.has(x.sid)).length+" incident(s) enregistré(s)"})),
+      form(async()=>{
+        if(!student.value||!facts.value.trim())return notify("Sélectionnez un élève et décrivez les faits observés.","error");
+        db.incidents.push({id:uid(),sid:student.value,date:date.value,category:category.value,description:facts.value.trim(),action:followup.value.trim(),recordedBy:current?.prenom||role||"Surveillant",createdAt:new Date().toISOString()});
+        await save(false);notify("Incident ajouté au dossier de l’élève.");facts.value="";followup.value="";drawList();
+      },"Enregistrer l’incident",field("Élève · Classe "+activeClass,student),field("Date",date),field("Motif",category),field("Faits observés",facts),field("Suite donnée",followup)),
+      $("p",{className:"form-hint",textContent:"Consignez uniquement des faits précis et une suite vérifiable."}),
+      $("h3",{textContent:"Incidents de la classe "+activeClass}),list);
+    drawList();
+  };
+  show(root);draw();
 }
 function openStudentDossier(id,back="Incidents"){
   const st=byId(id);if(!st)return;
