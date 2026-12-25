@@ -1544,6 +1544,13 @@ views.Synchronisation=()=>{
       db=merged;await save(false,false);await writePrivate(localStorage,baseKey,merged);
       cfg={url:host,key:publicKey,id:sid,mail:mail.value.trim(),binding};
       localStorage.setItem(CLOUD,JSON.stringify(cfg));markSyncTime();pass.value="";
+      try{
+        let deviceId=localStorage.getItem("edukongo.platform.device.id");
+        if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem("edukongo.platform.device.id",deviceId)}
+        const platform=navigator.userAgentData?.platform||navigator.platform||"Appareil";
+        const label=(/Android/i.test(navigator.userAgent)?"Android":/iPhone|iPad/i.test(navigator.userAgent)?"iPhone / iPad":/Windows/i.test(platform)?"Windows":/Mac/i.test(platform)?"Mac":/Linux/i.test(platform)?"Linux":platform).slice(0,80);
+        await call("/rest/v1/rpc/edukongo_platform_device_ping",{method:"POST",body:JSON.stringify({p_school:sid,p_device_id:deviceId,p_device_label:label,p_network:navigator.onLine?"online":"offline"})});
+      }catch(deviceError){console.warn("Suivi appareil EduKongo indisponible :",deviceError)}
       autoSyncHandler=()=>sync(true);
       if(!automatic){status.textContent="Synchronisation réussie. "+db.students.length+" élève(s).";dashboard()}
       return true;
@@ -2286,7 +2293,7 @@ function platformAdmin(container){
     status=$("p",{role:"status",className:"admin-status"}),
     loginCard=$("section",{className:"admin-login-card"}),
     adminPanel=$("section",{className:"platform-admin-dashboard"});
-  let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],query="",activeTab="overview";
+  let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],deviceRows=[],query="",activeTab="overview";
   const rpc=(name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
   const stats=$("div",{className:"admin-metrics"});
   const search=input({type:"search",placeholder:"Rechercher une école ou une demande…","aria-label":"Rechercher dans l’administration"});
@@ -2294,18 +2301,20 @@ function platformAdmin(container){
   const content=$("div",{className:"owner-tab-content"});
   const refreshButton=btn("Actualiser",async()=>{if(busy)return;busy=true;status.textContent="Actualisation…";try{await refresh();renderTab();status.textContent="Données actualisées."}catch(e){status.textContent=e.message}finally{busy=false}});
   async function refresh(){
-    const [overview,requests,ann,pl,aud]=await Promise.all([
+    const [overview,requests,ann,pl,aud,devices]=await Promise.all([
       rpc("edukongo_platform_owner_overview"),
       rpc("edukongo_school_requests_list"),
       rpc("edukongo_platform_owner_announcements_list"),
       rpc("edukongo_platform_owner_plans_list"),
-      rpc("edukongo_platform_owner_audit_list",{p_limit:50})
+      rpc("edukongo_platform_owner_audit_list",{p_limit:50}),
+      rpc("edukongo_platform_owner_devices_list")
     ]);
     schoolRows=Array.isArray(overview?.schools)?overview.schools:[];
     requestRows=Array.isArray(requests)?requests:[];
     announcements=Array.isArray(ann)?ann:[];
     plans=Array.isArray(pl)?pl:[];
     auditRows=Array.isArray(aud)?aud:[];
+    deviceRows=Array.isArray(devices)?devices:[];
     const pending=requestRows.filter(x=>x.status==="pending").length;
     stats.replaceChildren(
       card("Établissements",String(overview?.school_count??schoolRows.length)),
@@ -2418,6 +2427,27 @@ function platformAdmin(container){
     content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Journal de sécurité"}),$("p",{textContent:"Historique des opérations enregistrées par le centre propriétaire."})),
       $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucune opération enregistrée."})])));
   };
+  const renderDevices=()=>{
+    const now=Date.now();
+    const rows=deviceRows.map(d=>{
+      const seen=new Date(d.last_seen),age=now-seen.getTime(),active=Number.isFinite(age)&&age<10*60*1000;
+      return $("article",{className:"admin-request-card"},
+        $("div",{className:"admin-request-meta"},
+          $("strong",{textContent:d.device_label||"Appareil"}),
+          $("span",{className:"admin-status-pill "+(active?"status-approved":"status-rejected"),textContent:active?"Actif récemment":"Inactif"}),
+        ),
+        $("p",{textContent:(d.school_name||"École")+" · "+(d.email||"Compte")+" · "+(d.role||"")}),
+        $("p",{className:"sub",textContent:"Réseau : "+(d.network_state==="offline"?"Hors ligne":"En ligne")+" · Dernier signal : "+(Number.isFinite(seen.getTime())?seen.toLocaleString("fr-FR"):"inconnu")}),
+        $("p",{className:"sub",textContent:"Dernière synchronisation : "+(d.last_sync?new Date(d.last_sync).toLocaleString("fr-FR"):"inconnue")+" · Identifiant appareil : "+d.device_id})
+      );
+    });
+    content.replaceChildren(
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Appareils et synchronisation"}),
+        $("p",{textContent:"Les appareils apparaissent après une synchronisation réussie depuis un espace directeur ou personnel. Un appareil est considéré actif s’il a envoyé un signal au cours des 10 dernières minutes."})),
+      $("div",{className:"owner-overview-grid"},card("Appareils connus",String(deviceRows.length)),card("Actifs récemment",String(deviceRows.filter(d=>now-new Date(d.last_seen).getTime()<10*60*1000).length))),
+      $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucun appareil enregistré pour le moment. Les appareils seront ajoutés lors de leur prochaine synchronisation."})]))
+    );
+  };
   const renderOverview=()=>{
     const pending=requestRows.filter(x=>x.status==="pending").length;
     const active=schoolRows.filter(x=>x.status!=="suspended").length;
@@ -2434,12 +2464,13 @@ function platformAdmin(container){
     );
   };
   function renderTab(){
-    const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["messages","Communication"],["audit","Sécurité & journal"]];
+    const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["messages","Communication"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
     tabBar.replaceChildren(...tabs.map(([id,label])=>btn(label,()=>{activeTab=id;renderTab()})));
     tabBar.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(tabs[i][0]===activeTab)));
     if(activeTab==="schools")renderSchools();
     else if(activeTab==="plans")renderPlans();
     else if(activeTab==="messages")renderAnnouncements();
+    else if(activeTab==="devices")renderDevices();
     else if(activeTab==="audit")renderAudit();
     else renderOverview();
   }
