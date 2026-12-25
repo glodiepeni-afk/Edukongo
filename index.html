@@ -369,13 +369,13 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 /* Écran d'ouverture animé EduKongo */
 #edukongo-splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#28558f 0,#173966 48%,#102747 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
 #edukongo-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-#edukongo-splash .splash-content{display:grid;justify-items:center;gap:1rem;text-align:center;padding:2rem}
-#edukongo-splash .splash-logo{width:clamp(130px,25vw,190px);height:auto;filter:drop-shadow(0 12px 22px #071a3780);animation:splash-logo-in .9s cubic-bezier(.2,.8,.2,1) both,splash-logo-float 2s ease-in-out .9s infinite}
+#edukongo-splash .splash-content{position:relative;display:grid;justify-items:center;gap:1rem;text-align:center;padding:2rem;isolation:isolate}#edukongo-splash .splash-content:before{content:"";position:absolute;z-index:-1;width:clamp(190px,38vw,280px);aspect-ratio:1;border:1px solid #ffffff24;border-radius:50%;box-shadow:0 0 0 15px #ffffff08,0 0 65px #55b9e866;animation:splash-orbit 5s ease-in-out infinite}
+#edukongo-splash .splash-logo{width:clamp(155px,29vw,220px);height:auto;filter:drop-shadow(0 16px 28px #06162f99) drop-shadow(0 0 18px #8edfff55);animation:splash-logo-in .9s cubic-bezier(.2,.8,.2,1) both,splash-logo-float 2.8s ease-in-out .9s infinite}
 #edukongo-splash .splash-title{font-size:clamp(2rem,7vw,3rem);font-weight:800;letter-spacing:-.055em;line-height:1;margin:0;animation:splash-text-in .7s .2s both}
-#edukongo-splash .splash-subtitle{margin:0;color:#d5e5fb;font-size:.95rem;letter-spacing:.08em;text-transform:uppercase;animation:splash-text-in .7s .35s both}
+#edukongo-splash .splash-subtitle{margin:0;color:#d5e5fb;font-size:.95rem;letter-spacing:.08em;text-transform:uppercase;animation:splash-text-in .7s .35s both}#edukongo-splash .splash-motto{margin:-.35rem 0 0;color:#f5d58a;font-size:.68rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;animation:splash-text-in .7s .5s both}
 #edukongo-splash .splash-loader{width:112px;height:3px;background:#ffffff35;border-radius:99px;overflow:hidden;margin-top:.5rem}
 #edukongo-splash .splash-loader:after{content:"";display:block;width:42%;height:100%;background:#f5c45e;border-radius:99px;animation:splash-loading 1.15s ease-in-out infinite}
-@keyframes splash-logo-in{from{opacity:0;transform:translateY(20px) scale(.72) rotate(-7deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@keyframes splash-orbit{0%,100%{transform:scale(.96);opacity:.7}50%{transform:scale(1.04);opacity:1}}\n@keyframes splash-logo-in{from{opacity:0;transform:translateY(20px) scale(.72) rotate(-7deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
 @keyframes splash-logo-float{0%,100%{translate:0 0}50%{translate:0 -7px}}
 @keyframes splash-text-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes splash-loading{from{transform:translateX(-110%)}to{transform:translateX(250%)}}
@@ -384,7 +384,7 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
 <body>
-<header><div class="brand"><svg class="school-logo" viewBox="0 0 64 64" role="img" aria-label="Logo EduKongo, livre et mortier scolaire"><defs><linearGradient id="logoBlue" x2="1" y2="1"><stop stop-color="#193c83"/><stop offset="1" stop-color="#147b9c"/></linearGradient></defs><rect x="1" y="1" width="62" height="62" rx="17" fill="url(#logoBlue)"/><path d="M9 35c8-2 15-1 23 4 8-5 15-6 23-4v16c-9-2-16 0-23 5-7-5-14-7-23-5z" fill="#f5c45e"/><path d="M12 32c7-1 14 0 20 5 6-5 13-6 20-5v15c-8-1-14 1-20 6-6-5-12-7-20-6z" fill="#fff"/><path d="M32 38v13M16 37c5 0 9 1 12 3m-12 2c5 0 9 1 12 3m8-5c4-2 8-3 12-3m-12 8c4-2 8-3 12-3" fill="none" stroke="#67a8c0" stroke-width="1.7" stroke-linecap="round"/><path d="m9 21 23-11 23 11-23 11z" fill="#f5c45e"/><path d="M19 28v5c8 5 18 5 26 0v-5l-13 6z" fill="#fff"/><path d="M51 23v10" stroke="#f5c45e" stroke-width="2.5" stroke-linecap="round"/><circle cx="51" cy="35" r="2.5" fill="#f5c45e"/></svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true" aria-label="Fermer le menu de navigation" title="Fermer le menu">☰ <span>Menu</span></button><div class="session" id="session"></div><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
+<header><div class="brand"><svg class="school-logo" viewBox="0 0 96 96" role="img" aria-label="Logo EduKongo, livre ouvert et mortier scolaire"><defs><linearGradient id="logoBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102b62"/><stop offset=".55" stop-color="#18558d"/><stop offset="1" stop-color="#07899a"/></linearGradient><linearGradient id="logoGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe9a3"/><stop offset="1" stop-color="#e6a936"/></linearGradient></defs><rect x="2" y="2" width="92" height="92" rx="25" fill="url(#logoBlue)"/><rect x="5" y="5" width="86" height="86" rx="22" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.5"/><circle cx="74" cy="22" r="3" fill="#fff" opacity=".8"/><path d="M16 54c11-4 22-2 32 5 10-7 21-9 32-5v22c-12-3-22 0-32 8-10-8-20-11-32-8z" fill="url(#logoGold)"/><path d="M20 50c10-3 19-1 28 6 9-7 18-9 28-6v21c-10-2-19 1-28 8-9-7-18-10-28-8z" fill="#fff"/><path d="M48 56v28M26 57c8 0 14 2 18 5m-18 2c8 0 14 2 18 5m8-12c5-3 11-5 18-5m-18 12c5-3 11-5 18-5" fill="none" stroke="#4b86a7" stroke-width="2" stroke-linecap="round"/><path d="m13 30 35-17 35 17-35 17z" fill="url(#logoGold)" stroke="#fff0c2" stroke-width="1.2"/><path d="M28 37v7c12 8 28 8 40 0v-7L48 47z" fill="#fff"/><path d="M82 31v17" stroke="#ffe9a3" stroke-width="3" stroke-linecap="round"/><circle cx="82" cy="51" r="4" fill="#ffe9a3"/><path d="m18 19 2-5 2 5 5 2-5 2-2 5-2-5-5-2z" fill="#fff" opacity=".85"/></svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true" aria-label="Fermer le menu de navigation" title="Fermer le menu">☰ <span>Menu</span></button><div class="session" id="session"></div><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
 <nav id="nav"></nav>
 <main><section id="app-intro" aria-labelledby="intro-title"><div class="intro-icon" aria-hidden="true">✦</div><div><h2 id="intro-title">Bienvenue sur EduKongo</h2><p>EduKongo est une application de gestion scolaire qui aide les équipes à inscrire les élèves, suivre les présences, saisir les notes, éditer les bulletins et enregistrer les paiements. Les données sont conservées sur cet appareil et peuvent être sauvegardées ou synchronisées.</p></div></section>
 <div id="home"></div><section id="win" class="workspace-page" aria-labelledby="workspace-title-0" hidden><div class="workspace-bar"><div><h2 id="workspace-title-0" tabindex="-1"></h2><p class="workspace-sub"></p></div><button type="button" class="workspace-close">← Tableau de bord</button></div><div id="main"></div></section></main>
@@ -2067,16 +2067,16 @@ void boot();
   const subtitle=document.createElement("p");
   subtitle.className="splash-subtitle";
   subtitle.textContent="La gestion scolaire, simplement";
-  const loader=document.createElement("div");
+  const motto=document.createElement("p");\n  motto.className="splash-motto";\n  motto.textContent="Apprendre · Suivre · Réussir";\n  const loader=document.createElement("div");
   loader.className="splash-loader";
   loader.setAttribute("aria-hidden","true");
-  content.append(mark,title,subtitle,loader);
+  content.append(mark,title,subtitle,motto,loader);
   splash.append(content);
   document.body.append(splash);
   window.setTimeout(()=>{
     splash.classList.add("is-leaving");
     window.setTimeout(()=>splash.remove(),500);
-  },11000);
+  },8000);
 })();
 </script>
 
