@@ -2302,25 +2302,43 @@ function platformAdmin(container){
       card("Demandes en attente",String(pending))
     );
   }
+  async function assign(s,mail){
+    if(busy)return;const target=mail.value.trim();if(!target)return notify("Saisissez l’e-mail confirmé du directeur.","error");
+    busy=true;status.textContent="Attribution de l’accès…";
+    try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await refresh();renderTab();notify("Accès directeur accordé à "+target+".")}
+    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+  }
+  async function remove(s,mail){
+    if(busy||!confirm("Retirer "+mail+" des administrateurs de "+s.name+" ?"))return;
+    busy=true;status.textContent="Retrait de l’accès…";
+    try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await refresh();renderTab();notify("Accès retiré pour "+mail+".")}
+    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+  }
   const renderSchools=()=>{
     const q=plain(query.trim());
-    const rows=schoolRows.filter(x=>plain(x.name+" "+(x.status??"")).includes(q));
-    const cards=rows.map(s=>$("article",{className:"admin-school"},
-      $("div",{className:"admin-school-head"},
-        $("div",{},$("h4",{textContent:s.name}),$("p",{textContent:String(s.admins??0)+" directeur(s) · "+String(s.students??0)+" élève(s)"})),
-        $("span",{className:"admin-status-pill "+(s.status==="suspended"?"status-rejected":"status-approved"),textContent:s.status==="suspended"?"Suspendue":"Active"})),
-      $("p",{className:"sub",textContent:"Identifiant : "+s.id}),
-      btn(s.status==="suspended"?"Réactiver l’école":"Suspendre l’école",()=>setSchoolStatus(s,s.status==="suspended"?"active":"suspended"))
-    ));
+    const rows=schoolRows.filter(x=>plain(x.name+" "+(x.admin_emails??[]).join(" ")+" "+(x.status??"")).includes(q));
+    const cards=rows.map(s=>{
+      const mail=input({type:"email",placeholder:"directeur@ecole.cg"});
+      const admins=Array.isArray(s.admin_emails)?s.admin_emails:[];
+      return $("article",{className:"admin-school"},
+        $("div",{className:"admin-school-head"},
+          $("div",{},$("h4",{textContent:s.name}),$("p",{textContent:String(s.admins??0)+" directeur(s) · "+String(s.students??0)+" élève(s)"})),
+          $("span",{className:"admin-status-pill "+(s.status==="suspended"?"status-rejected":"status-approved"),textContent:s.status==="suspended"?"Suspendue":"Active"})),
+        $("p",{className:"sub",textContent:"Identifiant : "+s.id}),
+        $("div",{className:"admin-school-admins"},...(admins.length?admins.map(a=>$("div",{className:"admin-admin-row"},$("span",{textContent:a}),btn("Retirer",()=>remove(s,a)))):[$("p",{textContent:"Aucun directeur attribué."})])),
+        form(()=>assign(s,mail),"Accorder l’accès directeur",field("E-mail d’un compte confirmé",mail)),
+        btn(s.status==="suspended"?"Réactiver l’école":"Suspendre l’école",()=>setSchoolStatus(s,s.status==="suspended"?"active":"suspended"))
+      );
+    });
     const requests=requestRows.filter(r=>plain(r.name+" "+r.email+" "+r.status).includes(q)).map(r=>$("article",{className:"admin-request-card"},
       $("div",{className:"admin-request-meta"},$("strong",{textContent:r.name}),$("span",{className:"admin-status-pill status-"+r.status,textContent:({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)})),
       $("p",{textContent:r.email}),
       ...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[])
     ));
     content.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Établissements et accès"}),$("p",{textContent:"Surveillez les écoles, leur effectif et leur état. Une suspension est enregistrée côté serveur."})),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Établissements et accès"}),$("p",{textContent:"Surveillez les écoles, attribuez ou retirez les accès directeurs, et suspendez ou réactivez un établissement."})),
       $("div",{className:"admin-school-list"},...(cards.length?cards:[$("p",{textContent:"Aucun établissement trouvé."})])),
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Demandes d’inscription"}),$("p",{textContent:"Validez ou refusez les nouvelles demandes d’écoles."})),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Demandes d’inscription"}),$("p",{textContent:"Validez ou refusez les demandes d’écoles."})),
       $("div",{className:"admin-request-list"},...(requests.length?requests:[$("p",{textContent:"Aucune demande correspondante."})]))
     );
   };
