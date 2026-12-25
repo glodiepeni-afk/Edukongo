@@ -365,6 +365,21 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 .company-project p{margin:0;color:#596d86;font-size:.9rem;line-height:1.6}
 @media(max-width:480px){.company-project{padding:.8rem;gap:.7rem}.project-mark{width:38px;height:38px}}
 
+
+/* Écran d'ouverture animé EduKongo */
+#edukongo-splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#28558f 0,#173966 48%,#102747 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
+#edukongo-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#edukongo-splash .splash-content{display:grid;justify-items:center;gap:1rem;text-align:center;padding:2rem}
+#edukongo-splash .splash-logo{width:clamp(130px,25vw,190px);height:auto;filter:drop-shadow(0 12px 22px #071a3780);animation:splash-logo-in .9s cubic-bezier(.2,.8,.2,1) both,splash-logo-float 2s ease-in-out .9s infinite}
+#edukongo-splash .splash-title{font-size:clamp(2rem,7vw,3rem);font-weight:800;letter-spacing:-.055em;line-height:1;margin:0;animation:splash-text-in .7s .2s both}
+#edukongo-splash .splash-subtitle{margin:0;color:#d5e5fb;font-size:.95rem;letter-spacing:.08em;text-transform:uppercase;animation:splash-text-in .7s .35s both}
+#edukongo-splash .splash-loader{width:112px;height:3px;background:#ffffff35;border-radius:99px;overflow:hidden;margin-top:.5rem}
+#edukongo-splash .splash-loader:after{content:"";display:block;width:42%;height:100%;background:#f5c45e;border-radius:99px;animation:splash-loading 1.15s ease-in-out infinite}
+@keyframes splash-logo-in{from{opacity:0;transform:translateY(20px) scale(.72) rotate(-7deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@keyframes splash-logo-float{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes splash-text-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes splash-loading{from{transform:translateX(-110%)}to{transform:translateX(250%)}}
+@media(prefers-reduced-motion:reduce){#edukongo-splash *,#edukongo-splash *:after{animation:none!important;transition:none!important}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -2032,5 +2047,38 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
 void boot();
 })();
 </script>
+
+<script>
+(()=> {
+  const logo=document.querySelector("header .school-logo");
+  if(!logo || document.getElementById("edukongo-splash")) return;
+  const splash=document.createElement("div");
+  splash.id="edukongo-splash";
+  splash.setAttribute("role","status");
+  splash.setAttribute("aria-label","Ouverture d'EduKongo");
+  const content=document.createElement("div");
+  content.className="splash-content";
+  const mark=logo.cloneNode(true);
+  mark.classList.add("splash-logo");
+  mark.setAttribute("aria-hidden","true");
+  const title=document.createElement("h1");
+  title.className="splash-title";
+  title.textContent="EduKongo";
+  const subtitle=document.createElement("p");
+  subtitle.className="splash-subtitle";
+  subtitle.textContent="La gestion scolaire, simplement";
+  const loader=document.createElement("div");
+  loader.className="splash-loader";
+  loader.setAttribute("aria-hidden","true");
+  content.append(mark,title,subtitle,loader);
+  splash.append(content);
+  document.body.append(splash);
+  window.setTimeout(()=>{
+    splash.classList.add("is-leaving");
+    window.setTimeout(()=>splash.remove(),500);
+  },1900);
+})();
+</script>
+
 </body>
 </html>
