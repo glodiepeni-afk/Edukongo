@@ -159,14 +159,14 @@ $$;
 
 create or replace function public.edukongo_platform_owner_audit_write(p_action text,p_target_type text,p_target_id text default null,p_details jsonb default '{}'::jsonb)
 returns boolean language plpgsql security definer set search_path=public,auth
-as $
+as $owner_audit$
 begin
   if not public.edukongo_platform_owner_check() then raise exception 'Accès réservé au propriétaire de la plateforme.'; end if;
   insert into public.edukongo_platform_audit(actor,action,target_type,target_id,details)
   values(auth.uid(),left(coalesce(p_action,'action'),100),left(coalesce(p_target_type,'platform'),80),left(p_target_id,200),coalesce(p_details,'{}'::jsonb));
   return true;
 end;
-$;
+$owner_audit$;
 
 create or replace function public.edukongo_platform_owner_audit_list(p_limit integer default 50)
 returns jsonb language plpgsql stable security definer set search_path=public,auth
@@ -206,10 +206,10 @@ grant execute on function public.edukongo_platform_owner_audit_list(integer) to 
 -- Fonction sécurisée utilisée par les politiques RLS pour vérifier l'état d'une école.
 create or replace function public.edukongo_platform_school_is_active(p_school uuid)
 returns boolean language sql stable security definer set search_path=public
-as $
+as $school_active$
   select not exists(select 1 from public.edukongo_platform_school_controls c
     where c.school_id=p_school and c.status='suspended');
-$;
+$school_active$;
 revoke all on function public.edukongo_platform_school_is_active(uuid) from public,anon;
 grant execute on function public.edukongo_platform_school_is_active(uuid) to authenticated;
 
@@ -227,8 +227,7 @@ create policy school_admin_update on public.edukongo_schools
   for update to authenticated using (
     exists (select 1 from public.edukongo_school_admins a
       where a.school_id = edukongo_schools.id and a.user_id = (select auth.uid()))
-    and not exists (select 1 from public.edukongo_platform_school_controls c
-      where c.school_id = edukongo_schools.id and c.status = 'suspended')
+    and public.edukongo_platform_school_is_active(edukongo_schools.id)
   ) with check (
     exists (select 1 from public.edukongo_school_admins a
       where a.school_id = edukongo_schools.id and a.user_id = (select auth.uid()))
