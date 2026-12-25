@@ -207,22 +207,16 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 .welcome-flag,.welcome-flag.welcome-flag-primary{animation:none;transform:none;filter:none;width:clamp(78px,11vw,112px);height:clamp(52px,7.3vw,75px);font-size:0}
 .welcome-flag.welcome-flag-primary{width:clamp(150px,24vw,250px);height:clamp(100px,16vw,166px)}
 .welcome-flag-stage{row-gap:2.4rem;margin-bottom:2.4rem}
-.wf-flag{display:flex;width:100%;height:100%}
-.wf-pole{flex:none;width:5px;height:135%;border-radius:6px 6px 2px 2px;background:linear-gradient(90deg,#6b7280,#f3f4f6,#6b7280)}
-.wf-cloth{display:flex;flex:1;height:100%;filter:drop-shadow(0 8px 10px #061b3d55)}
-.wf-cloth i{flex:1;margin-right:-.5px;animation:wfWave 2.2s linear infinite}
-@keyframes wfWave{0%,50%,100%{transform:translateY(0);filter:brightness(1)}25%{transform:translateY(calc(var(--a)*9%));filter:brightness(calc(1 - var(--a)*.22))}75%{transform:translateY(calc(var(--a)*-9%));filter:brightness(calc(1 + var(--a)*.18))}}
-@media(prefers-reduced-motion:reduce){.wf-cloth i{animation:none}}
 .hero.hero-flags{position:relative;overflow:hidden;isolation:isolate;min-height:200px;display:flex;flex-direction:column;justify-content:flex-end;background:#10264a}
 .hero-flags>h2,.hero-flags>p{position:relative;color:#fff;text-shadow:0 2px 8px #000c}
-.flag-backdrop{position:absolute;inset:-14% 0;z-index:-1;display:flex;pointer-events:none}
-.flag-backdrop .wf-flag{flex:1;min-width:0;height:100%}.flag-backdrop .wf-pole{display:none}.flag-backdrop .wf-cloth{filter:none}
+.flag-backdrop{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.flag-canvas{display:block;width:100%;height:100%}
 .hero.hero-flags::before{content:none}
 .hero.hero-flags::after{content:"";position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;transform:none;opacity:1;z-index:-1;background:linear-gradient(0deg,#06142bb3,#06142b00 75%)}
 @media print{.flag-backdrop{display:none}}
 .launch-hero.hero-flags{position:relative;overflow:hidden;isolation:isolate}
 .launch-hero.hero-flags::before{content:none}
-.launch-hero.hero-flags::after{content:"";position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;transform:none;opacity:1;z-index:-1;background:linear-gradient(90deg,#06142ba6,#06142b4d 55%,#06142b00)}
+.launch-hero.hero-flags::after{content:"";position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;transform:none;opacity:1;z-index:-1;background:linear-gradient(90deg,#06142bb8,#06142b59 48%,#06142b00 78%),radial-gradient(ellipse at center,#0000 55%,#00081a66)}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -776,15 +770,40 @@ const readPrefs=()=>{try{return JSON.parse(localStorage.getItem(PREFS))??{}}catc
 // Dessins : flag-icons 7.6.0 (licence MIT).
 const FLAG_ART={cg:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-cg%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3CclipPath%20id%3D%22cg-a%22%3E%0A%20%20%20%20%20%20%3Cpath%20fill-opacity%3D%22.7%22%20d%3D%22M-79.5%2032h640v480h-640z%22/%3E%0A%20%20%20%20%3C/clipPath%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%20stroke-width%3D%221pt%22%20clip-path%3D%22url%28%23cg-a%29%22%20transform%3D%22translate%2879.5%20-32%29%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff0%22%20d%3D%22M-119.5%2032h720v480h-720z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%2300ca00%22%20d%3D%22M-119.5%2032v480l480-480z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22red%22%20d%3D%22M120.5%20512h480V32z%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",cd:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-cd%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cpath%20fill%3D%22%23007fff%22%20d%3D%22M0%200h640v480H0z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23f7d618%22%20d%3D%22M28.8%2096H96l20.8-67.2L137.6%2096h67.2l-54.4%2041.6%2020.8%2067.2-54.4-41.6-54.4%2041.6%2020.8-67.2zM600%200%200%20360v120h40l600-360V0z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23ce1021%22%20d%3D%22M640%200%200%20384v96L640%2096z%22/%3E%0A%3C/svg%3E",ga:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-ga%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ffe700%22%20d%3D%22M640%20480H0V0h640z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%2336a100%22%20d%3D%22M640%20160H0V0h640z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23006dbc%22%20d%3D%22M640%20480H0V320h640z%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",cm:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20xmlns%3Axlink%3D%22http%3A//www.w3.org/1999/xlink%22%20id%3D%22flag-icons-cm%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cpath%20fill%3D%22%23007a5e%22%20d%3D%22M0%200h213.3v480H0z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23ce1126%22%20d%3D%22M213.3%200h213.4v480H213.3z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23fcd116%22%20d%3D%22M426.7%200H640v480H426.7z%22/%3E%0A%20%20%3Cg%20fill%3D%22%23fcd116%22%20transform%3D%22translate%28320%20240%29scale%287.1111%29%22%3E%0A%20%20%20%20%3Cg%20id%3D%22cm-b%22%3E%0A%20%20%20%20%20%20%3Cpath%20id%3D%22cm-a%22%20d%3D%22M0-8-2.5-.4%201.3.9z%22/%3E%0A%20%20%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-a%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22scale%28-1%201%29%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-b%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22rotate%2872%29%22/%3E%0A%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-b%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22rotate%28144%29%22/%3E%0A%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-b%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22rotate%28-144%29%22/%3E%0A%20%20%20%20%3Cuse%20xlink%3Ahref%3D%22%23cm-b%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20transform%3D%22rotate%28-72%29%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",cf:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-cf%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3CclipPath%20id%3D%22cf-a%22%3E%0A%20%20%20%20%20%20%3Cpath%20fill-opacity%3D%22.7%22%20d%3D%22M-12.4%2032h640v480h-640z%22/%3E%0A%20%20%20%20%3C/clipPath%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%20clip-path%3D%22url%28%23cf-a%29%22%20transform%3D%22translate%2812.4%20-32%29%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%2300f%22%20d%3D%22M-52%2032h719.3v119H-52z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff0%22%20d%3D%22M-52%20391.6h719.3V512H-52z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23009a00%22%20d%3D%22M-52%20271.3h719.3v120.3H-52z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M-52%20151h719.3v120.3H-52z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22red%22%20d%3D%22M247.7%2032.5h119.9V512H247.7z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff0%22%20d%3D%22m99.3%20137.7-31.5-21.8-31.3%2022L47.4%20101%2016.9%2078l38.2-1%2012.5-36.3L80.3%2077l38.1.7L88.2%20101%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",ao:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-ao%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%20stroke-width%3D%221pt%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22red%22%20d%3D%22M0%200h640v243.6H0z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23000001%22%20d%3D%22M0%20236.4h640V480H0z%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cpath%20fill%3D%22%23ffec00%22%20fill-rule%3D%22evenodd%22%20d%3D%22M228.7%20148.2c165.2%2043.3%2059%20255.6-71.3%20167.2l-8.8%2013.6c76.7%2054.6%20152.6%2010.6%20174-46.4%2022.2-58.8-7.6-141.5-92.6-150z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23ffec00%22%20fill-rule%3D%22evenodd%22%20d%3D%22m170%20330.8%2021.7%2010.1-10.2%2021.8-21.7-10.2zm149-99.5h24v24h-24zm-11.7-38.9%2022.3-8.6%208.7%2022.3-22.3%208.7zm-26-29.1%2017.1-16.9%2016.9%2017-17%2016.9zm-26.2-39.8%2022.4%208.4-8.5%2022.4-22.4-8.4zM316%20270l22.3%208.9-9%2022.2-22.2-8.9zm-69.9%2070%2022-9.3%209.5%2022-22%209.4zm-39.5%202.8h24v24h-24zm41.3-116-20.3-15-20.3%2014.6%208-23-20.3-15h24.5l8.5-22.6%207.8%2022.7%2024.7-.3-19.6%2015.3z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23fe0%22%20fill-rule%3D%22evenodd%22%20d%3D%22M336%20346.4c-1.2.4-6.2%2012.4-9.7%2018.2l3.7%201c13.6%204.8%2020.4%209.2%2026.2%2017.5a8%208%200%200%200%2010.2.7s2.8-1%206.4-5c3-4.5%202.2-8-1.4-11.1-11-8-22.9-14-35.4-21.3%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23000001%22%20fill-rule%3D%22evenodd%22%20d%3D%22M365.3%20372.8a4.3%204.3%200%201%201-8.7%200%204.3%204.3%200%200%201%208.6%200zm-21.4-13.6a4.3%204.3%200%201%201-8.7%200%204.3%204.3%200%200%201%208.7%200m10.9%207a4.3%204.3%200%201%201-8.7%200%204.3%204.3%200%200%201%208.7%200%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23fe0%22%20fill-rule%3D%22evenodd%22%20d%3D%22M324.5%20363.7c-42.6-24.3-87.3-50.5-130-74.8-18.7-11.7-19.6-33.4-7-49.9%201.2-2.3%202.8-1.8%203.4-.5%201.5%208%206%2016.3%2011.4%2021.5A5288%205288%200%200%201%20334%20345.6c-3.4%205.8-6%2012.3-9.5%2018z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23ffec00%22%20fill-rule%3D%22evenodd%22%20d%3D%22m297.2%20305.5%2017.8%2016-16%2017.8-17.8-16z%22/%3E%0A%20%20%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223%22%20d%3D%22m331.5%20348.8-125-75.5m109.6%2058.1L274%20304.1m18.2%2042.7L249.3%20322%22/%3E%0A%3C/svg%3E",fr:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-fr%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cpath%20fill%3D%22%23000091%22%20d%3D%22M0%200h213.3v480H0z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M213.3%200h213.4v480H213.3z%22/%3E%0A%20%20%3Cpath%20fill%3D%22%23e1000f%22%20d%3D%22M426.7%200H640v480H426.7z%22/%3E%0A%3C/svg%3E",ci:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-ci%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23009a44%22%20d%3D%22M426.8%200H640v480H426.8z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff8200%22%20d%3D%22M0%200h212.9v480H0z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M212.9%200h214v480h-214z%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E",sn:"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20id%3D%22flag-icons-sn%22%20viewBox%3D%220%200%20640%20480%22%3E%0A%20%20%3Cg%20fill-rule%3D%22evenodd%22%20stroke-width%3D%221pt%22%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%230b7226%22%20d%3D%22M0%200h213.3v480H0z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23ff0%22%20d%3D%22M213.3%200h213.3v480H213.3z%22/%3E%0A%20%20%20%20%3Cpath%20fill%3D%22%23bc0000%22%20d%3D%22M426.6%200H640v480H426.6z%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cpath%20fill%3D%22%230b7226%22%20d%3D%22M342%20218.8h71.8l-56.6%2043.6%2020.7%2069.3-56.6-43.6-56.6%2041.6%2020.7-67.3-56.6-43.6h69.8l22.7-71.3z%22/%3E%0A%3C/svg%3E"};
 const flagIcon=code=>{const i=$("span",{className:"flag-mini"});i.style.backgroundImage=`url("${FLAG_ART[code]}")`;return i};
-// Le tissu est découpé en bandes décalées dans le temps : l'onde part du mât.
-function wavingFlag(code,strips=40){
-  const cloth=$("span",{className:"wf-cloth"});
-  for(let n=0;n<strips;n++){
-    const strip=$("i");
-    strip.style.cssText=`--a:${(n/strips).toFixed(3)};animation-delay:${((n-strips)*.055).toFixed(3)}s;background-image:url("${FLAG_ART[code]}");background-size:${strips*100}% 100%;background-position:${n/(strips-1)*100}% 0`;
-    cloth.append(strip);
-  }
-  return $("span",{className:"wf-flag"},$("span",{className:"wf-pole"}),cloth);
+// Tissu dessiné sur canvas : deux ondes superposées, ombres et reflets suivant la pente.
+function wavingFlag(code){
+  const canvas=$("canvas",{className:"flag-canvas"}),ctx=canvas.getContext("2d"),cloth=document.createElement("canvas"),img=new Image();
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let w=0,h=0,amp=0,last=0,shown=false;
+  const resize=()=>{
+    const scale=Math.min(devicePixelRatio||1,1.5),cw=Math.round(canvas.clientWidth*scale),ch=Math.round(canvas.clientHeight*scale);
+    if(!cw||!ch||(cw===w&&ch===h))return false;
+    w=canvas.width=cw;h=canvas.height=ch;amp=Math.min(h*.055,w*.03);
+    cloth.width=w;cloth.height=Math.ceil(h+amp*4);
+    cloth.getContext("2d").drawImage(img,0,0,cloth.width,cloth.height);
+    return true;
+  };
+  const paint=t=>{
+    ctx.clearRect(0,0,w,h);
+    for(let x=0;x<w;x+=2){
+      const u=x/w,reach=.25+.75*u,a=u*9.5-t*2.1,b=u*17-t*3.2;
+      ctx.drawImage(cloth,x,0,2,cloth.height,x,-amp*2+amp*reach*(Math.sin(a)+.35*Math.sin(b)),2,cloth.height);
+      const light=reach*(Math.cos(a)+.55*Math.cos(b))/1.55;
+      ctx.fillStyle=light>0?`rgba(255,255,255,${light*.2})`:`rgba(0,10,30,${-light*.34})`;
+      ctx.fillRect(x,0,2,h);
+    }
+  };
+  const frame=now=>{
+    if(!canvas.isConnected){if(shown)return;}else shown=true;
+    if(canvas.isConnected&&now-last>=33){
+      const changed=resize();
+      if(w&&(!still||changed)){paint(still?1:now/1000);last=now}
+    }
+    requestAnimationFrame(frame);
+  };
+  img.onload=()=>requestAnimationFrame(frame);
+  img.src=FLAG_ART[code].replace("%3Csvg%20","%3Csvg%20width%3D%22640%22%20height%3D%22480%22%20");
+  return canvas;
 }
 const FLAG_OPTIONS=[["cg","🇨🇬 République du Congo"],["cd","🇨🇩 République démocratique du Congo"],["ga","🇬🇦 Gabon"],["cm","🇨🇲 Cameroun"],["cf","🇨🇫 République centrafricaine"],["ao","🇦🇴 Angola"],["fr","🇫🇷 France"],["ci","🇨🇮 Côte d’Ivoire"],["sn","🇸🇳 Sénégal"]];
 const savePrefs=patch=>{try{localStorage.setItem(PREFS,JSON.stringify({...readPrefs(),...patch}))}catch{alert("Préférences non enregistrées sur cet appareil.")}};
