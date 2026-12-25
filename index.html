@@ -1965,34 +1965,44 @@ views["Comptes élèves"]=()=>{
     parents=parentResult.parents??[];
     if(mode==="students")renderStudents();else renderParents();
   };
-  const modePicker=$("div",{className:"account-mode-tabs", "aria-label":"Type de comptes à gérer"},
-    btn("👨‍🎓 Comptes élèves",()=>{mode="students";modePicker.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===0)))}),
-    btn("👪 Comptes parents",()=>{mode="parents";modePicker.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===1)))}));
-  modePicker.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===0)));
-  show($("h2",{textContent:"Accès au portail élèves et parents"}),
-    $("p",{textContent:"Choisissez d’abord le type de compte à gérer, puis connectez-vous avec le mot de passe Supabase du directeur."}),
-    modePicker,
+  const renderChoice=()=>show(
+    $("div",{className:"student-accounts-screen"},
+      $("header",{className:"module-hero"},
+        $("span",{className:"module-eyebrow",textContent:"GESTION DES ACCÈS"}),
+        $("h2",{textContent:"Choisir l’espace à gérer"}),
+        $("p",{textContent:"La connexion directeur est validée. Ouvrez maintenant la page correspondant au type de compte."})),
+      $("div",{className:"account-mode-tabs account-mode-cards","aria-label":"Espaces de gestion"},
+        btn("👨‍🎓 Ouvrir les comptes élèves",()=>openMode("students")),
+        btn("👪 Ouvrir les comptes parents",()=>openMode("parents"))),
+      btn("← Retour à la connexion",()=>{token="";renderLogin()},"route-back")));
+  const openMode=async(next)=>{
+    mode=next;selectedClass=null;status.textContent="Chargement de l’espace…";
+    try{
+      await load();
+      show($("div",{className:"student-accounts-screen"},
+        btn("← Retour aux espaces",renderChoice,"route-back"),
+        $("header",{className:"module-hero"},
+          $("span",{className:"module-eyebrow",textContent:"GESTION DES ACCÈS"}),
+          $("h2",{textContent:mode==="students"?"Comptes élèves":"Comptes parents"}),
+          $("p",{textContent:mode==="students"?"Créez et gérez les accès individuels des élèves.":"Associez les parents à leurs enfants et gérez chaque association."})),
+        status,credentials,area));
+      if(mode==="students")renderStudents();else renderParents();
+    }catch(e){status.textContent=e.message;area.replaceChildren()}
+  };
+  const renderLogin=()=>show(
+    $("h2",{textContent:"Accès au portail élèves et parents"}),
+    $("p",{textContent:"Connectez-vous avec le mot de passe Supabase du directeur pour accéder ensuite aux pages de gestion des comptes."}),
     form(async()=>{
       if(busy)return;busy=true;status.textContent="Vérification du compte directeur…";
       try{
         token=await cloudLogin(cfg.url,cfg.key,cfg.mail,password.value);password.value="";
-        await load();status.textContent="Comptes chargés.";
-        show($("div",{className:"student-accounts-screen"},
-          btn("← Retour à la connexion",()=>renderWorkspace("Comptes élèves"),"route-back"),
-          $("header",{className:"module-hero"},
-            $("span",{className:"module-eyebrow",textContent:"GESTION DES ACCÈS"}),
-            $("h2",{textContent:"Comptes élèves et parents"}),
-            $("p",{textContent:"Gérez séparément les accès des élèves et les associations des parents."})),
-          status,credentials,
-          $("div",{className:"account-mode-tabs", "aria-label":"Choisir la gestion des comptes"},
-            btn("👨‍🎓 Comptes élèves",()=>{mode="students";selectedClass=null;renderStudents()}),
-            btn("👪 Comptes parents",()=>{mode="parents";selectedClass=null;renderParents()})),
-          area));
-        if(mode==="students")renderStudents();else renderParents();
-      }catch(e){status.textContent=e.message;area.replaceChildren()}
+        status.textContent="Connexion réussie.";
+        renderChoice();
+      }catch(e){status.textContent=e.message}
       finally{busy=false}
-    },"Gérer les accès",field("Mot de passe Supabase du directeur",visibleSecret(password))),
-    status,credentials,area);
+    },"Se connecter",field("Mot de passe Supabase du directeur",visibleSecret(password))),
+    status);
+  renderLogin();
 };
 
 const BLOCKS="edukongo.blocks";
