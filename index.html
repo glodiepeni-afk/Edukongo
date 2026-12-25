@@ -1526,7 +1526,7 @@ views.Synchronisation=()=>{
       // Démarre une seule fois l’essai des écoles existantes, à la première connexion Internet du directeur.
       await call("/rest/v1/rpc/edukongo_school_trial_start",{method:"POST",body:JSON.stringify({p_school_id:sid})});
       const entitlement=await call("/rest/v1/rpc/edukongo_school_access_check",{method:"POST",body:JSON.stringify({p_school_id:sid})});
-      try{localStorage.setItem("edukongo.trial."+sid,JSON.stringify(entitlement))}catch{}
+      try{localStorage.setItem("edukongo.trial."+sid,JSON.stringify(entitlement));localStorage.setItem("edukongo.active.trial",JSON.stringify({school_id:sid,...entitlement}))}catch{}
       if(!entitlement?.allowed)throw Error("Accès de l’établissement suspendu : la période gratuite est terminée. Ouvrez Abonnement pour régler les 1 600 FCFA et rétablir les accès.");
       const rows=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&select=id,name,data,version");
       const row=rows[0];if(!row||!valid(row.data))throw Error("École inaccessible ou données du serveur invalides.");
@@ -1631,7 +1631,21 @@ views["Comptes élèves"]=()=>{
 
 const BLOCKS="edukongo.blocks";
 const readBlocks=()=>{try{return JSON.parse(localStorage.getItem(BLOCKS))??{}}catch{return{}}};
-const allowed=r=>(RIGHTS[r]??[]).filter(n=>r==="Directeur"||!readBlocks()[r]?.includes(n));
+// Verrou local de secours : l'échéance serveur reste la référence dès qu'Internet revient.
+const localTrialLocked=()=>{
+  try{
+    const e=JSON.parse(localStorage.getItem("edukongo.active.trial")||"null");
+    if(!e)return false;
+    if(e.bypass===true)return false;
+    if(e.allowed===false)return true;
+    const expiry=e.subscription_expires_at||e.trial_expires_at;
+    return !!expiry&&Date.parse(expiry)<=Date.now();
+  }catch{return false}
+};
+const allowed=r=>{
+  if(localTrialLocked())return r==="Directeur"?(RIGHTS[r]??[]).filter(n=>n==="Abonnement"):[];
+  return (RIGHTS[r]??[]).filter(n=>r==="Directeur"||!readBlocks()[r]?.includes(n));
+};
 views.Restrictions=()=>{
   const blocks=readBlocks();
   const people=()=>readAccounts().filter(a=>a.role!=="Directeur").map(a=>{
@@ -1694,6 +1708,9 @@ async function installStaff(container){
     }catch{return false}
   });
   const open=async(host,publicKey,mail,password,m,token,code)=>{
+    const entitlement=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_school_access_check",{p_school_id:m.id});
+    try{rawStore.setItem("edukongo.trial."+m.id,JSON.stringify(entitlement));rawStore.setItem("edukongo.active.trial",JSON.stringify({school_id:m.id,...entitlement}))}catch{}
+    if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 1 600 FCFA.");
     const previous=cached(host,mail,m.id,m.role),snapshot=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_staff_read",{p_school:m.id});
     if(snapshot.role!==m.role||!valid(snapshot.data))throw Error("Accès ou données invalides.");
     if(code.length<6)throw Error("Choisissez un code local de chiffrement de 6 caractères minimum.");
@@ -2894,7 +2911,19 @@ function route(){
   }else if(section==="a-propos"){renderCompany()}
   else if(!section||section==="accueil"){
     hideWorkspace();
-    if(role){
+    if(role&&localTrialLocked()){
+      document.getElementById("app-intro").hidden=true;
+      if(role==="Directeur"){
+        home.replaceChildren($("section",{className:"auth-panel"},
+          $("h2",{textContent:"Abonnement requis"}),
+          $("p",{textContent:"La période gratuite de 30 jours est terminée. Les accès de l’établissement sont suspendus. Réglez 1 600 FCFA pour 30 jours afin de rétablir les accès."}),
+          btn("Payer l’abonnement",()=>navigate("#/rubrique/Abonnement"))));
+      }else{
+        home.replaceChildren($("section",{className:"auth-panel"},
+          $("h2",{textContent:"Établissement suspendu"}),
+          $("p",{textContent:"L’abonnement de votre établissement a expiré. Contactez le directeur pour rétablir les accès."})));
+      }
+    }else if(role){
       document.getElementById("app-intro").hidden=true;dashboard();
       [...nav.children].forEach((b,i)=>b.setAttribute("aria-current",i===0?"page":"false"));
       document.title="Tableau de bord · EduKongo";
