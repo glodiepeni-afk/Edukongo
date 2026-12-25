@@ -1979,8 +1979,9 @@ views["Abonnement"]=()=>{
     finally{busy=false}
   },"Payer 1 600 FCFA",field("Opérateur mobile",provider),field("Numéro Mobile Money (242XXXXXXXXX)",phone));
   let manualRequestId="";
+  const manualProvider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]);
   const manualPhone=input({type:"tel",placeholder:"242XXXXXXXXX",inputMode:"numeric",pattern:"242[0-9]{9}"});
-  const manualReference=input({type:"text",placeholder:"Référence exacte du transfert MTN",maxLength:120});
+  const manualReference=input({type:"text",placeholder:"Référence exacte du transfert",maxLength:120});
   const manualCode=input({type:"text",inputMode:"numeric",placeholder:"Code à 6 chiffres",maxLength:6});
   const manualStatus=$("p",{role:"status"});
   const manualRequest=form(async()=>{
@@ -1988,13 +1989,13 @@ views["Abonnement"]=()=>{
     if(!host||!key||!schoolId||!cfg.binding)throw Error("Associez d’abord cette école à Supabase dans Synchronisation.");
     const cleanPhone=manualPhone.value.replace(/[\\s+()-]/g,"");
     if(!/^242[0-9]{9}$/.test(cleanPhone))throw Error("Saisissez le numéro de téléphone au format 242XXXXXXXXX.");
-    if(manualReference.value.trim().length<4)throw Error("Saisissez la référence de transaction MTN.");
+    if(manualReference.value.trim().length<4)throw Error("Saisissez la référence exacte de la transaction.");
     busy=true;manualStatus.textContent="Envoi de la demande…";
     try{
       if(!session)session=await cloudAuth(host,key,email.value.trim(),password.value);
       const response=await fetch(host+"/functions/v1/edukongo-manual-mtn",{
         method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
-        body:JSON.stringify({action:"request",school_id:schoolId,phone:cleanPhone,transaction_reference:manualReference.value.trim()})
+        body:JSON.stringify({action:"request",school_id:schoolId,provider:manualProvider.value,phone:cleanPhone,transaction_reference:manualReference.value.trim()})
       });
       const result=await response.json().catch(()=>null);
       if(!response.ok)throw Error(result?.error??"Impossible de créer la demande.");
@@ -2002,7 +2003,7 @@ views["Abonnement"]=()=>{
       manualStatus.textContent="Demande enregistrée. Saisissez le code reçu par e-mail pour la transmettre à la vérification du propriétaire.";
     }catch(e){manualStatus.textContent=e.message}
     finally{busy=false}
-  },"Envoyer le code de vérification",field("Numéro utilisé pour le paiement MTN",manualPhone),field("Référence de transaction MTN",manualReference));
+  },"Envoyer le code de vérification",field("Opérateur utilisé",manualProvider),field("Numéro utilisé pour le paiement (242XXXXXXXXX)",manualPhone),field("Référence de transaction",manualReference));
   const manualVerify=form(async()=>{
     if(busy)return;
     if(!manualRequestId)throw Error("Créez d’abord une demande de paiement.");
@@ -2015,13 +2016,13 @@ views["Abonnement"]=()=>{
       });
       const result=await response.json().catch(()=>null);
       if(!response.ok)throw Error(result?.error??"Code non vérifié.");
-      manualStatus.textContent="Adresse e-mail vérifiée. Votre demande attend maintenant le contrôle du paiement MTN par le propriétaire. L’abonnement n’est pas encore activé.";
+      manualStatus.textContent="Adresse e-mail vérifiée. Votre demande attend maintenant le contrôle du paiement par le propriétaire. L’abonnement n’est pas encore activé.";
       manualCode.value="";
     }catch(e){manualStatus.textContent=e.message}
     finally{busy=false}
   },"Confirmer le code",field("Code reçu par e-mail",manualCode));
   const manualPanel=$("section",{className:"admin-request-card"},
-    $("h3",{textContent:"Paiement MTN manuel"}),
+    $("h3",{textContent:"Paiement mobile manuel"}),
     $("p",{textContent:"Tarif : 1 600 FCFA pour 30 jours. Effectuez le transfert vers l’un des numéros marchands ci-dessous, puis saisissez votre numéro payeur et la référence exacte de la transaction."}),
     $("div",{className:"admin-request-card"},
       $("p",{textContent:"MTN Mobile Money · Congo (+242)"}),
@@ -2560,7 +2561,7 @@ function platformAdmin(container){
       $("div",{className:"admin-school-list"},...(list.length?list:[$("p",{textContent:"Aucune formule créée."})])));
   };
   const renderManualPayments=async()=>{
-    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements MTN manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand MTN avant toute approbation. L’approbation seule active l’abonnement pour 30 jours."})),
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement pour 30 jours."})),
       $("p",{textContent:"Chargement des demandes…"}));
     try{
       const rows=await rpc("edukongo_manual_payment_owner_list");
@@ -2571,16 +2572,16 @@ function platformAdmin(container){
           $("span",{className:"admin-status-pill "+(r.status==="approved"?"status-approved":r.status==="rejected"?"status-rejected":"status-pending"),
             textContent:({pending_owner_review:"À vérifier",approved:"Approuvé",rejected:"Refusé"}[r.status]??r.status)})),
         $("p",{textContent:"École : "+r.school_id}),
-        $("p",{textContent:"Montant : "+r.amount+" FCFA · Opérateur : MTN"}),
+        $("p",{textContent:"Montant : "+r.amount+" FCFA · Opérateur : "+(r.provider==="AIRTEL"?"Airtel Money":"MTN Mobile Money")}),
         $("p",{textContent:"Téléphone payeur : "+r.customer_phone}),
-        $("p",{textContent:"Référence MTN : "+r.transaction_reference}),
+        $("p",{textContent:"Référence de transaction : "+r.transaction_reference}),
         $("p",{className:"sub",textContent:"Demande : "+new Date(r.created_at).toLocaleString("fr-FR")}),
         ...(r.status==="pending_owner_review"?[
           form(async()=>{
             if(busy)return;
-            if(!confirm("Confirmer que le paiement de 1 600 FCFA est visible et réussi dans le compte marchand MTN ?"))return;
+            if(!confirm("Confirmer que le paiement de 1 600 FCFA est visible et réussi dans le compte marchand correspondant ?"))return;
             busy=true;status.textContent="Approbation du paiement…";
-            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand MTN."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de 30 jours.")}
+            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de 30 jours.")}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
           },"Approuver après vérification"),
           form(async(note)=>{
@@ -2591,7 +2592,7 @@ function platformAdmin(container){
         ]:[]),
         ...(r.review_note?[$("p",{className:"sub",textContent:"Note : "+r.review_note})]:[])
       ));
-      content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements MTN manuels"}),$("p",{textContent:"Vérifiez chaque transaction dans votre compte marchand MTN. Ne validez jamais sur la seule base du code e-mail."})),
+      content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements MTN manuels"}),$("p",{textContent:"Vérifiez chaque transaction dans le compte marchand correspondant. Ne validez jamais sur la seule base du code e-mail."})),
         $("div",{className:"admin-request-list"},...(cards.length?cards:[$("p",{textContent:"Aucune demande MTN à afficher."})])));
     }catch(e){content.replaceChildren($("p",{role:"alert",textContent:e.message}))}
   };
