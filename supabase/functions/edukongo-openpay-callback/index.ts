@@ -60,8 +60,18 @@ async function processCallback(raw: string, headers: Headers) {
       headers: { "XO-API-KEY": apiKey, "Accept": "application/json" }
     });
   const verified = await verify.json().catch(() => null);
+  // OpenPay's dashboard connectivity test may send a synthetic reference.
+  // A 404 means there is no real transaction to process: acknowledge/ignore it,
+  // never activate a subscription from a test or unknown reference.
+  if (verify.status === 404) {
+    console.info("[EduKongo callback] Référence inconnue (test de connexion ou transaction introuvable) : aucun abonnement modifié");
+    return;
+  }
   if (!verify.ok || !verified || verified.reference !== payload.reference) {
-    console.error("[EduKongo callback] Vérification OpenPay échouée", { httpStatus: verify.status });
+    console.error("[EduKongo callback] Vérification OpenPay échouée", {
+      httpStatus: verify.status,
+      responseReceived: !!verified
+    });
     return;
   }
   const amount = Math.round(Number(verified.amount));
