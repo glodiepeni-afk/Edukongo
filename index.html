@@ -452,7 +452,7 @@ function students(){
   const draw=()=>list.replaceChildren($("div",{className:"quick-actions"},btn("Tous présents",()=>mark(true)),btn("Tous absents",()=>mark(false))),table(["Élève","Présent"],inClass(cls.value).map(s=>{
     const box=$("input",{type:"checkbox",checked:db.attendance[date.value]?.[s.id]!==false});box.dataset.id=s.id;return[s.name,box]})));
   cls.onchange=date.onchange=draw;draw();
-  show(form(async()=>{const day=db.attendance[date.value]??={};list.querySelectorAll("[data-id]").forEach(b=>day[b.dataset.id]=b.checked);await save(false);notify("Appel enregistré.")},"Enregistrer l’appel",field("Classe",cls),field("Date",date),list));
+  show(form(async()=>{const day=db.attendance[date.value]??={};list.querySelectorAll("[data-id]").forEach(b=>day[b.dataset.id]=b.checked);await save(false);notify("Appel enregistré.")},"Enregistrer l’appel",field("Classe",cls),field("Date",date),list),btn("Élèves souvent absents",frequentAbsences,"noprint"));
 }
 function grades(){
   if(needStudents())return;
@@ -1224,6 +1224,32 @@ for(const event of ["online","offline"])window.addEventListener(event,()=>{
   document.querySelectorAll(".network-indicator").forEach(el=>el.textContent=navigator.onLine?"Navigateur en ligne":"Navigateur hors ligne");
   if(navigator.onLine)queueAutoSync();
 });
+// Seuil fixé par le directeur, partagé par l'alerte et la page de suivi.
+const absenceLimit=()=>{const n=db.schoolProfile?.absenceLimit;return Number.isInteger(n)&&n>=0?n:10};
+function frequentAbsences(){
+  const month=input({type:"month",value:today().slice(0,7),required:false}),
+    cls=select([["","Toutes les classes"],...orderedClasses().map(c=>[c,c])]),out=$("div");
+  const draw=()=>{
+    const limit=absenceLimit(),days=Object.entries(db.attendance??{}).filter(([d])=>d.startsWith(month.value));
+    const rows=db.students.filter(x=>!cls.value||x.cls===cls.value).map(x=>{
+      const calls=days.filter(([,day])=>typeof day?.[x.id]==="boolean"),absent=calls.filter(([,day])=>day[x.id]===false).map(([d])=>d).sort();
+      return{...x,absent:absent.length,rate:calls.length?Math.round(absent.length/calls.length*100):0,last:absent.at(-1)};
+    }).filter(x=>x.absent>limit).sort((a,b)=>b.absent-a.absent||a.name.localeCompare(b.name,"fr"));
+    out.replaceChildren($("p",{textContent:`Élèves avec plus de ${limit} absence(s) : ${rows.length}.`}),
+      ...(rows.length?[table(["Élève","Classe","Absences","Taux","Dernière absence"],rows.map(x=>[x.name,x.cls,String(x.absent),x.rate+" %",x.last]))]:[]));
+  };
+  const limit=input({type:"number",min:0,max:200,step:1,value:absenceLimit()});
+  const setLimit=form(async()=>{
+    const before=db.schoolProfile;
+    db.schoolProfile={...before,absenceLimit:Math.max(0,Math.trunc(Number(limit.value)))};
+    try{await save(false)}catch(e){db.schoolProfile=before;throw e}
+    draw();notify("Seuil enregistré.");
+  },"Enregistrer le seuil",field("Signaler à partir de plus de (absences)",limit));
+  month.onchange=cls.onchange=draw;
+  detailPage(schoolDocHeader(),$("h2",{textContent:"Élèves souvent absents"}),...(role==="Directeur"?[setLimit]:[]),
+    $("div",{className:"noprint"},field("Mois (vide = tous)",month),field("Classe",cls)),out,btn("Imprimer",()=>window.print(),"noprint"));
+  draw();
+}
 function monthlyAbsenceWarnings(){
   const counts=new Map();
   for(const [date,day] of Object.entries(db.attendance??{})){
@@ -1232,7 +1258,7 @@ function monthlyAbsenceWarnings(){
       const key=student.id+"|"+date.slice(0,7),row=counts.get(key)??{student,month:date.slice(0,7),count:0};row.count++;counts.set(key,row);
     }
   }
-  return [...counts.values()].filter(x=>x.count>10).sort((a,b)=>b.count-a.count||a.student.name.localeCompare(b.student.name,"fr"));
+  return [...counts.values()].filter(x=>x.count>absenceLimit()).sort((a,b)=>b.count-a.count||a.student.name.localeCompare(b.student.name,"fr"));
 }
 function flagBackdrop(code){
   const back=$("div",{className:"flag-backdrop"},wavingFlag(code));
@@ -1250,7 +1276,7 @@ function dashboard(){
   const tiles=workspaceLauncher(allowed(role));
   home.replaceChildren($("section",{className:"hero hero-flags"},flags,$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
     ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",async()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;await save(false);closeWorkspacePage();dashboard()}}))]:[]),
-    ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de 10 absences ce mois : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
+    ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de "+absenceLimit()+" absences : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
     ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
     $("h2",{className:"section-title",textContent:"Vue d’ensemble"}),$("div",{className:"cards"},...stats),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
