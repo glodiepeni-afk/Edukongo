@@ -3251,31 +3251,9 @@ function studentPortal(){
     password=input({type:"password",autocomplete:"current-password",placeholder:"Mot de passe"}),
     term=select([["","Toutes les notes"],["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]),
     status=$("p",{role:"status"}),result=$("div");
-  let busy=false,session=null;
-  const renderBulletin=data=>{
-    const pupil=data.student??{},payment=data.payment??{};
-    result.replaceChildren(
-      $("section",{className:"notice"},$("strong",{textContent:pupil.name??pupil.nom??"Mon bulletin"}),
-        $("p",{textContent:[pupil.cls??"",data.school??""].filter(Boolean).join(" · ")}),
-        $("p",{textContent:"Année scolaire : "+(data.school_year??"—")}),
-        $("p",{textContent:"Frais de scolarité : "+Number(payment.paid??0).toLocaleString("fr-FR")+" / "+Number(payment.annual_fee??0).toLocaleString("fr-FR")+" FCFA · Solde : "+Number(payment.remaining??0).toLocaleString("fr-FR")+" FCFA"})),
-      $("h3",{textContent:"Résultats scolaires"}),
-      table(["Matière","Note","Coefficient"],(data.grades??[]).map(g=>[g.subject??"—",g.note==null?"—":String(g.note)+"/20",String(g.coef??1)])),
-      $("h3",{textContent:"Moyenne générale : "+(data.average==null?"—":Number(data.average).toFixed(2)+"/20")}),
-      btn("Actualiser mes résultats",load));
-  };
-  const load=async()=>{
-    if(!session?.access_token)throw Error("Connectez-vous pour consulter votre bulletin.");
-    const host=url.value.trim().replace(/\/$/,""),publicKey=key.value.trim();
-    let bulletinError=null;
-    try{
-      const data=await cloudRequest(host,publicKey,session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
-      renderBulletin(data);
-    }catch(e){
-      bulletinError=e;
-      result.replaceChildren($("section",{className:"notice"},$("strong",{textContent:"Bulletin scolaire"}),$("p",{textContent:e.message||"Bulletin momentanément indisponible."})));
-    }
-    const messages=await cloudRequest(host,publicKey,session.access_token,"/rest/v1/rpc/edukongo_student_messages",{});
+  let busy=false,session=null,accountKind=null,parentChildren=[],selectedChild=null;
+  const host=()=>url.value.trim().replace(/\/$/,""),publicKey=()=>key.value.trim();
+  const renderMessages=messages=>{
     const inbox=$("section",{className:"notice student-inbox"});
     const unread=(messages??[]).filter(m=>!m.readAt).length;
     inbox.append($("h3",{textContent:"Messages de l’établissement"+(unread?" · "+unread+" nouveau(x)":"")}));
@@ -3290,23 +3268,94 @@ function studentPortal(){
       inbox.append(item);
     }
     result.append(inbox);
+  };
+  const renderBulletin=data=>{
+    const pupil=data.student??{},payment=data.payment??{};
+    result.replaceChildren(
+      $("section",{className:"notice"},
+        $("strong",{textContent:pupil.name??pupil.nom??"Mon bulletin"}),
+        $("p",{textContent:[pupil.cls??"",data.school??""].filter(Boolean).join(" · ")}),
+        $("p",{textContent:"Année scolaire : "+(data.school_year??"—")}),
+        $("p",{textContent:"Frais de scolarité : "+Number(payment.paid??0).toLocaleString("fr-FR")+" / "+Number(payment.annual_fee??0).toLocaleString("fr-FR")+" FCFA · Solde : "+Number(payment.remaining??0).toLocaleString("fr-FR")+" FCFA")),
+      $("h3",{textContent:"Résultats scolaires"}),
+      table(["Matière","Note","Coefficient"],(data.grades??[]).map(g=>[g.subject??"—",g.note==null?"—":String(g.note)+"/20",String(g.coef??1)])),
+      $("h3",{textContent:"Moyenne générale : "+(data.average==null?"—":Number(data.average).toFixed(2)+"/20")}),
+      btn("Actualiser mes résultats",loadCurrent));
+  };
+  const renderParentChooser=()=>{
+    const chooser=$("section",{className:"notice"});
+    chooser.append($("h3",{textContent:"Choisir un enfant"}));
+    chooser.append($("p",{textContent:"Votre compte est associé à "+parentChildren.length+" enfant(s). Sélectionnez le dossier à consulter."}));
+    for(const child of parentChildren){
+      const pupil=child.student??{};
+      chooser.append(btn(String(pupil.name??pupil.nom??"Élève")+" · "+String(pupil.cls??"Classe non précisée")+" · "+String(child.school??"Établissement"),
+        async()=>{selectedChild=child;await loadParentChild() },"parent-child-choice"));
+    }
+    result.replaceChildren(chooser);
+    status.textContent="Bienvenue dans votre espace parent.";
+  };
+  const loadStudent=async()=>{
+    if(!session?.access_token)throw Error("Connectez-vous pour consulter votre bulletin.");
+    let bulletinError=null;
+    try{
+      const data=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
+      renderBulletin(data);
+    }catch(e){
+      bulletinError=e;
+      result.replaceChildren($("section",{className:"notice"},$("strong",{textContent:"Bulletin scolaire"}),$("p",{textContent:e.message||"Bulletin momentanément indisponible."})));
+    }
+    const messages=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_student_messages",{});
+    renderMessages(messages);
     if(bulletinError)throw bulletinError;
+  };
+  const loadParentChild=async()=>{
+    if(!session?.access_token||!selectedChild)throw Error("Sélectionnez un enfant.");
+    const params={p_school_id:selectedChild.school_id,p_student_id:selectedChild.student_id,p_term:term.value||null};
+    let bulletinError=null;
+    try{
+      const data=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_parent_bulletin",params);
+      renderBulletin(data);
+    }catch(e){
+      bulletinError=e;
+      result.replaceChildren($("section",{className:"notice"},$("strong",{textContent:"Bulletin scolaire"}),$("p",{textContent:e.message||"Bulletin momentanément indisponible."})));
+    }
+    const messages=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_parent_messages",{
+      p_school_id:selectedChild.school_id,p_student_id:selectedChild.student_id
+    });
+    const back=btn("← Choisir un autre enfant",renderParentChooser,"route-back");
+    result.prepend(back);
+    renderMessages(messages);
+    if(bulletinError)throw bulletinError;
+  };
+  const loadCurrent=()=>accountKind==="parent"?(selectedChild?loadParentChild():Promise.resolve(renderParentChooser())):loadStudent();
+  const detectAccount=async()=>{
+    try{
+      const children=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_parent_children",{});
+      if(Array.isArray(children)&&children.length){
+        accountKind="parent";parentChildren=children;selectedChild=null;renderParentChooser();return;
+      }
+    }catch{}
+    accountKind="student";
+    await loadStudent();
   };
   home.replaceChildren($("section",{className:"auth-panel"},
     $("h2",{textContent:"Mon espace scolaire"}),
-    $("p",{textContent:"Connectez-vous pour consulter votre bulletin personnel. Les résultats sont accessibles uniquement si les frais de scolarité sont entièrement réglés."}),
+    $("p",{textContent:"Connectez-vous avec votre compte élève ou parent. L’application reconnaît automatiquement votre type de compte. Les parents ne voient que les enfants qui leur sont associés."}),
     form(async()=>{
       if(busy)return;busy=true;status.textContent="Connexion sécurisée…";result.replaceChildren();
       try{
-        const host=url.value.trim().replace(/\/$/,"");
-        session=await cloudAuth(host,key.value.trim(),email.value.trim(),password.value);
-        await load();password.value="";status.textContent="Bienvenue dans votre espace élève.";
-      }catch(e){session=null;status.textContent=e.message||"Connexion impossible. Vérifiez vos identifiants et votre connexion."}
+        const auth=await cloudAuth(host(),publicKey(),email.value.trim(),password.value);
+        session=auth;
+        await detectAccount();
+        password.value="";
+        if(accountKind==="parent")status.textContent="Bienvenue dans votre espace parent.";
+        else status.textContent="Bienvenue dans votre espace élève.";
+      }catch(e){session=null;accountKind=null;status.textContent=e.message||"Connexion impossible. Vérifiez vos identifiants et votre connexion."}
       finally{busy=false}
     },"Se connecter",...(centralCloud()?[]:[field("Adresse du projet Supabase",url),field("Clé publique Supabase",key)]),
       field("Adresse e-mail",email),field("Mot de passe",visibleSecret(password)),field("Période",term)),
     status,result));
-  term.onchange=()=>{if(session)load().catch(e=>status.textContent=e.message)};
+  term.onchange=()=>{if(session)loadCurrent().catch(e=>status.textContent=e.message)};
 }
 
 function renderCompany(){
