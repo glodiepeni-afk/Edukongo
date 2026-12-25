@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.edukongo-resend-test]
 verify_jwt = true
+
+[functions.edukongo-manual-mtn]
+verify_jwt = true
