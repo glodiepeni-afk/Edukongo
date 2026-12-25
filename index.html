@@ -1882,21 +1882,31 @@ views.Synchronisation=()=>{
 views["Comptes élèves"]=()=>{
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
   if(role!=="Directeur"||!cfg.id||!cfg.binding){
-    show($("h2",{textContent:"Portail élèves"}),$("p",{textContent:"Associez d’abord cette école à Supabase dans la rubrique Synchronisation."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
+    show($("h2",{textContent:"Portail élèves et parents"}),$("p",{textContent:"Associez d’abord cette école à Supabase dans la rubrique Synchronisation."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
   }
   const password=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div"),credentials=$("section",{className:"notice",hidden:true});
-  let token="",busy=false,accounts=[],selectedClass=null;
+  let token="",busy=false,accounts=[],parents=[],selectedClass=null,mode="students";
   const endpoint=(body)=>cloudRequest(cfg.url,cfg.key,token,"/functions/v1/edukongo-create-student",{school_id:cfg.id,...body});
-  const renderAccounts=()=>{
+  const showCredentials=(result,kind)=>{
+    credentials.hidden=false;
+    const lines=[
+      $("strong",{textContent:result.reused_account?"Parent déjà existant associé":"Accès créé pour "+(result.student_name||"l’élève")}),
+      $("p",{textContent:"Identifiant : "+result.login_email}),
+      ...(result.temporary_password?[$("p",{textContent:"Mot de passe provisoire : "+result.temporary_password})]:[]),
+      $("p",{textContent:result.message||"Transmettez les identifiants de manière privée."})
+    ];
+    if(result.temporary_password)lines.push(btn("Copier les identifiants",()=>navigator.clipboard?.writeText("EduKongo\nIdentifiant : "+result.login_email+"\nMot de passe provisoire : "+result.temporary_password).then(()=>notify("Identifiants copiés.")).catch(()=>notify("Copie indisponible.","error"))));
+    credentials.replaceChildren(...lines);
+  };
+  const renderStudents=()=>{
     const classes=[...new Set(db.students.map(st=>String(st.cls||"Classe non définie")))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
     if(selectedClass===null){
-      area.replaceChildren($("h3",{textContent:"Comptes par classe"}),
-        $("p",{textContent:"Choisissez une classe pour afficher uniquement ses élèves et gérer leurs accès."}),
+      area.replaceChildren($("h3",{textContent:"Comptes élèves par classe"}),
+        $("p",{textContent:"Chaque élève possède son propre compte. Les comptes parents sont gérés dans l’onglet voisin."}),
         $("div",{className:"student-class-grid"},...classes.map(cls=>{
-          const students=db.students.filter(st=>String(st.cls||"Classe non définie")===cls);
-          const ids=new Set(students.map(st=>st.id));
+          const students=db.students.filter(st=>String(st.cls||"Classe non définie")===cls),ids=new Set(students.map(st=>st.id));
           const active=accounts.filter(a=>ids.has(a.student_id)&&a.enabled).length;
-          return btn(cls+" · "+students.length+" élèves · "+active+" accès actifs",()=>{selectedClass=cls;renderAccounts()},"class-card");
+          return btn(cls+" · "+students.length+" élèves · "+active+" accès actifs",()=>{selectedClass=cls;render() },"class-card");
         })));
       return;
     }
@@ -1906,39 +1916,81 @@ views["Comptes élèves"]=()=>{
       if(account)return [st.name,account.email,account.enabled?"Actif":"Suspendu",
         btn(account.enabled?"Suspendre":"Réactiver",async()=>{
           await endpoint({action:"toggle",student_id:st.id,enabled:!account.enabled});
-          await load();status.textContent="État du compte mis à jour.";
+          await load();status.textContent="État du compte élève mis à jour.";
         })];
-      const mail=input({type:"email",placeholder:"E-mail de l’élève ou de son parent",autocomplete:"email"});
-      return [st.name,mail,"Aucun compte",btn("Créer l’accès",async()=>{
+      const mail=input({type:"email",placeholder:"E-mail personnel de l’élève",autocomplete:"email"});
+      return [st.name,mail,"Aucun compte",btn("Créer l’accès élève",async()=>{
         if(!mail.reportValidity())return;
         const result=await endpoint({action:"create",student_id:st.id,email:mail.value.trim()});
-        credentials.hidden=false;
-        credentials.replaceChildren($("strong",{textContent:"Accès créé pour "+result.student_name}),
-          $("p",{textContent:"Identifiant : "+result.login_email}),
-          $("p",{textContent:"Mot de passe provisoire : "+result.temporary_password}),
-          $("p",{textContent:"Copiez ces informations et transmettez-les en privé. Elles ne seront plus affichées après fermeture de cette page."}),
-          btn("Copier les identifiants",()=>navigator.clipboard?.writeText("EduKongo\nIdentifiant : "+result.login_email+"\nMot de passe provisoire : "+result.temporary_password).then(()=>notify("Identifiants copiés.")).catch(()=>notify("Copie indisponible.","error"))));
-        await load();status.textContent="Compte élève créé.";
+        showCredentials(result,"student");await load();status.textContent="Compte élève créé.";
       })];
     });
-    area.replaceChildren(btn("← Toutes les classes",()=>{selectedClass=null;renderAccounts()},"route-back"),
+    area.replaceChildren(btn("← Toutes les classes",()=>{selectedClass=null;render()},"route-back"),
       $("h3",{textContent:"Classe : "+selectedClass}),
-      $("p",{textContent:"Gestion des accès limitée aux élèves de cette classe."}),
+      $("p",{textContent:"Gestion des accès élèves. Les adresses des parents ne doivent pas être utilisées comme identifiants élèves."}),
       table(["Élève","Adresse e-mail","État","Action"],rows));
   };
-  const load=async()=>{
-    const result=await endpoint({action:"list"});
-    accounts=result.accounts??[];
-    renderAccounts();
+  const renderParents=()=>{
+    const rows=db.students.map(st=>{
+      const linked=parents.flatMap(parent=>(parent.links||[]).filter(link=>String(link.student_id)===String(st.id)).map(link=>({parent,link})));
+      const mail=input({type:"email",placeholder:"E-mail du parent",autocomplete:"email"});
+      const association=linked.length?$( "div",{},...linked.map(({parent,link})=>$("div",{className:"parent-link-row"},
+        $("span",{textContent:parent.email+" · "+(link.enabled&&parent.enabled?"Actif":"Suspendu")}),
+        btn(link.enabled?"Suspendre":"Réactiver",async()=>{
+          await endpoint({action:"toggle_parent_link",student_id:st.id,parent_user_id:parent.user_id,enabled:!link.enabled});
+          await load();status.textContent="Association parent-élève mise à jour.";
+        })))):$("span",{className:"sub",textContent:"Aucun parent associé"});
+      return [st.name,association,mail,btn("Associer le parent",async()=>{
+        if(!mail.reportValidity())return;
+        const result=await endpoint({action:"create_parent",student_id:st.id,email:mail.value.trim()});
+        showCredentials(result,"parent");await load();status.textContent=result.message||"Association parent créée.";
+      })];
+    });
+    area.replaceChildren($("h3",{textContent:"Comptes parents"}),
+      $("p",{textContent:"Un même parent peut être associé à plusieurs enfants, y compris dans différentes écoles. Un enfant peut avoir plusieurs parents associés. Si l’adresse existe déjà comme compte parent, le compte est réutilisé sans changer son mot de passe."}),
+      table(["Élève","Parents associés","E-mail à associer","Action"],rows));
   };
-  show($("h2",{textContent:"Accès au portail élèves"}),
-    $("p",{textContent:"Les élèves consultent uniquement leurs propres résultats. Le serveur vérifie le paiement complet des frais de scolarité avant chaque consultation."}),
+  const render=()=>{
+    area.replaceChildren(
+      $("div",{className:"account-mode-tabs"},
+        btn("Comptes élèves",()=>{mode="students";selectedClass=null;render()}),
+        btn("Comptes parents",()=>{mode="parents";selectedClass=null;render()})),
+      $("div",{className:"account-mode-content"}));
+    const content=area.lastElementChild;
+    const previous=area;
+    if(mode==="students")renderStudents();else renderParents();
+  };
+  const load=async()=>{
+    const [studentResult,parentResult]=await Promise.all([
+      endpoint({action:"list"}),
+      endpoint({action:"list_parents"})
+    ]);
+    accounts=studentResult.accounts??[];
+    parents=parentResult.parents??[];
+    if(mode==="students")renderStudents();else renderParents();
+  };
+  show($("h2",{textContent:"Accès au portail élèves et parents"}),
+    $("p",{textContent:"Créez des identifiants séparés pour les élèves et les parents. Les associations parents-enfants sont limitées aux dossiers autorisés."}),
     form(async()=>{
       if(busy)return;busy=true;status.textContent="Vérification du compte directeur…";
-      try{token=await cloudLogin(cfg.url,cfg.key,cfg.mail,password.value);password.value="";await load();status.textContent="Comptes chargés.";show($("div",{className:"student-accounts-screen"},btn("← Retour à la connexion",()=>renderWorkspace("Comptes élèves"),"route-back"),$("header",{className:"module-hero"},$("span",{className:"module-eyebrow",textContent:"GESTION DES ACCÈS"}),$("h2",{textContent:"Comptes élèves"}),$("p",{textContent:"Gérez les identifiants individuels des élèves et de leurs parents."})),status,credentials,area))}
-      catch(e){status.textContent=e.message;area.replaceChildren()}
+      try{
+        token=await cloudLogin(cfg.url,cfg.key,cfg.mail,password.value);password.value="";
+        await load();status.textContent="Comptes chargés.";
+        show($("div",{className:"student-accounts-screen"},
+          btn("← Retour à la connexion",()=>renderWorkspace("Comptes élèves"),"route-back"),
+          $("header",{className:"module-hero"},
+            $("span",{className:"module-eyebrow",textContent:"GESTION DES ACCÈS"}),
+            $("h2",{textContent:"Comptes élèves et parents"}),
+            $("p",{textContent:"Gérez séparément les accès des élèves et les associations des parents."})),
+          status,credentials,
+          $("div",{className:"account-mode-tabs"},
+            btn("Comptes élèves",()=>{mode="students";selectedClass=null;renderStudents()}),
+            btn("Comptes parents",()=>{mode="parents";selectedClass=null;renderParents()})),
+          area));
+        if(mode==="students")renderStudents();else renderParents();
+      }catch(e){status.textContent=e.message;area.replaceChildren()}
       finally{busy=false}
-    },"Gérer les accès élèves",field("Mot de passe Supabase du directeur",visibleSecret(password))),
+    },"Gérer les accès",field("Mot de passe Supabase du directeur",visibleSecret(password))),
     status,credentials,area);
 };
 
