@@ -29,7 +29,8 @@ Deno.serve(async (request: Request) => {
     const body = await request.json();
     const schoolId = typeof body.school_id === "string" ? body.school_id.trim() : "";
     const studentId = typeof body.student_id === "string" ? body.student_id.trim() : "";
-    const action = body.action === "list" || body.action === "toggle" ? body.action : "create";
+    const allowedActions = ["list","toggle","create","list_parents","create_parent","toggle_parent","toggle_parent_link"];
+    const action = allowedActions.includes(body.action) ? body.action : "create";
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) {
       return reply(400, { error: "École invalide." });
     }
@@ -63,6 +64,100 @@ Deno.serve(async (request: Request) => {
     if (!school) return reply(404, { error: "École introuvable dans le projet Supabase zuqaabqievjkjjquyjfj. Vérifiez que l’UUID enregistré dans Synchronisation correspond bien à la ligne de edukongo_schools." });
     const students = Array.isArray(school.data?.students) ? school.data.students : [];
 
+    // Parent identities are global; each child association is scoped to this school.
+    if (action === "list_parents") {
+      const { data: links, error: linksError } = await admin.from("edukongo_parent_student_links")
+        .select("student_id,parent_user_id,enabled,created_at").eq("school_id", schoolId);
+      if (linksError) return reply(500, { error: "Impossible de charger les associations parents." });
+      const parentIds = [...new Set((links ?? []).map((item: Record<string, unknown>) => String(item.parent_user_id)))];
+      const parents = await Promise.all(parentIds.map(async (parentId) => {
+        const [{ data: account }, { data: authUser }] = await Promise.all([
+          admin!.from("edukongo_parent_accounts").select("enabled,created_at").eq("user_id", parentId).maybeSingle(),
+          admin!.auth.admin.getUserById(parentId)
+        ]);
+        const parentLinks = (links ?? []).filter((item: Record<string, unknown>) => String(item.parent_user_id) === parentId);
+        return {
+          user_id: parentId, email: authUser.user?.email ?? "", enabled: account?.enabled === true,
+          links: parentLinks.map((item: Record<string, unknown>) => {
+            const pupil = students.find((p: Record<string, unknown>) => String(p.id ?? "") === String(item.student_id));
+            return { student_id: item.student_id, student_name: String(pupil?.name ?? pupil?.nom ?? "Élève"), enabled: item.enabled, created_at: item.created_at };
+          })
+        };
+      }));
+      return reply(200, { parents });
+    }
+
+    if (action === "create_parent") {
+      if (!studentId) return reply(400, { error: "Identifiant élève manquant." });
+      const pupil = students.find((item: Record<string, unknown>) => String(item.id ?? "") === studentId);
+      if (!pupil) return reply(404, { error: "Cet élève n’existe pas dans cette école." });
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return reply(400, { error: "Adresse e-mail valide du parent obligatoire." });
+
+      let parentUser: any = null;
+      for (let page = 1; page <= 20 && !parentUser; page++) {
+        const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+        if (usersError) return reply(500, { error: "Vérification de l’adresse parent impossible." });
+        parentUser = (usersPage.users ?? []).find((u) => (u.email ?? "").toLowerCase() === email) ?? null;
+        if ((usersPage.users ?? []).length < 1000) break;
+      }
+      if (parentUser && parentUser.user_metadata?.account_type !== "parent") {
+        return reply(409, { error: "Cette adresse e-mail appartient déjà à un autre type de compte EduKongo. Utilisez une autre adresse." });
+      }
+      let temporaryPassword: string | null = null;
+      let createdHere = false;
+      if (!parentUser) {
+        temporaryPassword = "EK!" + crypto.randomUUID().replace(/-/g, "").slice(0, 12) + "a9";
+        const { data: created, error: createError } = await admin.auth.admin.createUser({
+          email, password: temporaryPassword, email_confirm: true,
+          user_metadata: { app: "EduKongo", account_type: "parent" }
+        });
+        if (createError || !created.user) return reply(400, { error: "Supabase a refusé la création du compte parent : " + String(createError?.message ?? "Erreur inconnue.") });
+        parentUser = created.user;
+        createdHere = true;
+      }
+      const { error: parentAccountError } = await admin.from("edukongo_parent_accounts")
+        .upsert({ user_id: parentUser.id, enabled: true }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (parentAccountError) {
+        if (createdHere) await admin.auth.admin.deleteUser(parentUser.id);
+        return reply(500, { error: "Impossible d’enregistrer le compte parent." });
+      }
+      const { error: linkError } = await admin.from("edukongo_parent_student_links").upsert({
+        school_id: schoolId, student_id: studentId, parent_user_id: parentUser.id, enabled: true, created_by: auth.user.id
+      }, { onConflict: "school_id,student_id,parent_user_id" });
+      if (linkError) {
+        if (createdHere) {
+          await admin.from("edukongo_parent_accounts").delete().eq("user_id", parentUser.id);
+          await admin.auth.admin.deleteUser(parentUser.id);
+        }
+        return reply(500, { error: "Impossible d’associer ce parent à l’élève." });
+      }
+      return reply(createdHere ? 201 : 200, {
+        ok: true, reused_account: !createdHere, student_name: String(pupil.name ?? pupil.nom ?? "Élève"), login_email: email,
+        ...(temporaryPassword ? { temporary_password: temporaryPassword } : {}),
+        message: createdHere ? "Compte parent créé et associé à l’élève." : "Compte parent existant associé à cet élève. Les identifiants actuels restent inchangés."
+      });
+    }
+
+    if (action === "toggle_parent") {
+      const parentId = typeof body.parent_user_id === "string" ? body.parent_user_id : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parentId) || typeof body.enabled !== "boolean") return reply(400, { error: "Compte parent ou état invalide." });
+      const { data: linked, error: linkedError } = await admin.from("edukongo_parent_student_links").select("parent_user_id").eq("school_id", schoolId).eq("parent_user_id", parentId).limit(1);
+      if (linkedError) return reply(500, { error: "Vérification du compte parent impossible." });
+      if (!linked?.length) return reply(404, { error: "Ce parent n’est pas associé à cette école." });
+      const { error } = await admin.from("edukongo_parent_accounts").update({ enabled: body.enabled }).eq("user_id", parentId);
+      if (error) return reply(500, { error: "Modification du compte parent impossible." });
+      return reply(200, { ok: true, enabled: body.enabled });
+    }
+
+    if (action === "toggle_parent_link") {
+      const parentId = typeof body.parent_user_id === "string" ? body.parent_user_id : "";
+      if (!studentId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parentId) || typeof body.enabled !== "boolean") return reply(400, { error: "Association parent-élève ou état invalide." });
+      const { data: link, error } = await admin.from("edukongo_parent_student_links").update({ enabled: body.enabled })
+        .eq("school_id", schoolId).eq("student_id", studentId).eq("parent_user_id", parentId).select("student_id").maybeSingle();
+      if (error || !link) return reply(404, { error: "Association parent-élève introuvable." });
+      return reply(200, { ok: true, enabled: body.enabled });
+    }
     if (action === "list") {
       const { data: accounts, error } = await admin.from("edukongo_student_accounts")
         .select("student_id,user_id,enabled,created_at").eq("school_id", schoolId);
