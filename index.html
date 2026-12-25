@@ -1916,8 +1916,6 @@ views.Synchronisation=()=>{
   show($("p",{textContent:"L’identifiant de l’école est conservé en arrière-plan et n’est jamais affiché dans cet écran."}),
      form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
  };
- return stats[name]??[["Élèves inscrits",String(students)],["Votre rôle",role||"—"]];
-}
 function renderWorkspace(name){
   home.hidden=true;win.hidden=false;document.getElementById("app-intro").hidden=true;
   win.querySelector("h2").textContent=name;
