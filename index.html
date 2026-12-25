@@ -2509,17 +2509,12 @@ function renderAuth(mode="signin"){
   const panel=$("section",{className:"auth-panel"});
   const tabs=$("div",{className:"auth-tabs"});
   const content=$("div");
-  const choose=()=>{
-    const pick=select(schools.map(s=>[s.id,s.name||"École"]));pick.value=activeSchool??"";
-    pick.onchange=()=>selectSchool(pick.value);
-    return field("Espace école sur cet appareil",pick);
-  };
   const render=()=>{
     if(mode==="welcome"){content.replaceChildren($("h2",{textContent:"Bienvenue sur EduKongo"}),$("p",{textContent:"Choisissez votre espace pour continuer."}),$("div",{className:"auth-tabs"},btn("Connexion du personnel",()=>login("staffdevice")),btn("Créer un compte directeur et demander une école",()=>login("enroll")),btn("Ouvrir une école existante",()=>login("join"))));return}
     const links={signin:[["staff","Créer un compte sur cet appareil"],["school","Créer une école hors ligne"]],join:[["school","Créer une école hors ligne"]],staff:[["signin","J’ai déjà un compte"]]};
     tabs.replaceChildren(...(links[mode]??[]).map(([m,t])=>btn(t,()=>login(m))));
     if(mode==="join"){joinSchool(content);return}
-    if(mode==="staffdevice"){installStaff(content);return}
+    if(mode==="staffdevice")mode="signin";
     const nom=input({autocomplete:"family-name"}),prenom=input({autocomplete:"given-name"}),
       pass=input({type:"password",minLength:6,autocomplete:mode==="signin"?"current-password":"new-password"}),
       code=input({type:"password",minLength:6,autocomplete:"off"}),name=input({placeholder:"Nom de l’école",maxLength:100}),
@@ -2566,7 +2561,6 @@ function renderAuth(mode="signin"){
       ...(mode==="school"?[field("Code d’accès du personnel (6 caractères minimum)",visibleSecret(code))]:[])];
     content.replaceChildren($("h2",{textContent:mode==="signin"?"Connexion à votre école":mode==="staff"?"Créer un compte du personnel":"Créer une école sur cet appareil"}),
       ...(mode==="school"?[$("p",{className:"form-hint",textContent:"Cette option reste sur cet appareil. Pour envoyer une demande en ligne, choisissez « Inscrire une école en ligne » depuis l’accueil."})]:[]),
-      ...(hasSchool&&mode!=="school"?[choose()]:[]),
       form(submit,mode==="signin"?"Se connecter":mode==="staff"?"Créer mon compte":"Créer l’école sur cet appareil",...fields),status);
   };
   panel.append(tabs,content);home.replaceChildren(panel);render();
