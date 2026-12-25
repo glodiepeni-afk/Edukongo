@@ -648,6 +648,26 @@ body:has(.launcher-shell) main{max-width:1320px;padding:clamp(1rem,3vw,2.8rem)}
 .class-page-heading h3{margin:.25rem 0;font-size:1.35rem;color:var(--board)}
 .class-page-heading p{margin:0;color:var(--muted);font-size:.9rem}
 @media(max-width:520px){.class-hub-grid{grid-template-columns:1fr}.class-hub-grid button{min-height:68px}}
+
+/* EduKongo 2.0 : tableaux de bord et dossiers enrichis */
+.dashboard-class-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.8rem;margin:.6rem 0 1.4rem}
+.dashboard-class-card{padding:1rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.dashboard-class-top{display:flex;justify-content:space-between;gap:.5rem;align-items:center}
+.dashboard-class-top strong{font-size:1.05rem;color:var(--board)}
+.dashboard-class-top span{font-size:.8rem;color:var(--muted)}
+.dashboard-class-card p{margin:.55rem 0 0;color:var(--muted);font-size:.84rem}
+.dashboard-class-track{height:8px;margin-top:.8rem;background:#e8edf5;border-radius:99px;overflow:hidden}
+.dashboard-class-track span{display:block;height:100%;background:var(--board);border-radius:99px;transition:width .25s}
+.student-profile-card{margin:1rem 0 1.4rem;padding:1.1rem;background:linear-gradient(135deg,#f4f7fc,#fff);border:1px solid var(--line);border-radius:14px}
+.student-profile-heading{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem}
+.student-profile-heading h3{margin:0 0 .15rem}
+.student-profile-heading p{margin:0;color:var(--muted);font-size:.85rem}
+.student-profile-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--accent);color:var(--board);font-size:1.35rem;font-weight:800}
+.student-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.student-profile-grid>div{padding:.7rem;background:#fff;border:1px solid var(--line);border-radius:9px;min-width:0}
+.student-profile-grid span{display:block;color:var(--muted);font-size:.72rem;font-weight:700}
+.student-profile-grid strong{display:block;margin-top:.2rem;font-size:.9rem;overflow-wrap:anywhere}
+@media(max-width:520px){.student-profile-grid{grid-template-columns:1fr}.dashboard-class-grid{grid-template-columns:1fr}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -868,10 +888,33 @@ function openStudentDossier(id,back="Incidents"){
   win.querySelector("h2").textContent="Dossier de "+st.name;
   win.querySelector(".workspace-sub").textContent=[role,schoolName(),"Classe "+st.cls].filter(Boolean).join(" · ");
   const parts=[btn("← Retour à "+back,()=>navigate("#/rubrique/"+encodeURIComponent(back)),"route-back"),schoolDocHeader(),
-    $("h3",{textContent:"Informations de l’élève"}),$("p",{textContent:"Nom : "+st.name+" · Classe : "+st.cls}),
+    $("section",{className:"student-profile-card"},
+      $("div",{className:"student-profile-heading"},$("span",{className:"student-profile-mark",textContent:(st.name||"É").trim().charAt(0).toUpperCase()}),
+        $("div",{},$("h3",{textContent:st.name}),$("p",{textContent:"Classe "+st.cls+" · Matricule "+(st.matricule||"Non attribué")}))),
+      $("div",{className:"student-profile-grid"},
+        $("div",{},$("span",{textContent:"Date de naissance"}),$("strong",{textContent:st.birthDate||"Non renseignée"})),
+        $("div",{},$("span",{textContent:"Parent ou tuteur"}),$("strong",{textContent:st.guardian||"Non renseigné"})),
+        $("div",{},$("span",{textContent:"Téléphone du parent"}),$("strong",{textContent:st.guardianPhone||"Non renseigné"})),
+        $("div",{},$("span",{textContent:"Adresse"}),$("strong",{textContent:st.address||"Non renseignée"})))),
     $("h3",{textContent:"Bilan pédagogique"}),
     $("p",{className:"student-potential "+(st.potential==="Très prometteur"?"positive":st.potential==="À accompagner"?"support":"neutral"),textContent:"Appréciation : "+(st.potential||"À suivre")}),
     $("p",{className:"student-remark",textContent:st.remark||"Aucune remarque pédagogique enregistrée."})];
+  if(allowed(role).includes("Élèves")){
+    const editName=input({value:st.name||"",maxLength:140}),editClass=select(LEVELS.map(c=>[c,c])),
+      editBirth=input({type:"date",value:st.birthDate||""}),editGuardian=input({value:st.guardian||"",maxLength:120}),
+      editPhone=input({type:"tel",value:st.guardianPhone||"",maxLength:30}),editAddress=input({value:st.address||"",maxLength:220});
+    if(!LEVELS.includes(st.cls))editClass.append($("option",{value:st.cls,textContent:st.cls}));
+    editClass.value=st.cls;
+    parts.push($("details",{},$("summary",{textContent:"Modifier les informations personnelles"}),
+      form(async()=>{
+        if(!editName.value.trim()||!editClass.value)return notify("Le nom et la classe sont obligatoires.","error");
+        st.name=editName.value.trim();st.cls=editClass.value;st.birthDate=editBirth.value;
+        st.guardian=editGuardian.value.trim();st.guardianPhone=editPhone.value.trim();st.address=editAddress.value.trim();
+        await save(false);notify("Dossier de l’élève mis à jour.");openStudentDossier(id,back);
+      },"Enregistrer les informations",field("Nom complet",editName),field("Classe",editClass),
+        field("Date de naissance",editBirth),field("Parent ou tuteur",editGuardian),
+        field("Téléphone du parent",editPhone),field("Adresse",editAddress))));
+  }
   if(role==="Directeur"||role==="Enseignant"){
     const potential=select([["Très prometteur","Très prometteur"],["En progrès","En progrès"],["À accompagner","À accompagner"],["À suivre","À suivre"]]);
     potential.value=st.potential||"À suivre";
@@ -880,7 +923,7 @@ function openStudentDossier(id,back="Incidents"){
     parts.push(form(async()=>{
       st.potential=potential.value;st.remark=remark.value.trim();st.remarkBy=current?.prenom||role;st.remarkAt=new Date().toISOString();
       await save(false);notify("Bilan de "+st.name+" enregistré.");openStudentDossier(id,back);
-    },"Enregistrer le bilan",field("Appréciation",potential),field("Remarque individuelle",remark)));
+    },"Enregistrer le bilan pédagogique",field("Appréciation",potential),field("Remarque individuelle",remark)));
   }
   parts.push($("h3",{textContent:"Présences et absences"}),
     $("p",{textContent:"Présences : "+Object.values(db.attendance).filter(d=>d[id]===true).length+" · Absences : "+attendanceRows.length}),
@@ -923,7 +966,10 @@ function orderedClasses(){return classes().sort((a,b)=>{
   return a.localeCompare(b,"fr",{numeric:true,sensitivity:"base"});
 })}
 function students(){
-  const name=input(),cls=select(LEVELS.map(c=>[c,c]));
+  const name=input(),cls=select(LEVELS.map(c=>[c,c])),
+    birthDate=input({type:"date"}),guardian=input({maxLength:120,placeholder:"Nom du parent ou tuteur"}),
+    guardianPhone=input({type:"tel",maxLength:30,placeholder:"Téléphone du parent ou tuteur"}),
+    address=input({maxLength:220,placeholder:"Adresse de résidence"});
   const search=$("input",{type:"search",placeholder:"Nom de l’élève ou classe"}),
     classFilter=select([["*","Toutes les classes"],...orderedClasses().map(c=>[c,c])]),
     status=$("p",{role:"status",className:"search-status"});
@@ -940,15 +986,24 @@ function students(){
     status.textContent=(q||chosen!=="*")?count+" élève(s) trouvé(s), par classe et ordre alphabétique.":"";
   };
   search.oninput=classFilter.onchange=filter;
-  show(form(async()=>{if(!name.value.trim()||!cls.value.trim())return;db.students.push({id:uid(),name:name.value.trim(),cls:cls.value.trim(),potential:"À suivre",remark:""});await save(false);notify("Élève inscrit.");students()},"Inscrire",field("Nom complet",name),field("Classe",cls)),
+  show(form(async()=>{
+    if(!name.value.trim()||!cls.value.trim())return;
+    const id=uid(),sequence=String(db.students.length+1).padStart(4,"0");
+    db.students.push({id,name:name.value.trim(),cls:cls.value.trim(),matricule:"EK-"+new Date().getFullYear()+"-"+sequence,
+      birthDate:birthDate.value||"",guardian:guardian.value.trim(),guardianPhone:guardianPhone.value.trim(),
+      address:address.value.trim(),potential:"À suivre",remark:""});
+    await save(false);notify("Élève inscrit et dossier créé.");students();
+  },"Inscrire l’élève",field("Nom complet",name),field("Classe",cls),field("Date de naissance",birthDate),
+    field("Parent ou tuteur",guardian),field("Téléphone du parent",guardianPhone),field("Adresse",address)),
     $("div",{className:"student-search-tools"},field("Rechercher",search),field("Filtrer par classe",classFilter)),status,
     ...orderedClasses().filter(c=>inClass(c).length).map(c=>{
       const list=inClass(c),section=$("section",{className:"classe"});section.dataset.class=c;
-      section.append($("h2",{textContent:`Classe ${c} · ${list.length} élève(s)`}),
-        table(["N°","Élève","Présences","Absences",...(allowed(role).includes("Incidents")?["Dossier"]:[])],list.map((st,i)=>{
+      section.append($("h2",{textContent:"Classe "+c+" · "+list.length+" élève(s)"}),
+        table(["N°","Matricule","Élève","Présences","Absences","Dossier"],list.map((st,i)=>{
           const attendance=Object.values(db.attendance).filter(d=>d[st.id]===true).length,
             absences=Object.values(db.attendance).filter(d=>d[st.id]===false).length;
-          return[String(i+1),st.name,String(attendance),String(absences),...(allowed(role).includes("Incidents")?[btn("Ouvrir le dossier",()=>openStudentDossier(st.id,"Élèves"))]:[])];
+          return[String(i+1),st.matricule||"—",st.name,String(attendance),String(absences),
+            btn("Consulter",()=>openStudentDossier(st.id,"Élèves"))];
         })));return section;
     }));
 }function attendance(){
@@ -1839,19 +1894,34 @@ function flagBackdrop(code){
 }
 const chosenFlag=()=>{const code=readPrefs().flags?.[0];return FLAG_ART[code]?code:"cg"};
 function dashboard(){
-  const flags=flagBackdrop(chosenFlag());
-  const paid=db.payments.reduce((a,p)=>a+p.amount,0),avgs=db.students.map(s=>average(s.id,"1")).filter(x=>x!==null);
-  const absent=Object.values(db.attendance[today()]??{}).filter(x=>x===false).length;
-  const stats=[card("Élèves inscrits",db.students.length),card("Classes avec élèves",new Set(db.students.map(s=>s.cls)).size)];
-  if(allowed(role).includes("Présences"))stats.push(card("Absents aujourd’hui",absent));
-  if(allowed(role).includes("Notes"))stats.push(card("Moyenne générale · trimestre 1",avgs.length?(avgs.reduce((a,x)=>a+x,0)/avgs.length).toFixed(2)+" / 20":"—"));
+  const flags=flagBackdrop(chosenFlag()),studentsCount=db.students.length,
+    paid=db.payments.reduce((a,p)=>a+(Number(p.amount)||0),0),
+    avgs=db.students.map(s=>average(s.id,"1")).filter(x=>x!==null),
+    todayMarks=Object.values(db.attendance[today()]??{}),
+    absent=todayMarks.filter(x=>x===false).length,present=todayMarks.filter(x=>x===true).length,
+    attendanceRate=todayMarks.length?Math.round(present/todayMarks.length*100):null;
+  const stats=[card("Élèves inscrits",studentsCount),card("Classes avec élèves",new Set(db.students.map(s=>s.cls)).size)];
+  if(allowed(role).includes("Présences"))stats.push(card("Absents aujourd’hui",absent),card("Présence du jour",attendanceRate===null?"—":attendanceRate+" %"));
+  if(allowed(role).includes("Notes"))stats.push(card("Moyenne générale · T1",avgs.length?(avgs.reduce((a,x)=>a+x,0)/avgs.length).toFixed(2)+" / 20":"—"));
   if(allowed(role).includes("Frais"))stats.push(card("Total encaissé · FCFA",paid.toLocaleString("fr-FR")));
+  const classSummary=orderedClasses().filter(c=>inClass(c).length).map(c=>{
+    const list=inClass(c),marks=list.map(st=>average(st.id,"1")).filter(x=>x!==null),
+      avg=marks.length?marks.reduce((a,x)=>a+x,0)/marks.length:null;
+    return $("article",{className:"dashboard-class-card"},
+      $("div",{className:"dashboard-class-top"},$("strong",{textContent:c}),$("span",{textContent:list.length+" élève(s)"})),
+      $("div",{className:"dashboard-class-track"},$("span",{style:{width:(avg===null?0:Math.max(0,Math.min(100,avg/20*100)))+"%"}})),
+      $("p",{textContent:allowed(role).includes("Notes")?"Moyenne T1 : "+(avg===null?"Non calculée":avg.toFixed(2)+"/20"):"Effectif de la classe"}));
+  });
+  const topStudents=allowed(role).includes("Notes")?db.students.map(st=>({st,avg:average(st.id,"1")})).filter(x=>x.avg!==null)
+    .sort((a,b)=>b.avg-a.avg).slice(0,5):[];
   const tiles=workspaceLauncher(allowed(role));
   home.replaceChildren($("section",{className:"hero hero-flags"},flags,$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
     ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",async()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;await save(false);closeWorkspacePage();dashboard()}}))]:[]),
     ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de "+absenceLimit()+" absences : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
     ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
     $("h2",{className:"section-title",textContent:"Vue d’ensemble"}),$("div",{className:"cards"},...stats),
+    ...(classSummary.length?[$("h2",{className:"section-title",textContent:"Performance par classe · Trimestre 1"}),$("div",{className:"dashboard-class-grid"},...classSummary)]:[]),
+    ...(topStudents.length?[$("h2",{className:"section-title",textContent:"Meilleurs résultats · Trimestre 1"}),table(["Rang","Élève","Classe","Moyenne / 20"],topStudents.map((x,i)=>[String(i+1),x.st.name,x.st.cls,x.avg.toFixed(2)]))]:[]),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
 }
 const workspaceDescriptions={"Élèves":"Inscriptions et listes des classes","Présences":"Appel et suivi des absences","Incidents":"Signalement des faits et suivi par élève","Identité de l’école":"Logo, devise et informations imprimées sur les documents","Calendrier et examens":"Jours fériés, devoirs, compositions et sujets à valider","Notes":"Saisie des notes par matière","Matières":"Cours et suivi des matières","Bulletins":"Consultation et impression des bulletins","Frais":"Encaissements et reçus","Recherche":"Recherche dans les dossiers autorisés","Synchronisation":"Échange des données avec le serveur","Sauvegarde":"Export et import des données locales","Restrictions":"Gestion des droits locaux","Personnel en ligne":"Attribution des rôles sur le serveur","Paramètres":"Préférences et compte","Aide":"Conseils d’utilisation"};
