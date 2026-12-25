@@ -1593,7 +1593,7 @@ const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[
 const cloudRequest=async(host,key,token,path,body)=>{
   const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   const result=await res.json().catch(()=>null);
-  if(!res.ok)throw Error(result?.error??"Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et les droits.");
+  if(!res.ok)throw Error(result?.message??result?.error_description??result?.error??"Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et les droits.");
   return result;
 };
 const cloudAuth=async(h,k,email,password)=>{
