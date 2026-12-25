@@ -2267,91 +2267,182 @@ function schoolEnrollment(container){
 function platformAdmin(container){
   const cfg=centralCloud();
   if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
-  const email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),
-    status=$("p",{role:"status",className:"admin-status"}),area=$("div",{className:"platform-admin-content"}),
+  const ownerEmail="glodiepeni@gmail.com";
+  const email=input({type:"email",autocomplete:"username",value:ownerEmail}),
+    pass=input({type:"password",autocomplete:"current-password"}),
+    status=$("p",{role:"status",className:"admin-status"}),
     loginCard=$("section",{className:"admin-login-card"}),
     adminPanel=$("section",{className:"platform-admin-dashboard"});
-  let token="",busy=false,schoolRows=[],requestRows=[],query="";
+  let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],query="",activeTab="overview";
   const rpc=(name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
   const stats=$("div",{className:"admin-metrics"});
   const search=input({type:"search",placeholder:"Rechercher une école ou une demande…","aria-label":"Rechercher dans l’administration"});
-  const refreshButton=btn("Actualiser",async()=>{if(busy)return;busy=true;status.textContent="Actualisation…";try{await refresh();status.textContent="Données actualisées."}catch(e){status.textContent=e.message}finally{busy=false}});
-  const renderLists=()=>{
-    const q=plain(query.trim());
-    const schoolsList=schoolRows.filter(s=>plain(s.name+" "+(s.admins??[]).join(" ")).includes(q));
-    const requests=requestRows.filter(r=>plain(r.name+" "+r.email+" "+r.status).includes(q));
-    const schoolCards=schoolsList.map(s=>{
-      const mail=input({type:"email",placeholder:"directeur@ecole.cg"}),admins=(s.admins??[]);
-      return $("article",{className:"admin-school"},$("div",{className:"admin-school-head"},$("div",{},$("h4",{textContent:s.name}),$("p",{textContent:String(admins.length)+" administrateur(s) d’école"})),$("span",{className:"admin-school-count",textContent:String(s.students??0)+" élève(s)"})),
-        $("div",{className:"admin-school-admins"},...(admins.length?admins.map(a=>$("div",{className:"admin-admin-row"},$("span",{textContent:a}),btn("Retirer",()=>remove(s,a)))):[$("p",{textContent:"Aucun administrateur attribué."})])),
-        form(()=>assign(s,mail),"Accorder l’accès directeur",field("E-mail d’un compte confirmé",mail)));
-    });
-    const requestCards=requests.map(r=>$("article",{className:"admin-request-card"},$("div",{className:"admin-request-meta"},$("strong",{textContent:r.name}),$("span",{className:"admin-status-pill status-"+r.status,textContent:({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)})),
-      $("p",{textContent:r.email}),...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[])));
-    area.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("div",{},$("h3",{textContent:"Établissements"}),$("p",{textContent:"Gérer les écoles enregistrées et leurs accès directeurs."}))),
-      $("div",{className:"admin-school-list"},...(schoolCards.length?schoolCards:[$("p",{textContent:q?"Aucune école ne correspond à la recherche.":"Aucune école enregistrée."})])),
-      $("div",{className:"admin-section-heading"},$("div",{},$("h3",{textContent:"Demandes d’inscription"}),$("p",{textContent:"Examiner les demandes et suivre leur statut."}))),
-      $("div",{className:"admin-request-list"},...(requestCards.length?requestCards:[$("p",{textContent:q?"Aucune demande ne correspond à la recherche.":"Aucune demande d’inscription."})]))
-    );
-  };
-  const review=async(id,approve,name)=>{
-    if(busy||!confirm((approve?"Approuver":"Refuser")+" la demande pour "+name+" ?"))return;
-    busy=true;status.textContent="Enregistrement de la décision…";
-    try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await refresh();notify("Décision enregistrée pour "+name+".")}
-    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
-  };
-  const assign=async(s,mail)=>{
-    if(busy)return;const target=mail.value.trim();if(!target)return notify("Saisissez l’e-mail confirmé du directeur.","error");
-    busy=true;status.textContent="Attribution de l’accès…";
-    try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await refresh();notify("Accès directeur accordé à "+target+".")}
-    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
-  };
-  const remove=async(s,mail)=>{
-    if(busy||!confirm("Retirer "+mail+" des administrateurs de "+s.name+" ?"))return;
-    busy=true;status.textContent="Retrait de l’accès…";
-    try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await refresh();notify("Accès retiré pour "+mail+".")}
-    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
-  };
+  const tabBar=$("div",{className:"owner-tabs","aria-label":"Rubriques de gestion propriétaire"});
+  const content=$("div",{className:"owner-tab-content"});
+  const refreshButton=btn("Actualiser",async()=>{if(busy)return;busy=true;status.textContent="Actualisation…";try{await refresh();renderTab();status.textContent="Données actualisées."}catch(e){status.textContent=e.message}finally{busy=false}});
+  const audit=(action,targetType,targetId,details={})=>rpc("edukongo_platform_owner_audit_list",{p_limit:50});
   async function refresh(){
-    const [rows,overview]=await Promise.all([rpc("edukongo_school_requests_list"),rpc("edukongo_platform_overview")]);
-    requestRows=Array.isArray(rows)?rows:[];
+    const [overview,requests,ann,pl,aud]=await Promise.all([
+      rpc("edukongo_platform_owner_overview"),
+      rpc("edukongo_school_requests_list"),
+      rpc("edukongo_platform_owner_announcements_list"),
+      rpc("edukongo_platform_owner_plans_list"),
+      rpc("edukongo_platform_owner_audit_list",{p_limit:50})
+    ]);
     schoolRows=Array.isArray(overview?.schools)?overview.schools:[];
+    requestRows=Array.isArray(requests)?requests:[];
+    announcements=Array.isArray(ann)?ann:[];
+    plans=Array.isArray(pl)?pl:[];
+    auditRows=Array.isArray(aud)?aud:[];
     const pending=requestRows.filter(x=>x.status==="pending").length;
     stats.replaceChildren(
-      card("Établissements",String(schoolRows.length)),
-      card("Demandes en attente",String(pending)),
-      card("Demandes approuvées",String(requestRows.filter(x=>x.status==="approved").length)),
-      card("Demandes refusées",String(requestRows.filter(x=>x.status==="rejected").length))
+      card("Établissements",String(overview?.school_count??schoolRows.length)),
+      card("Élèves enregistrés",String(overview?.student_count??0)),
+      card("Directeurs",String(overview?.director_count??0)),
+      card("Demandes en attente",String(pending))
     );
-    renderLists();
   }
-  search.addEventListener("input",()=>{query=search.value;renderLists()});
+  const renderSchools=()=>{
+    const q=plain(query.trim());
+    const rows=schoolRows.filter(x=>plain(x.name+" "+(x.status??"")).includes(q));
+    const cards=rows.map(s=>$("article",{className:"admin-school"},
+      $("div",{className:"admin-school-head"},
+        $("div",{},$("h4",{textContent:s.name}),$("p",{textContent:String(s.admins??0)+" directeur(s) · "+String(s.students??0)+" élève(s)"})),
+        $("span",{className:"admin-status-pill "+(s.status==="suspended"?"status-rejected":"status-approved"),textContent:s.status==="suspended"?"Suspendue":"Active"})),
+      $("p",{className:"sub",textContent:"Identifiant : "+s.id}),
+      btn(s.status==="suspended"?"Réactiver l’école":"Suspendre l’école",()=>setSchoolStatus(s,s.status==="suspended"?"active":"suspended"))
+    ));
+    const requests=requestRows.filter(r=>plain(r.name+" "+r.email+" "+r.status).includes(q)).map(r=>$("article",{className:"admin-request-card"},
+      $("div",{className:"admin-request-meta"},$("strong",{textContent:r.name}),$("span",{className:"admin-status-pill status-"+r.status,textContent:({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)})),
+      $("p",{textContent:r.email}),
+      ...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[])
+    ));
+    content.replaceChildren(
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Établissements et accès"}),$("p",{textContent:"Surveillez les écoles, leur effectif et leur état. Une suspension est enregistrée côté serveur."})),
+      $("div",{className:"admin-school-list"},...(cards.length?cards:[$("p",{textContent:"Aucun établissement trouvé."})])),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Demandes d’inscription"}),$("p",{textContent:"Validez ou refusez les nouvelles demandes d’écoles."})),
+      $("div",{className:"admin-request-list"},...(requests.length?requests:[$("p",{textContent:"Aucune demande correspondante."})]))
+    );
+  };
+  async function setSchoolStatus(s,next){
+    if(busy)return;
+    const note=prompt(next==="suspended"?"Motif de suspension (facultatif) :":"Note de réactivation (facultatif) :")??"";
+    if(next==="suspended"&&!confirm("Suspendre l’établissement « "+s.name+" » ?"))return;
+    busy=true;status.textContent="Mise à jour de l’établissement…";
+    try{await rpc("edukongo_platform_owner_set_school_status",{p_school:s.id,p_status:next,p_note:note});await refresh();renderTab();notify(next==="suspended"?"Établissement suspendu.":"Établissement réactivé.")}
+    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+  }
+  async function review(id,approve,name){
+    if(busy||!confirm((approve?"Approuver":"Refuser")+" la demande pour "+name+" ?"))return;
+    busy=true;status.textContent="Enregistrement de la décision…";
+    try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await refresh();renderTab();notify("Décision enregistrée pour "+name+".")}
+    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+  }
+  const renderAnnouncements=()=>{
+    const title=input({type:"text",placeholder:"Ex. Maintenance programmée",maxLength:160});
+    const body=document.createElement("textarea");body.rows=4;body.maxLength=5000;body.placeholder="Rédigez votre message…";
+    const audience=document.createElement("select");
+    [["all","Toute la plateforme"],["directors","Directeurs d’école"],["students","Élèves et parents"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;audience.append(o)});
+    const published=document.createElement("input");published.type="checkbox";published.checked=false;
+    const save=form(async()=>{
+      if(busy)return;busy=true;status.textContent="Enregistrement du message…";
+      try{await rpc("edukongo_platform_owner_announcement_save",{p_title:title.value,p_body:body.value,p_audience:audience.value,p_published:published.checked});await refresh();renderTab();notify("Message enregistré dans le centre de communication.")}
+      catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    },"Enregistrer le message",field("Titre",title),field("Message",body),field("Destinataires",audience),field("Publier",published));
+    const list=announcements.map(a=>$("article",{className:"admin-request-card"},
+      $("div",{className:"admin-request-meta"},$("strong",{textContent:a.title}),$("span",{className:"admin-status-pill "+(a.published?"status-approved":""),textContent:a.published?"Publié":"Brouillon"})),
+      $("p",{textContent:a.body}),$("p",{className:"sub",textContent:"Cible : "+({all:"Toute la plateforme",directors:"Directeurs",students:"Élèves et parents"}[a.audience]??a.audience)+" · "+new Date(a.created_at).toLocaleString("fr-FR")}
+    ));
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Communication plateforme"}),$("p",{textContent:"Préparez les annonces, informations de service et messages de maintenance. Les messages sont stockés de façon centralisée."})),
+      save,$("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages enregistrés"})),
+      $("div",{className:"admin-request-list"},...(list.length?list:[$("p",{textContent:"Aucun message pour le moment."})])));
+  };
+  const renderPlans=()=>{
+    const id=input({type:"text",placeholder:"ex. standard",maxLength:40});
+    const name=input({type:"text",placeholder:"Nom de la formule",maxLength:100});
+    const price=input({type:"number",min:"0",step:"1",value:"0"});
+    const period=document.createElement("select");
+    [["monthly","Mensuelle"],["yearly","Annuelle"],["one_time","Paiement unique"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;period.append(o)});
+    const limit=input({type:"number",min:"0",step:"1",value:"0"});
+    const active=document.createElement("input");active.type="checkbox";active.checked=true;
+    const save=form(async()=>{
+      if(busy)return;busy=true;status.textContent="Enregistrement de la formule…";
+      try{await rpc("edukongo_platform_owner_plan_save",{p_id:id.value,p_name:name.value,p_price:Number(price.value),p_period:period.value,p_max_students:Number(limit.value),p_active:active.checked});await refresh();renderTab();notify("Formule enregistrée.")}
+      catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    },"Enregistrer la formule",field("Code",id),field("Nom",name),field("Prix (XAF)",price),field("Périodicité",period),field("Nombre maximum d’élèves (0 = illimité)",limit),field("Formule active",active));
+    const list=plans.map(p=>$("article",{className:"admin-school"},
+      $("div",{className:"admin-school-head"},$("div",{},$("h4",{textContent:p.name}),$("p",{textContent:p.price+" "+p.currency+" · "+({monthly:"mensuel",yearly:"annuel",one_time:"paiement unique"}[p.billing_period]??p.billing_period)})),
+      $("span",{className:"admin-status-pill "+(p.active?"status-approved":"status-rejected"),textContent:p.active?"Active":"Inactive"}),
+      $("p",{className:"sub",textContent:"Code : "+p.id+" · Limite élèves : "+(p.max_students===0?"Illimitée":p.max_students)})
+    ));
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Formules et abonnements"}),$("p",{textContent:"Définissez les offres commerciales et leurs limites. La facturation automatique et le rapprochement des paiements ne sont pas encore activés."})),
+      save,$("div",{className:"admin-section-heading"},$("h3",{textContent:"Formules configurées"})),
+      $("div",{className:"admin-school-list"},...(list.length?list:[$("p",{textContent:"Aucune formule créée."})])));
+  };
+  const renderAudit=()=>{
+    const rows=auditRows.map(a=>$("article",{className:"admin-request-card"},
+      $("div",{className:"admin-request-meta"},$("strong",{textContent:a.action}),$("span",{className:"sub",textContent:new Date(a.created_at).toLocaleString("fr-FR")})),
+      $("p",{textContent:(a.target_type??"")+(a.target_id?" · "+a.target_id:"")}),
+      $("p",{className:"sub",textContent:"Compte : "+(a.actor_email??"inconnu")+" · "+JSON.stringify(a.details??{})})
+    ));
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Journal de sécurité"}),$("p",{textContent:"Historique des opérations enregistrées par le centre propriétaire."})),
+      $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucune opération enregistrée."})])));
+  };
+  const renderOverview=()=>{
+    const pending=requestRows.filter(x=>x.status==="pending").length;
+    const active=schoolRows.filter(x=>x.status!=="suspended").length;
+    const suspended=schoolRows.length-active;
+    content.replaceChildren(
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage propriétaire · "+ownerEmail})),
+      $("div",{className:"owner-overview-grid"},
+        card("Écoles actives",String(active)),card("Écoles suspendues",String(suspended)),
+        card("Messages",String(announcements.length)),card("Formules",String(plans.length)),
+        card("Demandes à traiter",String(pending)),card("Actions journalisées",String(auditRows.length))
+      ),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"État de la plateforme"}),$("p",{textContent:"Les données de gestion et les réglages propriétaires sont centralisés dans Supabase. Les écoles retrouvent leur espace sur ordinateur, tablette et téléphone avec le même compte."})),
+      $("div",{className:"owner-notice"},$("strong",{textContent:"À finaliser ensuite"}),$("p",{textContent:"Le suivi réel des paiements, la facturation automatique, les sessions/appareils connectés et les alertes techniques nécessitent leurs propres événements et intégrations. Ils ne sont pas simulés ici."}))
+    );
+  };
+  function renderTab(){
+    const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["messages","Communication"],["audit","Sécurité & journal"]];
+    tabBar.replaceChildren(...tabs.map(([id,label])=>btn(label,()=>{activeTab=id;renderTab()})));
+    tabBar.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(tabs[i][0]===activeTab)));
+    if(activeTab==="schools")renderSchools();
+    else if(activeTab==="plans")renderPlans();
+    else if(activeTab==="messages")renderAnnouncements();
+    else if(activeTab==="audit")renderAudit();
+    else renderOverview();
+  }
+  search.addEventListener("input",()=>{query=search.value;if(activeTab==="schools")renderSchools()});
   loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
-    $("p",{className:"admin-eyebrow",textContent:"ESPACE SÉCURISÉ"}),
-    $("h2",{textContent:"Administration EduKongo"}),
-    $("p",{textContent:"Connectez-vous avec un compte administrateur autorisé sur le serveur pour gérer les établissements et les inscriptions."}),
+    $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · SÉCURISÉ"}),
+    $("h2",{textContent:"Administration centrale EduKongo"}),
+    $("p",{textContent:"Connectez-vous avec le compte propriétaire autorisé. L’adresse "+ownerEmail+" est préremplie ; la validation des droits est effectuée par Supabase."}),
     form(async()=>{
-      if(busy)return;busy=true;status.textContent="Vérification des accès…";
+      if(busy)return;
+      if(email.value.trim().toLowerCase()!==ownerEmail){status.textContent="Cette console est réservée au compte propriétaire "+ownerEmail+".";return}
+      busy=true;status.textContent="Vérification de l’identité et des droits…";
       try{
         token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);
+        const allowedOwner=await rpc("edukongo_platform_owner_check");
+        if(allowedOwner!==true)throw Error("Ce compte n’est pas enregistré comme propriétaire dans Supabase. Exécutez le script EduKongo-Platform-Owner.sql après avoir créé ce compte Auth.");
         await refresh();pass.value="";
         adminPanel.replaceChildren(
-          $("div",{className:"admin-dashboard-header"},$("div",{},$("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE"}),$("h2",{textContent:"Administration EduKongo"}),$("p",{textContent:"Vue générale des établissements, demandes et autorisations."})),
-            $("div",{className:"admin-header-actions"},refreshButton,btn("Se déconnecter",()=>{token="";query="";search.value="";container.replaceChildren(loginCard);loginCard.append(status);status.textContent="Session fermée.";document.title="Administration EduKongo · Connexion"}))),
-          stats,
-          $("div",{className:"admin-toolbar"},field("Recherche",search)),
-          status,area
+          $("div",{className:"admin-dashboard-header"},$("div",{},$("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE PROPRIÉTAIRE"}),$("h2",{textContent:"EduKongo · Administration centrale"}),$("p",{textContent:"Connecté en tant que "+ownerEmail+" · Données centralisées Supabase"})),
+          $("div",{className:"admin-header-actions"},refreshButton,btn("Se déconnecter",()=>{token="";query="";search.value="";container.replaceChildren(loginCard);loginCard.append(status);status.textContent="Session fermée.";document.title="Administration EduKongo · Connexion"})),
+          stats,tabBar,
+          ...(activeTab==="schools"?[$("div",{className:"admin-toolbar"},field("Recherche",search))]:[]),
+          status,content
         );
-        container.replaceChildren(adminPanel);
-        status.textContent="Administration ouverte.";
-        document.title="Administration EduKongo · Centre de contrôle";
-      }catch(e){token="";status.textContent=e.message;area.replaceChildren()}finally{busy=false}
-    },"Ouvrir le centre d’administration",field("E-mail administrateur",email),field("Mot de passe",visibleSecret(pass))),
+        renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
+        document.title="Administration propriétaire · EduKongo";
+      }catch(e){token="";status.textContent=e.message;pass.value=""}finally{busy=false}
+    },"Ouvrir le centre propriétaire",field("Compte propriétaire",email),field("Mot de passe Supabase",visibleSecret(pass))),
     status
   );
   container.replaceChildren(loginCard);
 }
+
 const launcherArt="<svg viewBox=\"0 0 360 220\" role=\"presentation\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs>\n <linearGradient id=\"la-sky\" x2=\"1\" y2=\"1\"><stop stop-color=\"#28559a\"/><stop offset=\"1\" stop-color=\"#16356b\"/></linearGradient>\n <linearGradient id=\"la-wall\" x2=\"0\" y2=\"1\"><stop stop-color=\"#f6f0df\"/><stop offset=\"1\" stop-color=\"#ddd7c9\"/></linearGradient>\n <linearGradient id=\"la-roof\" x2=\"1\" y2=\"1\"><stop stop-color=\"#ffcf76\"/><stop offset=\"1\" stop-color=\"#f09b42\"/></linearGradient>\n</defs>\n<circle cx=\"190\" cy=\"102\" r=\"88\" fill=\"url(#la-sky)\" stroke=\"#80aff3\" stroke-opacity=\".32\"/>\n<circle cx=\"190\" cy=\"102\" r=\"70\" fill=\"none\" stroke=\"#a9ccff\" stroke-opacity=\".17\"/>\n<path d=\"M24 182H338M42 190h270M63 198h230\" stroke=\"#9dc4ff\" stroke-opacity=\".42\" stroke-linecap=\"round\"/>\n<path d=\"M56 168h244v15H56z\" fill=\"#6483ad\"/>\n<path d=\"M69 109h74v59H69zM226 109h64v59h-64z\" fill=\"url(#la-wall)\"/>\n<path d=\"m61 110 16-15h60l15 15zM217 110l15-15h51l15 15z\" fill=\"#82b1e6\"/>\n<path d=\"M130 85h101v83H130z\" fill=\"url(#la-wall)\"/>\n<path d=\"m119 86 61-35 61 35z\" fill=\"url(#la-roof)\"/>\n<path d=\"M128 86h105v7H128z\" fill=\"#e2a052\"/>\n<path d=\"M178 52V28\" stroke=\"#f4d59b\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\n<path d=\"M179 29q12-7 23 0v12q-12-7-23 0z\" fill=\"#ffca65\"/>\n<circle cx=\"181\" cy=\"79\" r=\"7\" fill=\"#315c93\" stroke=\"#fff1d2\" stroke-width=\"2\"/>\n<path d=\"M178 79h6m-3-3v6\" stroke=\"#cfdef3\" stroke-width=\"1.2\"/>\n<g fill=\"#38689f\" stroke=\"#f9f3e5\" stroke-width=\"2\">\n <rect x=\"80\" y=\"119\" width=\"16\" height=\"22\" rx=\"2\"/><rect x=\"107\" y=\"119\" width=\"16\" height=\"22\" rx=\"2\"/>\n <rect x=\"238\" y=\"119\" width=\"15\" height=\"22\" rx=\"2\"/><rect x=\"264\" y=\"119\" width=\"15\" height=\"22\" rx=\"2\"/>\n <rect x=\"143\" y=\"103\" width=\"17\" height=\"22\" rx=\"2\"/><rect x=\"172\" y=\"103\" width=\"17\" height=\"22\" rx=\"2\"/><rect x=\"201\" y=\"103\" width=\"17\" height=\"22\" rx=\"2\"/>\n</g>\n<path d=\"M165 168v-20a16 16 0 0 1 32 0v20z\" fill=\"#315789\" stroke=\"#fcf3df\" stroke-width=\"3\"/>\n<path d=\"M181 135v33\" stroke=\"#a8c4e6\" stroke-width=\"1.5\"/>\n<path d=\"M149 169h64l7 6h-78z\" fill=\"#b9c4d1\"/><path d=\"M142 176h78l5 6h-88z\" fill=\"#93a8c2\"/>\n<g fill=\"#60a795\"><circle cx=\"49\" cy=\"151\" r=\"14\"/><circle cx=\"57\" cy=\"144\" r=\"12\"/><circle cx=\"307\" cy=\"150\" r=\"14\"/><circle cx=\"299\" cy=\"143\" r=\"12\"/></g>\n<path d=\"M53 157v24m251-24v24\" stroke=\"#d5bb91\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n<g fill=\"#ffcb72\"><circle cx=\"48\" cy=\"71\" r=\"3\"/><circle cx=\"307\" cy=\"62\" r=\"3\"/></g>\n<path d=\"m76 52 2 5 5 2-5 2-2 5-2-5-5-2 5-2zm246 46 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z\" fill=\"#b9d5ff\"/>\n</svg>";
 const launcherPaths={
  signin:'<path d="M4 4h11v16H4zM9 12h12m-4-4 4 4-4 4"/>',
@@ -2760,3 +2851,17 @@ void boot();
 
 </body>
 </html>
+
+<style id="edukongo-owner-console">
+.owner-tabs{display:flex;gap:.45rem;overflow-x:auto;padding:.55rem 0;margin:1rem 0;border-bottom:1px solid var(--line)}
+.owner-tabs button{flex:0 0 auto;border-radius:999px;background:#f5f8fd;color:#38516f}
+.owner-tabs button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:#fff}
+.owner-tab-content{min-width:0}
+.owner-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.75rem;margin:1rem 0}
+.owner-overview-grid>*{padding:1rem;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.owner-notice{padding:1rem;border:1px solid var(--line);border-radius:12px;background:#f5f8fd;margin:1rem 0}
+.owner-notice p{margin:.3rem 0 0;color:var(--muted)}
+.owner-tab-content form{margin:1rem 0}
+.owner-tab-content textarea{width:100%;min-height:110px}
+@media(max-width:600px){.owner-tabs{margin:.65rem -0.2rem}.owner-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
