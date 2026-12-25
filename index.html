@@ -1041,7 +1041,7 @@ const demo=()=>{const d={students:[],attendance:{},grades:[],payments:[],inciden
     if(i<2)d.payments.push({id:"pay"+i,no:i+1,sid:id,amount:15000,motif:"Scolarité (exemple)",date:new Date().toLocaleDateString("fr-CA")})});
   return d};
 const valid=d=>d&&Array.isArray(d.students)&&Array.isArray(d.grades)&&Array.isArray(d.payments)&&d.attendance&&typeof d.attendance==="object";
-try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d?.kind==="edukongo-aes-gcm"){locked=true;db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}}}else{if(!valid(d))throw 0;db=d}}else db=demo();db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile&&typeof db.schoolProfile==="object"?db.schoolProfile:{}}catch{locked=true}
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d?.kind==="edukongo-aes-gcm"){locked=true;db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}}}else{if(!valid(d))throw 0;db=d}}else db=demo();db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.parentMessages=Array.isArray(db.parentMessages)?db.parentMessages:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile&&typeof db.schoolProfile==="object"?db.schoolProfile:{}}catch{locked=true}
 const save=async(announce=true,queueServer=true)=>{try{if(locked&&!vaultKey)throw 0;if(activeSchool&&!vaultKey)throw 0;
   const stored=vaultKey?await seal(db,vaultKey):db;localStorage.setItem(KEY,JSON.stringify(stored));
   if(activeSchool&&db.school){const list=readRegistry();const school=list.find(x=>x.id===activeSchool);if(school&&school.name!==db.school){school.name=db.school;writeRegistry(list);schools=list}}
@@ -1212,6 +1212,45 @@ function openStudentDossier(id,back="Incidents"){
       await save(false);notify("Bilan de "+st.name+" enregistré.");openStudentDossier(id,back);
     },"Enregistrer le bilan pédagogique",field("Appréciation",potential),field("Remarque individuelle",remark)));
   }
+  // Messages et remarques destinés aux parents : enregistrés dans le dossier de l'élève.
+  db.parentMessages=Array.isArray(db.parentMessages)?db.parentMessages:[];
+  if(role==="Directeur"||role==="Enseignant"||role==="Surveillant"){
+    const parentType=select([
+      ["Observation pédagogique","Observation pédagogique"],
+      ["Encouragement / félicitations","Encouragement / félicitations"],
+      ["Résultats scolaires","Résultats scolaires"],
+      ["Absence ou retard","Absence ou retard"],
+      ["Comportement","Comportement"],
+      ["Convocation des parents","Convocation des parents"],
+      ["Avertissement disciplinaire","Avertissement disciplinaire"],
+      ["Autre remarque","Autre remarque"]
+    ]);
+    const parentText=$("textarea",{rows:4,maxLength:1500,placeholder:"Rédigez une remarque claire et respectueuse à l’attention du parent ou tuteur."});
+    parts.push($("h3",{textContent:"Remarques et messages aux parents"}),
+      form(async()=>{
+        const message=parentText.value.trim();
+        if(!message)return notify("Rédigez d’abord le message destiné au parent.","error");
+        if(!st.guardianPhone?.trim())return notify("Ajoutez d’abord le téléphone du parent dans les informations de l’élève.","error");
+        db.parentMessages.push({id:uid(),sid:id,type:parentType.value,message,date:today(),
+          createdAt:new Date().toISOString(),author:current?.prenom||role,guardian:st.guardian||"Parent ou tuteur",
+          phone:st.guardianPhone,status:"À transmettre",readAt:null});
+        await save(false);notify("Message enregistré dans le dossier. Préparez son envoi au parent.");
+        openStudentDossier(id,back);
+      },"Enregistrer la remarque",field("Type de message",parentType),field("Message au parent",parentText)));
+  }
+  const parentHistory=db.parentMessages.filter(x=>x.sid===id).sort((a,b)=>(b.createdAt||b.date||"").localeCompare(a.createdAt||a.date||""));
+  parts.push($("h3",{textContent:"Historique des messages aux parents ("+parentHistory.length+")"}));
+  if(parentHistory.length)parts.push(...parentHistory.map(x=>{
+    const card=$("article",{className:"incident-card"},
+      $("div",{className:"incident-card-head"},$("strong",{textContent:x.type||"Remarque"}),$("span",{textContent:x.date||""})),
+      $("p",{textContent:x.message}),$("small",{textContent:"Rédigé par "+(x.author||"Personnel scolaire")+" · "+(x.status||"Enregistré")}));
+    if(x.phone)card.append(btn("Préparer le SMS au parent",()=>{
+      const href="sms:"+String(x.phone).replace(/[^+0-9]/g,"")+"?body="+encodeURIComponent("EduKongo - "+(db.school||"Établissement scolaire")+"\nÉlève : "+st.name+"\n"+(x.type||"Remarque")+"\n"+x.message);
+      window.location.href=href;
+    },"noprint"));
+    return card;
+  }));
+  else parts.push($("p",{textContent:"Aucun message adressé aux parents pour cet élève."}));
   parts.push($("h3",{textContent:"Présences et absences"}),
     $("p",{textContent:"Présences : "+Object.values(db.attendance).filter(d=>d[id]===true).length+" · Absences : "+attendanceRows.length}),
     ...(attendanceRows.length?[$("p",{className:"student-remark",textContent:"Jours d’absence : "+attendanceRows.join(", ")})]:[]),
@@ -2584,7 +2623,7 @@ async function unlockSchoolData(code,account){
   vaultKey=await deriveVaultKey(code,storedCode.salt);
   const raw=localStorage.getItem(KEY);
   if(raw){const value=JSON.parse(raw);if(value?.kind==="edukongo-aes-gcm")db=await unseal(value,vaultKey);else if(valid(value))db=value;else throw Error("Données locales illisibles.")}
-  db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile??{};
+  db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.parentMessages=Array.isArray(db.parentMessages)?db.parentMessages:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile??{};
   locked=false;await saveSessionVaultKey(vaultKey);await save(false);
 }
 async function restoreVaultSession(){
