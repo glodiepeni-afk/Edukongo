@@ -38,3 +38,8 @@ test("l’ordre des propriétés JSON ne crée pas de conflit",()=>{
   remote.students[0]={cls:"3e",name:"Élève A",id:"s1"};
   assert.equal(syncConflicts(base,local,remote).length,0);
 });
+
+test("aucune donnée de démonstration n'est définie ou chargée au démarrage",()=>{
+  assert.doesNotMatch(html,/const demo\s*=\s*\(/);
+  assert.match(html,/else db=\{students:\[\],attendance:\{\},grades:\[\],payments:\[\],incidents:\[\],events:\[\],schoolProfile:\{\}\}/);
+});
