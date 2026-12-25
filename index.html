@@ -2506,7 +2506,7 @@ function studentPortal(){
     const data=await cloudRequest(url.value.trim().replace(/\/$/,""),key.value.trim(),session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
     renderBulletin(data);
   };
-  show($("section",{className:"auth-panel"},
+  home.replaceChildren($("section",{className:"auth-panel"},
     $("h2",{textContent:"Mon espace scolaire"}),
     $("p",{textContent:"Connectez-vous pour consulter votre bulletin personnel. Les résultats sont accessibles uniquement si les frais de scolarité sont entièrement réglés."}),
     form(async()=>{
