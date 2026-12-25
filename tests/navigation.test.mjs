@@ -72,3 +72,21 @@ test("le tableau de bord et les adresses inconnues sont gérés", () => {
   assert.equal(unknown.context.location.hash, "#/");
   assert.ok(unknown.calls.some(([name]) => name === "launcher"));
 });
+
+test("les espaces enregistrés ne sont pas affichés avant authentification", () => {
+  assert.doesNotMatch(html, /Espace école sur cet appareil/);
+});
+
+test("la connexion du personnel réutilise le formulaire sécurisé existant", () => {
+  const start = html.indexOf('function renderAuth(mode="signin")');
+  const end = html.indexOf("function decodeRoute(", start);
+  assert.ok(start >= 0 && end > start);
+  const auth = html.slice(start, end);
+  assert.match(auth, /if\(mode==="staffdevice"\)mode="signin";/);
+  assert.doesNotMatch(auth, /installStaff\(/);
+});
+
+test("la validation des e-mails des parents accepte les adresses usuelles", () => {
+  const source = readFileSync(new URL("../supabase/functions/edukongo-create-student/index.ts", import.meta.url), "utf8");
+  assert.match(source, String.raw`/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$/`);
+});
