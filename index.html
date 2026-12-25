@@ -284,6 +284,40 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 .admin-school form{margin:.7rem 0 0;padding:.8rem;background:var(--bg)}
 .admin-status{color:var(--muted);min-height:1.3em}
 @media(max-width:600px){.admin-toolbar{display:block}.admin-header-actions{width:100%}.admin-header-actions button{flex:1}.platform-admin-dashboard{padding:.9rem}}
+
+/* ESPACES DE CONNEXION — présentation harmonisée avec l'administration */
+.route-page{width:100%;max-width:1120px;margin:clamp(.5rem,3vh,2rem) auto;padding:clamp(.7rem,2vw,1.4rem)}
+.route-page>.route-back{display:inline-flex;align-items:center;gap:.45rem;margin:0 0 1rem;padding:.55rem .9rem;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--board);box-shadow:var(--shadow)}
+.route-page>.auth-panel{position:relative;isolation:isolate;overflow:hidden;width:100%;max-width:760px;margin:0 auto;padding:clamp(1.25rem,4vw,2.6rem);background:linear-gradient(145deg,#fff 0%,#fbfdff 72%,#f0f5ff 100%);border:1px solid #d8e3f1;border-radius:22px;box-shadow:0 18px 55px #193b6818}
+.route-page>.auth-panel:before{content:"";position:absolute;z-index:-1;right:-85px;top:-105px;width:250px;height:250px;border-radius:50%;border:34px solid #2457a60b;pointer-events:none}
+.route-page>.auth-panel:after{content:"EDUKONGO  •  ESPACE SÉCURISÉ";display:block;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.68rem;font-weight:800;letter-spacing:.14em;color:#8292a8}
+.route-page .auth-panel h2{position:relative;margin:0 0 .45rem;color:#17345f;font-size:clamp(1.45rem,3vw,2rem);letter-spacing:-.045em}
+.route-page .auth-panel p:not(.auth-status){color:var(--muted);max-width:62ch}
+.route-page .auth-tabs{display:flex;flex-wrap:wrap;gap:.55rem;margin:1.2rem 0 1.4rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.route-page .auth-tabs button{border-radius:999px;padding:.55rem .9rem;background:#f5f8fd;color:#38516f;border-color:#dce5f1;font-size:.88rem}
+.route-page .auth-tabs button:hover,.route-page .auth-tabs button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:#fff}
+.route-page .auth-panel form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:1rem;padding:1.2rem;margin:1.1rem 0;background:#f5f8fd;border:1px solid #e0e8f2;border-radius:16px}
+.route-page .auth-panel form label{display:flex;flex-direction:column;gap:.42rem;width:100%;min-width:0;color:#405571;font-size:.84rem;font-weight:700}
+.route-page .auth-panel form label:has(input[type=password]),.route-page .auth-panel form label:has(input[type=email]),.route-page .auth-panel form label:has(input[type=text]){min-width:0}
+.route-page .auth-panel form input,.route-page .auth-panel form select{width:100%;min-width:0;min-height:48px;padding:.7rem .85rem;border:1px solid #cbd8e8;border-radius:10px;background:#fff;box-shadow:0 1px 2px #1b36520a}
+.route-page .auth-panel form input:focus,.route-page .auth-panel form select:focus{border-color:#3972c4;outline:3px solid #3972c422}
+.route-page .auth-panel form button[type=submit],.route-page .auth-panel form button:not([type]){grid-column:1/-1;width:100%;min-height:49px;border-radius:11px;background:linear-gradient(110deg,#1c478c,#2d68bd);border:0;color:#fff;font-weight:750;box-shadow:0 6px 15px #2457a626}
+.route-page .auth-panel form button[type=submit]:hover,.route-page .auth-panel form button:not([type]):hover{filter:brightness(1.08);transform:translateY(-1px)}
+.route-page .auth-panel .auth-status{min-height:1.5em;margin:.7rem 0 0;padding:.65rem .8rem;border-radius:9px;background:#f1f5fb;color:#435875;font-size:.9rem}
+.route-page .auth-panel .auth-status:empty{display:none}
+.route-page .auth-panel>div>label{display:flex;flex-direction:column;gap:.4rem;max-width:100%;margin:.7rem 0;color:#405571;font-weight:700}
+.route-page .auth-panel>div>label select{width:100%;min-height:46px;border-radius:10px}
+.route-page .auth-panel .connection-options{margin-top:1rem}
+.route-page .auth-panel .connection-choice{min-height:112px;padding:1rem 1.1rem;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow)}
+@media(max-width:650px){
+ .route-page{padding:.35rem;margin:.35rem auto}
+ .route-page>.auth-panel{padding:1.15rem;border-radius:16px}
+ .route-page .auth-panel form{grid-template-columns:minmax(0,1fr);padding:.9rem;gap:.8rem}
+ .route-page .auth-panel form button[type=submit],.route-page .auth-panel form button:not([type]){grid-column:1}
+ .route-page .auth-tabs{display:grid;grid-template-columns:1fr}
+ .route-page .auth-tabs button{width:100%;text-align:left}
+}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
