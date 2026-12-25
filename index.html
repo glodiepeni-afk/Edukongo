@@ -1580,7 +1580,7 @@ views["Comptes élèves"]=()=>{
     $("p",{textContent:"Les élèves consultent uniquement leurs propres résultats. Le serveur vérifie le paiement complet des frais de scolarité avant chaque consultation."}),
     form(async()=>{
       if(busy)return;busy=true;status.textContent="Vérification du compte directeur…";
-      try{token=await cloudLogin(cfg.url,cfg.key,cfg.mail,password.value);password.value="";await load();status.textContent="Comptes chargés."}
+      try{token=await cloudLogin(cfg.url,cfg.key,cfg.mail,password.value);password.value="";await load();status.textContent="Comptes chargés.";show($("div",{className:"student-accounts-screen"},btn("← Retour à la connexion",()=>renderWorkspace("Comptes élèves"),"route-back"),$("header",{className:"module-hero"},$("span",{className:"module-eyebrow",textContent:"GESTION DES ACCÈS"}),$("h2",{textContent:"Comptes élèves"}),$("p",{textContent:"Gérez les identifiants individuels des élèves et de leurs parents."})),status,credentials,area))}
       catch(e){status.textContent=e.message;area.replaceChildren()}
       finally{busy=false}
     },"Gérer les accès élèves",field("Mot de passe Supabase du directeur",visibleSecret(password))),
