@@ -472,13 +472,39 @@ function reports(){
   };
   who.onchange=()=>{edit();draw()};term.onchange=draw;edit();draw();
   show($("div",{className:"noprint"},field("Élève · classe et ordre alphabétique",who),field("Trimestre",term),btn("Imprimer le bulletin",()=>print(),"primary")),...(role==="Directeur"?[settings]:[]),out);
-}function fees(){
+}// Reste à payer : montant annuel fixé par classe, comparé aux paiements de scolarité.
+function balances(){
+  const boss=role==="Directeur",due=()=>db.schoolProfile?.fees??{},money=n=>n.toLocaleString("fr-FR")+" FCFA";
+  const classes=[...new Set(db.students.map(x=>x.cls))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+  const pick=select([["","Toutes les classes"],...classes.map(c=>[c,c])]),only=$("input",{type:"checkbox",checked:true}),out=$("div");
+  const draw=()=>{
+    const paid=new Map();
+    for(const p of db.payments)if(plain(p.motif??"").includes("scolarite"))paid.set(p.sid,(paid.get(p.sid)??0)+Number(p.amount));
+    const all=db.students.filter(x=>!pick.value||x.cls===pick.value)
+      .map(x=>{const d=due()[x.cls],v=paid.get(x.id)??0;return{...x,d,v,r:d?Math.max(0,d-v):null}});
+    const rows=all.filter(x=>!only.checked||x.r===null||x.r>0).sort((a,b)=>a.cls.localeCompare(b.cls,"fr",{numeric:true})||a.name.localeCompare(b.name,"fr"));
+    out.replaceChildren($("p",{textContent:`Élèves avec un reste à payer : ${all.filter(x=>x.r>0).length}. Total restant : ${money(all.reduce((t,x)=>t+(x.r??0),0))}.`}),
+      table(["Élève","Classe","À payer","Payé","Reste"],rows.map(x=>[x.name,x.cls,x.d?money(x.d):"Non fixé",money(x.v),x.r===null?"—":money(x.r)])));
+  };
+  const amount=input({type:"number",min:0,step:1}),target=select(classes.map(c=>[c,c]));
+  const setFee=form(async()=>{
+    const before=db.schoolProfile;
+    db.schoolProfile={...before,fees:{...due(),[target.value]:Number(amount.value)}};
+    try{await save(false)}catch(e){db.schoolProfile=before;throw e}
+    amount.value="";draw();notify("Montant enregistré.");
+  },"Enregistrer le montant",field("Classe",target),field("Scolarité annuelle (FCFA)",amount));
+  pick.onchange=draw;only.onchange=draw;
+  detailPage(schoolDocHeader(),$("h2",{textContent:"Reste à payer"}),...(boss?[setFee]:[]),
+    $("div",{className:"noprint"},field("Classe affichée",pick),field("Masquer les élèves à jour",only)),out,btn("Imprimer",()=>window.print(),"noprint"));
+  draw();
+}
+function fees(){
   if(needStudents())return;
   const who=select(db.students.map(s=>[s.id,`${s.name} (${s.cls})`])),amount=input({type:"number",min:1,step:1}),motif=input({value:"Scolarité"}),receipt=$("div");
   const open=p=>{detailPage(schoolDocHeader(),$("h2",{textContent:`Reçu n° ${p.no}`}),$("p",{textContent:`Reçu de ${byId(p.sid)?.name} : ${p.amount.toLocaleString("fr-FR")} FCFA. Motif : ${p.motif}. Date : ${p.date}.`}),$("p",{textContent:"Signature du caissier :"}),btn("Imprimer le reçu",()=>print(),"noprint"))};
   const list=()=>table(["N°","Élève","Montant","Date",""],db.payments.map(p=>[String(p.no),byId(p.sid)?.name??"",`${p.amount} FCFA`,p.date,btn("Voir le reçu",()=>open(p))]));
   const history=$("div",{className:"noprint"},list());
-  show(form(async()=>{const p={id:uid(),no:Math.max(0,...db.payments.map(p=>p.no))+1,sid:who.value,amount:+amount.value,motif:motif.value,date:today()};db.payments.push(p);await save(false);amount.value="";history.replaceChildren(list());open(p)},"Encaisser",field("Élève",who),field("Montant (FCFA)",amount),field("Motif",motif)),receipt,history);
+  show(form(async()=>{const p={id:uid(),no:Math.max(0,...db.payments.map(p=>p.no))+1,sid:who.value,amount:+amount.value,motif:motif.value,date:today()};db.payments.push(p);await save(false);amount.value="";history.replaceChildren(list());open(p)},"Encaisser",field("Élève",who),field("Montant (FCFA)",amount),field("Motif",motif)),btn("Voir le reste à payer",balances,"noprint"),receipt,history);
 }
 async function backup(){
   const file=$("input",{type:"file",accept:".json"}),merge=$("input",{type:"checkbox",checked:true,disabled:role!=="Directeur"});
