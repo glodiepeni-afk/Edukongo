@@ -19,7 +19,7 @@ Deno.serve(async (request: Request) => {
     const projectUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!projectUrl || !serviceKey) return reply(500, { error: "Configuration serveur Supabase incomplète." });
-    const token = request.headers.get("Authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const token = request.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) return reply(401, { error: "Connexion directeur requise." });
 
     admin = createClient(projectUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -74,7 +74,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return reply(400, { error: "Adresse e-mail valide de l’élève ou du parent obligatoire." });
     }
     const pupil = students.find((item: Record<string, unknown>) => String(item.id ?? "") === studentId);
