@@ -1,5 +1,5 @@
 // EduKongo : garde l'application disponible sans réseau (les données restent gérées par l'app).
-const CACHE = "edukongo-v2";
+const CACHE = "edukongo-v3";
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -19,6 +19,18 @@ self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
     await self.clients.claim();
+  })());
+});
+
+// Un clic sur une notification ramène l’utilisateur dans EduKongo.
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) return client.focus();
+    }
+    if (self.clients.openWindow) return self.clients.openWindow("/");
   })());
 });
 
