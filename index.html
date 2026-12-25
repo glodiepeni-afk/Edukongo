@@ -687,6 +687,7 @@ body:has(.launcher-shell) main{max-width:1320px;padding:clamp(1rem,3vw,2.8rem)}
 }
 #home[hidden],#win[hidden]{display:none!important}
 </style>
+<style id="edukongo-student-class-layout">.student-class-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}.student-class-grid .class-card{min-height:76px;padding:16px;text-align:left;white-space:normal;border-radius:14px}.student-accounts-screen table{width:100%;min-width:620px}</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -1546,21 +1547,31 @@ views["Comptes élèves"]=()=>{
     show($("h2",{textContent:"Portail élèves"}),$("p",{textContent:"Associez d’abord cette école à Supabase dans la rubrique Synchronisation."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
   }
   const password=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div"),credentials=$("section",{className:"notice",hidden:true});
-  let token="",busy=false,accounts=[];
+  let token="",busy=false,accounts=[],selectedClass=null;
   const endpoint=(body)=>cloudRequest(cfg.url,cfg.key,token,"/functions/v1/edukongo-create-student",{school_id:cfg.id,...body});
-  const load=async()=>{
-    const result=await endpoint({action:"list"});
-    accounts=result.accounts??[];
+  const renderAccounts=()=>{
+    const classes=[...new Set(db.students.map(st=>String(st.cls||"Classe non définie")))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+    if(selectedClass===null){
+      area.replaceChildren($("h3",{textContent:"Comptes par classe"}),
+        $("p",{textContent:"Choisissez une classe pour afficher uniquement ses élèves et gérer leurs accès."}),
+        $("div",{className:"student-class-grid"},...classes.map(cls=>{
+          const students=db.students.filter(st=>String(st.cls||"Classe non définie")===cls);
+          const ids=new Set(students.map(st=>st.id));
+          const active=accounts.filter(a=>ids.has(a.student_id)&&a.enabled).length;
+          return btn(cls+" · "+students.length+" élèves · "+active+" accès actifs",()=>{selectedClass=cls;renderAccounts()},"class-card");
+        })));
+      return;
+    }
     const byId=new Map(accounts.map(a=>[a.student_id,a]));
-    const rows=db.students.map(st=>{
+    const rows=db.students.filter(st=>String(st.cls||"Classe non définie")===selectedClass).map(st=>{
       const account=byId.get(st.id);
-      if(account)return [st.name+" · "+st.cls,account.email,account.enabled?"Actif":"Suspendu",
+      if(account)return [st.name,account.email,account.enabled?"Actif":"Suspendu",
         btn(account.enabled?"Suspendre":"Réactiver",async()=>{
           await endpoint({action:"toggle",student_id:st.id,enabled:!account.enabled});
           await load();status.textContent="État du compte mis à jour.";
         })];
-      const mail=input({type:"email",placeholder:"E-mail de l’élève ou du parent",autocomplete:"email"});
-      return [st.name+" · "+st.cls,mail,"Aucun compte",btn("Créer l’accès",async()=>{
+      const mail=input({type:"email",placeholder:"E-mail de l’élève ou de son parent",autocomplete:"email"});
+      return [st.name,mail,"Aucun compte",btn("Créer l’accès",async()=>{
         if(!mail.reportValidity())return;
         const result=await endpoint({action:"create",student_id:st.id,email:mail.value.trim()});
         credentials.hidden=false;
@@ -1572,9 +1583,15 @@ views["Comptes élèves"]=()=>{
         await load();status.textContent="Compte élève créé.";
       })];
     });
-    area.replaceChildren($("h3",{textContent:"Comptes activés ("+accounts.filter(x=>x.enabled).length+")"}),
-      $("p",{textContent:"Créez un accès individuel pour chaque élève. Un e-mail valide de l’élève ou de son parent est nécessaire."}),
-      table(["Élève · classe","Adresse e-mail","État","Action"],rows));
+    area.replaceChildren(btn("← Toutes les classes",()=>{selectedClass=null;renderAccounts()},"route-back"),
+      $("h3",{textContent:"Classe : "+selectedClass}),
+      $("p",{textContent:"Gestion des accès limitée aux élèves de cette classe."}),
+      table(["Élève","Adresse e-mail","État","Action"],rows));
+  };
+  const load=async()=>{
+    const result=await endpoint({action:"list"});
+    accounts=result.accounts??[];
+    renderAccounts();
   };
   show($("h2",{textContent:"Accès au portail élèves"}),
     $("p",{textContent:"Les élèves consultent uniquement leurs propres résultats. Le serveur vérifie le paiement complet des frais de scolarité avant chaque consultation."}),
