@@ -523,6 +523,58 @@ body:has(.launcher-shell) main{max-width:1320px;padding:clamp(1rem,3vw,2.8rem)}
 @media(max-width:1050px){.launch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.launch-card{min-height:180px}}
 @media(max-width:760px){.launch-hero{grid-template-columns:1fr;min-height:0;padding:1.4rem;border-radius:20px}.launch-copy h2{font-size:clamp(2rem,7vw,2.8rem)}.launch-art{justify-self:center;max-width:none}.launch-art .launch-photo{height:clamp(205px,52vw,290px)}.launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.launch-card{min-height:180px;padding:1rem}.launch-section-head{display:block}.launch-section-head p{margin-top:.4rem}.launch-footnote{align-items:flex-start}.launch-country{display:none}}
 @media(max-width:430px){.launch-grid{grid-template-columns:1fr}.launch-card{min-height:112px;flex-direction:row;align-items:center;padding:1rem}.launch-card-copy{padding-right:1rem}.launch-arrow{top:1rem;right:1rem}.launch-highlights{gap:.4rem}.launch-highlights span{font-size:.7rem}}
+
+/* Pages dédiées et identité visuelle propre à chaque rubrique */
+.workspace-page{max-width:1440px;margin:1.1rem auto 2.5rem;padding:clamp(.85rem,2vw,1.5rem);border:1px solid #dce5ef;border-radius:24px;background:rgba(248,250,253,.97);box-shadow:0 18px 55px #172d4714}
+.workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.25rem .25rem 1rem;border-bottom:1px solid #e3eaf2;background:transparent;border-radius:0}
+.workspace-bar h2{font-size:1rem;font-weight:750;letter-spacing:-.02em;color:#64758b}
+.workspace-bar .workspace-sub{font-size:.78rem}
+.workspace-close{border:1px solid #d7e1ed;background:#fff;color:#31516f;border-radius:999px;padding:.58rem .9rem;font-weight:700}
+.module-page{--module-accent:#315f91;display:grid;gap:1.15rem}
+.module-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.3rem;padding:clamp(1.1rem,2.5vw,1.8rem);border:1px solid color-mix(in srgb,var(--module-accent) 20%,white);border-radius:20px;background:linear-gradient(115deg,color-mix(in srgb,var(--module-accent) 9%,white),#fff 68%);box-shadow:0 8px 25px #1b36500b}
+.module-hero:after{content:"";position:absolute;width:230px;height:230px;right:12%;top:-165px;border:1px solid color-mix(in srgb,var(--module-accent) 15%,transparent);border-radius:50%;box-shadow:0 0 0 28px color-mix(in srgb,var(--module-accent) 4%,transparent),0 0 0 58px color-mix(in srgb,var(--module-accent) 3%,transparent);pointer-events:none}
+.module-hero-top{display:flex;align-items:flex-start;gap:1rem;min-width:0;position:relative;z-index:1}
+.module-icon{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:16px;background:var(--module-accent);color:#fff;box-shadow:0 7px 18px color-mix(in srgb,var(--module-accent) 25%,transparent)}
+.module-icon .ui-icon{width:25px;height:25px;stroke:currentColor;fill:none}
+.module-heading-copy{min-width:0}
+.module-eyebrow{display:block;margin:0 0 .25rem;color:var(--module-accent);font-size:.67rem;font-weight:850;letter-spacing:.13em}
+.module-heading-copy h3{margin:0;color:#172b45;font-size:clamp(1.35rem,2.4vw,1.9rem);letter-spacing:-.045em;line-height:1.15}
+.module-heading-copy p{max-width:700px;margin:.42rem 0 0;color:#60728a;font-size:.9rem;line-height:1.55}
+.module-metrics{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(115px,1fr));gap:.55rem;min-width:min(290px,34vw)}
+.module-metric{display:grid;gap:.28rem;align-content:center;min-height:68px;padding:.7rem .8rem;border:1px solid #e0e8f1;border-radius:13px;background:#ffffffd9}
+.module-metric span{color:#728198;font-size:.7rem;font-weight:650}
+.module-metric strong{color:#1e3552;font-size:1.03rem;line-height:1.2;overflow-wrap:anywhere}
+.module-content{display:grid;gap:1rem;min-width:0}
+.module-content>h2,.module-content>h3{margin:.45rem 0 .1rem;color:#203b5a;letter-spacing:-.025em}
+.module-content>p{color:#5c6e84;line-height:1.6}
+.module-content>form{display:grid;gap:.9rem;padding:clamp(1rem,2vw,1.35rem);border:1px solid #dfe7f0;border-radius:17px;background:#fff;box-shadow:0 6px 20px #1b36500a}
+.module-content label{color:#40556e;font-weight:650;font-size:.88rem}
+.module-content input:not([type=checkbox]):not([type=color]):not([type=file]),.module-content select,.module-content textarea{border:1px solid #d4dfeb;border-radius:10px;background:#fbfdff;padding:.72rem .8rem;min-height:42px;color:#20354d}
+.module-content textarea{min-height:100px}
+.module-content input:focus,.module-content select:focus,.module-content textarea:focus{outline:3px solid color-mix(in srgb,var(--module-accent) 18%,transparent);border-color:var(--module-accent)}
+.module-content button{border-radius:10px;font-weight:650}
+.module-content button.primary,.module-content form button[type=submit]{background:var(--module-accent);border-color:var(--module-accent);color:#fff}
+.module-content .wrap{overflow-x:auto;border:1px solid #e0e8f0;border-radius:14px;background:#fff}
+.module-content table{width:100%;border-collapse:collapse}
+.module-content th{background:#f1f5fa;color:#4a6079;font-size:.78rem;text-align:left}
+.module-content td,.module-content th{padding:.72rem .8rem;border-bottom:1px solid #edf1f6}
+.module-content tr:last-child td{border-bottom:0}
+.module-content .cards{gap:.8rem}
+.module-content .cards>div,.module-content .incident-card,.module-content .classe{border:1px solid #e0e8f0;border-radius:15px;background:#fff;box-shadow:0 5px 18px #1b365009;padding:1rem}
+.module-content .classe{margin-top:.4rem}
+.module-content .quick-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.module-content .form-hint{padding:.7rem .85rem;border-left:3px solid var(--module-accent);background:#f4f7fb;border-radius:0 9px 9px 0}
+.module-content .school-document-heading{border:1px solid #e0e8f0;border-radius:14px;padding:1rem;background:#fff}
+.module-content .student-search-tools{display:flex;flex-wrap:wrap;gap:.8rem}
+.module-content .student-search-tools label{flex:1;min-width:180px}
+.module-page[data-module="Présences"] .module-hero{background:linear-gradient(115deg,#e8f6f1,#fff 70%)}
+.module-page[data-module="Notes"] .module-hero{background:linear-gradient(115deg,#f0ecfb,#fff 70%)}
+.module-page[data-module="Frais"] .module-hero{background:linear-gradient(115deg,#fbf2e6,#fff 70%)}
+.module-page[data-module="Incidents"] .module-hero{background:linear-gradient(115deg,#fbebed,#fff 70%)}
+.module-page[data-module="Calendrier et examens"] .module-hero{background:linear-gradient(115deg,#e9f5f7,#fff 70%)}
+@media(max-width:850px){.module-hero{grid-template-columns:1fr}.module-metrics{min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.workspace-page{margin:.55rem auto 1.5rem;padding:.65rem;border-radius:17px}.workspace-bar{align-items:flex-start}.workspace-close{font-size:.78rem;padding:.5rem .7rem}.module-hero{padding:1rem;border-radius:16px}.module-hero-top{gap:.75rem}.module-icon{width:44px;height:44px;border-radius:13px}.module-heading-copy h3{font-size:1.35rem}.module-heading-copy p{font-size:.83rem}.module-metric{min-height:60px;padding:.6rem}.module-content>form{padding:.9rem}.module-content td,.module-content th{padding:.6rem;font-size:.82rem}}
+@media print{.workspace-page{max-width:none;margin:0;padding:0;border:0;box-shadow:none;background:#fff}.module-hero{display:none}.module-content>form,.module-content .noprint{display:none!important}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -1641,12 +1693,75 @@ function closeWorkspacePage(){
   if(role&&location.hash.startsWith("#/rubrique/"))history.replaceState(null,"","#/accueil");
 }
 function go(name){if(allowed(role).includes(name))navigate("#/rubrique/"+encodeURIComponent(name))}
+const workspacePageInfo={
+ "Élèves":{eyebrow:"VIE SCOLAIRE",intro:"Gérez les inscriptions, les classes et les dossiers individuels de vos élèves.",color:"#2563a6"},
+ "Présences":{eyebrow:"SUIVI QUOTIDIEN",intro:"Effectuez l’appel, consultez les absences et repérez rapidement les élèves à accompagner.",color:"#16806c"},
+ "Notes":{eyebrow:"ÉVALUATION",intro:"Saisissez les résultats par matière et par trimestre, puis suivez les moyennes.",color:"#7055b5"},
+ "Bulletins":{eyebrow:"DOCUMENTS SCOLAIRES",intro:"Préparez, consultez et imprimez les bilans scolaires des élèves.",color:"#2867a8"},
+ "Frais":{eyebrow:"GESTION FINANCIÈRE",intro:"Enregistrez les règlements, suivez les montants encaissés et retrouvez les reçus.",color:"#a66a22"},
+ "Incidents":{eyebrow:"SUIVI ET DISCIPLINE",intro:"Consignez des faits précis et assurez le suivi individuel des situations signalées.",color:"#b04c58"},
+ "Calendrier et examens":{eyebrow:"ORGANISATION SCOLAIRE",intro:"Planifiez les activités, les devoirs, les compositions et les échéances importantes.",color:"#247d91"},
+ "Identité de l’école":{eyebrow:"ÉTABLISSEMENT",intro:"Personnalisez les informations, les coordonnées et l’identité visuelle de votre école.",color:"#526d91"},
+ "Matières":{eyebrow:"PROGRAMME PÉDAGOGIQUE",intro:"Organisez les matières enseignées dans chaque classe et adaptez votre programme.",color:"#6b5aa8"},
+ "Recherche":{eyebrow:"ACCÈS AUX DOSSIERS",intro:"Retrouvez rapidement un élève et consultez les informations autorisées par votre rôle.",color:"#287b9c"},
+ "Synchronisation":{eyebrow:"DONNÉES ET CONNEXION",intro:"Suivez l’état des échanges entre cet appareil et votre espace en ligne.",color:"#16806c"},
+ "Sauvegarde":{eyebrow:"SÉCURITÉ DES DONNÉES",intro:"Exportez une copie de vos données ou restaurez une sauvegarde existante.",color:"#53718c"},
+ "Restrictions":{eyebrow:"SÉCURITÉ DES ACCÈS",intro:"Gérez les comptes du personnel et contrôlez les autorisations d’accès.",color:"#9a5b75"},
+ "Personnel en ligne":{eyebrow:"GESTION DU PERSONNEL",intro:"Administrez les accès des membres du personnel associés à votre établissement.",color:"#287b79"},
+ "Paramètres":{eyebrow:"PERSONNALISATION",intro:"Ajustez les préférences de l’application et les paramètres de votre espace.",color:"#65718b"},
+ "Aide":{eyebrow:"CENTRE D’ASSISTANCE",intro:"Consultez les conseils pratiques pour utiliser les principales fonctions d’EduKongo.",color:"#34749b"},
+ "Emploi du temps":{eyebrow:"ORGANISATION DES COURS",intro:"Consultez et organisez les horaires de cours et les activités de l’établissement.",color:"#247d91"}
+};
+function workspacePageStats(name){
+ const students=db.students.length,classesCount=new Set(db.students.map(x=>x.cls)).size;
+ const absent=Object.values(db.attendance[today()]??{}).filter(x=>x===false).length;
+ const present=Object.values(db.attendance[today()]??{}).filter(x=>x===true).length;
+ const totalFees=db.payments.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+ const averageNotes=db.grades.length?db.grades.reduce((sum,x)=>sum+(Number(x.note)||0),0)/db.grades.length:null;
+ const stats={
+  "Élèves":[["Élèves inscrits",String(students)],["Classes actives",String(classesCount)]],
+  "Présences":[["Présents aujourd’hui",String(present)],["Absents aujourd’hui",String(absent)]],
+  "Notes":[["Notes enregistrées",String(db.grades.length)],["Moyenne générale",averageNotes===null?"—":averageNotes.toFixed(2)+"/20"]],
+  "Bulletins":[["Élèves concernés",String(students)],["Trimestres", "3"]],
+  "Frais":[["Paiements enregistrés",String(db.payments.length)],["Total encaissé",totalFees.toLocaleString("fr-FR")+" FCFA"]],
+  "Incidents":[["Incidents consignés",String(db.incidents.length)],["Élèves suivis",String(new Set(db.incidents.map(x=>x.sid)).size)]],
+  "Calendrier et examens":[["Événements enregistrés",String((db.events??[]).length)],["Année scolaire",String(new Date().getFullYear())]],
+  "Matières":[["Classes disponibles",String(classesCount)],["Matières personnalisées",String(Object.values(db.subjects??{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0))]],
+  "Recherche":[["Dossiers élèves",String(students)],["Classes",String(classesCount)]],
+  "Identité de l’école":[["Établissement",db.school||schoolName()||"À renseigner"],["Personnalisation",db.schoolProfile?.logo?"Logo configuré":"À personnaliser"]],
+  "Synchronisation":[["Connexion",navigator.onLine?"En ligne":"Hors ligne"],["Établissement",schoolName()||"Espace local"]],
+  "Sauvegarde":[["Dossiers à sauvegarder",String(students)],["Paiements inclus",String(db.payments.length)]],
+  "Restrictions":[["Comptes locaux",String(readAccounts().length)],["Votre rôle",role||"—"]],
+  "Personnel en ligne":[["Établissement",schoolName()||"Espace local"],["Votre rôle",role||"—"]],
+  "Paramètres":[["Établissement",schoolName()||"Espace local"],["Profil connecté",current?[current.prenom,current.nom].filter(Boolean).join(" "):role||"—"]],
+  "Aide":[["Rubriques disponibles",String(Object.keys(views).length+8)],["Profil connecté",role||"—"]],
+  "Emploi du temps":[["Classes disponibles",String(classesCount)],["Établissement",schoolName()||"Espace local"]]
+ };
+ return stats[name]??[["Élèves inscrits",String(students)],["Votre rôle",role||"—"]];
+}
 function renderWorkspace(name){
   home.hidden=true;win.hidden=false;document.getElementById("app-intro").hidden=true;
   win.querySelector("h2").textContent=name;
-  win.querySelector(".workspace-sub").textContent=[role,schoolName(),workspaceDescriptions[name]].filter(Boolean).join(" · ");
+  win.querySelector(".workspace-sub").textContent=[role,schoolName()].filter(Boolean).join(" · ");
   win.querySelector(".workspace-close").onclick=()=>navigate("#/accueil");
+  const meta=workspacePageInfo[name]??{eyebrow:"ESPACE SCOLAIRE",intro:workspaceDescriptions[name]??"Gérez les informations de votre établissement.",color:"#315f91"};
   views[name]();
+  const content=[...main.childNodes];
+  const page=$("div",{className:"module-page","data-module":name});
+  page.style.setProperty("--module-accent",meta.color);
+  const heading=$("section",{className:"module-hero"},
+    $("div",{className:"module-hero-top"},
+      $("div",{className:"module-icon"},icon(name)),
+      $("div",{className:"module-heading-copy"},
+        $("span",{className:"module-eyebrow",textContent:meta.eyebrow}),
+        $("h3",{textContent:name}),
+        $("p",{textContent:meta.intro}))),
+    $("div",{className:"module-metrics"},...workspacePageStats(name).map(([label,value])=>
+      $("div",{className:"module-metric"},$("span",{textContent:label}),$("strong",{textContent:value})))));
+  const body=$("section",{className:"module-content"});
+  body.append(...content);
+  page.append(heading,body);
+  main.replaceChildren(page);
   [...nav.children].forEach(b=>b.setAttribute("aria-current",b.textContent===name?"page":"false"));
   document.title=name+" · EduKongo";
   win.querySelector("h2").focus({preventScroll:true});window.scrollTo(0,0);
