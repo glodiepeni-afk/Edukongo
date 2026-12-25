@@ -2579,7 +2579,7 @@ function platformAdmin(container){
           },"Approuver après vérification"),
           form(async(note)=>{
             if(busy)return;busy=true;
-            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:false,p_note:note.value.trim()});await renderManualPayments();notify("Demande refusée.")}
+            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:false,p_note:(note.querySelector("input")?.value??"").trim()});await renderManualPayments();notify("Demande refusée.")}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
           },"Refuser la demande",field("Motif du refus",input({type:"text",maxLength:1000,placeholder:"Référence introuvable, montant incorrect…"})))
         ]:[]),
