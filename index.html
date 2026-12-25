@@ -1512,7 +1512,7 @@ function fees(){
     }
     const students=inClass(activeClass),ids=new Set(students.map(x=>x.id));
     const who=select(students.map(st=>[st.id,st.name]));
-    const amount=input({type:"number",min:1,step:1}),motif=input({value:"Scolarité"});
+    const amount=input({type:"number",min:1,step:1}),motif=input({value:"Scolarité"}),paymentEvidence=evidencePicker("Preuve de paiement");
     const history=$("div");
     const open=p=>{
       const student=byId(p.sid),profile=db.schoolProfile??{},amountText=money(p.amount);
@@ -1527,7 +1527,7 @@ function fees(){
           $("div",{className:"document-info"},$("span",{textContent:"Référence"}),$("strong",{textContent:"EK-"+String(p.no).padStart(6,"0")}))),
         $("div",{className:"receipt-description"},$("span",{textContent:"MOTIF DU RÈGLEMENT"}),$("strong",{textContent:p.motif||"Paiement scolaire"})),
         $("div",{className:"receipt-total"},$("span",{textContent:"MONTANT REÇU"}),$("strong",{textContent:amountText}),$("small",{textContent:"Francs CFA (XAF)"})),
-        $("p",{className:"receipt-confirmation",textContent:"Le présent reçu atteste de l’encaissement du montant indiqué au titre du motif mentionné ci-dessus."}),
+        $("p",{className:"receipt-confirmation",textContent:"Le présent reçu atteste de l’encaissement du montant indiqué au titre du motif mentionné ci-dessus."}),...(p.attachment?[ $("a",{href:p.attachment.data,target:"_blank",rel:"noopener noreferrer",download:p.attachment.name,textContent:"Pièce jointe : "+p.attachment.name}) ]:[]),
         $("div",{className:"document-signatures"},
           $("div",{className:"document-signature"},$("strong",{textContent:"Le caissier / La caisse"}),$("span",{textContent:"Nom, signature et cachet"})),
           $("div",{className:"document-signature"},$("strong",{textContent:"Le responsable"}),$("span",{textContent:"Signature et cachet de l’établissement"}))),
@@ -1541,9 +1541,9 @@ function fees(){
       $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE FINANCIER PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+payments().length+" paiements enregistrés · Total encaissé : "+money(payments().reduce((n,p)=>n+(Number(p.amount)||0),0))})),
       form(async()=>{
         if(!who.value||!amount.value||Number(amount.value)<=0)return notify("Sélectionnez un élève et un montant valide.","error");
-        const p={id:uid(),no:Math.max(0,...db.payments.map(p=>Number(p.no)||0))+1,sid:who.value,amount:+amount.value,motif:motif.value.trim()||"Paiement scolaire",date:today()};
+        const attachment=await paymentEvidence.read();const p={id:uid(),no:Math.max(0,...db.payments.map(p=>Number(p.no)||0))+1,sid:who.value,amount:+amount.value,motif:motif.value.trim()||"Paiement scolaire",date:today(),attachment};
         db.payments.push(p);await save(false);amount.value="";drawHistory();notify("Paiement enregistré dans la classe "+activeClass+".");open(p);
-      },"Enregistrer un paiement",field("Élève de la classe "+activeClass,who),field("Montant (FCFA)",amount),field("Motif",motif)),
+      },"Enregistrer un paiement",field("Élève de la classe "+activeClass,who),field("Montant (FCFA)",amount),field("Motif",motif),paymentEvidence.element),
       $("h3",{textContent:"Historique des paiements · Classe "+activeClass}),history,
       btn("Voir le reste à payer",balances,"noprint"));
   };
