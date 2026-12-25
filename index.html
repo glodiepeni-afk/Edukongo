@@ -3240,7 +3240,7 @@ function choosePassword(){
   };
 }
 choosePassword();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).catch(()=>{});
 void boot();
 })();
 </script>
@@ -3273,10 +3273,11 @@ void boot();
   content.append(mark,title,subtitle,motto,loader);
   splash.append(content);
   document.body.append(splash);
+  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.setTimeout(()=>{
     splash.classList.add("is-leaving");
-    window.setTimeout(()=>splash.remove(),500);
-  },8000);
+    window.setTimeout(()=>splash.remove(),reducedMotion?80:350);
+  },reducedMotion?650:2200);
 })();
 </script>
 
