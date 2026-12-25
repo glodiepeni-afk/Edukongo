@@ -3223,8 +3223,24 @@ function studentPortal(){
   };
   const load=async()=>{
     if(!session?.access_token)throw Error("Connectez-vous pour consulter votre bulletin.");
-    const data=await cloudRequest(url.value.trim().replace(/\/$/,""),key.value.trim(),session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
+    const host=url.value.trim().replace(/\/$/,""),publicKey=key.value.trim();
+    const data=await cloudRequest(host,publicKey,session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
     renderBulletin(data);
+    const messages=await cloudRequest(host,publicKey,session.access_token,"/rest/v1/rpc/edukongo_student_messages",{});
+    const inbox=$("section",{className:"notice student-inbox"});
+    const unread=(messages??[]).filter(m=>!m.readAt).length;
+    inbox.append($("h3",{textContent:"Messages de l’établissement"+(unread?" · "+unread+" nouveau(x)":"")}));
+    inbox.append($("p",{textContent:"Les messages de la direction, des enseignants et de la surveillance apparaissent ici. Les messages consultés sont marqués comme lus."}));
+    if(!(messages??[]).length)inbox.append($("p",{textContent:"Aucun message pour le moment."}));
+    else for(const m of messages){
+      const item=$("article",{className:"student-message"});
+      item.append($("strong",{textContent:m.type||"Information"}));
+      item.append($("p",{textContent:m.message||""}));
+      item.append($("small",{textContent:[m.author,m.date||m.createdAt].filter(Boolean).join(" · ")}));
+      item.append($("span",{className:"sub",textContent:m.readAt?"Lu":"Nouveau"}));
+      inbox.append(item);
+    }
+    result.append(inbox);
   };
   home.replaceChildren($("section",{className:"auth-panel"},
     $("h2",{textContent:"Mon espace scolaire"}),
