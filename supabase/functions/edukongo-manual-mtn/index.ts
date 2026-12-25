@@ -46,13 +46,15 @@ Deno.serve(async (req) => {
       if (!email || !user.email_confirmed_at)
         return json({ error: "Confirmez d’abord l’adresse e-mail de votre compte directeur." }, 400);
       const schoolId = String(body.school_id ?? "");
+      const provider = String(body.provider ?? "MTN").toUpperCase();
+      if (!["MTN", "AIRTEL"].includes(provider)) return json({ error: "Opérateur de paiement invalide" }, 400);
       const phone = String(body.phone ?? "").replace(/[\s+()-]/g, "");
       const reference = String(body.transaction_reference ?? "").trim();
       if (!/^242[0-9]{9}$/.test(phone)) return json({ error: "Numéro invalide. Format : 242XXXXXXXXX" }, 400);
       if (reference.length < 4 || reference.length > 120) return json({ error: "Saisissez la référence exacte de la transaction MTN." }, 400);
       const otp = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
       const created = await rpc("edukongo_manual_payment_create", {
-        p_school_id: schoolId, p_email: email, p_phone: phone,
+        p_school_id: schoolId, p_email: email, p_phone: phone, p_provider: provider,
         p_reference: reference, p_otp_hash: await sha256(otp),
       });
       const sent = await fetch("https://api.resend.com/emails", {
