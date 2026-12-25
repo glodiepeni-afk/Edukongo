@@ -1846,7 +1846,7 @@ views.Synchronisation=()=>{
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
   const url=input({type:"url",value:centralCloud()?.url??cfg.url??"",placeholder:"https://projet.supabase.co"}),
     key=input({value:centralCloud()?.key??cfg.key??"",placeholder:"Clé publique du projet"}),
-    id=input({value:cfg.id??"",placeholder:"UUID de l’école sur le serveur"}),
+    id=input({type:"password",value:cfg.id??"",placeholder:"Identifiant masqué · affichage protégé",autocomplete:"off"}),
     mail=input({type:"email",value:cfg.mail??"",autocomplete:"username"}),
     pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
   let busy=false,session=null;
@@ -1915,7 +1915,7 @@ views.Synchronisation=()=>{
     finally{busy=false}
   };
   show($("p",{textContent:"Après l’association initiale, chaque enregistrement est envoyé automatiquement pendant cette session. Si la connexion tombe, les données restent sur l’appareil et repartent au retour du réseau."}),
-    form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("Identifiant de l’école",id),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
+    form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("Identifiant sécurisé de l’école",id),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
 };
 
 views["Comptes élèves"]=()=>{
@@ -3012,7 +3012,7 @@ function platformAdmin(container){
           $("strong",{textContent:r.requester_email||"Directeur"}),
           $("span",{className:"admin-status-pill "+(r.status==="approved"?"status-approved":r.status==="rejected"?"status-rejected":"status-pending"),
             textContent:({pending_owner_review:"À vérifier",approved:"Approuvé",rejected:"Refusé"}[r.status]??r.status)})),
-        $("p",{textContent:"École : "+r.school_id}),
+        $("p",{textContent:"Établissement : identifiant confidentiel"}),
         $("p",{textContent:"Montant : "+r.amount+" FCFA · Opérateur : "+(r.provider==="AIRTEL"?"Airtel Money":"MTN Mobile Money")}),
         $("p",{textContent:"Téléphone payeur : "+r.customer_phone}),
         $("p",{textContent:"Référence de transaction : "+r.transaction_reference}),
