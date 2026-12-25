@@ -2408,7 +2408,38 @@ function dashboard(){
   const topStudents=allowed(role).includes("Notes")?db.students.map(st=>({st,avg:average(st.id,"1")})).filter(x=>x.avg!==null)
     .sort((a,b)=>b.avg-a.avg).slice(0,5):[];
   const tiles=workspaceLauncher(allowed(role));
+  let accessCard=null;
+  if(role==="Directeur"){
+    try{
+      const entitlement=JSON.parse(localStorage.getItem("edukongo.active.trial")||"null");
+      if(entitlement){
+        const isSubscription=!!entitlement.subscription_expires_at;
+        const expiry=entitlement.subscription_expires_at||entitlement.trial_expires_at;
+        if(entitlement.bypass===true){
+          accessCard=$("section",{className:"notice subscription-countdown"},
+            $("strong",{textContent:"Accès administrateur illimité"}),
+            $("p",{textContent:"Aucune échéance d’abonnement n’est appliquée à cet espace."}));
+        }else if(expiry){
+          const end=new Date(expiry),remaining=Math.max(0,Math.ceil((end.getTime()-Date.now())/86400000));
+          const expired=remaining===0;
+          accessCard=$("section",{className:"subscription-countdown "+(expired?"is-expired":remaining<=5?"is-warning":"")},
+            $("div",{className:"subscription-countdown-head"},
+              $("div",{},$("span",{className:"subscription-eyebrow",textContent:isSubscription?"ABONNEMENT":"ESSAI GRATUIT"}),
+                $("h3",{textContent:expired?"Période terminée":remaining+" jour"+(remaining>1?"s":"")+" restant"+(remaining>1?"s":"")})),
+              $("span",{className:"subscription-countdown-icon",textContent:expired?"!":"⌛"})),
+            $("p",{textContent:(isSubscription?"Votre abonnement expire le ":"Votre essai gratuit se termine le ")+end.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}),
+            ...(expired?[btn("Renouveler l’abonnement",()=>go("Abonnement"))]:remaining<=5?[btn("Renouveler maintenant",()=>go("Abonnement"))]:[]));
+        }
+      }else{
+        accessCard=$("section",{className:"subscription-countdown subscription-unknown"},
+          $("span",{className:"subscription-eyebrow",textContent:"SUIVI DE VOTRE ACCÈS"}),
+          $("p",{textContent:"Connectez l’école à Internet dans Synchronisation pour afficher les jours restants de l’essai gratuit ou de l’abonnement."}),
+          btn("Ouvrir la synchronisation",()=>go("Synchronisation")));
+      }
+    }catch{}
+  }
   home.replaceChildren($("section",{className:"hero hero-flags"},flags,$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
+    ...(accessCard?[accessCard]:[]),
     ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",async()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;await save(false);closeWorkspacePage();dashboard()}}))]:[]),
     ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de "+absenceLimit()+" absences : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
     ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
@@ -3401,6 +3432,21 @@ button,.route-page button,.auth-panel button,.connection-choice{
  .route-page .auth-tabs{grid-template-columns:minmax(0,1fr)}
  .route-page .auth-panel form{padding:.75rem}
 }
+</style>
+
+<style id="edukongo-subscription-countdown">
+.subscription-countdown{margin:1rem 0;padding:1.1rem 1.25rem;border:1px solid #cbd8e8;border-radius:18px;background:linear-gradient(120deg,#f3f8ff,#fff);color:#20334d;box-shadow:0 8px 24px rgba(25,55,90,.07)}
+.subscription-countdown-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.subscription-countdown h3{margin:.25rem 0;font-size:clamp(1.25rem,3vw,1.8rem)}
+.subscription-countdown p{margin:.5rem 0;color:#53647a}
+.subscription-eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.1em;color:#42658f}
+.subscription-countdown-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#e0ebfa;font-size:1.35rem}
+.subscription-countdown.is-warning{border-color:#e7c77e;background:linear-gradient(120deg,#fff8e8,#fff)}
+.subscription-countdown.is-warning .subscription-eyebrow{color:#96630b}
+.subscription-countdown.is-expired{border-color:#e8b6b6;background:linear-gradient(120deg,#fff0f0,#fff)}
+.subscription-countdown.is-expired .subscription-eyebrow{color:#a52d36}
+.subscription-countdown button{margin-top:.4rem}
+@media(max-width:520px){.subscription-countdown{padding:1rem}.subscription-countdown-head{align-items:flex-start}}
 </style>
 
 </body>
