@@ -2553,6 +2553,42 @@ function platformAdmin(container){
       save,$("div",{className:"admin-section-heading"},$("h3",{textContent:"Formules configurées"})),
       $("div",{className:"admin-school-list"},...(list.length?list:[$("p",{textContent:"Aucune formule créée."})])));
   };
+  const renderManualPayments=async()=>{
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements MTN manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand MTN avant toute approbation. L’approbation seule active l’abonnement pour 30 jours."})),
+      $("p",{textContent:"Chargement des demandes…"}));
+    try{
+      const rows=await rpc("edukongo_manual_payment_owner_list");
+      const requests=Array.isArray(rows)?rows:[];
+      const cards=requests.map(r=>$("article",{className:"admin-request-card"},
+        $("div",{className:"admin-request-meta"},
+          $("strong",{textContent:r.requester_email||"Directeur"}),
+          $("span",{className:"admin-status-pill "+(r.status==="approved"?"status-approved":r.status==="rejected"?"status-rejected":"status-pending"),
+            textContent:({pending_owner_review:"À vérifier",approved:"Approuvé",rejected:"Refusé"}[r.status]??r.status)})),
+        $("p",{textContent:"École : "+r.school_id}),
+        $("p",{textContent:"Montant : "+r.amount+" FCFA · Opérateur : MTN"}),
+        $("p",{textContent:"Téléphone payeur : "+r.customer_phone}),
+        $("p",{textContent:"Référence MTN : "+r.transaction_reference}),
+        $("p",{className:"sub",textContent:"Demande : "+new Date(r.created_at).toLocaleString("fr-FR")}),
+        ...(r.status==="pending_owner_review"?[
+          form(async()=>{
+            if(busy)return;
+            if(!confirm("Confirmer que le paiement de 1 600 FCFA est visible et réussi dans le compte marchand MTN ?"))return;
+            busy=true;status.textContent="Approbation du paiement…";
+            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand MTN."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de 30 jours.")}
+            catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+          },"Approuver après vérification"),
+          form(async(note)=>{
+            if(busy)return;busy=true;
+            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:false,p_note:note.value.trim()});await renderManualPayments();notify("Demande refusée.")}
+            catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+          },"Refuser la demande",field("Motif du refus",input({type:"text",maxLength:1000,placeholder:"Référence introuvable, montant incorrect…"})))
+        ]:[]),
+        ...(r.review_note?[$("p",{className:"sub",textContent:"Note : "+r.review_note})]:[])
+      ));
+      content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements MTN manuels"}),$("p",{textContent:"Vérifiez chaque transaction dans votre compte marchand MTN. Ne validez jamais sur la seule base du code e-mail."})),
+        $("div",{className:"admin-request-list"},...(cards.length?cards:[$("p",{textContent:"Aucune demande MTN à afficher."})])));
+    }catch(e){content.replaceChildren($("p",{role:"alert",textContent:e.message}))}
+  };
   const renderAudit=()=>{
     const rows=auditRows.map(a=>$("article",{className:"admin-request-card"},
       $("div",{className:"admin-request-meta"},$("strong",{textContent:a.action}),$("span",{className:"sub",textContent:new Date(a.created_at).toLocaleString("fr-FR")})),
@@ -2599,10 +2635,11 @@ function platformAdmin(container){
     );
   };
   function renderTab(){
-    const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["messages","Communication"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
+    const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["manual_mtn","Paiements MTN"],["messages","Communication"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
     tabBar.replaceChildren(...tabs.map(([id,label])=>btn(label,()=>{activeTab=id;renderTab()})));
     tabBar.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(tabs[i][0]===activeTab)));
     if(activeTab==="schools")renderSchools();
+    else if(activeTab==="manual_mtn")renderManualPayments();
     else if(activeTab==="plans")renderPlans();
     else if(activeTab==="messages")renderAnnouncements();
     else if(activeTab==="devices")renderDevices();
