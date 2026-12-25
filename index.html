@@ -1741,7 +1741,7 @@ function renderAuth(mode="signin"){
   const tabs=$("div",{className:"auth-tabs"});
   const content=$("div");
   const choose=()=>{
-    const pick=select(schools.map((s,i)=>[s.id,"Espace école "+(i+1)]));pick.value=activeSchool??"";
+    const pick=select(schools.map(s=>[s.id,s.name||"École"]));pick.value=activeSchool??"";
     pick.onchange=()=>selectSchool(pick.value);
     return field("Espace école sur cet appareil",pick);
   };
