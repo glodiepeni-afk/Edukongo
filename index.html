@@ -241,11 +241,23 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
   nav a,nav button{transition:background .16s ease,color .16s ease,box-shadow .16s ease}
 }
 /* FIN EDUKONGO-SIDEBAR-REFRESH */
+
+/* EDUKONGO-COLLAPSIBLE-SIDEBAR */
+.sidebar-toggle{display:inline-flex;align-items:center;gap:.5rem;min-height:42px;border-color:var(--line);background:var(--surface);color:var(--ink)}
+.sidebar-toggle:hover{background:var(--accent);color:var(--board)}
+@media(min-width:851px){
+ body.sidebar-collapsed{grid-template-columns:0 minmax(0,1fr)}
+ body.sidebar-collapsed nav{display:none}
+}
+@media(max-width:850px){
+ body.sidebar-collapsed nav{display:none}
+ .sidebar-toggle span{display:none}
+}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
 <body>
-<header><div class="brand"><svg class="school-logo" viewBox="0 0 64 64" role="img" aria-label="Logo EduKongo, livre et mortier scolaire"><defs><linearGradient id="logoBlue" x2="1" y2="1"><stop stop-color="#193c83"/><stop offset="1" stop-color="#147b9c"/></linearGradient></defs><rect x="1" y="1" width="62" height="62" rx="17" fill="url(#logoBlue)"/><path d="M9 35c8-2 15-1 23 4 8-5 15-6 23-4v16c-9-2-16 0-23 5-7-5-14-7-23-5z" fill="#f5c45e"/><path d="M12 32c7-1 14 0 20 5 6-5 13-6 20-5v15c-8-1-14 1-20 6-6-5-12-7-20-6z" fill="#fff"/><path d="M32 38v13M16 37c5 0 9 1 12 3m-12 2c5 0 9 1 12 3m8-5c4-2 8-3 12-3m-12 8c4-2 8-3 12-3" fill="none" stroke="#67a8c0" stroke-width="1.7" stroke-linecap="round"/><path d="m9 21 23-11 23 11-23 11z" fill="#f5c45e"/><path d="M19 28v5c8 5 18 5 26 0v-5l-13 6z" fill="#fff"/><path d="M51 23v10" stroke="#f5c45e" stroke-width="2.5" stroke-linecap="round"/><circle cx="51" cy="35" r="2.5" fill="#f5c45e"/></svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><div class="session" id="session"></div><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
+<header><div class="brand"><svg class="school-logo" viewBox="0 0 64 64" role="img" aria-label="Logo EduKongo, livre et mortier scolaire"><defs><linearGradient id="logoBlue" x2="1" y2="1"><stop stop-color="#193c83"/><stop offset="1" stop-color="#147b9c"/></linearGradient></defs><rect x="1" y="1" width="62" height="62" rx="17" fill="url(#logoBlue)"/><path d="M9 35c8-2 15-1 23 4 8-5 15-6 23-4v16c-9-2-16 0-23 5-7-5-14-7-23-5z" fill="#f5c45e"/><path d="M12 32c7-1 14 0 20 5 6-5 13-6 20-5v15c-8-1-14 1-20 6-6-5-12-7-20-6z" fill="#fff"/><path d="M32 38v13M16 37c5 0 9 1 12 3m-12 2c5 0 9 1 12 3m8-5c4-2 8-3 12-3m-12 8c4-2 8-3 12-3" fill="none" stroke="#67a8c0" stroke-width="1.7" stroke-linecap="round"/><path d="m9 21 23-11 23 11-23 11z" fill="#f5c45e"/><path d="M19 28v5c8 5 18 5 26 0v-5l-13 6z" fill="#fff"/><path d="M51 23v10" stroke="#f5c45e" stroke-width="2.5" stroke-linecap="round"/><circle cx="51" cy="35" r="2.5" fill="#f5c45e"/></svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true" aria-label="Fermer le menu de navigation" title="Fermer le menu">☰ <span>Menu</span></button><div class="session" id="session"></div><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
 <nav id="nav"></nav>
 <main><section id="app-intro" aria-labelledby="intro-title"><div class="intro-icon" aria-hidden="true">✦</div><div><h2 id="intro-title">Bienvenue sur EduKongo</h2><p>EduKongo est une application de gestion scolaire qui aide les équipes à inscrire les élèves, suivre les présences, saisir les notes, éditer les bulletins et enregistrer les paiements. Les données sont conservées sur cet appareil et peuvent être sauvegardées ou synchronisées.</p></div></section>
 <div id="home"></div><section id="win" class="workspace-page" aria-labelledby="workspace-title-0" hidden><div class="workspace-bar"><div><h2 id="workspace-title-0" tabindex="-1"></h2><p class="workspace-sub"></p></div><button type="button" class="workspace-close">← Tableau de bord</button></div><div id="main"></div></section></main>
@@ -253,6 +265,7 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 <script src="supabase-config.js"></script>
 <script>
 (()=>{"use strict";
+ document.getElementById("sidebar-toggle").addEventListener("click",()=>{const closed=document.body.classList.toggle("sidebar-collapsed");const b=document.getElementById("sidebar-toggle");b.setAttribute("aria-expanded",String(!closed));b.setAttribute("aria-label",closed?"Ouvrir le menu de navigation":"Fermer le menu de navigation");b.title=closed?"Ouvrir le menu":"Fermer le menu";});
  document.getElementById("about-open").addEventListener("click",()=>navigate("#/a-propos"));
 // Configuration publique centralisée. Une clé secrète ne doit jamais être utilisée ici.
 const centralCloud=()=>{
