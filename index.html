@@ -28,6 +28,69 @@ details,fieldset{border:1px solid var(--line);border-radius:10px;padding:.8rem;m
 @media print{body{display:block;background:white;color:black}header,nav,#home,.workspace-bar,.noprint,form,button,dialog.matiere,details{display:none!important}main,#main,.workspace-dialog{display:block!important;padding:0;margin:0;border:0;box-shadow:none}.wrap{overflow:visible;border:0}.bulletin{border:0;padding:0}th,td{border:1px solid #999;color:black;background:white}.receipt-print{display:block!important}}
 
 
+/* Documents officiels : reçus, bulletins et impressions */
+.official-document{position:relative;isolation:isolate;max-width:900px;margin:1.2rem auto;padding:clamp(1.2rem,3vw,2.3rem);background:#fff;border:1px solid #d8e1ed;border-radius:16px;box-shadow:0 12px 34px #18345b12;color:#17243a;overflow:hidden}
+.official-document:before{content:"";position:absolute;z-index:-1;right:-65px;top:100px;width:190px;height:190px;border:22px solid #2254a50a;border-radius:50%}
+.document-topline{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-bottom:.7rem;border-bottom:2px solid var(--board);color:#52647c;font-size:.68rem;font-weight:800;letter-spacing:.12em}
+.school-document-heading{display:flex;align-items:center;gap:1rem;margin:1.3rem 0;padding:.4rem 0 1rem;border-bottom:1px solid #e1e7ef}
+.school-document-heading img{width:66px;height:66px;object-fit:contain;border-radius:10px}
+.school-document-identity strong{display:block;font-size:1.25rem;color:#193c70;letter-spacing:-.02em}
+.school-document-identity p{margin:.12rem 0;color:#627187;font-size:.82rem}
+.document-title-block{text-align:center;padding:1.1rem 0}
+.document-kicker{margin:0 0 .25rem;color:var(--board);font-size:.7rem;font-weight:800;letter-spacing:.16em}
+.document-title-block h2{margin:.15rem 0;color:#183c70;font-size:clamp(1.4rem,3vw,2rem);letter-spacing:.045em}
+.document-title-block>p:last-child{margin:0;color:#64748b;font-size:.88rem}
+.document-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:1rem 0}
+.document-info{padding:.75rem .85rem;background:#f5f8fc;border:1px solid #e2e9f2;border-radius:9px;min-width:0}
+.document-info span,.receipt-description>span,.receipt-total>span{display:block;color:#687990;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.document-info strong{display:block;margin-top:.18rem;overflow-wrap:anywhere;font-size:.98rem}
+.receipt-description{margin:1.2rem 0;padding:1rem;border:1px solid #e1e7ef;border-radius:10px}
+.receipt-description strong{display:block;margin-top:.35rem;font-size:1.05rem}
+.receipt-total{margin:1.2rem 0;padding:1.2rem;text-align:center;border:1px solid #b9cce6;border-radius:12px;background:linear-gradient(135deg,#f1f6ff,#fff)}
+.receipt-total strong{display:block;margin:.25rem 0;color:#174d91;font-size:clamp(1.8rem,5vw,2.5rem);font-weight:850;letter-spacing:-.04em}
+.receipt-total small{color:#627187}
+.receipt-confirmation{margin:1.2rem 0;color:#46566c;font-size:.9rem}
+.document-signatures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;margin:2.2rem 0 1.2rem}
+.document-signature{min-height:95px;padding-top:.7rem;border-top:1px solid #8b9bb0}
+.document-signature strong,.document-signature span{display:block}.document-signature strong{font-size:.82rem}.document-signature span{margin-top:.25rem;color:#718096;font-size:.74rem}
+.document-footer{display:flex;justify-content:space-between;gap:.7rem;flex-wrap:wrap;margin-top:1.2rem;padding-top:.7rem;border-top:1px solid #e1e7ef;color:#718096;font-size:.72rem}
+.document-actions{display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap}
+.bulletin-document{margin:0 auto 1.5rem}
+.bulletin-section-title{margin:1.2rem 0 .55rem;color:#244d7e;font-size:.92rem}
+.bulletin-document .wrap{border-radius:8px}
+.bulletin-document table{font-size:.86rem}
+.bulletin-document th{background:#eaf0f8;color:#24415f}
+.bulletin-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:1.2rem 0}
+.bulletin-cell{min-width:0;padding:.7rem .75rem;background:#f4f7fb;border:1px solid #e1e8f1;border-radius:9px}
+.bulletin-cell span{display:block;color:#65758a;font-size:.68rem;font-weight:750;text-transform:uppercase;letter-spacing:.04em}
+.bulletin-cell strong{display:block;margin-top:.22rem;font-size:.94rem;overflow-wrap:anywhere}
+.bulletin-comment{margin:1.1rem 0;padding:.85rem 1rem;border-left:3px solid var(--board);background:#f7f9fc;border-radius:0 8px 8px 0}
+.bulletin-comment strong{font-size:.82rem;color:#294b75}.bulletin-comment p{margin:.35rem 0 0;font-size:.88rem}
+.bulletin-signature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;margin:1.6rem 0 1rem}
+.document-empty{padding:1rem;border:1px dashed #b8c7d9;border-radius:8px;color:#64748b}
+@media(max-width:600px){.document-info-grid{grid-template-columns:1fr 1fr}.bulletin-summary-grid{grid-template-columns:1fr 1fr}.document-signatures,.bulletin-signature-grid{gap:1rem}.official-document{padding:1rem;border-radius:10px}.school-document-heading img{width:48px;height:48px}}
+@media print{
+ @page{size:A4;margin:13mm}
+ html,body{background:#fff!important;color:#111!important;font-size:10pt!important}
+ body{display:block!important}
+ header,nav,#home,.workspace-bar,.noprint,form,button,dialog.matiere,details,#app-intro,.toast-region{display:none!important}
+ main,#win,#main{display:block!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
+ .module-page,.module-content{display:block!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
+ .official-document{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;break-inside:avoid-page;page-break-inside:avoid}
+ .official-document:before{display:none!important}
+ .document-topline{border-color:#555}.school-document-heading{margin:.8rem 0;border-color:#bbb}
+ .document-info,.bulletin-cell{background:#f5f5f5!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .receipt-total{background:#f5f8fc!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .wrap{overflow:visible!important;border:0!important}
+ .official-document table{width:100%!important;border-collapse:collapse!important}
+ .official-document th,.official-document td{border:1px solid #999!important;color:#111!important;background:#fff!important;padding:6px!important}
+ .official-document th{background:#edf1f6!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .bulletin-document{break-after:page;page-break-after:always}
+ .bulletin-document:last-child{break-after:auto;page-break-after:auto}
+ .document-footer{font-size:8pt}
+}
+
+
 .school-logo{width:54px;height:54px;flex:none;filter:drop-shadow(0 2px 4px #193c8325)}.header-tools{display:flex;align-items:center;gap:.75rem}.header-tools button{color:var(--board)}#app-intro{display:flex;align-items:flex-start;gap:1rem;background:var(--surface);border:1px solid var(--line);border-left:4px solid #147b9c;border-radius:var(--radius);padding:1.15rem 1.3rem;margin:0 auto 1.25rem;max-width:1100px;box-shadow:var(--shadow)}.intro-icon{background:#e4f4f4;color:#08765d;border-radius:12px;display:grid;place-items:center;width:36px;height:36px;flex:none;font-size:1.35rem}#app-intro h2{font-size:1.15rem;margin:0 0 .3rem}#app-intro p{color:var(--muted);margin:0;font-size:.94rem}#about-dialog{width:min(480px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:1.5rem;color:var(--ink);box-shadow:0 12px 40px #17243a35}#about-dialog::backdrop{background:#17243a77}.about-heading{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem}.about-heading h2{margin:0}#about-dialog form{justify-content:flex-end;margin:1rem 0 0}body:has(nav:empty) #app-intro{margin-bottom:1rem}@media(max-width:600px){.school-logo{width:43px;height:43px}.header-tools{gap:.35rem}.header-tools button{padding:.4rem .55rem;font-size:.8rem}.session{display:none}#app-intro{padding:.85rem;gap:.65rem}}@media print{#app-intro,#about-dialog{display:none!important}}
 main:has(.workspace-dialog[open]) #app-intro{display:none}
 .auth-panel{width:100%}.auth-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.2rem}.auth-tabs button[aria-pressed=true]{background:var(--board);color:white;border-color:var(--board)}.auth-panel form{display:grid;gap:.8rem;background:none;border:0;padding:0}.auth-panel label{display:flex}.auth-status{color:var(--muted);margin:.3rem 0}.auth-panel>div>label{display:flex;margin-bottom:1rem}
@@ -878,14 +941,22 @@ function reports(){
     const avg=average(st.id,term.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value)).filter(x=>x!==null),
       notes=db.grades.filter(g=>g.sid===st.id&&g.term===term.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
       rank=ranked.filter(x=>avg!==null&&x>avg).length+1;
-    return[schoolDocHeader(),
-      $("div",{className:"bulletin-heading"},$("h2",{textContent:"Bulletin scolaire"}),$("p",{textContent:"Trimestre "+term.value+" · Année "+new Date().getFullYear()+" · Édité le "+today()})),
-      $("div",{className:"bulletin-meta-grid"},cell("Élève",st.name),cell("Classe",st.cls),cell("Effectif de la classe",String(inClass(st.cls).length))),
-      $("h3",{className:"bulletin-section-title",textContent:"Résultats par matière"}),
-      table(["Matière","Professeur","Note sur 20","Coefficient"],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",String(g.note),String(g.coef)])),
-      $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"Aucune note":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Appréciation",st.potential||"À suivre")),
-      $("div",{className:"bulletin-comment"},$("strong",{textContent:"Observation pédagogique"}),$("p",{textContent:st.remark||"Aucune remarque enregistrée."})),
-      $("div",{className:"bulletin-signature-grid"},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Signature du directeur"}),$("span",{textContent:"Date :"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Signature du parent"}),$("span",{textContent:"Date :"})))];
+    const status=avg===null?"Résultats incomplets":avg>=10?"Admis(e) à l’étape suivante":"Doit poursuivre ses efforts";
+    return[$("article",{className:"official-document bulletin-document"},
+      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+new Date().getFullYear()})),
+      schoolDocHeader(),
+      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:"BULLETIN SCOLAIRE"}),$("p",{textContent:"Trimestre "+term.value+" · Édité le "+today()})),
+      $("div",{className:"document-info-grid"},
+        $("div",{className:"document-info"},$("span",{textContent:"Nom et prénom"}),$("strong",{textContent:st.name})),
+        $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:st.cls})),
+        $("div",{className:"document-info"},$("span",{textContent:"Effectif"}),$("strong",{textContent:String(inClass(st.cls).length)+" élèves"})),
+        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:String(new Date().getFullYear())+" – "+String(new Date().getFullYear()+1)}))),
+      $("h3",{className:"bulletin-section-title",textContent:"01 · Résultats par matière"}),
+      notes.length?table(["Matière","Enseignant","Note / 20","Coefficient"],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",Number(g.note).toLocaleString("fr-FR"),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
+      $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
+      $("div",{className:"bulletin-comment"},$("strong",{textContent:"02 · Appréciation générale"}),$("p",{textContent:st.remark||"Aucune observation pédagogique n’a été renseignée."})),
+      $("div",{className:"bulletin-signature-grid"},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le directeur / La directrice"}),$("span",{textContent:"Date, signature et cachet"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le parent / tuteur"}),$("span",{textContent:"Pris connaissance le :"}))),
+      $("div",{className:"document-footer"},$("span",{textContent:"Document établi par "+(db.school||"l’établissement")+"."}),$("span",{textContent:"EduKongo · Suivi scolaire"})))];
   };
   const draw=()=>{const st=byId(who.value);if(st)out.replaceChildren(...bulletin(st))};
   const printClass=()=>{
@@ -957,7 +1028,26 @@ function balances(){
 function fees(){
   if(needStudents())return;
   const who=select(db.students.map(s=>[s.id,`${s.name} (${s.cls})`])),amount=input({type:"number",min:1,step:1}),motif=input({value:"Scolarité"}),receipt=$("div");
-  const open=p=>{detailPage(schoolDocHeader(),$("h2",{textContent:`Reçu n° ${p.no}`}),$("p",{textContent:`Reçu de ${byId(p.sid)?.name} : ${p.amount.toLocaleString("fr-FR")} FCFA. Motif : ${p.motif}. Date : ${p.date}.`}),$("p",{textContent:"Signature du caissier :"}),btn("Imprimer le reçu",()=>print(),"noprint"))};
+  const open=p=>{
+    const student=byId(p.sid),profile=db.schoolProfile??{},amountText=Number(p.amount||0).toLocaleString("fr-FR")+" FCFA";
+    const doc=$("article",{className:"official-document receipt-document"},
+      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT FINANCIER"}),$("span",{textContent:"ORIGINAL · À CONSERVER"})),
+      schoolDocHeader(),
+      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"JUSTIFICATIF DE PAIEMENT"}),$("h2",{textContent:"REÇU DE PAIEMENT"}),$("p",{textContent:"N° "+String(p.no).padStart(4,"0")})),
+      $("div",{className:"document-info-grid"},
+        $("div",{className:"document-info"},$("span",{textContent:"Date d’émission"}),$("strong",{textContent:p.date||"—"})),
+        $("div",{className:"document-info"},$("span",{textContent:"Élève concerné"}),$("strong",{textContent:student?.name??"Élève non identifié"})),
+        $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:student?.cls??"—"})),
+        $("div",{className:"document-info"},$("span",{textContent:"Référence"}),$("strong",{textContent:"EK-"+String(p.no).padStart(6,"0")}))),
+      $("div",{className:"receipt-description"},$("span",{textContent:"MOTIF DU RÈGLEMENT"}),$("strong",{textContent:p.motif||"Paiement scolaire"})),
+      $("div",{className:"receipt-total"},$("span",{textContent:"MONTANT REÇU"}),$("strong",{textContent:amountText}),$("small",{textContent:"Francs CFA (XAF)"})),
+      $("p",{className:"receipt-confirmation",textContent:"Le présent reçu atteste de l’encaissement du montant indiqué au titre du motif mentionné ci-dessus."}),
+      $("div",{className:"document-signatures"},
+        $("div",{className:"document-signature"},$("strong",{textContent:"Le caissier / La caisse"}),$("span",{textContent:"Nom, signature et cachet"})),
+        $("div",{className:"document-signature"},$("strong",{textContent:"Le responsable"}),$("span",{textContent:"Signature et cachet de l’établissement"}))),
+      $("div",{className:"document-footer"},$("span",{textContent:profile.phone||profile.email||"Établissement scolaire"}),$("span",{textContent:"Merci de conserver ce reçu."})));
+    detailPage($("div",{className:"noprint document-actions"},btn("Imprimer le reçu",()=>window.print(),"primary"),btn("Retour aux encaissements",fees)),doc);
+  };
   const list=()=>table(["N°","Élève","Montant","Date",""],db.payments.map(p=>[String(p.no),byId(p.sid)?.name??"",`${p.amount} FCFA`,p.date,btn("Voir le reçu",()=>open(p))]));
   const history=$("div",{className:"noprint"},list());
   show(form(async()=>{const p={id:uid(),no:Math.max(0,...db.payments.map(p=>p.no))+1,sid:who.value,amount:+amount.value,motif:motif.value,date:today()};db.payments.push(p);await save(false);amount.value="";history.replaceChildren(list());open(p)},"Encaisser",field("Élève",who),field("Montant (FCFA)",amount),field("Motif",motif)),btn("Voir le reste à payer",balances,"noprint"),receipt,history);
