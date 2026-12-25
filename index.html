@@ -192,6 +192,13 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 @media(max-width:620px){.calendar-day{min-height:58px;padding:.3rem}.calendar-mark{font-size:.58rem}.bulletin{padding:.65rem}.bulletin-heading{display:block}.bulletin-meta-grid,.bulletin-summary-grid{grid-template-columns:1fr 1fr}.bulletin-signature-grid{grid-template-columns:1fr}.student-search-tools{display:grid}}
 @media print{.bulletin{width:100%;max-width:none;margin:0;border:1px solid #444;border-radius:0;padding:.6rem;box-shadow:none;break-inside:avoid}.bulletin th,.bulletin td,.bulletin-cell,.bulletin-signature,.bulletin-comment{border-color:#333!important;background:#fff!important;color:#000!important}.bulletin-heading{border-color:#000}.bulletin-section-title{border-color:#555}.bulletin table{width:100%;font-size:10pt}.bulletin th,.bulletin td{padding:.38rem}.bulletin-summary-grid{margin:.5rem 0}.bulletin-signature-grid{break-inside:avoid}}
 .about-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0}.about-tabs button[aria-pressed="true"]{background:var(--board);color:white;border-color:var(--board)}.about-content{line-height:1.7}.about-content h3{margin-top:1rem}.about-content p{padding:.65rem 0;border-bottom:1px solid var(--line)}.faq-item{background:#fbfcff}.faq-item p{margin:.6rem 0 0}.flag-preferences{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.35rem;margin:.6rem 0}.flag-preferences label{padding:.5rem;border:1px solid var(--line);border-radius:9px}.school-document-flags{font-size:1.25rem;letter-spacing:.2em;margin:.2rem 0}
+
+/* Drapeaux visibles dans l'application et sur l'accueil */
+.welcome-flag-stage{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(.55rem,2vw,1rem);margin:1.15rem 0 1rem;min-height:clamp(76px,10vw,112px);perspective:700px}
+.welcome-flag{display:inline-grid;place-items:center;font-family:system-ui,sans-serif;font-size:clamp(3.4rem,7vw,5.5rem);line-height:1;filter:drop-shadow(0 9px 12px #071a3c55);transform-origin:50% 65%;animation:welcomeFlagWave 3.2s ease-in-out infinite;animation-delay:calc(var(--flag-index,0)*.18s);will-change:transform}
+.welcome-flag-primary{font-size:clamp(5.2rem,11vw,8rem);filter:drop-shadow(0 12px 18px #061b3d66)}
+@keyframes welcomeFlagWave{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}50%{transform:translateY(-9px) rotate(3deg) scale(1.035)}}
+@media(prefers-reduced-motion:reduce){.welcome-flag{animation:none;will-change:auto}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -308,9 +315,7 @@ function applySchoolTheme(){
 function schoolDocHeader(){
   const p=db.schoolProfile??{},name=db.school||"Établissement scolaire";
   const lines=[p.slogan,p.motto,p.address,[p.phone,p.email].filter(Boolean).join(" · ")].filter(Boolean);
-  const flags=Array.isArray(readPrefs().flags)?readPrefs().flags:[];
-  const flagStrip=flags.length?[$("div",{className:"school-document-flags","aria-label":"Drapeaux sélectionnés",textContent:flags.map(code=>FLAG_OPTIONS.find(x=>x[0]===code)?.[1].split(" ")[0]??"").join(" ")})]:[];
-  const identity=$("div",{className:"school-document-identity"},$("strong",{textContent:name}),...flagStrip,...lines.map(x=>$("p",{textContent:x})));
+  const identity=$("div",{className:"school-document-identity"},$("strong",{textContent:name}),...lines.map(x=>$("p",{textContent:x})));
   return $("div",{className:"school-document-heading"},...(p.logo?[$("img",{src:p.logo,alt:"Logo de "+name})]:[]),identity);
 }
 function incidents(){
@@ -749,10 +754,10 @@ views["Paramètres"]=()=>{
   size.onchange=color.onchange=()=>{savePrefs({size:size.value,color:color.value});applyPrefs()};
   const flagsBox=$("div",{className:"flag-preferences"}),flagPreview=$("p",{className:"form-hint","aria-live":"polite"});
   const selectedFlags=new Set(Array.isArray(prefs.flags)?prefs.flags:["cg"]);
-  const drawFlags=()=>{const chosen=FLAG_OPTIONS.filter(([code])=>selectedFlags.has(code));flagPreview.textContent=chosen.length?"Aperçu : "+chosen.map(x=>x[1].split(" ")[0]).join(" ")+" · Ces drapeaux apparaîtront sur les documents scolaires.":"Aucun drapeau supplémentaire sélectionné."};
+  const drawFlags=()=>{const chosen=FLAG_OPTIONS.filter(([code])=>selectedFlags.has(code));flagPreview.textContent=chosen.length?"Aperçu dans l’application : "+chosen.map(x=>x[1].split(" ")[0]).join(" ")+" · Les drapeaux apparaîtront dans l’interface, notamment sur l’écran d’accueil.":"Aucun drapeau supplémentaire sélectionné. Le Congo-Brazzaville reste affiché sur l’accueil."};
   flagsBox.replaceChildren(...FLAG_OPTIONS.map(([code,label])=>{const box=$("input",{type:"checkbox",checked:selectedFlags.has(code)});box.onchange=()=>{if(box.checked)selectedFlags.add(code);else selectedFlags.delete(code);savePrefs({flags:[...selectedFlags]});drawFlags()};return field(label,box)}));drawFlags();
   const old=input({type:"password"}),next=input({type:"password",minLength:6}),school=input({value:db.school??""});
-  show($("h2",{textContent:"Affichage"}),field("Taille du texte",size),field("Couleur principale",color),$("h2",{textContent:"Drapeaux sur les documents scolaires"}),$("p",{textContent:"Choisissez un ou plusieurs drapeaux. Le drapeau du Congo-Brazzaville reste le seul affiché sur l’écran d’accueil."}),flagsBox,flagPreview,
+  show($("h2",{textContent:"Affichage"}),field("Taille du texte",size),field("Couleur principale",color),$("h2",{textContent:"Drapeaux de l’application"}),$("p",{textContent:"Choisissez les drapeaux qui seront visibles dans l’interface et sur l’écran d’accueil. Le drapeau du Congo-Brazzaville reste toujours le drapeau principal."}),flagsBox,flagPreview,
     $("h2",{textContent:"Mon mot de passe"}),form(async()=>{
       const list=readAccounts(),me=list.find(a=>same(a,current.nom,current.prenom));
       if(!me||await derive(old.value,me.salt)!==me.hash){alert("Mot de passe actuel incorrect.");return}
@@ -1448,9 +1453,17 @@ function renderLauncher(){
   const art=$("figure",{className:"launch-art"});
   art.append($("img",{className:"launch-photo",src:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Pupils_in_school_uniform.jpg/960px-Pupils_in_school_uniform.jpg",alt:"Élèves en uniforme à carreaux tenant leurs manuels scolaires, dont une sourit face à l’objectif",loading:"eager",decoding:"async"}),
     $("figcaption",{textContent:"Photo : Laura Lartigue / USAID · Domaine public"}));
+  const savedFlags=Array.isArray(readPrefs().flags)?readPrefs().flags:["cg"];
+  const visibleFlags=FLAG_OPTIONS.filter(([code])=>code==="cg"||savedFlags.includes(code));
+  const flagStage=$("div",{className:"welcome-flag-stage","aria-label":"Drapeaux de l’application"});
+  visibleFlags.forEach(([code,label],index)=>{
+    const flag=$("span",{className:"welcome-flag"+(code==="cg"?" welcome-flag-primary":""),"aria-label":label,title:label,textContent:label.split(" ")[0]});
+    flag.style.setProperty("--flag-index",String(index));flagStage.append(flag);
+  });
   const hero=$("section",{className:"launch-hero","aria-labelledby":"launch-title"},
     $("div",{className:"launch-copy"},$("span",{className:"launch-eyebrow"},$("i",{className:"launch-dot"}),"🇨🇬 République du Congo · Portail scolaire"),
       $("h2",{id:"launch-title",textContent:"Bienvenue sur EduKongo"}),
+      flagStage,
       $("p",{textContent:"Un espace pour gérer les élèves, les cours et la vie de votre école."})),art);
   const cards=choices.map(([label,target,desc],i)=>{
     const mode=target==="signin"&&!schools.length?"join":target;
