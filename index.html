@@ -669,7 +669,8 @@ const save=async(announce=true,queueServer=true)=>{try{if(locked&&!vaultKey)thro
 }catch{const failure=Object.assign(new Error("Données non enregistrées. Vérifiez le code de l’école ou exportez une sauvegarde."),{saveFailure:true});notify(failure.message,"error");throw failure}};
 const $=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(props))k.startsWith("aria-")?e.setAttribute(k,v):e[k]=v;e.append(...kids);return e};
 const main=document.getElementById("main"),nav=document.getElementById("nav");
-const show=(...n)=>main.replaceChildren(...n);
+let activeWorkspaceName=null;
+const show=(...n)=>{const body=main.querySelector(".module-page>.module-content");if(activeWorkspaceName&&body){body.replaceChildren(...n);return}main.replaceChildren(...n)};
 // Page dédiée à un détail : le bouton Retour du navigateur ramène à la rubrique.
 const detailPage=(...n)=>{
   if(!location.hash.endsWith("/detail"))history.pushState(null,"",location.hash+"/detail");
@@ -1687,7 +1688,7 @@ let pendingWorkspace=null;
 const pendingKey="edukongo.route.pending";
 function rememberWorkspace(name){pendingWorkspace=name;try{if(name)sessionStorage.setItem(pendingKey,name);else sessionStorage.removeItem(pendingKey)}catch{}}
 function navigate(hash){if(location.hash===hash)route();else location.hash=hash}
-function hideWorkspace(){win.hidden=true;home.hidden=false}
+function hideWorkspace(){activeWorkspaceName=null;win.hidden=true;home.hidden=false}
 function closeWorkspacePage(){
   hideWorkspace();
   if(role&&location.hash.startsWith("#/rubrique/"))history.replaceState(null,"","#/accueil");
@@ -1744,6 +1745,7 @@ function renderWorkspace(name){
   win.querySelector("h2").textContent=name;
   win.querySelector(".workspace-sub").textContent=[role,schoolName()].filter(Boolean).join(" · ");
   win.querySelector(".workspace-close").onclick=()=>navigate("#/accueil");
+  activeWorkspaceName=name;main.replaceChildren();
   const meta=workspacePageInfo[name]??{eyebrow:"ESPACE SCOLAIRE",intro:workspaceDescriptions[name]??"Gérez les informations de votre établissement.",color:"#315f91"};
   views[name]();
   const content=[...main.childNodes];
