@@ -1978,9 +1978,57 @@ views["Abonnement"]=()=>{
     }catch(e){status.textContent=e.message}
     finally{busy=false}
   },"Payer 1 600 FCFA",field("Opérateur mobile",provider),field("Numéro Mobile Money (242XXXXXXXXX)",phone));
-  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Payez 1 600 FCFA pour prolonger l’accès de votre école de 30 jours. Le statut est activé uniquement après confirmation vérifiée par OpenPay."})),
+  let manualRequestId="";
+  const manualPhone=input({type:"tel",placeholder:"242XXXXXXXXX",inputMode:"numeric",pattern:"242[0-9]{9}"});
+  const manualReference=input({type:"text",placeholder:"Référence exacte du transfert MTN",maxLength:120});
+  const manualCode=input({type:"text",inputMode:"numeric",placeholder:"Code à 6 chiffres",maxLength:6});
+  const manualStatus=$("p",{role:"status"});
+  const manualRequest=form(async()=>{
+    if(busy)return;
+    if(!host||!key||!schoolId||!cfg.binding)throw Error("Associez d’abord cette école à Supabase dans Synchronisation.");
+    const cleanPhone=manualPhone.value.replace(/[\\s+()-]/g,"");
+    if(!/^242[0-9]{9}$/.test(cleanPhone))throw Error("Saisissez le numéro de téléphone au format 242XXXXXXXXX.");
+    if(manualReference.value.trim().length<4)throw Error("Saisissez la référence de transaction MTN.");
+    busy=true;manualStatus.textContent="Envoi de la demande…";
+    try{
+      if(!session)session=await cloudAuth(host,key,email.value.trim(),password.value);
+      const response=await fetch(host+"/functions/v1/edukongo-manual-mtn",{
+        method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
+        body:JSON.stringify({action:"request",school_id:schoolId,phone:cleanPhone,transaction_reference:manualReference.value.trim()})
+      });
+      const result=await response.json().catch(()=>null);
+      if(!response.ok)throw Error(result?.error??"Impossible de créer la demande.");
+      manualRequestId=result.request_id;
+      manualStatus.textContent="Demande enregistrée. Saisissez le code reçu par e-mail pour la transmettre à la vérification du propriétaire.";
+    }catch(e){manualStatus.textContent=e.message}
+    finally{busy=false}
+  },"Envoyer le code de vérification",field("Numéro utilisé pour le paiement MTN",manualPhone),field("Référence de transaction MTN",manualReference));
+  const manualVerify=form(async()=>{
+    if(busy)return;
+    if(!manualRequestId)throw Error("Créez d’abord une demande de paiement.");
+    if(!/^\\d{6}$/.test(manualCode.value.trim()))throw Error("Le code doit contenir 6 chiffres.");
+    busy=true;manualStatus.textContent="Vérification du code…";
+    try{
+      const response=await fetch(host+"/functions/v1/edukongo-manual-mtn",{
+        method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
+        body:JSON.stringify({action:"verify",request_id:manualRequestId,code:manualCode.value.trim()})
+      });
+      const result=await response.json().catch(()=>null);
+      if(!response.ok)throw Error(result?.error??"Code non vérifié.");
+      manualStatus.textContent="Adresse e-mail vérifiée. Votre demande attend maintenant le contrôle du paiement MTN par le propriétaire. L’abonnement n’est pas encore activé.";
+      manualCode.value="";
+    }catch(e){manualStatus.textContent=e.message}
+    finally{busy=false}
+  },"Confirmer le code",field("Code reçu par e-mail",manualCode));
+  const manualPanel=$("section",{className:"admin-request-card"},
+    $("h3",{textContent:"Paiement MTN manuel"}),
+    $("p",{textContent:"Tarif : 1 600 FCFA pour 30 jours. Effectuez d’abord le transfert vers le numéro marchand MTN officiel communiqué par EduKongo, puis saisissez ici votre numéro et la référence exacte de la transaction."}),
+    $("p",{className:"notice",textContent:"La vérification de l’e-mail ne confirme pas le paiement. L’accès ne sera rétabli qu’après contrôle du reçu et approbation manuelle du propriétaire."}),
+    manualRequest,manualVerify,manualStatus);
+  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Payez 1 600 FCFA pour prolonger l’accès de votre école de 30 jours. OpenPay reste disponible et son fonctionnement n’est pas modifié."})),
     $("div",{className:"admin-request-card"},field("E-mail Supabase du directeur",email),field("Mot de passe Supabase",visibleSecret(password)),connect),
-    pay,status,panel,btn("Actualiser l’abonnement et les reçus",load));
+    $("h3",{textContent:"Paiement automatique OpenPay"}),pay,status,panel,btn("Actualiser l’abonnement et les reçus",load),
+    $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
   if(!host||!key||!schoolId||!cfg.binding)status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";
 };
 const RIGHTS={Directeur:Object.keys(views),Enseignant:["Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Caissier:["Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide"],"Secrétaire":["Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Surveillant:["Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide"]};
