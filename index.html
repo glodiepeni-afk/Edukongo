@@ -2095,39 +2095,68 @@ function closeAuth(){
 function schoolEnrollment(container){
   const cfg=centralCloud();
   if(!cfg){container.append($("p",{textContent:"La configuration Supabase doit être renseignée par l’administrateur."}));return}
-  const email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",minLength:8,autocomplete:"current-password"}),
-    status=$("p",{role:"status"}),area=$("div");
+  const email=input({type:"email",autocomplete:"email",placeholder:"exemple@ecole.com"}),
+    pass=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"8 caractères minimum"}),
+    confirm=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"Répétez le mot de passe"}),
+    status=$("p",{role:"status",className:"auth-status"}),area=$("div"),accountBox=$("section",{className:"enrollment-account"});
   const rpc=(token,name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
-  let busy=false,token="";
+  let busy=false,token="",mode="signup";
   const refresh=async()=>{
     const requests=await rpc(token,"edukongo_my_school_requests");
-    const name=input({minLength:3,maxLength:120,placeholder:"Nom officiel de l’école"});
+    const name=input({minLength:3,maxLength:120,autocomplete:"organization",placeholder:"Ex. : École Les Pionniers"});
     const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
-    area.replaceChildren($("h3",{textContent:"Demander l’inscription d’une école"}),
+    area.replaceChildren($("section",{className:"enrollment-next-step"},
+      $("h3",{textContent:"2. Inscrire votre établissement"}),
+      $("p",{textContent:"Indiquez le nom officiel de votre école. Votre demande sera transmise à l’administration EduKongo."}),
       form(async()=>{
-        if(busy||name.value.trim().length<3)return;busy=true;
-        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim()});await refresh();status.textContent="Demande enregistrée."}
-        catch(e){status.textContent=e.message}finally{busy=false}
-      },"Envoyer la demande",field("Nom de l’école",name)),
-      $("h3",{textContent:"Mes demandes"}),...requests.map(r=>$("p",{},r.name+" · "+(labels[r.status]??r.status),
-        ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[]))));
+        if(busy||name.value.trim().length<3){status.textContent="Saisissez le nom de l’école (3 caractères minimum).";return}
+        busy=true;status.textContent="Envoi de votre demande…";
+        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim()});await refresh();status.textContent="Votre demande a bien été enregistrée."}
+        catch(e){status.textContent=e.message||"Impossible d’envoyer la demande."}finally{busy=false}
+      },"Envoyer ma demande",field("Nom officiel de l’école",name))),
+      $("section",{className:"enrollment-requests"},$("h3",{textContent:"Suivi de mes demandes"}),
+      ...(requests.length?requests.map(r=>$("p",{className:"request-status"},$("strong",{textContent:r.name})," · "+(labels[r.status]??r.status),
+        ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[]))):[$("p",{className:"sub",textContent:"Aucune demande envoyée pour le moment."})])));
   };
-  const signin=async()=>{
-    if(busy)return;busy=true;status.textContent="Connexion…";
-    try{token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);pass.value="";await refresh();status.textContent="Compte connecté."}
-    catch(e){token="";status.textContent=e.message}finally{busy=false}
+  const showSignup=()=>{
+    mode="signup";
+    accountBox.replaceChildren($("h3",{textContent:"1. Créer votre compte directeur"}),
+      $("p",{className:"sub",textContent:"Une seule adresse e-mail et un mot de passe suffisent pour commencer."}),
+      form(async()=>{
+        if(busy)return;
+        if(!email.reportValidity())return;
+        if(pass.value.length<8){status.textContent="Choisissez un mot de passe d’au moins 8 caractères.";return}
+        if(pass.value!==confirm.value){status.textContent="Les deux mots de passe ne correspondent pas.";return}
+        busy=true;status.textContent="Création de votre compte…";
+        try{
+          const result=await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
+          pass.value="";confirm.value="";
+          token=result?.access_token??result?.session?.access_token??"";
+          if(token){await refresh();status.textContent="Compte créé. Vous pouvez maintenant inscrire votre école."}
+          else{mode="signin";confirm.value="";status.textContent="Compte créé. Consultez votre e-mail pour confirmer l’adresse, puis connectez-vous." ;showSignin()}
+        }catch(e){status.textContent=e.message||"La création du compte a échoué."}
+        finally{busy=false}
+      },"Créer mon compte",field("Adresse e-mail",email),field("Mot de passe (8 caractères minimum)",visibleSecret(pass)),field("Confirmer le mot de passe",visibleSecret(confirm))),
+      btn("J’ai déjà un compte",showSignin));
   };
-  const signup=btn("Créer mon compte",async()=>{
-    if(busy||!email.reportValidity()||!pass.reportValidity()||pass.value.length<8)return;
-    busy=true;
-    try{const result=await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
-      pass.value="";token=result?.access_token??result?.session?.access_token??"";
-      if(token){await refresh();status.textContent="Compte créé et connecté. Envoyez maintenant la demande de votre école."}
-      else status.textContent="Compte créé. Confirmez le lien reçu par e-mail, puis connectez-vous ici pour envoyer la demande."}
-    catch(e){status.textContent=e.message}finally{busy=false}
-  });
-  container.replaceChildren($("p",{textContent:"Créez votre compte directeur, confirmez votre e-mail si Supabase le demande, puis connectez-vous ici pour envoyer la demande. L’administrateur EduKongo validera l’école."}),
-    form(signin,"Se connecter",field("E-mail du directeur",email),field("Mot de passe",visibleSecret(pass))),signup,status,area);
+  const showSignin=()=>{
+    mode="signin";
+    accountBox.replaceChildren($("h3",{textContent:"Se connecter à mon compte"}),
+      $("p",{className:"sub",textContent:"Utilisez l’adresse e-mail et le mot de passe choisis lors de votre inscription."}),
+      form(async()=>{
+        if(busy||!email.reportValidity())return;
+        busy=true;status.textContent="Connexion…";
+        try{token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);pass.value="";await refresh();status.textContent="Connexion réussie. Vous pouvez poursuivre l’inscription de votre école."}
+        catch(e){token="";status.textContent=e.message||"Connexion impossible. Vérifiez vos identifiants."}
+        finally{busy=false}
+      },"Me connecter",field("Adresse e-mail",email),field("Mot de passe",visibleSecret(pass))),
+      btn("Créer un nouveau compte",showSignup));
+  };
+  container.replaceChildren($("section",{className:"enrollment-intro"},
+    $("h2",{textContent:"Inscription d’une école"}),
+    $("p",{textContent:"Suivez deux étapes simples : créez votre compte directeur, puis envoyez la demande d’inscription de votre établissement. L’administration EduKongo validera votre demande."})),
+    accountBox,status,area);
+  showSignup();
 }
 function platformAdmin(container){
   const cfg=centralCloud();
