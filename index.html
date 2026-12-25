@@ -1628,7 +1628,7 @@ function platformAdmin(container){
         await refresh();pass.value="";
         adminPanel.replaceChildren(
           $("div",{className:"admin-dashboard-header"},$("div",{},$("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE"}),$("h2",{textContent:"Administration EduKongo"}),$("p",{textContent:"Vue générale des établissements, demandes et autorisations."})),
-            $("div",{className:"admin-header-actions"},refreshButton,btn("Se déconnecter",()=>{token="";query="";search.value="";container.replaceChildren(loginCard);status.textContent="Session fermée."}))),
+            $("div",{className:"admin-header-actions"},refreshButton,btn("Se déconnecter",()=>{token="";query="";search.value="";container.replaceChildren(loginCard);loginCard.append(status);status.textContent="Session fermée.";document.title="Administration EduKongo · Connexion"}))),
           stats,
           $("div",{className:"admin-toolbar"},field("Recherche",search)),
           status,area
