@@ -1230,11 +1230,10 @@ function openStudentDossier(id,back="Incidents"){
       form(async()=>{
         const message=parentText.value.trim();
         if(!message)return notify("Rédigez d’abord le message destiné au parent.","error");
-        if(!st.guardianPhone?.trim())return notify("Ajoutez d’abord le téléphone du parent dans les informations de l’élève.","error");
         db.parentMessages.push({id:uid(),sid:id,type:parentType.value,message,date:today(),
           createdAt:new Date().toISOString(),author:current?.prenom||role,guardian:st.guardian||"Parent ou tuteur",
-          phone:st.guardianPhone,status:"À transmettre",readAt:null});
-        await save(false);notify("Message enregistré dans le dossier. Préparez son envoi au parent.");
+          status:"Enregistré · notification parent à publier",readAt:null});
+        await save(false);notify("Message enregistré dans EduKongo. Il sera publié dans l’espace parent après activation des notifications.");
         openStudentDossier(id,back);
       },"Enregistrer la remarque",field("Type de message",parentType),field("Message au parent",parentText)));
   }
@@ -1244,10 +1243,6 @@ function openStudentDossier(id,back="Incidents"){
     const card=$("article",{className:"incident-card"},
       $("div",{className:"incident-card-head"},$("strong",{textContent:x.type||"Remarque"}),$("span",{textContent:x.date||""})),
       $("p",{textContent:x.message}),$("small",{textContent:"Rédigé par "+(x.author||"Personnel scolaire")+" · "+(x.status||"Enregistré")}));
-    if(x.phone)card.append(btn("Préparer le SMS au parent",()=>{
-      const href="sms:"+String(x.phone).replace(/[^+0-9]/g,"")+"?body="+encodeURIComponent("EduKongo - "+(db.school||"Établissement scolaire")+"\nÉlève : "+st.name+"\n"+(x.type||"Remarque")+"\n"+x.message);
-      window.location.href=href;
-    },"noprint"));
     return card;
   }));
   else parts.push($("p",{textContent:"Aucun message adressé aux parents pour cet élève."}));
@@ -1687,12 +1682,13 @@ const flat=d=>{const m=new Map(),put=(...k)=>v=>m.set(JSON.stringify(k),v);
   d.grades.forEach(x=>put("grades",x.sid,x.term,x.subject)(x));
   (d.incidents??[]).forEach(x=>put("incidents",x.id??(String(x.sid)+"|"+String(x.date)+"|"+String(x.category)))(x));
   (d.events??[]).forEach(x=>put("events",x.id)(x));
+  (d.parentMessages??[]).forEach(x=>put("parentMessages",x.id??(String(x.sid)+"|"+String(x.createdAt??x.date)))(x));
   for(const f of ["attendance","subjectAttendance"])for(const day in d[f])for(const sid in d[f][day])put(f,day,sid)(d[f][day][sid]);
   for(const f of ["subjects","teachers"])for(const k in d[f])put(f,k)(d[f][k]);
   if(d.school)put("school")(d.school);if(d.schoolProfile)put("schoolProfile")(d.schoolProfile);return m};
-const unflat=m=>{const d={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],subjectAttendance:{},subjects:{},teachers:{},schoolProfile:{}};
+const unflat=m=>{const d={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],parentMessages:[],subjectAttendance:{},subjects:{},teachers:{},schoolProfile:{}};
   for(const[key,v]of m){const[f,a,b]=JSON.parse(key);
-    if(["students","grades","payments","incidents","events"].includes(f))d[f].push({...v});else if(f.endsWith("ttendance"))(d[f][a]??={})[b]=v;else if(f==="school")d.school=v;else if(f==="schoolProfile")d.schoolProfile=v;else d[f][a]=v}
+    if(["students","grades","payments","incidents","events","parentMessages"].includes(f))d[f].push({...v});else if(f.endsWith("ttendance"))(d[f][a]??={})[b]=v;else if(f==="school")d.school=v;else if(f==="schoolProfile")d.schoolProfile=v;else d[f][a]=v}
   return d};
 const stableJson=v=>JSON.stringify(v,(_,x)=>x&&typeof x==="object"&&!Array.isArray(x)
   ?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
