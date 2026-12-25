@@ -218,6 +218,29 @@ a:focus-visible{outline:3px solid #2376c8;outline-offset:3px}
 .launch-hero.hero-flags::before{content:none}
 .launch-hero.hero-flags::after{content:"";position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;transform:none;opacity:1;z-index:-1;background:linear-gradient(90deg,#06142bb8,#06142b59 48%,#06142b00 78%),radial-gradient(ellipse at center,#0000 55%,#00081a66)}
 .flag-preferences{max-height:340px;overflow:auto}.flag-preferences [hidden]{display:none!important}
+
+/* EDUKONGO-SIDEBAR-REFRESH : espace de travail latéral */
+@media(min-width:851px){
+  body{grid-template-columns:260px minmax(0,1fr);grid-template-rows:78px minmax(0,1fr);min-height:100vh}
+  header{grid-row:1;position:sticky;top:0;z-index:20;min-height:78px}
+  nav{grid-column:1;grid-row:2;position:sticky;top:78px;height:calc(100vh - 78px);max-height:calc(100vh - 78px);align-self:start;overflow-y:auto;overflow-x:hidden;padding:1.25rem .85rem;background:var(--surface);border-right:1px solid var(--line);box-shadow:4px 0 18px #263c5908}
+  nav:not(:empty)::before{display:block;padding:.35rem .8rem .9rem;font-size:.68rem;letter-spacing:.13em}
+  nav a,nav button{width:100%;min-height:44px;border-radius:10px;padding:.65rem .8rem;color:var(--muted);text-decoration:none;transition:background .16s,color .16s,border-color .16s}
+  nav a:hover,nav button:hover{background:var(--accent);color:var(--board)}
+  nav a[aria-current=true],nav button[aria-current=true]{background:var(--accent);color:var(--board);font-weight:750;box-shadow:inset 3px 0 0 var(--board)}
+  nav a:last-child,nav button:last-child{margin-top:auto;border-top:1px solid var(--line);border-radius:10px}
+  main{grid-column:2;grid-row:2;min-width:0;padding:clamp(1.25rem,2.4vw,2.4rem)}
+  #win{min-height:calc(100vh - 130px)}
+}
+@media(max-width:850px){
+  nav{position:sticky;top:0;z-index:15;display:flex;flex-direction:row;align-items:center;gap:.4rem;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:.55rem .7rem;background:var(--surface);border-bottom:1px solid var(--line);scrollbar-width:thin}
+  nav a,nav button{flex:0 0 auto;min-height:42px;border-radius:9px;padding:.55rem .8rem;text-decoration:none}
+  nav a[aria-current=true],nav button[aria-current=true]{background:var(--accent);color:var(--board);font-weight:750}
+}
+@media(prefers-reduced-motion:no-preference){
+  nav a,nav button{transition:background .16s ease,color .16s ease,box-shadow .16s ease}
+}
+/* FIN EDUKONGO-SIDEBAR-REFRESH */
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 </head>
