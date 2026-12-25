@@ -42,7 +42,19 @@ Deno.serve(async (request: Request) => {
     const { data: schoolControl, error: controlError } = await admin
       .from("edukongo_platform_school_controls").select("status")
       .eq("school_id", schoolId).maybeSingle();
-    if (controlError) return reply(500, { error: "Vérification du statut de l’école impossible. Appliquez la migration propriétaire EduKongo." });
+    if (controlError) {
+      console.error("EduKongo school control query failed", {
+        message: controlError.message,
+        code: controlError.code,
+        details: controlError.details,
+        hint: controlError.hint
+      });
+      return reply(500, {
+        error: "Vérification du statut de l’école impossible.",
+        diagnostic: controlError.code || "DATABASE_ERROR",
+        detail: controlError.message
+      });
+    }
     if (schoolControl?.status === "suspended") return reply(403, { error: "Les accès de cette école sont suspendus par l’administration EduKongo." });
 
     const { data: school, error: schoolError } = await admin
@@ -119,7 +131,8 @@ Deno.serve(async (request: Request) => {
       login_email: email, temporary_password: password,
       message: "Transmettez ces identifiants de manière privée. L’élève pourra changer son mot de passe depuis son espace."
     });
-  } catch {
+  } catch (error) {
+    console.error("EduKongo create-student unexpected error", error);
     if (admin && createdUserId) await admin.auth.admin.deleteUser(createdUserId).catch(() => {});
     return reply(400, { error: "Demande invalide." });
   }
