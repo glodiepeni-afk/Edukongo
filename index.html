@@ -1523,6 +1523,11 @@ views.Synchronisation=()=>{
       if(session?.expires_at&&session.expires_at<1000000000000)session.expires_at*=1000;
       if(session&&!session.expires_at)session.expires_at=Date.now()+Number(session.expires_in??3600)*1000;
       if(!session?.access_token)throw Error("Connexion au serveur impossible.");
+      // Démarre une seule fois l’essai des écoles existantes, à la première connexion Internet du directeur.
+      await call("/rest/v1/rpc/edukongo_school_trial_start",{method:"POST",body:JSON.stringify({p_school_id:sid})});
+      const entitlement=await call("/rest/v1/rpc/edukongo_school_access_check",{method:"POST",body:JSON.stringify({p_school_id:sid})});
+      try{localStorage.setItem("edukongo.trial."+sid,JSON.stringify(entitlement))}catch{}
+      if(!entitlement?.allowed)throw Error("Accès de l’établissement suspendu : la période gratuite est terminée. Ouvrez Abonnement pour régler les 1 600 FCFA et rétablir les accès.");
       const rows=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&select=id,name,data,version");
       const row=rows[0];if(!row||!valid(row.data))throw Error("École inaccessible ou données du serveur invalides.");
       const name=db.school||schoolName();
