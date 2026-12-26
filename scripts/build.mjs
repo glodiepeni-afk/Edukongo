@@ -14,7 +14,7 @@ try {
   // contenus dans le JavaScript peuvent eux-mêmes contenir une balise <style>.
   const scripts = [];
   const masked = source.replace(/<script\b[\s\S]*?<\/script>/gi, script => {
-    const marker = \`<!--EDUKONGO_SCRIPT_SLOT_\${scripts.length}-->\`;
+    const marker = "<!--EDUKONGO_SCRIPT_SLOT_" + scripts.length + "-->";
     scripts.push(script);
     return marker;
   });
@@ -31,7 +31,7 @@ try {
     .replace("<!--EDUKONGO_SCRIPT_SLOT_0-->", "")
     .replace("<!--EDUKONGO_SCRIPT_SLOT_1-->", '<script type="module" src="./app.js"></script>');
   for (let i = 2; i < scripts.length; i++) {
-    html = html.replace(\`<!--EDUKONGO_SCRIPT_SLOT_\${i}-->\`, scripts[i]);
+    html = html.replace("<!--EDUKONGO_SCRIPT_SLOT_" + i + "-->", scripts[i]);
   }
   await Promise.all([
     writeFile(join(stage, "index.html"), html),
