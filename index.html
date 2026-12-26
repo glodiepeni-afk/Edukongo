@@ -2735,43 +2735,10 @@ const iconBtn=(n,action)=>{const b=btn("",action);b.append(icon(n),document.crea
 const navLink=(n,href)=>{const a=$("a",{href});a.append(icon(n),document.createTextNode(n));return a};
 const card=(label,value)=>$("div",{},$("b",{textContent:value}),label);
 function workspaceLauncher(names){
-  const search=$("input",{type:"search",placeholder:"Rechercher un module ou une fonction…","aria-label":"Rechercher un module"}),
-    count=$("p",{className:"launch-count",role:"status"}),
-    panels=[];
-  const draw=()=>{
-    const q=plain(search.value.trim());let visible=0;
-    panels.forEach(({group,details,grid})=>{
-      const matches=group.items.filter(name=>names.includes(name)&&plain(name+" "+(workspaceDescriptions[name]??"")).includes(q));
-      grid.replaceChildren(...matches.map(name=>{
-        const link=$("a",{href:"#/rubrique/"+encodeURIComponent(name),className:"workspace-launch-card","aria-label":"Ouvrir le module "+name});
-        link.append($("span",{className:"tile-icon"},icon(name)),
-          $("span",{className:"workspace-launch-copy"},$("strong",{textContent:name}),$("small",{textContent:workspaceDescriptions[name]??"Ouvrir le module"})),
-          $("span",{className:"workspace-launch-arrow","aria-hidden":"true",textContent:"→"}));
-        link.addEventListener("click",event=>{event.preventDefault();go(name)});
-        return link;
-      }));
-      details.hidden=!matches.length;
-      if(q&&matches.length)details.open=true;
-      else if(!q)details.open=group.title==="Vie scolaire";
-      visible+=matches.length;
-    });
-    count.textContent=q?visible+" module(s) correspondant(s).":visible+" modules disponibles · sélectionnez une rubrique pour ouvrir son espace dédié.";
-  };
-  workspaceGroups.forEach(group=>{
-    const details=$("details",{className:"workspace-category"});
-    const summary=$("summary",{className:"workspace-category-summary"});
-    summary.append($("span",{className:"workspace-category-icon"},icon(group.icon)),
-      $("span",{className:"workspace-category-heading"},$("strong",{textContent:group.title}),$("small",{textContent:group.title==="Vie scolaire"?"Dossiers, présence et suivi":group.title==="Pédagogie"?"Enseignement et évaluations":group.title==="Finances"?"Paiements et abonnements":"Comptes, sécurité et outils"})),
-      $("span",{className:"workspace-category-count",textContent:String(group.items.filter(name=>names.includes(name)).length)}),
-      $("span",{className:"workspace-category-chevron","aria-hidden":"true",textContent:"⌄"}));
-    const grid=$("div",{className:"workspace-launch-grid"});
-    details.append(summary,grid);panels.push({group,details,grid});
-  });
-  search.addEventListener("input",draw);draw();
-  const section=$("section",{className:"workspace-launcher","aria-label":"Modules classés par domaine"});
-  section.append($("div",{className:"workspace-launcher-head"},$("div",{},$("span",{className:"launch-kicker",textContent:"VOTRE ENVIRONNEMENT DE TRAVAIL"}),$("h3",{textContent:"Tous les modules"}),$("p",{textContent:"Chaque module s’ouvre dans son propre espace de travail."})),search),
-    count,$("div",{className:"workspace-category-list"},...panels.map(panel=>panel.details)));
-  return section;
+  const search=$("input",{type:"search",placeholder:"Rechercher un module…","aria-label":"Rechercher un module"}),count=$("p",{className:"launch-count",role:"status"}),panels=[];
+  const draw=()=>{const q=plain(search.value.trim());let visible=0;panels.forEach(({group,section,grid})=>{const matches=group.items.filter(name=>names.includes(name)&&plain(name+" "+(workspaceDescriptions[name]??"")).includes(q));grid.replaceChildren(...matches.map(name=>{const link=$("a",{href:"#/rubrique/"+encodeURIComponent(name),className:"workspace-launch-card","aria-label":"Ouvrir le module "+name});link.append($("span",{className:"tile-icon"},icon(name)),$("span",{className:"workspace-launch-copy"},$("strong",{textContent:name}),$("small",{textContent:workspaceDescriptions[name]??"Ouvrir ce module"})),$("span",{className:"workspace-launch-arrow","aria-hidden":"true",textContent:"→"}));link.addEventListener("click",event=>{event.preventDefault();go(name)});return link}));section.hidden=!matches.length;visible+=matches.length;const badge=section.querySelector(".workspace-category-count");if(badge)badge.textContent=String(matches.length)});count.textContent=q?visible+" module(s) trouvé(s).":visible+" modules classés par domaine."};
+  workspaceGroups.forEach(group=>{const section=$("section",{className:"workspace-category-card"}),heading=$("div",{className:"workspace-category-summary"});heading.append($("span",{className:"workspace-category-icon"},icon(group.icon)),$("span",{className:"workspace-category-heading"},$("strong",{textContent:group.title}),$("small",{textContent:group.title==="Vie scolaire"?"Dossiers, présence et suivi":group.title==="Pédagogie"?"Enseignement et évaluations":group.title==="Finances"?"Paiements et abonnements":"Comptes, sécurité et outils"})),$("span",{className:"workspace-category-count",textContent:String(group.items.filter(name=>names.includes(name)).length)}));const grid=$("div",{className:"workspace-launch-grid"});section.append(heading,grid);panels.push({group,section,grid})});
+  search.addEventListener("input",draw);draw();const section=$("section",{className:"workspace-launcher","aria-label":"Modules classés par domaine"});section.append($("div",{className:"workspace-launcher-head"},$("div",{},$("span",{className:"launch-kicker",textContent:"VOTRE ENVIRONNEMENT DE TRAVAIL"}),$("h3",{textContent:"Toutes les rubriques"}),$("p",{textContent:"Chaque rubrique s’ouvre dans une page indépendante."})),search),count,$("div",{className:"workspace-category-list"},...panels.map(panel=>panel.section)));return section;
 }
 function syncOverview(){
   let cfg={},last="";
@@ -4128,35 +4095,20 @@ void boot();
 (()=> {
   const logo=document.querySelector("header .school-logo");
   if(!logo || document.getElementById("edukongo-splash")) return;
-  const splash=document.createElement("div");
-  splash.id="edukongo-splash";
-  splash.setAttribute("role","status");
-  splash.setAttribute("aria-label","Ouverture d'EduKongo");
-  const content=document.createElement("div");
-  content.className="splash-content";
-  const mark=logo.cloneNode(true);
-  mark.classList.add("splash-logo");
-  mark.setAttribute("aria-hidden","true");
-  const title=document.createElement("h1");
-  title.className="splash-title";
-  title.textContent="EduKongo";
-  const subtitle=document.createElement("p");
-  subtitle.className="splash-subtitle";
-  subtitle.textContent="La gestion scolaire, simplement";
-  const motto=document.createElement("p");
-  motto.className="splash-motto";
-  motto.textContent="Apprendre · Suivre · Réussir";
-  const loader=document.createElement("div");
-  loader.className="splash-loader";
-  loader.setAttribute("aria-hidden","true");
-  content.append(mark,title,subtitle,motto,loader);
-  splash.append(content);
-  document.body.append(splash);
-  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.setTimeout(()=>{
-    splash.classList.add("is-leaving");
-    window.setTimeout(()=>splash.remove(),reducedMotion?80:350);
-  },reducedMotion?650:3500);
+  const splash=document.createElement("div");splash.id="edukongo-splash";splash.setAttribute("role","status");splash.setAttribute("aria-label","Présentation d'EduKongo");
+  const first=document.createElement("section");first.className="splash-scene splash-scene-brand";
+  const mark=logo.cloneNode(true);mark.classList.add("splash-logo");mark.setAttribute("aria-hidden","true");
+  const brand=document.createElement("h1");brand.className="splash-title";brand.textContent="EduKongo";
+  const subtitle=document.createElement("p");subtitle.className="splash-subtitle";subtitle.textContent="La gestion scolaire, simplement";first.append(mark,brand,subtitle);
+  const second=document.createElement("section");second.className="splash-scene splash-scene-school";
+  const photo=document.createElement("img");photo.className="splash-school-photo";photo.src="https://www.unicef.org/sites/default/files/styles/hero_extended/public/IMG_8750.JPG.webp?itok=43gqN-B5";photo.alt="Élèves de la République du Congo en tenue scolaire, en classe";photo.loading="eager";photo.decoding="async";
+  const shade=document.createElement("div");shade.className="splash-school-shade";const copy=document.createElement("div");copy.className="splash-school-copy";
+  const secondLogo=logo.cloneNode(true);secondLogo.classList.add("splash-second-logo");secondLogo.setAttribute("aria-hidden","true");
+  const title=document.createElement("h2");title.textContent="EduKongo";const byline=document.createElement("p");byline.className="splash-byline";byline.textContent="by Francis Glodi Compagnie";
+  const motto=document.createElement("p");motto.className="splash-school-motto";motto.textContent="Une nouvelle vision pour la gestion scolaire";
+  copy.append(secondLogo,title,byline,motto);second.append(photo,shade,copy);splash.append(first,second);document.body.append(splash);
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches,firstDelay=reduced?450:1800,secondDelay=reduced?550:3000;
+  window.setTimeout(()=>splash.classList.add("show-school"),firstDelay);window.setTimeout(()=>{splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),reduced?80:500)},firstDelay+secondDelay);
 })();
 </script>
 
@@ -4297,3 +4249,53 @@ input[type=file]{display:block;width:100%;min-width:0;max-width:100%;font-size:.
 
 </body>
 </html>
+
+<style id="edukongo-layout-brand-fix-2026">
+
+/* EduKongo — structure ferme des rubriques et accueil en cartes */
+.workspace-category-list{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))!important;gap:16px!important;align-items:start}
+.workspace-category-card{display:block!important;min-width:0;background:#fff!important;border:1px solid #dce5ef!important;border-radius:16px!important;overflow:hidden;box-shadow:0 7px 24px rgba(22,48,77,.06)!important}
+.workspace-category-card .workspace-category-summary{display:flex!important;align-items:center;gap:12px;min-height:68px;padding:14px 16px!important;background:#f8fafd;border-bottom:1px solid #e9eef4}
+.workspace-category-card .workspace-category-heading{display:grid;gap:4px;flex:1}
+.workspace-category-card .workspace-category-heading strong{font-size:.98rem;color:#1d3857}
+.workspace-category-card .workspace-category-heading small{font-size:.78rem;color:#73849a}
+.workspace-category-card .workspace-category-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#eaf1f9;color:#315f91;flex:none}
+.workspace-category-card .workspace-category-icon .ui-icon{width:21px;height:21px}
+.workspace-category-card .workspace-launch-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))!important;gap:10px!important;padding:13px!important}
+.workspace-category-card .workspace-launch-card{display:grid!important;grid-template-columns:40px minmax(0,1fr) 18px!important;align-items:center;gap:11px;min-height:72px;padding:11px 12px!important;background:#fff!important;border:1px solid #e4ebf3!important;border-radius:12px!important;box-shadow:none!important;text-decoration:none!important}
+.workspace-category-card .workspace-launch-card:hover{background:#f7faff!important;border-color:#9bb6d4!important}
+.workspace-category-card .workspace-launch-copy{display:grid;gap:4px;min-width:0}
+.workspace-category-card .workspace-launch-copy strong{font-size:.88rem;color:#203b59}
+.workspace-category-card .workspace-launch-copy small{font-size:.75rem;line-height:1.4;color:#75869a}
+.workspace-category-card .tile-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#edf3fa;color:#315f91}
+.workspace-category-card .tile-icon .ui-icon{width:20px;height:20px}
+#win[hidden]{display:none!important}
+#win.workspace-page:not([hidden]){display:block!important;position:fixed!important;z-index:1300!important;top:72px!important;right:0!important;bottom:0!important;left:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;overflow:auto!important;box-sizing:border-box!important;background:#f4f7fb!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#win.workspace-page:not([hidden]) .workspace-bar{display:flex!important;position:sticky!important;top:0!important;z-index:10!important;min-height:64px;align-items:center!important;justify-content:space-between!important;padding:12px clamp(16px,3vw,38px)!important;margin:0!important;background:#fff!important;border:0!important;border-bottom:1px solid #dfe7f0!important;border-radius:0!important;box-shadow:0 3px 12px rgba(25,50,80,.05)!important}
+#win.workspace-page:not([hidden]) #main{display:block!important;width:min(100%,1500px)!important;max-width:1500px!important;min-height:calc(100% - 64px);margin:0 auto!important;padding:clamp(14px,2.4vw,32px)!important;box-sizing:border-box!important;background:transparent!important}
+#win.workspace-page:not([hidden]) .module-page{display:grid!important;gap:16px;width:100%;max-width:100%;margin:0 auto}
+#win.workspace-page:not([hidden]) .module-hero{background:#fff!important;border:1px solid #e0e8f1!important;border-radius:16px!important;box-shadow:0 5px 20px rgba(25,50,80,.045)!important}
+#win.workspace-page:not([hidden]) .module-content{min-height:240px;margin:0!important;padding:clamp(14px,2vw,24px)!important;background:#fff!important;border:1px solid #e0e8f1!important;border-radius:16px!important;box-shadow:0 5px 20px rgba(25,50,80,.04)!important}
+body.workspace-open>main #app-intro,body.workspace-open>main #home{display:none!important}
+#edukongo-splash{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#081b35;color:#fff;opacity:1;visibility:visible;transition:opacity .5s ease,visibility .5s ease}
+#edukongo-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#edukongo-splash .splash-scene{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;transition:opacity .7s ease,transform .8s ease}
+#edukongo-splash .splash-scene-brand{gap:18px;background:radial-gradient(ellipse at 50% 38%,#326ca7 0,#173966 50%,#081b35 100%);opacity:1;transform:scale(1)}
+#edukongo-splash .splash-scene-school{opacity:0;transform:scale(1.035);overflow:hidden}
+#edukongo-splash.show-school .splash-scene-brand{opacity:0;transform:scale(.97);pointer-events:none}
+#edukongo-splash.show-school .splash-scene-school{opacity:1;transform:scale(1)}
+#edukongo-splash .splash-logo{width:clamp(150px,28vw,220px);height:auto;filter:drop-shadow(0 15px 30px #06162fbb);animation:splash-logo-in 1s ease both}
+#edukongo-splash .splash-title{margin:0;font-size:clamp(2.3rem,7vw,4rem);font-weight:850;letter-spacing:-.05em}
+#edukongo-splash .splash-subtitle{margin:0;color:#d8e8fb;font-size:.95rem;letter-spacing:.1em;text-transform:uppercase}
+#edukongo-splash .splash-school-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.92)}
+#edukongo-splash .splash-school-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,20,40,.82),rgba(5,20,40,.48) 55%,rgba(5,20,40,.16)),linear-gradient(0deg,rgba(5,20,40,.38),transparent 55%)}
+#edukongo-splash .splash-school-copy{position:relative;z-index:1;justify-self:start;width:min(700px,90vw);margin-left:clamp(24px,8vw,120px);text-align:left;display:grid;justify-items:start;gap:12px}
+#edukongo-splash .splash-second-logo{width:clamp(92px,14vw,145px);height:auto;filter:drop-shadow(0 6px 16px #06162f99)}
+#edukongo-splash .splash-school-copy h2{margin:0;font-size:clamp(2.4rem,7vw,4.6rem);font-weight:850;letter-spacing:-.05em}
+#edukongo-splash .splash-byline{margin:0;color:#f5d58a;font-size:clamp(1rem,2.4vw,1.35rem);font-weight:750;letter-spacing:.035em}
+#edukongo-splash .splash-school-motto{margin:0;color:#fff;font-size:clamp(.9rem,2vw,1.15rem)}
+@keyframes splash-logo-in{from{opacity:0;transform:translateY(20px) scale(.8)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){#win.workspace-page:not([hidden]){top:60px!important}#win.workspace-page:not([hidden]) #main{padding:12px!important}.workspace-category-list{grid-template-columns:1fr!important}#edukongo-splash .splash-school-shade{background:linear-gradient(0deg,rgba(5,20,40,.88),rgba(5,20,40,.24))}#edukongo-splash .splash-school-copy{justify-self:center;margin:0 auto;padding:24px;text-align:center;justify-items:center}}
+@media(prefers-reduced-motion:reduce){#edukongo-splash *{animation:none!important;transition:none!important}}
+
+</style>
