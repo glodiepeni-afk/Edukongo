@@ -2945,7 +2945,10 @@ async function joinSchool(container){
       events:Array.isArray(school.data.events)?school.data.events:[],
       parentMessages:Array.isArray(school.data.parentMessages)?school.data.parentMessages:[],
       schoolProfile:school.data.schoolProfile&&typeof school.data.schoolProfile==="object"?school.data.schoolProfile:{}};
-    const encrypted=await seal(data,localKey);
+    const encrypted=await seal(data,localKey),
+      wrapSalt=crypto.randomUUID(),wrapKey=await deriveVaultKey(password.value,wrapSalt),
+      wrappedVault=await seal({code},wrapKey);
+    rawStore.setItem(prefix+"edukongo.device.vault.wrap",JSON.stringify({salt:wrapSalt,encrypted:wrappedVault}));
     rawStore.setItem(prefix+KEY,JSON.stringify(encrypted));
     rawStore.setItem(prefix+CODE,JSON.stringify({salt:codeSalt,hash:await derive(code,codeSalt)}));
     rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
@@ -3436,13 +3439,16 @@ function renderAuth(mode="signin"){
     const links={signin:[["staff","Créer un compte sur cet appareil"],["school","Créer une école hors ligne"]],join:[["school","Créer une école hors ligne"]],staff:[["signin","J’ai déjà un compte"]]};
     tabs.replaceChildren(...(links[mode]??[]).map(([m,t])=>btn(t,()=>login(m))));
     if(mode==="join"){joinSchool(content);return}
-    const nom=input({name:"edukongo-local-nom",autocomplete:"off",autocapitalize:"words"}),
-      prenom=input({name:"edukongo-local-prenom",autocomplete:"off",autocapitalize:"words"}),
-      pass=input({name:"edukongo-local-secret",type:"password",minLength:6,autocomplete:"new-password",autocapitalize:"off",spellcheck:false}),
+    let linkedDirector=false,hasWrappedVault=false;
+    try{const saved=readAccounts().find(a=>a.role==="Directeur");linkedDirector=mode==="signin"&&!!saved&&!!localStorage.getItem(CLOUD);hasWrappedVault=linkedDirector&&!!localStorage.getItem("edukongo.device.vault.wrap")}catch{}
+    const nom=input({name:"edukongo-local-nom",type:linkedDirector?"email":"text",autocomplete:"off",autocapitalize:"words",placeholder:linkedDirector?"Adresse e-mail du directeur":""}),
+      prenom=input({name:"edukongo-local-prenom",autocomplete:"off",autocapitalize:"words",value:linkedDirector?"Directeur":""}),
+      pass=input({name:"edukongo-local-secret",type:"password",minLength:6,autocomplete:"current-password",autocapitalize:"off",spellcheck:false}),
       code=input({name:"edukongo-school-unlock-code",type:"password",minLength:6,autocomplete:"new-password",autocapitalize:"off",spellcheck:false}),
       name=input({placeholder:"Nom de l’école",maxLength:100}),
       kind=select(Object.keys(RIGHTS).filter(r=>r!=="Directeur").map(r=>[r,r])),
       status=$("p",{role:"status",className:"auth-status"});
+    if(linkedDirector)prenom.hidden=true;
     let busy=false;
     const submit=async()=>{
       if(busy)return;
@@ -3472,15 +3478,24 @@ function renderAuth(mode="signin"){
         }else{
           if(!found||await derive(pass.value,found.salt)!==found.hash){status.textContent="Identifiants incorrects pour cette école.";return}
           if(found.blocked){status.textContent="Compte bloqué. Contactez le directeur.";return}
-          await unlockSchoolData(code.value,found);enter(found);
+          let unlockCode=code.value;
+          if(mode==="signin"&&found.role==="Directeur"&&!unlockCode){
+            let wrapped=null;try{wrapped=JSON.parse(localStorage.getItem("edukongo.device.vault.wrap")||"null")}catch{}
+            if(wrapped?.salt&&wrapped?.encrypted){
+              const wrapKey=await deriveVaultKey(pass.value,wrapped.salt),
+                decoded=await unseal(wrapped.encrypted,wrapKey);
+              unlockCode=decoded?.code||"";
+            }
+          }
+          await unlockSchoolData(unlockCode,found);enter(found);
         }
       }catch(e){status.textContent=e?.message||"Impossible d’enregistrer ou de lire les données sur cet appareil."}
       finally{busy=false}
     };
     const fields=[...(mode==="school"?[field("Nom de la nouvelle école",name)]:[]),
-      field("Nom",nom),field("Prénom",prenom),field("Mot de passe (6 caractères minimum)",visibleSecret(pass)),
+      field(linkedDirector?"Adresse e-mail":"Nom",nom),...(linkedDirector?[]:[field("Prénom",prenom)]),field("Mot de passe (6 caractères minimum)",visibleSecret(pass)),
       ...(mode==="staff"?[field("Rôle",kind),field("Code donné par le directeur",visibleSecret(code))]:[]),
-      ...(mode==="signin"?[field("Code de l’école pour déverrouiller les données",visibleSecret(code))]:[]),
+      ...(mode==="signin"&&!hasWrappedVault?[field("Code de l’école pour déverrouiller les données",visibleSecret(code))]:[]),
       ...(mode==="school"?[field("Code d’accès du personnel (6 caractères minimum)",visibleSecret(code))]:[])];
     content.replaceChildren($("h2",{textContent:mode==="signin"?"Connexion à votre école":mode==="staff"?"Créer un compte du personnel":"Créer une école sur cet appareil"}),
       ...(mode==="school"?[$("p",{className:"form-hint",textContent:"Cette option reste sur cet appareil. Pour envoyer une demande en ligne, choisissez « Inscrire une école en ligne » depuis l’accueil."})]:[]),
