@@ -1064,7 +1064,12 @@ const detailPage=(...n)=>{
   show(btn("← Retour",()=>history.back(),"noprint"),...n);window.scrollTo(0,0);
 };
 const btn=(t,onclick,className="")=>$("button",{type:"button",textContent:t,className,onclick:async e=>{try{await onclick?.(e)}catch(err){if(!err?.saveFailure)notify(err?.message||"Cette action n’a pas abouti.","error")}}});
-const field=(t,el)=>$("label",{},t,el);
+// Les codes d’école ne sont pas des mots de passe : empêcher le navigateur de les retenir et de les recopier ailleurs.
+const field=(t,el)=>{
+  const secret=el.matches?.("input")?el:el.querySelector?.("input");
+  if(secret?.type==="password"&&/code/i.test(t)){secret.autocomplete="one-time-code";secret.name="code-ecole-"+uid();secret.setAttribute("data-lpignore","true");secret.setAttribute("data-1p-ignore","")}
+  return $("label",{},t,el);
+};
 const input=(props={})=>$("input",{required:true,...props});
 const visibleSecret=el=>{const toggle=$("button",{type:"button",className:"reveal-secret",textContent:"Afficher", "aria-label":"Afficher le code ou le mot de passe","aria-pressed":"false"});
   toggle.onclick=()=>{const visible=el.type==="password";el.type=visible?"text":"password";toggle.textContent=visible?"Masquer":"Afficher";toggle.setAttribute("aria-pressed",String(visible))};
@@ -1796,6 +1801,9 @@ function wavingFlag(code){
       ctx.fillStyle=light>0?`rgba(255,255,255,${light*.2})`:`rgba(0,10,30,${-light*.34})`;
       ctx.fillRect(x,0,2,h);
     }
+    const sx=((t*.12)%1.8-.4)*w,sheen=ctx.createLinearGradient(sx,0,sx+w*.28,h);
+    sheen.addColorStop(0,"#fff0");sheen.addColorStop(.5,"#ffffff1f");sheen.addColorStop(1,"#fff0");
+    ctx.fillStyle=sheen;ctx.fillRect(0,0,w,h);
   };
   const frame=now=>{
     if(!canvas.isConnected){if(shown)return;}else shown=true;
@@ -2533,8 +2541,26 @@ function flagBackdrop(code){
   back.setAttribute("aria-hidden","true");return back;
 }
 const chosenFlag=()=>{const code=readPrefs().flags?.[0];return FLAG_ART[code]?code:"cg"};
+// Bannière d’accueil propre à chaque rôle : salutation, contexte et raccourcis.
+const HOME_ROLES={
+  Directeur:["Pilotez votre établissement.",["Élèves","Frais","Emploi du temps"]],
+  Enseignant:["Votre classe, vos notes et vos présences.",["Présences","Notes","Emploi du temps"]],
+  Caissier:["Suivez les paiements et les reçus.",["Frais","Recherche"]],
+  "Secrétaire":["Gérez les inscriptions et les documents.",["Élèves","Bulletins","Calendrier et examens"]],
+  Surveillant:["Veillez aux présences et à la discipline.",["Présences","Incidents","Emploi du temps"]]
+};
+function homeBanner(){
+  const now=new Date(),[motto,shortcuts]=HOME_ROLES[role]??["Bienvenue dans votre espace.",[]],code=chosenFlag(),
+    country=FLAG_OPTIONS.find(([c])=>c===code)[1].replace(/^\S+ /,""),back=flagBackdrop(code);
+  return $("section",{className:"hero hero-flags home-banner"},back,
+    $("div",{className:"home-banner-top"},$("span",{className:"home-chip",textContent:role}),$("span",{className:"home-chip",textContent:country})),
+    $("p",{className:"home-date",textContent:now.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}),
+    $("h2",{textContent:(now.getHours()<18?"Bonjour, ":"Bonsoir, ")+(current?.prenom||role)}),
+    $("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+motto}),
+    $("div",{className:"home-actions"},...shortcuts.filter(n=>allowed(role).includes(n)).map(n=>btn(n,()=>go(n),"home-action"))));
+}
 function dashboard(){
-  const flags=flagBackdrop(chosenFlag()),studentsCount=db.students.length,
+  const studentsCount=db.students.length,
     paid=db.payments.reduce((a,p)=>a+(Number(p.amount)||0),0),
     avgs=db.students.map(s=>average(s.id,"1")).filter(x=>x!==null),
     todayMarks=Object.values(db.attendance[today()]??{}),
@@ -2585,7 +2611,7 @@ function dashboard(){
       }
     }catch{}
   }
-  home.replaceChildren($("section",{className:"hero hero-flags"},flags,$("h2",{textContent:"Bonjour, "+(current?.prenom||role)}),$("p",{textContent:(db.school||"Espace de gestion scolaire")+" · "+role})),
+  home.replaceChildren(homeBanner(),
     ...(accessCard?[accessCard]:[]),
     ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",async()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;await save(false);closeWorkspacePage();dashboard()}}))]:[]),
     ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de "+absenceLimit()+" absences : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
@@ -3352,17 +3378,27 @@ function studentPortal(){
     result.append(inbox);
   };
   const renderBulletin=data=>{
-    const pupil=data.student??{},payment=data.payment??{};
+    const pupil=data.student??{},payment=data.payment??{},parent=accountKind==="parent";
+    const money=n=>n==null?"—":Number(n).toLocaleString("fr-FR")+" FCFA";
+    const block=(title,head,rows,empty)=>$("section",{className:"family-block"},$("h3",{textContent:title}),rows.length?table(head,rows):$("p",{textContent:empty}));
+    const absences=parent?(data.absence_dates??[]).length:(data.absences??0);
     result.replaceChildren(
-      $("section",{className:"notice"},
-        $("strong",{textContent:pupil.name??pupil.nom??"Mon bulletin"}),
-        $("p",{textContent:[pupil.cls??"",data.school??""].filter(Boolean).join(" · ")}),
-        $("p",{textContent:"Année scolaire : "+(data.school_year??"—")}),
-        $("p",{textContent:"Frais de scolarité : "+Number(payment.paid??0).toLocaleString("fr-FR")+" / "+Number(payment.annual_fee??0).toLocaleString("fr-FR")+" FCFA · Solde : "+Number(payment.remaining??0).toLocaleString("fr-FR")+" FCFA"})),
-      $("h3",{textContent:"Résultats scolaires"}),
-      table(["Matière","Note","Coefficient"],(data.grades??[]).map(g=>[g.subject??"—",g.note==null?"—":String(g.note)+"/20",String(g.coef??1)])),
-      $("h3",{textContent:"Moyenne générale : "+(data.average==null?"—":Number(data.average).toFixed(2)+"/20")}),
-      btn("Actualiser mes résultats",loadCurrent));
+      $("section",{className:"family-head"},
+        $("span",{textContent:parent?"ESPACE PARENT":"ESPACE ÉLÈVE"}),
+        $("h2",{textContent:pupil.name??pupil.nom??"Élève"}),
+        $("p",{textContent:[pupil.cls,pupil.matricule,data.school,data.school_year].filter(Boolean).join(" · ")})),
+      $("div",{className:"cards"},card("Moyenne générale",data.average==null?"—":Number(data.average).toFixed(2)+"/20"),
+        card("Absences",absences),card("Solde de scolarité",money(payment.remaining))),
+      data.grades===null?$("section",{className:"family-block"},$("p",{textContent:"Les notes seront visibles après règlement du solde de scolarité."}))
+        :block("Relevé de notes",["Matière","Note","Coefficient"],(data.grades??[]).map(g=>[g.subject??"—",g.note==null?"—":g.note+"/20",String(g.coef??1)]),"Aucune note pour cette période."),
+      block("Emploi du temps",["Jour","Horaire","Matière","Salle"],(data.timetable??[]).map(c=>[c.day,c.start+" – "+c.end,c.subject,c.room||"—"]),"Aucun cours publié."),
+      ...(parent?[
+        block("Paiements",["Reçu","Date","Motif","Montant"],(data.payments??[]).map(p=>[p.no??"—",p.date??"—",p.motif??"—",money(p.amount)]),"Aucun paiement enregistré."),
+        block("Absences",["Date"],(data.absence_dates??[]).map(d=>[d]),"Aucune absence enregistrée."),
+        block("Remarques et incidents",["Détail"],(data.incidents??[]).map(x=>[Object.values(x).filter(v=>typeof v==="string"&&v).join(" · ")]),"Aucun incident signalé.")
+      ]:[]),
+      $("div",{className:"family-actions noprint"},btn("Actualiser",loadCurrent),btn("Imprimer le relevé",()=>window.print()),btn("Se déconnecter",()=>{session=null;location.hash="#/accueil";location.reload()})));
+    result.parentElement.classList.add("family-connected");
   };
   const renderParentChooser=()=>{
     const chooser=$("section",{className:"notice"});
@@ -3377,42 +3413,26 @@ function studentPortal(){
     status.textContent="Bienvenue dans votre espace parent.";
   };
   const loadStudent=async()=>{
-    if(!session?.access_token)throw Error("Connectez-vous pour consulter votre bulletin.");
-    let bulletinError=null;
+    if(!session?.access_token)throw Error("Connectez-vous pour consulter votre relevé.");
     try{
-      const data=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
-      renderBulletin(data);
+      renderBulletin(await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null}));
     }catch(e){
-      bulletinError=e;
-      result.replaceChildren($("section",{className:"notice"},$("strong",{textContent:"Bulletin scolaire"}),$("p",{textContent:e.message||"Bulletin momentanément indisponible."})));
+      result.replaceChildren($("section",{className:"notice"},$("p",{textContent:e.message||"Relevé momentanément indisponible."})));
+      throw e;
     }
-    const messages=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_student_messages",{});
-    renderMessages(messages);
-    if(bulletinError)throw bulletinError;
   };
   const loadParentChild=async()=>{
     if(!session?.access_token||!selectedChild)throw Error("Sélectionnez un enfant.");
-    const params={p_school_id:selectedChild.school_id,p_student_id:selectedChild.student_id,p_term:term.value||null};
-    let bulletinError=null;
-    try{
-      const data=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_parent_bulletin",params);
-      renderBulletin(data);
-    }catch(e){
-      bulletinError=e;
-      result.replaceChildren($("section",{className:"notice"},$("strong",{textContent:"Bulletin scolaire"}),$("p",{textContent:e.message||"Bulletin momentanément indisponible."})));
-    }
-    const messages=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_parent_messages",{
-      p_school_id:selectedChild.school_id,p_student_id:selectedChild.student_id
-    });
-    const back=btn("← Choisir un autre enfant",renderParentChooser,"route-back");
-    result.prepend(back);
-    renderMessages(messages);
-    if(bulletinError)throw bulletinError;
+    const data=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_parent_dossier",
+      {p_school_id:selectedChild.school_id,p_student_id:selectedChild.student_id,p_term:term.value||null});
+    renderBulletin(data);
+    result.prepend(btn("← Choisir un autre enfant",renderParentChooser,"route-back"));
+    renderMessages(data.messages);
   };
   const loadCurrent=()=>accountKind==="parent"?(selectedChild?loadParentChild():Promise.resolve(renderParentChooser())):loadStudent();
   const detectAccount=async()=>{
     try{
-      const children=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_parent_children",{});
+      const children=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_parent_portal_children",{});
       if(Array.isArray(children)&&children.length){
         accountKind="parent";parentChildren=children;selectedChild=null;renderParentChooser();return;
       }
@@ -3848,6 +3868,23 @@ input[type=file]{display:block;width:100%;min-width:0;max-width:100%;font-size:.
   .bulletin-document{page:auto;break-after:page;page-break-after:always}
   .bulletin-document:last-child{break-after:auto;page-break-after:auto}
 }
+.hero.hero-flags.home-banner{min-height:clamp(250px,30vw,320px);padding:clamp(1rem,3vw,2rem);border-radius:22px;gap:.35rem;box-shadow:0 18px 40px #0b1f4033}
+.home-banner>:not(.flag-backdrop){position:relative;margin:0;color:#fff;text-shadow:0 2px 8px #000c}
+.home-banner h2{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.15}
+.home-banner .home-banner-top{position:absolute;top:1rem;right:1rem;display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
+.home-chip{padding:.25rem .7rem;border-radius:99px;border:1px solid #ffffff59;background:#06142b8c;font-size:.8rem;font-weight:700}
+.home-date{display:block;font-size:.85rem;opacity:.9}
+.home-date::first-letter{text-transform:uppercase}
+@media(max-width:640px){.home-banner .home-banner-top{position:relative;top:0;right:0;justify-content:flex-start;margin-bottom:auto}}
+.home-actions{display:flex;flex-wrap:wrap;gap:.5rem;padding-top:.6rem}
+.home-banner button.home-action{background:#fff;color:#0b2447;border:0;border-radius:99px;padding:.55rem 1.1rem;font-weight:700;text-shadow:none}
+.home-banner button.home-action:hover,.home-banner button.home-action:focus-visible{background:#fbde4a}
+@media print{.home-actions,.home-banner-top{display:none}}
+.family-head{padding:1.4rem;border-radius:18px;color:#fff;background:linear-gradient(135deg,#0b2447,#2254a5)}
+.family-head h2,.family-head p{margin:.2rem 0;color:#fff!important}
+.family-connected label:has(input[type=email],input[type=password]),.family-connected button[type=submit]{display:none!important}.family-head span{font-size:.75rem;font-weight:700;letter-spacing:.08em;color:#fbde4a}
+.family-block{margin-top:1rem;padding:1rem;border:1px solid #d9e1ee;border-radius:16px;background:var(--surface)}
+.family-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
 </style>
 
 </body>
