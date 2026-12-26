@@ -2814,7 +2814,7 @@ const card=(label,value)=>$("div",{},$("b",{textContent:value}),label);
 function workspaceLauncher(names){
   const search=$("input",{type:"search",placeholder:"Rechercher un module…","aria-label":"Rechercher un module"}),count=$("p",{className:"launch-count",role:"status"}),panels=[];
   const draw=()=>{const q=plain(search.value.trim());let visible=0;panels.forEach(({group,section,grid})=>{const matches=group.items.filter(name=>names.includes(name)&&plain(name+" "+(workspaceDescriptions[name]??"")).includes(q));grid.replaceChildren(...matches.map(name=>{const link=$("a",{href:"#/rubrique/"+encodeURIComponent(name),className:"workspace-launch-card","aria-label":"Ouvrir le module "+name});link.append($("span",{className:"tile-icon"},icon(name)),$("span",{className:"workspace-launch-copy"},$("strong",{textContent:name}),$("small",{textContent:workspaceDescriptions[name]??"Ouvrir ce module"})),$("span",{className:"workspace-launch-arrow","aria-hidden":"true",textContent:"→"}));link.addEventListener("click",event=>{event.preventDefault();go(name)});return link}));section.hidden=!matches.length;visible+=matches.length;const badge=section.querySelector(".workspace-category-count");if(badge)badge.textContent=String(matches.length)});count.textContent=q?visible+" module(s) trouvé(s).":visible+" modules classés par domaine."};
-  workspaceGroups.forEach(group=>{const section=$("section",{className:"workspace-category-card"}),heading=$("div",{className:"workspace-category-summary"});heading.append($("span",{className:"workspace-category-icon"},icon(group.icon)),$("span",{className:"workspace-category-heading"},$("strong",{textContent:group.title}),$("small",{textContent:group.title==="Vie scolaire"?"Dossiers, présence et suivi":group.title==="Pédagogie"?"Enseignement et évaluations":group.title==="Finances"?"Paiements et abonnements":"Comptes, sécurité et outils"})),$("span",{className:"workspace-category-count",textContent:String(group.items.filter(name=>names.includes(name)).length)}));const grid=$("div",{className:"workspace-launch-grid"});section.append(heading,grid);panels.push({group,section,grid})});
+  workspaceGroups.forEach(group=>{const section=$("section",{className:"workspace-category-card"}),heading=$("div",{className:"workspace-category-summary"});heading.append($("span",{className:"workspace-category-icon"},icon(group.icon)),$("span",{className:"workspace-category-heading"},$("strong",{textContent:group.title}),$("small",{textContent:group.description})),$("span",{className:"workspace-category-count",textContent:String(group.items.filter(name=>names.includes(name)).length)}));const grid=$("div",{className:"workspace-launch-grid"});section.append(heading,grid);panels.push({group,section,grid})});
   search.addEventListener("input",draw);draw();const section=$("section",{className:"workspace-launcher","aria-label":"Modules classés par domaine"});section.append($("div",{className:"workspace-launcher-head"},$("div",{},$("span",{className:"launch-kicker",textContent:"VOTRE ENVIRONNEMENT DE TRAVAIL"}),$("h3",{textContent:"Toutes les rubriques"}),$("p",{textContent:"Chaque rubrique s’ouvre dans une page indépendante."})),search),count,$("div",{className:"workspace-category-list"},...panels.map(panel=>panel.section)));return section;
 }
 function syncOverview(){
@@ -3117,10 +3117,11 @@ const same=(a,nom,prenom)=>plain(a.nom)===plain(nom)&&plain(a.prenom)===plain(pr
 let current=null;
 
 const workspaceGroups=[
-  {title:"Vie scolaire",icon:"Élèves",items:["Élèves","Présences","Incidents","Recherche","Identité de l’école"]},
-  {title:"Pédagogie",icon:"Matières",items:["Notes","Bulletins","Matières","Calendrier et examens","Emploi du temps"]},
-  {title:"Finances",icon:"Frais",items:["Frais","Abonnement"]},
-  {title:"Administration",icon:"Paramètres",items:["Personnel en ligne","Restrictions","Synchronisation","Sauvegarde","Paramètres","Aide"]}
+  {title:"Vie scolaire",description:"Dossiers des élèves, présence et suivi quotidien.",icon:"Élèves",items:["Élèves","Présences","Incidents","Recherche"]},
+  {title:"Pédagogie",description:"Organisation des cours, évaluations et résultats.",icon:"Matières",items:["Matières","Emploi du temps","Notes","Bulletins","Calendrier et examens"]},
+  {title:"Finances",description:"Suivi des frais, encaissements et accès de l’établissement.",icon:"Frais",items:["Frais","Abonnement"]},
+  {title:"Personnel et sécurité",description:"Accès du personnel, rôles et protection des espaces.",icon:"Restrictions",items:["Personnel en ligne","Restrictions"]},
+  {title:"Établissement et services",description:"Identité de l’école, configuration, assistance et continuité des données.",icon:"Identité de l’école",items:["Identité de l’école","Synchronisation","Sauvegarde","Paramètres","Aide"]}
 ];
 function renderSidebar(accountRole){
   const allowedNames=allowed(accountRole),currentRoute=decodeRoute(location.hash);
