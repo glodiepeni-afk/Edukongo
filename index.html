@@ -837,6 +837,42 @@ details,fieldset{border-color:#e0e8f1;border-radius:13px;background:#fff}
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
+
+/* EduKongo — finition cohérente et navigation réellement isolée */
+.header-tools{display:flex;align-items:center;gap:.55rem}
+.header-tools button{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:42px}
+.header-tools .ui-icon{width:19px;height:19px}
+.launch-group-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;background:#eaf1fa;color:#2457a6}
+.launch-group-icon .ui-icon{width:22px;height:22px}
+.launch-group-summary{display:flex;align-items:center;gap:.85rem}
+.launch-group-chevron{font-size:0!important;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 5px 4px;transition:transform .2s}
+.launch-group[open] .launch-group-chevron{transform:rotate(225deg);margin-bottom:0}
+.launch-card,.workspace-launch-card{border-color:#dce5ef;box-shadow:0 3px 14px rgba(20,45,75,.055)}
+.launch-card:focus-visible,.workspace-launch-card:focus-visible{outline:3px solid #4c83c6;outline-offset:3px}
+#win[hidden]{display:none!important}
+#win.workspace-page:not([hidden]){position:fixed!important;inset:0!important;z-index:1300!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:auto!important;background:linear-gradient(rgba(244,247,251,.86),rgba(244,247,251,.90)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center/cover fixed!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body.workspace-open>header,body.workspace-open>nav,body.workspace-open>main>#app-intro,body.workspace-open>main>#home{display:none!important}
+#win.workspace-page:not([hidden]) .workspace-bar{position:sticky!important;top:0!important;z-index:5;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:1rem;padding:14px clamp(16px,3vw,36px)!important;background:rgba(255,255,255,.97)!important;border:0!important;border-bottom:1px solid #dce5ef!important;border-radius:0!important;box-shadow:0 3px 14px rgba(20,45,75,.06)!important;backdrop-filter:blur(14px)}
+#win.workspace-page:not([hidden]) #main{width:min(100%,1500px)!important;max-width:1500px!important;min-height:calc(100dvh - 70px);margin:0 auto!important;padding:clamp(14px,2.5vw,34px)!important;background:transparent!important}
+#win.workspace-page:not([hidden]) .module-page{display:grid;gap:18px;width:100%;max-width:100%}
+#win.workspace-page:not([hidden]) .module-hero,#win.workspace-page:not([hidden]) .module-content{min-width:0;background:rgba(255,255,255,.97)!important;border:1px solid #dfe7f0!important;border-radius:18px!important;box-shadow:0 8px 26px rgba(25,50,80,.06)!important}
+#win.workspace-page:not([hidden]) .module-content{padding:clamp(14px,2.2vw,28px)!important;overflow-x:auto}
+#win.workspace-page:not([hidden]) .workspace-close{display:inline-flex;align-items:center;gap:.45rem}
+.route-page{box-sizing:border-box}
+.route-page>.auth-panel{width:min(100%,760px);margin:0 auto}
+.route-page .auth-panel form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.route-page .auth-panel form>*{min-width:0}
+.route-page .auth-panel form input,.route-page .auth-panel form select,.route-page .auth-panel form textarea{width:100%;min-width:0}
+@media(max-width:650px){
+ .header-tools{gap:.35rem}.header-tools button{padding:.45rem .6rem;font-size:.82rem}
+ #win.workspace-page:not([hidden]) .workspace-bar{padding:12px 14px!important}
+ #win.workspace-page:not([hidden]) #main{padding:12px!important}
+ #win.workspace-page:not([hidden]) .module-hero,#win.workspace-page:not([hidden]) .module-content{border-radius:13px!important}
+ .route-page .auth-panel form{grid-template-columns:minmax(0,1fr)}
+ .route-page .auth-panel form>*{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.launch-card,.workspace-launch-card,.launch-group-chevron{transition:none!important}}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 
@@ -1267,7 +1303,7 @@ main>*{box-sizing:border-box}
 <circle cx="101" cy="57" r="4" fill="url(#ek-gold)" stroke="#fff0bd" stroke-width="1"/>
 <path d="m26 19 2.2-5.5 2.2 5.5 5.5 2.2-5.5 2.2-2.2 5.5-2.2-5.5-5.5-2.2z" fill="#fff" opacity=".9"/>
 <circle cx="91" cy="17" r="2" fill="#fff" opacity=".8"/>
-</svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true" aria-label="Fermer le menu de navigation" title="Fermer le menu">☰ <span>Menu</span></button><div class="session" id="session"></div><button type="button" id="notifications-toggle" class="notifications-toggle" aria-label="Activer les notifications" title="Activer les notifications">🔔 Notifications</button><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
+</svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true" <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button><div class="session" id="session"></div><button type="button" id="notifications-toggle" class="notifications-toggle" aria-label="Activer les notifications" title="Activer les notifications"><span>Notifications</span></button><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
 <nav id="nav"></nav>
 <main><section id="app-intro" aria-labelledby="intro-title"><div class="intro-icon" aria-hidden="true">✦</div><div><h2 id="intro-title">Bienvenue sur EduKongo</h2><p>EduKongo est une application de gestion scolaire qui aide les équipes à inscrire les élèves, suivre les présences, saisir les notes, éditer les bulletins et enregistrer les paiements. Les données sont conservées sur cet appareil et peuvent être sauvegardées ou synchronisées.</p></div></section>
 <div id="home"></div><section id="win" class="workspace-page" aria-labelledby="workspace-title-0" hidden><div class="workspace-bar"><div><h2 id="workspace-title-0" tabindex="-1"></h2><p class="workspace-sub"></p></div><button type="button" class="workspace-close">← Tableau de bord</button></div><div id="main"></div></section></main>
@@ -2728,7 +2764,7 @@ views["Abonnement"]=()=>{
 const RIGHTS={Directeur:Object.keys(views),Enseignant:["Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Caissier:["Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide"],"Secrétaire":["Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Surveillant:["Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide"]};
 const home=document.getElementById("home"),PINS="edukongo.pins";let win=document.getElementById("win");
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
-const paths={Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
+const paths={Menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',Notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
 paths.Abonnement='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/>';paths.Incidents='<path d="M12 3 2.8 19h18.4L12 3Zm0 5v5m0 3h.01"/>';paths["Identité de l’école"]='<path d="M4 21h16M6 21V8l6-5 6 5v13M9 21v-6h6v6"/>';paths["Calendrier et examens"]='<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h2"/>';
 const icon=n=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","ui-icon");s.setAttribute("aria-hidden","true");s.innerHTML=paths[n]||paths.Aide;return s};
 const iconBtn=(n,action)=>{const b=btn("",action);b.append(icon(n),document.createTextNode(n));return b};
@@ -3550,15 +3586,15 @@ function renderLauncher(){
     return b;
   };
   const groups=[
-    {title:"Accès à mon établissement",hint:"Direction, personnel et école déjà enregistrée",icon:"🏫",items:choices.filter(x=>["signin","staffdevice","join"].includes(x[1])),open:true},
-    {title:"Espace élèves et parents",hint:"Bulletins, résultats et suivi scolaire",icon:"🎓",items:choices.filter(x=>x[1]==="student")},
-    {title:"Créer ou administrer une école",hint:"Inscription d’un établissement et administration de la plateforme",icon:"⚙️",items:choices.filter(x=>["enroll","platform"].includes(x[1]))}
+    {title:"Accès à mon établissement",hint:"Direction, personnel et école déjà enregistrée",icon:"Identité de l’école",items:choices.filter(x=>["signin","staffdevice","join"].includes(x[1])),open:true},
+    {title:"Espace élèves et parents",hint:"Bulletins, résultats et suivi scolaire",icon:"Élèves",items:choices.filter(x=>x[1]==="student")},
+    {title:"Créer ou administrer une école",hint:"Inscription d’un établissement et administration de la plateforme",icon:"Paramètres",items:choices.filter(x=>["enroll","platform"].includes(x[1]))}
   ];
   const grouped=groups.map((g,index)=>{
     const details=$("details",{className:"launch-group"+(g.open?" is-primary":"")});
     if(g.open)details.open=true;
     const summary=$("summary",{className:"launch-group-summary"});
-    summary.append($("span",{className:"launch-group-icon","aria-hidden":"true",textContent:g.icon}),
+    summary.append($("span",{className:"launch-group-icon","aria-hidden":"true"},icon(g.icon)),
       $("span",{className:"launch-group-copy"},$("strong",{textContent:g.title}),$("small",{textContent:g.hint})),
       $("span",{className:"launch-group-count",textContent:String(g.items.length)}),
       $("span",{className:"launch-group-chevron","aria-hidden":"true",textContent:"⌄"}));
@@ -4016,7 +4052,7 @@ const updateNotificationButton=()=>{
   const enabled=supported&&Notification.permission==="granted"&&localStorage.getItem("edukongo.notifications")==="on";
   notificationButton.disabled=!supported;
   notificationButton.setAttribute("aria-pressed",String(enabled));
-  notificationButton.textContent=enabled?"🔔 Notifications activées":supported?"🔔 Activer les notifications":"🔕 Notifications indisponibles";
+  notificationButton.replaceChildren(icon(enabled?"Notifications":"Notifications"),document.createTextNode(enabled?"Notifications activées":supported?"Activer les notifications":"Notifications indisponibles"));
   notificationButton.title=supported?(enabled?"Les alertes EduKongo sont activées":"Autoriser les alertes EduKongo sur cet appareil"):"Ce navigateur ne prend pas en charge les notifications";
 };
 notificationButton?.addEventListener("click",async()=>{
@@ -4101,13 +4137,13 @@ void boot();
   const brand=document.createElement("h1");brand.className="splash-title";brand.textContent="EduKongo";
   const subtitle=document.createElement("p");subtitle.className="splash-subtitle";subtitle.textContent="La gestion scolaire, simplement";first.append(mark,brand,subtitle);
   const second=document.createElement("section");second.className="splash-scene splash-scene-school";
-  const photo=document.createElement("img");photo.className="splash-school-photo";photo.src="https://www.unicef.org/sites/default/files/styles/hero_extended/public/IMG_8750.JPG.webp?itok=43gqN-B5";photo.alt="Élèves de la République du Congo en tenue scolaire, en classe";photo.loading="eager";photo.decoding="async";
+  const photo=document.createElement("img");photo.className="splash-school-photo";photo.src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Pupils_in_school_uniform.jpg/960px-Pupils_in_school_uniform.jpg";photo.alt="Élèves en uniforme scolaire";photo.loading="eager";photo.decoding="async";
   const shade=document.createElement("div");shade.className="splash-school-shade";const copy=document.createElement("div");copy.className="splash-school-copy";
   const secondLogo=logo.cloneNode(true);secondLogo.classList.add("splash-second-logo");secondLogo.setAttribute("aria-hidden","true");
   const title=document.createElement("h2");title.textContent="EduKongo";const byline=document.createElement("p");byline.className="splash-byline";byline.textContent="by Francis Glodi Compagnie";
   const motto=document.createElement("p");motto.className="splash-school-motto";motto.textContent="Une nouvelle vision pour la gestion scolaire";
   copy.append(secondLogo,title,byline,motto);second.append(photo,shade,copy);splash.append(first,second);document.body.append(splash);
-  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches,firstDelay=reduced?450:1800,secondDelay=reduced?550:3000;
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches,firstDelay=reduced?350:1400,secondDelay=reduced?450:2200;
   window.setTimeout(()=>splash.classList.add("show-school"),firstDelay);window.setTimeout(()=>{splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),reduced?80:500)},firstDelay+secondDelay);
 })();
 </script>
