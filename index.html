@@ -1303,7 +1303,7 @@ main>*{box-sizing:border-box}
 <circle cx="101" cy="57" r="4" fill="url(#ek-gold)" stroke="#fff0bd" stroke-width="1"/>
 <path d="m26 19 2.2-5.5 2.2 5.5 5.5 2.2-5.5 2.2-2.2 5.5-2.2-5.5-5.5-2.2z" fill="#fff" opacity=".9"/>
 <circle cx="91" cy="17" r="2" fill="#fff" opacity=".8"/>
-</svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true" <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button><div class="session" id="session"></div><button type="button" id="notifications-toggle" class="notifications-toggle" aria-label="Activer les notifications" title="Activer les notifications"><span>Notifications</span></button><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie">À propos</button></div></header>
+</svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true" <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button><div class="session" id="session"></div><button type="button" id="notifications-toggle" class="notifications-toggle" aria-label="Activer les notifications" title="Activer les notifications"><span>Notifications</span></button><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>À propos</span></button></div></header>
 <nav id="nav"></nav>
 <main><section id="app-intro" aria-labelledby="intro-title"><div class="intro-icon" aria-hidden="true">✦</div><div><h2 id="intro-title">Bienvenue sur EduKongo</h2><p>EduKongo est une application de gestion scolaire qui aide les équipes à inscrire les élèves, suivre les présences, saisir les notes, éditer les bulletins et enregistrer les paiements. Les données sont conservées sur cet appareil et peuvent être sauvegardées ou synchronisées.</p></div></section>
 <div id="home"></div><section id="win" class="workspace-page" aria-labelledby="workspace-title-0" hidden><div class="workspace-bar"><div><h2 id="workspace-title-0" tabindex="-1"></h2><p class="workspace-sub"></p></div><button type="button" class="workspace-close">← Tableau de bord</button></div><div id="main"></div></section></main>
@@ -3013,6 +3013,7 @@ function renderWorkspace(name){
   const active=nav.querySelector('a[href="#/rubrique/'+CSS.escape(encodeURIComponent(name))+'"]');
   if(active)active.setAttribute("aria-current","page");
   document.title=name+" · EduKongo";
+  bar.querySelector("h2").focus({preventScroll:true});
   window.scrollTo({top:0,behavior:"instant"});
 }
 const ACCOUNTS="edukongo.comptes";
