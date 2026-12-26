@@ -976,6 +976,28 @@ input,select,textarea{border-radius:10px}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/icons/edukongo-icon.svg" type="image/svg+xml">
+
+<style id="edukongo-launch-groups">
+.launch-access-compact{margin-top:1rem}
+.launch-groups{display:grid;gap:.65rem}
+.launch-group{border:1px solid #dce5ef;border-radius:15px;background:#fff;overflow:hidden;box-shadow:0 5px 18px #18375b0a}
+.launch-group[open]{border-color:#b9cde2;box-shadow:0 8px 24px #18375b10}
+.launch-group-summary{display:flex;align-items:center;gap:.85rem;min-height:76px;padding:.85rem 1rem;cursor:pointer;list-style:none}
+.launch-group-summary::-webkit-details-marker{display:none}
+.launch-group-summary:focus-visible{outline:3px solid #70a8e8;outline-offset:-3px}
+.launch-group-icon{display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:12px;background:#edf4fc;font-size:1.3rem}
+.launch-group-copy{display:grid;gap:.22rem;min-width:0;flex:1}
+.launch-group-copy strong{color:#173b68;font-size:.98rem}
+.launch-group-copy small{color:#687b91;font-size:.78rem;line-height:1.35}
+.launch-group-count{display:grid;place-items:center;min-width:27px;height:27px;padding:0 .45rem;border-radius:999px;background:#edf3fa;color:#31577f;font-size:.78rem;font-weight:800}
+.launch-group-chevron{font-size:1.3rem;color:#54708e;transition:transform .2s ease}
+.launch-group[open] .launch-group-chevron{transform:rotate(180deg)}
+.launch-group-grid{padding:0 .8rem .85rem;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:.65rem}
+.launch-group-grid .launch-card{min-height:88px}
+@media(max-width:560px){.launch-group-summary{min-height:70px;padding:.75rem}.launch-group-icon{width:38px;height:38px}.launch-group-copy strong{font-size:.9rem}.launch-group-copy small{font-size:.72rem}.launch-group-grid{padding:0 .65rem .7rem}}
+@media(prefers-reduced-motion:reduce){.launch-group-chevron{transition:none}}
+</style>
+
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -3236,7 +3258,7 @@ function renderLauncher(){
         $("span",{},"✓ Accès sécurisé"),
         $("span",{},"✓ Pensé pour les écoles"))),
     art);
-  const cards=choices.map(([label,target,desc,kind])=>{
+  const makeCard=([label,target,desc,kind])=>{
     const mode=target==="signin"&&!schools.length?"join":target;
     const b=$("a",{href:"#/connexion/"+encodeURIComponent(mode)});
     b.className="launch-card";b.dataset.kind=kind;
@@ -3244,14 +3266,33 @@ function renderLauncher(){
       $("span",{className:"launch-card-copy"},$("strong",{textContent:label}),$("span",{textContent:desc}),$("em",{textContent:"Accéder à l’espace"})),
       $("span",{className:"launch-arrow","aria-hidden":"true",textContent:"↗"}));
     return b;
+  };
+  const groups=[
+    {title:"Accès à mon établissement",hint:"Direction, personnel et école déjà enregistrée",icon:"🏫",items:choices.filter(x=>["signin","staffdevice","join"].includes(x[1])),open:true},
+    {title:"Espace élèves et parents",hint:"Bulletins, résultats et suivi scolaire",icon:"🎓",items:choices.filter(x=>x[1]==="student")},
+    {title:"Créer ou administrer une école",hint:"Inscription d’un établissement et administration de la plateforme",icon:"⚙️",items:choices.filter(x=>["enroll","platform"].includes(x[1]))}
+  ];
+  const grouped=groups.map((g,index)=>{
+    const details=$("details",{className:"launch-group"+(g.open?" is-primary":"")});
+    if(g.open)details.open=true;
+    const summary=$("summary",{className:"launch-group-summary"});
+    summary.append($("span",{className:"launch-group-icon","aria-hidden":"true",textContent:g.icon}),
+      $("span",{className:"launch-group-copy"},$("strong",{textContent:g.title}),$("small",{textContent:g.hint})),
+      $("span",{className:"launch-group-count",textContent:String(g.items.length)}),
+      $("span",{className:"launch-group-chevron","aria-hidden":"true",textContent:"⌄"}));
+    details.append(summary,$("div",{className:"launch-grid launch-group-grid"},...g.items.map(makeCard)));
+    details.addEventListener("toggle",()=>{
+      if(details.open)groups.forEach((_,i)=>{if(i!==index){const other=home.querySelectorAll(".launch-group")[i];if(other)other.open=false}});
+    });
+    return details;
   });
   home.replaceChildren($("div",{className:"launcher-shell"},
     hero,
-    $("section",{className:"launch-access","aria-labelledby":"launch-access-title"},
+    $("section",{className:"launch-access launch-access-compact","aria-labelledby":"launch-access-title"},
       $("div",{className:"launch-section-head"},
         $("div",{},$("span",{className:"launch-kicker",textContent:"VOTRE PORTAIL"}),$("h3",{id:"launch-access-title",textContent:"Choisissez votre espace"})),
-        $("p",{textContent:"Un accès adapté à chaque profil de votre établissement."})),
-      $("div",{className:"launch-grid"},...cards)),
+        $("p",{textContent:"Les accès sont regroupés par profil pour garder l’accueil plus clair."})),
+      $("div",{className:"launch-groups"},...grouped)),
     $("div",{className:"launch-footnote"},
       $("span",{className:"launch-foot-icon",textContent:"✦"}),
       $("div",{},$("strong",{textContent:"Une plateforme au service de la réussite scolaire"}),
