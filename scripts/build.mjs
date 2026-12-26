@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, rm, cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +32,9 @@ try {
     build: { outDir: join(root, "dist"), emptyOutDir: true, target: "es2022" }
   });
   await writeFile(join(root, "dist", "sw.js"), await readFile(join(root, "sw.js"), "utf8"));
+  // Fichiers de l’application installable (manifeste et icônes).
+  await cp(join(root, "manifest.webmanifest"), join(root, "dist", "manifest.webmanifest"));
+  await cp(join(root, "icons"), join(root, "dist", "icons"), { recursive: true });
 } finally {
   await rm(stage, { recursive: true, force: true });
 }
