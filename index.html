@@ -3017,7 +3017,7 @@ function platformAdmin(container){
   async function review(id,approve,name){
     if(busy||!confirm((approve?"Approuver":"Refuser")+" la demande pour "+name+" ?"))return;
     busy=true;status.textContent="Enregistrement de la décision…";
-    try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await rpc("edukongo_platform_owner_audit_write",{p_action:approve?"school_request_approved":"school_request_rejected",p_target_type:"school_request",p_target_id:String(id),p_details:{school:name}});await refresh();renderTab();notify("Décision enregistrée pour "+name+".")}
+    try{await rpc("edukongo_review_school",{p_request:id,p_approve:approve});await refresh();renderTab();notify("Décision enregistrée pour "+name+".")}
     catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
   }
   const renderAnnouncements=()=>{
