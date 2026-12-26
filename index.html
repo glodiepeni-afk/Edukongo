@@ -2203,7 +2203,7 @@ async function installStaff(container){
     key=input({value:centralCloud()?.key??saved.key??"",placeholder:"Clé publique"}),
     email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),vaultCode=input({type:"password",minLength:6,autocomplete:"off"}),
     status=$("p",{role:"status"}),step=$("div");
-  let busy=false;
+  let busy=false,cloudSession=null;
   const prefixFor=id=>id==="legacy"?"":"edukongo.tenant."+id+".";
   const finish=async id=>{
     const prefix=prefixFor(id);let codeInfo;
@@ -2244,6 +2244,7 @@ async function installStaff(container){
     rawStore.setItem(prefix+CODE,JSON.stringify(codeInfo));
     rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
     rawStore.setItem(prefix+"edukongo.staff.cloud",JSON.stringify({url:host,key:publicKey,id:m.id,mail,role:m.role,binding}));
+    if(cloudSession?.refresh_token)rawStore.setItem(prefix+"edukongo.staff.cloud.session",JSON.stringify(cloudSession));
     rawStore.setItem("edukongo.staff.connection",JSON.stringify({url:host,key:publicKey}));
     if(!previous)writeRegistry([...schools,{id,name:m.name,label:m.name+" · "+m.role+" · "+mail}]);
     pass.value="";await saveSessionVaultKey(localKey);sessionStorage.setItem("edukongo.staff.ready",id);await finish(id);
@@ -2252,7 +2253,8 @@ async function installStaff(container){
     if(busy)return;busy=true;status.textContent="Connexion…";step.replaceChildren();
     try{
       const host=cloudHost(url.value),publicKey=key.value.trim(),mail=email.value.trim(),password=pass.value;
-      const token=await cloudLogin(host,publicKey,mail,password);
+      cloudSession=await cloudAuth(host,publicKey,mail,password);
+      const token=cloudSession.access_token;
       const memberships=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_my_staff",{});
       if(!memberships.length)throw Error("Aucune école ne vous a attribué de rôle. Contactez le directeur.");
       if(memberships.length===1){await open(host,publicKey,mail,password,memberships[0],token,vaultCode.value);return}
@@ -2304,17 +2306,19 @@ function staffSync(){
   if(!cfg.id||!cfg.binding||cfg.role!==role){show($("p",{textContent:"Utilisez « Connexion du personnel » sur votre appareil."}));return}
   const pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
   let busy=false,session=null;
+  try{session=JSON.parse(localStorage.getItem("edukongo.staff.cloud.session")||"null")}catch{session=null}
+  const persistSession=()=>{if(session?.refresh_token)localStorage.setItem("edukongo.staff.cloud.session",JSON.stringify(session))};
   const ensureSession=async()=>{
     if(session&&session.expires_at>Date.now()+30000)return session;
-    if(session?.refresh_token)session=await renewCloudAuth(cfg.url,cfg.key,session);
-    else if(pass.value)session=await cloudAuth(cfg.url,cfg.key,cfg.mail,pass.value);
+    if(session?.refresh_token){session=await renewCloudAuth(cfg.url,cfg.key,session);persistSession()}
+    else if(pass.value){session=await cloudAuth(cfg.url,cfg.key,cfg.mail,pass.value);persistSession()}
     else throw Error("Reconnectez-vous dans Synchronisation pour autoriser l’envoi automatique.");
     return session;
   };
   const call=async(path,body)=>{
     await ensureSession();
     try{return await cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/"+path,body)}
-    catch(e){if(session?.refresh_token&&/401/.test(e.message)){session=await renewCloudAuth(cfg.url,cfg.key,session);return cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/"+path,body)}throw e}
+    catch(e){if(session?.refresh_token&&/401/.test(e.message)){session=await renewCloudAuth(cfg.url,cfg.key,session);persistSession();return cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/"+path,body)}throw e}
   };
   const sync=async(automatic=false)=>{
     if(busy){if(automatic)throw Error("Une synchronisation est déjà en cours.");return false}
@@ -2340,7 +2344,7 @@ function staffSync(){
       }
       const saved=await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
       if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
-      db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";
+      db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";persistSession();
       autoSyncHandler=()=>sync(true);
       if(!automatic){status.textContent="Synchronisation réussie.";dashboard()}
       return true;
@@ -2352,6 +2356,7 @@ function staffSync(){
       status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false;
     }finally{busy=false}
   };
+  if(session?.refresh_token)autoSyncHandler=()=>sync(true);
   show($("p",{textContent:"Après la connexion au serveur, chaque enregistrement est envoyé automatiquement pendant cette session. Hors connexion, les données restent sur l’appareil et repartent au retour du réseau."}),
     form(()=>sync(false),"Connecter et synchroniser",field("Mot de passe serveur",visibleSecret(pass))),status);
 }
@@ -3516,9 +3521,11 @@ function pageBack(label,hash){return btn("← "+label,()=>navigate(hash),"route-
 function renderAuthPage(mode){
   hideWorkspace();document.getElementById("app-intro").hidden=true;
   if(mode==="student"){studentPortal();}
-  else if(mode==="enroll"||mode==="platform"){
+  else if(mode==="enroll"||mode==="platform"||mode==="staffdevice"){
     const panel=$("section",{className:"auth-panel"});home.replaceChildren(panel);
-    if(mode==="enroll")schoolEnrollment(panel);else platformAdmin(panel);
+    if(mode==="enroll")schoolEnrollment(panel);
+    else if(mode==="platform")platformAdmin(panel);
+    else installStaff(panel);
   }else renderAuth(mode);
   const panel=home.firstElementChild;
   home.replaceChildren($("div",{className:"route-page"},pageBack("Retour à l’accueil","#/"),panel));
@@ -3774,17 +3781,16 @@ async function boot(){
   // y compris après F5, sans exiger un marqueur temporaire de connexion.
   if(unlocked&&activeSchool&&account&&!account.blocked){
     enter(account);
-    if(account.role==="Directeur"){
-      try{
-        const cloudCfg=JSON.parse(localStorage.getItem(CLOUD)||"null"),
-          cloudSession=JSON.parse(localStorage.getItem("edukongo.cloud.session")||"null");
-        if(cloudCfg?.binding&&cloudSession?.refresh_token){
-          views.Synchronisation();
-          route();
-          queueAutoSync();
-        }
-      }catch(error){console.warn("Initialisation de la synchronisation automatique impossible :",error)}
-    }
+    try{
+      const staffAccount=account.role!=="Directeur",
+        cloudCfg=JSON.parse(localStorage.getItem(staffAccount?"edukongo.staff.cloud":CLOUD)||"null"),
+        cloudSession=JSON.parse(localStorage.getItem(staffAccount?"edukongo.staff.cloud.session":"edukongo.cloud.session")||"null");
+      if(cloudCfg?.binding&&cloudSession?.refresh_token){
+        views.Synchronisation();
+        route();
+        queueAutoSync();
+      }
+    }catch(error){console.warn("Initialisation de la synchronisation automatique impossible :",error)}
   }else{
     if(activeSchool){
       vaultKey=null;
