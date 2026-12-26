@@ -2909,11 +2909,17 @@ function dashboard(){
     todayMarks=Object.values(db.attendance[today()]??{}),
     absent=todayMarks.filter(x=>x===false).length,present=todayMarks.filter(x=>x===true).length,
     attendanceRate=todayMarks.length?Math.round(present/todayMarks.length*100):null;
-  const stats=[card("Élèves inscrits",studentsCount),card("Classes avec élèves",new Set(db.students.map(s=>s.cls)).size)];
-  if(allowed(role).includes("Présences"))stats.push(card("Absents aujourd’hui",absent),card("Présence du jour",attendanceRate===null?"—":attendanceRate+" %"));
-  if(allowed(role).includes("Notes"))stats.push(card("Moyenne générale · T1",avgs.length?(avgs.reduce((a,x)=>a+x,0)/avgs.length).toFixed(2)+" / 20":"—"));
-  if(allowed(role).includes("Frais"))stats.push(card("Total encaissé · FCFA",paid.toLocaleString("fr-FR")));
-  const classSummary=orderedClasses().filter(c=>inClass(c).length).map(c=>{
+  const permissions=allowed(role),canSeeStudents=permissions.includes("Élèves"),canSeeAttendance=permissions.includes("Présences"),
+    canSeeGrades=permissions.includes("Notes"),canSeeFinance=permissions.includes("Frais");
+  const stats=[];
+  if(canSeeStudents){
+    stats.push(card("Élèves inscrits",studentsCount),card("Classes avec élèves",new Set(db.students.map(s=>s.cls)).size));
+  }
+  if(canSeeAttendance)stats.push(card("Absents aujourd’hui",absent),card("Présence du jour",attendanceRate===null?"—":attendanceRate+" %"));
+  if(canSeeGrades)stats.push(card("Moyenne générale · T1",avgs.length?(avgs.reduce((a,x)=>a+x,0)/avgs.length).toFixed(2)+" / 20":"—"));
+  if(canSeeFinance)stats.push(card("Total encaissé · FCFA",paid.toLocaleString("fr-FR")));
+  if(!stats.length)stats.push(card("Rubriques disponibles",permissions.length));
+  const classSummary=(canSeeStudents||canSeeGrades?orderedClasses().filter(c=>inClass(c).length):[]).map(c=>{
     const list=inClass(c),marks=list.map(st=>average(st.id,"1")).filter(x=>x!==null),
       avg=marks.length?marks.reduce((a,x)=>a+x,0)/marks.length:null;
     return $("article",{className:"dashboard-class-card"},
@@ -2959,7 +2965,7 @@ function dashboard(){
     ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",async()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;await save(false);closeWorkspacePage();dashboard()}}))]:[]),
     ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de "+absenceLimit()+" absences : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
     ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
-    $("h2",{className:"section-title",textContent:"Vue d’ensemble"}),$("div",{className:"cards"},...stats),
+    $("h2",{className:"section-title",textContent:"Indicateurs de votre espace"}),$("div",{className:"cards"},...stats),
     ...(classSummary.length?[$("h2",{className:"section-title",textContent:"Performance par classe · Trimestre 1"}),$("div",{className:"dashboard-class-grid"},...classSummary)]:[]),
     ...(topStudents.length?[$("h2",{className:"section-title",textContent:"Meilleurs résultats · Trimestre 1"}),table(["Rang","Élève","Classe","Moyenne / 20"],topStudents.map((x,i)=>[String(i+1),x.st.name,x.st.cls,x.avg.toFixed(2)]))]:[]),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
