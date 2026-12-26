@@ -1272,6 +1272,48 @@ main>*{box-sizing:border-box}
 }
 @media(prefers-reduced-motion:reduce){#home>.route-page,#win.workspace-page{scroll-behavior:auto!important}}
 </style>
+
+<style id="edukongo-final-layout-fix">
+/* Correctif prioritaire : l’attribut hidden doit toujours être respecté. */
+[hidden],#home[hidden],#app-intro[hidden],#win[hidden],#nav[hidden]{display:none!important}
+
+/* Une rubrique connectée remplace entièrement l’accueil et son en-tête. */
+body.workspace-open{display:block!important;min-height:100vh;overflow:hidden!important}
+body.workspace-open>header,body.workspace-open>nav{display:none!important}
+body.workspace-open>main{display:block!important;width:100%!important;max-width:none!important;min-height:100vh!important;margin:0!important;padding:0!important;grid-column:auto!important;grid-row:auto!important}
+body.workspace-open>main>#app-intro,body.workspace-open>main>#home{display:none!important}
+body.workspace-open>main>#win.workspace-page:not([hidden]){display:block!important;position:fixed!important;inset:0!important;z-index:20000!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important;background:#f3f6fb!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body.workspace-open #win.workspace-page .workspace-bar{position:sticky!important;top:0!important;z-index:20!important;display:flex!important;min-height:68px!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;padding:12px clamp(16px,3vw,40px)!important;margin:0!important;background:#fff!important;border:0!important;border-bottom:1px solid #dce5ef!important;border-radius:0!important;box-shadow:0 3px 14px rgba(20,45,75,.06)!important}
+body.workspace-open #win.workspace-page #main{display:block!important;width:min(100%,1500px)!important;max-width:1500px!important;min-height:calc(100dvh - 68px)!important;margin:0 auto!important;padding:clamp(14px,2.5vw,34px)!important;box-sizing:border-box!important;background:transparent!important}
+body.workspace-open #win .module-page{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px!important;width:100%!important;max-width:100%!important;margin:0 auto!important}
+body.workspace-open #win .module-hero,body.workspace-open #win .module-content{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+body.workspace-open #win .module-content{overflow-x:auto!important}
+
+/* Connexion, inscription et À propos deviennent également de vraies pages,
+   sans rester sous l’accueil ni sous la bannière d’introduction. */
+body:has(>main>#home>.route-page)>header,
+body:has(>main>#home>.route-page)>nav{display:none!important}
+body:has(>main>#home>.route-page)>main{display:block!important;width:100%!important;max-width:none!important;min-height:100vh!important;margin:0!important;padding:0!important;grid-column:auto!important;grid-row:auto!important}
+body:has(>main>#home>.route-page)>main>#app-intro{display:none!important}
+body:has(>main>#home>.route-page)>main>#home{display:block!important;width:100%!important;min-height:100vh!important;margin:0!important;padding:0!important}
+body:has(>main>#home>.route-page)>main>#home>.route-page{position:fixed!important;inset:0!important;z-index:19000!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-width:0!important;margin:0!important;padding:clamp(16px,3vw,40px)!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important;background:#f3f6fb!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body:has(>main>#home>.route-page) #home>.route-page>.auth-panel,
+body:has(>main>#home>.route-page) #home>.route-page>.company-page,
+body:has(>main>#home>.route-page) #home>.route-page>.connection-landing{width:min(100%,960px)!important;max-width:960px!important;margin:0 auto!important}
+body:has(>main>#home>.route-page) #home>.route-page .auth-panel form{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+body:has(>main>#home>.route-page) #home>.route-page input,
+body:has(>main>#home>.route-page) #home>.route-page select,
+body:has(>main>#home>.route-page) #home>.route-page textarea{max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+@media(max-width:650px){
+ body.workspace-open #win.workspace-page .workspace-bar{align-items:flex-start!important;flex-wrap:wrap!important;padding:12px 14px!important}
+ body.workspace-open #win.workspace-page #main{padding:12px!important}
+ body:has(>main>#home>.route-page)>main>#home>.route-page{padding:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.workspace-open #win.workspace-page,body:has(>main>#home>.route-page)>main>#home>.route-page{scroll-behavior:auto!important;animation:none!important}
+}
+</style>
+
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
