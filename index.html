@@ -3336,7 +3336,9 @@ function renderAuth(mode="signin"){
       ...(mode==="school"?[field("Code d’accès du personnel (6 caractères minimum)",visibleSecret(code))]:[])];
     content.replaceChildren($("h2",{textContent:mode==="signin"?"Connexion à votre école":mode==="staff"?"Créer un compte du personnel":"Créer une école sur cet appareil"}),
       ...(mode==="school"?[$("p",{className:"form-hint",textContent:"Cette option reste sur cet appareil. Pour envoyer une demande en ligne, choisissez « Inscrire une école en ligne » depuis l’accueil."})]:[]),
-      form(submit,mode==="signin"?"Se connecter":mode==="staff"?"Créer mon compte":"Créer l’école sur cet appareil",...fields),status);
+      form(submit,mode==="signin"?"Se connecter":mode==="staff"?"Créer mon compte":"Créer l’école sur cet appareil",...fields),
+      ...(mode==="signin"?[$("p",{className:"form-hint",textContent:"Vous utilisez un nouvel ordinateur ou téléphone ? Connectez-vous avec votre compte directeur en ligne pour récupérer votre école."}),btn("Se connecter sur un autre appareil / récupérer mon école",()=>login("join"),"secondary")]:[]),
+      status);
   };
   panel.append(tabs,content);home.replaceChildren(panel);render();
 }
