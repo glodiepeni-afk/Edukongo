@@ -1951,6 +1951,8 @@ views.Synchronisation=()=>{
     mail=input({type:"email",value:cfg.mail??"",autocomplete:"username"}),
     pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
   let busy=false,session=null;
+  try{session=JSON.parse(localStorage.getItem("edukongo.cloud.session")||"null")}catch{session=null}
+  const persistCloudSession=()=>{if(session?.refresh_token)localStorage.setItem("edukongo.cloud.session",JSON.stringify(session))};
   const sync=async(automatic=false)=>{
     if(busy){if(automatic)throw Error("Une synchronisation est déjà en cours.");return false}
     if(db.demo||locked)throw Error("Retirez les données d’exemple avant de synchroniser.");
@@ -1963,7 +1965,8 @@ views.Synchronisation=()=>{
         const make=()=>fetch(host+path,{...options,headers:{apikey:publicKey,"Content-Type":"application/json",Prefer:"return=representation",...(!anonymous&&session?.access_token?{Authorization:"Bearer "+session.access_token}:{})}});
         if(!anonymous){
           if(!session&&pass.value)session=await cloudAuth(host,publicKey,mail.value.trim(),pass.value);
-          if(session&&session.expires_at<Date.now()+30000)session=await renewCloudAuth(host,publicKey,session);
+          if(session&&session.expires_at<Date.now()+30000){session=await renewCloudAuth(host,publicKey,session);persistCloudSession()}
+          if(session)persistCloudSession();
           if(!session?.access_token)throw Error("Connectez le compte Supabase dans Synchronisation pour activer l’envoi automatique.");
         }
         let res=await make();
@@ -1976,6 +1979,7 @@ views.Synchronisation=()=>{
       if(session?.expires_at&&session.expires_at<1000000000000)session.expires_at*=1000;
       if(session&&!session.expires_at)session.expires_at=Date.now()+Number(session.expires_in??3600)*1000;
       if(!session?.access_token)throw Error("Connexion au serveur impossible.");
+      persistCloudSession();
       // Démarre une seule fois l’essai des écoles existantes, à la première connexion Internet du directeur.
       await call("/rest/v1/rpc/edukongo_school_trial_start",{method:"POST",body:JSON.stringify({p_school_id:sid})});
       const entitlement=await call("/rest/v1/rpc/edukongo_school_access_check",{method:"POST",body:JSON.stringify({p_school_id:sid})});
@@ -2001,7 +2005,7 @@ views.Synchronisation=()=>{
       if(!sent.length)throw Error("Une autre personne a modifié les données. Ouvrez Synchronisation pour résoudre le conflit.");
       db=merged;await save(false,false);await writePrivate(localStorage,baseKey,merged);
       cfg={url:host,key:publicKey,id:sid,mail:mail.value.trim(),binding};
-      localStorage.setItem(CLOUD,JSON.stringify(cfg));markSyncTime();pass.value="";
+      localStorage.setItem(CLOUD,JSON.stringify(cfg));persistCloudSession();markSyncTime();pass.value="";
       try{
         let deviceId=localStorage.getItem("edukongo.platform.device.id");
         if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem("edukongo.platform.device.id",deviceId)}
@@ -2906,77 +2910,79 @@ function enter(account){
   navigate(target);
 }
 async function joinSchool(container){
-  const url=input({type:"url",value:centralCloud()?.url??"",placeholder:"https://projet.supabase.co"}),key=input({value:centralCloud()?.key??"",placeholder:"Clé publique Supabase"}),
-    email=input({type:"email",autocomplete:"username"}),password=input({type:"password",autocomplete:"current-password"}),
+  const cfg=centralCloud(),email=input({type:"email",autocomplete:"username",placeholder:"Adresse e-mail du compte directeur"}),
+    password=input({type:"password",autocomplete:"current-password",placeholder:"Mot de passe"}),
     status=$("p",{role:"status",className:"auth-status"}),step=$("div");
-  let busy=false,host="",publicKey="",token="";
-  const request=async(path,options={})=>{
-    const res=await fetch(host+path,{...options,headers:{apikey:publicKey,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})}});
-    if(!res.ok)throw Error("Accès au serveur refusé ("+res.status+"). Vérifiez vos identifiants et vos droits.");
-    return res.json();
+  let busy=false,session=null,schoolsFound=[];
+  const recover=btn("Mot de passe oublié ?",async()=>{
+    if(busy||!email.reportValidity())return;
+    try{
+      const redirect=encodeURIComponent(location.origin+location.pathname);
+      const res=await fetch(cfg.url+"/auth/v1/recover?redirect_to="+redirect,{method:"POST",headers:{apikey:cfg.key,"Content-Type":"application/json"},body:JSON.stringify({email:email.value.trim()})});
+      if(!res.ok)throw Error("Impossible d’envoyer le lien de récupération.");
+      status.textContent="Si ce compte existe, un lien de récupération a été envoyé par e-mail.";
+    }catch(e){status.textContent=e.message}
+  });
+  const open=async school=>{
+    if(!school||!session?.access_token)throw Error("Sélection d’établissement invalide.");
+    status.textContent="Vérification de l’accès et téléchargement des données…";
+    await cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/edukongo_school_trial_start",{p_school_id:school.id});
+    const access=await cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/edukongo_school_access_check",{p_school_id:school.id});
+    if(!access?.allowed)throw Error("L’accès de cet établissement est suspendu ou son abonnement doit être renouvelé.");
+    if(!valid(school.data))throw Error("Les données de l’école ne sont pas dans un format valide. Aucune donnée locale n’a été modifiée.");
+    const binding=cfg.url+"|"+school.id;
+    const existing=schools.find(x=>{
+      try{const c=JSON.parse(rawStore.getItem((x.id==="legacy"?"":"edukongo.tenant."+x.id+".")+"edukongo.cloud.v2")||"null");return c?.binding===binding}catch{return false}
+    });
+    if(existing)throw Error("Cette école est déjà installée sur cet appareil. Revenez à la connexion habituelle pour éviter d’écraser des modifications locales.");
+    const id=crypto.randomUUID(),prefix="edukongo.tenant."+id+".";
+    const code=crypto.randomUUID()+crypto.randomUUID(),codeSalt=crypto.randomUUID(),
+      localKey=await deriveVaultKey(code,codeSalt),accountSalt=crypto.randomUUID(),
+      account={nom:email.value.trim(),prenom:"Directeur",role:"Directeur",salt:accountSalt,hash:await derive(password.value,accountSalt)};
+    const data={...school.data,school:school.name,
+      incidents:Array.isArray(school.data.incidents)?school.data.incidents:[],
+      events:Array.isArray(school.data.events)?school.data.events:[],
+      parentMessages:Array.isArray(school.data.parentMessages)?school.data.parentMessages:[],
+      schoolProfile:school.data.schoolProfile&&typeof school.data.schoolProfile==="object"?school.data.schoolProfile:{}};
+    const encrypted=await seal(data,localKey);
+    rawStore.setItem(prefix+KEY,JSON.stringify(encrypted));
+    rawStore.setItem(prefix+CODE,JSON.stringify({salt:codeSalt,hash:await derive(code,codeSalt)}));
+    rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
+    rawStore.setItem(prefix+CLOUD,JSON.stringify({url:cfg.url,key:cfg.key,id:school.id,mail:email.value.trim(),binding}));
+    rawStore.setItem(prefix+"edukongo.base.v2."+binding,JSON.stringify(encrypted));
+    rawStore.setItem(prefix+"edukongo.cloud.session",JSON.stringify(session));
+    await saveSessionVaultKey(localKey);
+    sessionStorage.setItem("edukongo.staff.ready",id);
+    writeRegistry([...schools,{id,name:school.name,label:school.name+" · Directeur"}]);
+    password.value="";
+    status.textContent="École récupérée. Ouverture de votre espace…";
+    selectSchool(id);
   };
   const connect=async()=>{
     if(busy)return;
-    host=url.value.trim().replace(/\/$/,"");publicKey=key.value.trim();token="";
-    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host)){status.textContent="Adresse Supabase non valide.";return}
-    busy=true;status.textContent="Connexion au serveur…";
+    if(!cfg){status.textContent="La configuration sécurisée du serveur est indisponible.";return}
+    if(!email.reportValidity()||!password.value)return;
+    busy=true;status.textContent="Connexion sécurisée…";
     try{
-      token=(await request("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:email.value.trim(),password:password.value})})).access_token;
-      if(!token)throw Error("Connexion impossible.");
-      const rows=await request("/rest/v1/edukongo_schools?select=id,name");
-      if(!rows.length)throw Error("Aucune école autorisée pour ce compte. Contactez l’administrateur du serveur.");
-      password.value="";
-      const pick=select(rows.map(s=>[s.id,s.name])),nom=input({autocomplete:"family-name"}),prenom=input({autocomplete:"given-name"}),
-        localPass=input({type:"password",minLength:6,autocomplete:"new-password"}),code=input({type:"password",minLength:6});
-      step.replaceChildren($("h2",{textContent:"Installer l’école sur cet appareil"}),
-        form(async()=>{
-          if(busy)return;
-          const school=rows.find(s=>s.id===pick.value);
-          if(!school||!nom.value.trim()||!prenom.value.trim()||localPass.value.length<6||code.value.length<6)return;
-          if(schools.some(s=>plain(s.name)===plain(school.name))){status.textContent="Cette école existe déjà sur cet appareil. Revenez à la connexion locale.";return}
-          busy=true;status.textContent="Téléchargement des données…";
-          try{
-            const remote=await request("/rest/v1/edukongo_schools?id=eq."+school.id+"&select=id,name,data,version");
-            if(!remote[0]||!valid(remote[0].data))throw Error("Données de l’école indisponibles.");
-            const data={...remote[0].data,school:school.name};
-            const id=crypto.randomUUID(),salt=crypto.randomUUID(),cs=crypto.randomUUID();
-            const account={nom:nom.value.trim(),prenom:prenom.value.trim(),role:"Directeur",salt,hash:await derive(localPass.value,salt)};
-            const schoolCode={salt:cs,hash:await derive(code.value,cs)};
-            const prefix="edukongo.tenant."+id+".",binding=host+"|"+school.id;
-            const localKey=await deriveVaultKey(code.value,cs);
-            data.incidents=Array.isArray(data.incidents)?data.incidents:[];data.events=Array.isArray(data.events)?data.events:[];
-            rawStore.setItem(prefix+"edukongo.gestion.v1",JSON.stringify(await seal(data,localKey)));
-            rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
-            rawStore.setItem(prefix+"edukongo.code",JSON.stringify(schoolCode));
-            rawStore.setItem(prefix+"edukongo.cloud.v2",JSON.stringify({url:host,key:publicKey,id:school.id,mail:email.value.trim(),binding}));
-            rawStore.setItem(prefix+"edukongo.base.v2."+binding,JSON.stringify(await seal(data,localKey)));
-            await saveSessionVaultKey(localKey);sessionStorage.setItem("edukongo.staff.ready",id);
-            writeRegistry([...schools,{id,name:school.name}]);selectSchool(id);
-          }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message}
-          finally{busy=false}
-        },"Télécharger et installer",field("École autorisée",pick),field("Nom du directeur",nom),field("Prénom",prenom),
-          field("Mot de passe pour cet appareil",visibleSecret(localPass)),field("Code local du personnel",visibleSecret(code))));
-      status.textContent="Compte serveur autorisé. Choisissez l’école à installer.";
-    }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message}
+      session=await cloudAuth(cfg.url,cfg.key,email.value.trim(),password.value);
+      schoolsFound=await cloudRequest(cfg.url,cfg.key,session.access_token,"/rest/v1/rpc/edukongo_my_school_admin_schools",{});
+      if(!Array.isArray(schoolsFound)||!schoolsFound.length)throw Error("Aucune école n’est encore associée à ce compte directeur. Si votre demande vient d’être approuvée, réessayez dans un instant.");
+      if(schoolsFound.length===1){await open(schoolsFound[0]);return}
+      const pick=select(schoolsFound.map(x=>[x.id,x.name]));
+      step.replaceChildren($("h3",{textContent:"Choisissez votre établissement"}),form(async()=>{
+        if(busy)return;busy=true;
+        try{await open(schoolsFound.find(x=>x.id===pick.value))}
+        catch(e){status.textContent=e.message}
+        finally{busy=false}
+      },"Télécharger et ouvrir",field("Établissement",pick)));
+      status.textContent="Plusieurs établissements sont associés à ce compte.";
+    }catch(e){status.textContent=e instanceof TypeError?"Connexion au serveur impossible. Vérifiez votre réseau.":e.message}
     finally{busy=false}
   };
-  const recover=btn("Mot de passe oublié ?",async()=>{
-    if(busy||!email.reportValidity())return;
-    host=url.value.trim().replace(/\/$/,"");publicKey=key.value.trim();
-    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host)||!publicKey){status.textContent="Vérifiez la configuration Supabase.";return}
-    recover.disabled=true;status.textContent="Envoi du lien de récupération…";
-    try{
-      const redirect=encodeURIComponent(location.origin+location.pathname);
-      const res=await fetch(host+"/auth/v1/recover?redirect_to="+redirect,{method:"POST",headers:{apikey:publicKey,"Content-Type":"application/json"},body:JSON.stringify({email:email.value.trim()})});
-      if(!res.ok){const body=await res.json().catch(()=>null);throw Error(body?.msg||body?.message||"Impossible d’envoyer le lien de récupération.")}
-      status.textContent="Si cette adresse possède un compte, un lien de récupération vient d’être envoyé. Ouvrez-le sur cet appareil puis choisissez un nouveau mot de passe.";
-    }catch(e){status.textContent=e.message||"Échec de l’envoi du lien."}
-    finally{recover.disabled=false}
-  });
-  container.replaceChildren($("h2",{textContent:"Installer une école existante"}),
-    $("p",{textContent:"Pour récupérer votre école sur un nouvel appareil, connectez-vous avec le même e-mail et mot de passe du compte directeur utilisé lors de l’inscription. Choisissez ensuite l’école : les données en ligne seront téléchargées sur cet appareil. Créez un nouveau mot de passe local et un code de chiffrement pour cet appareil."}),
-    form(connect,"Rechercher mes écoles",...(centralCloud()?[]:[field("Adresse du projet Supabase",url),field("Clé publique Supabase",key)]),
-      field("E-mail du compte directeur",email),field("Mot de passe du compte directeur",visibleSecret(password))),recover,step,status);
+  container.replaceChildren($("h2",{textContent:"Connexion à EduKongo"}),
+    $("p",{textContent:"Connectez-vous avec l’adresse e-mail et le mot de passe de votre compte directeur. EduKongo retrouve automatiquement les établissements qui vous sont autorisés et télécharge leurs données sur ce nouvel appareil."}),
+    form(connect,"Se connecter et récupérer mon école",field("Adresse e-mail",email),field("Mot de passe",visibleSecret(password))),
+    recover,step,status);
 }
 const authWindows=new Map();let activeAuth=null;
 function closeAuth(){
