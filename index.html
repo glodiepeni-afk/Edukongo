@@ -1070,6 +1070,68 @@ button{border-radius:10px}
 }
 </style>
 <!-- EduKongo CI/CD verification enabled: tests, build and deploy gate -->
+<style id="edukongo-professional-workspaces-2026">
+/* Navigation et espaces dédiés : identité visuelle cohérente, sans pictogrammes emoji. */
+#nav{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+#nav .sidebar-home{margin-bottom:8px}
+.sidebar-group{display:block;border:1px solid #e4ebf3;border-radius:13px;background:#fff;overflow:hidden}
+.sidebar-group-title{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;list-style:none;cursor:pointer;color:#243c59;font-size:.88rem;font-weight:750}
+.sidebar-group-title::-webkit-details-marker{display:none}
+.sidebar-group-title .ui-icon{width:19px;height:19px;color:#4a6b91}
+.sidebar-group-title>span:nth-child(2){flex:1}
+.sidebar-group-count{font-size:.72rem;color:#70839b;background:#f0f4f8;border-radius:20px;padding:3px 7px}
+.sidebar-group-links{display:grid;gap:3px;padding:0 7px 8px}
+#nav .sidebar-group-links a{min-height:40px;padding:9px 10px;font-size:.84rem;border-radius:9px}
+#nav .sidebar-group-links a .ui-icon{width:17px;height:17px}
+#nav .sidebar-logout{margin-top:auto!important;border-top:1px solid #e4ebf3!important;padding-top:12px!important}
+.workspace-launcher{display:grid;gap:14px}
+.workspace-launcher-head{display:flex;align-items:end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.workspace-launcher-head h3{margin:5px 0;color:#193653;font-size:1.35rem;letter-spacing:-.025em}
+.workspace-launcher-head p{margin:0;color:#718198;font-size:.88rem}
+.workspace-launcher-head input{width:min(100%,330px);min-height:44px;background:#fff;border:1px solid #dce5ef;border-radius:10px;padding:10px 13px}
+.workspace-category-list{display:grid;gap:12px}
+.workspace-category{border:1px solid #e1e8f0;border-radius:15px;background:#fff;box-shadow:0 3px 14px rgba(24,48,76,.035);overflow:hidden}
+.workspace-category-summary{display:flex;align-items:center;gap:12px;min-height:72px;padding:13px 17px;cursor:pointer;list-style:none}
+.workspace-category-summary::-webkit-details-marker{display:none}
+.workspace-category-icon{width:42px;height:42px;display:grid;place-items:center;background:#edf3fa;border-radius:12px;color:#315f91;flex:none}
+.workspace-category-icon .ui-icon{width:21px;height:21px}
+.workspace-category-heading{display:grid;gap:3px;flex:1}
+.workspace-category-heading strong{font-size:.96rem;color:#1c3652}
+.workspace-category-heading small{font-size:.78rem;color:#78899d}
+.workspace-category-count{font-size:.75rem;font-weight:700;color:#526a85;background:#f1f5f9;padding:5px 9px;border-radius:30px}
+.workspace-category-chevron{font-size:1.1rem;color:#6e8197;transition:transform .18s}
+.workspace-category[open] .workspace-category-chevron{transform:rotate(180deg)}
+.workspace-category[open]>.workspace-category-summary{border-bottom:1px solid #edf1f5}
+.workspace-category .workspace-launch-grid{padding:13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px}
+.workspace-category .workspace-launch-card{display:grid;grid-template-columns:42px minmax(0,1fr) 18px;align-items:center;gap:12px;min-height:76px;padding:12px 14px;background:#fbfcfe;border:1px solid #e8edf3;border-radius:12px;color:inherit;text-decoration:none;transition:border-color .16s,background .16s,transform .16s}
+.workspace-category .workspace-launch-card:hover{background:#fff;border-color:#9db6d1;transform:translateY(-1px)}
+.workspace-category .tile-icon{width:40px;height:40px;display:grid;place-items:center;background:#edf3fa;border-radius:11px;color:#315f91}
+.workspace-category .tile-icon .ui-icon{width:20px;height:20px}
+.workspace-category .workspace-launch-copy{display:grid;gap:4px;min-width:0}
+.workspace-category .workspace-launch-copy strong{font-size:.88rem;color:#203b59}
+.workspace-category .workspace-launch-copy small{font-size:.75rem;color:#78889b;line-height:1.4}
+.workspace-category .workspace-launch-arrow{font-size:1rem;color:#7087a0}
+.workspace-launcher .launch-count{font-size:.78rem;color:#718198;margin:0}
+.workspace-open main{padding-top:20px}
+.workspace-open #win{width:100%;max-width:1600px;margin:0 auto;min-height:calc(100vh - 110px);border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.workspace-open #win .workspace-bar{position:sticky;top:0;z-index:18;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 18px;margin:0 0 18px;background:rgba(255,255,255,.96);border:1px solid #e4ebf3;border-radius:14px;box-shadow:0 4px 18px rgba(20,45,75,.045);backdrop-filter:blur(12px)}
+.workspace-open #win .workspace-bar h2{font-size:1.08rem;font-weight:750;color:#203a57}
+.workspace-open #win .workspace-close{border:1px solid #dce5ef;background:#fff;color:#315779;border-radius:9px;padding:9px 13px;font-size:.82rem}
+.workspace-open #main{min-width:0}
+.workspace-open .module-page{max-width:1600px}
+.workspace-open .module-hero{border:1px solid #e1e9f2!important;background:linear-gradient(120deg,#fff,#f6f9fd)!important;box-shadow:0 6px 22px rgba(22,48,77,.045)!important}
+.workspace-open .module-content{margin-top:16px;background:#fff;border:1px solid #e4ebf3;border-radius:15px;padding:clamp(14px,2vw,24px);box-shadow:0 4px 18px rgba(20,45,75,.035)}
+.module-error{padding:24px;border:1px solid #f1d1d1;background:#fffafa;border-radius:14px}
+@media(max-width:850px){
+ #nav{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:10px;background:#f8fafc;max-height:55vh;overflow:auto}
+ .sidebar-group{flex:none}
+ .workspace-launcher-head{align-items:stretch}
+ .workspace-launcher-head input{width:100%}
+ .workspace-open main{padding:12px}
+ .workspace-open #win .workspace-bar{top:0;padding:11px 12px}
+}
+@media(prefers-reduced-motion:reduce){.workspace-category-chevron,.workspace-category-card{transition:none!important}}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -2569,48 +2631,42 @@ const iconBtn=(n,action)=>{const b=btn("",action);b.append(icon(n),document.crea
 const navLink=(n,href)=>{const a=$("a",{href});a.append(icon(n),document.createTextNode(n));return a};
 const card=(label,value)=>$("div",{},$("b",{textContent:value}),label);
 function workspaceLauncher(names){
-  const search=$("input",{type:"search",placeholder:"Rechercher une rubrique…","aria-label":"Rechercher une rubrique"});
-  const groups=[
-    {title:"Vie scolaire",icon:"🏫",items:["Élèves","Présences","Incidents","Recherche","Identité de l’école"]},
-    {title:"Pédagogie",icon:"📚",items:["Notes","Bulletins","Matières","Calendrier et examens","Emploi du temps"]},
-    {title:"Finances",icon:"💳",items:["Frais","Abonnement"]},
-    {title:"Administration et outils",icon:"⚙️",items:["Personnel en ligne","Restrictions","Synchronisation","Sauvegarde","Paramètres","Aide"]}
-  ];
-  const panels=[];
-  const count=$("p",{className:"launch-count",role:"status"});
+  const search=$("input",{type:"search",placeholder:"Rechercher un module ou une fonction…","aria-label":"Rechercher un module"}),
+    count=$("p",{className:"launch-count",role:"status"}),
+    panels=[];
   const draw=()=>{
-    const q=plain(search.value.trim());
-    let visible=0;
+    const q=plain(search.value.trim());let visible=0;
     panels.forEach(({group,details,grid})=>{
-      const matches=group.items.filter(n=>names.includes(n)&&plain(n+" "+(workspaceDescriptions[n]??"")).includes(q));
-      grid.replaceChildren(...matches.map(n=>{
-        const b=$("a",{href:"#/rubrique/"+encodeURIComponent(n),className:"workspace-launch-card"});
-        b.append($("span",{className:"tile-icon"},icon(n)),$("span",{className:"workspace-launch-copy"},
-          $("strong",{textContent:n}),$("small",{textContent:workspaceDescriptions[n]??"Ouvrir la rubrique"})),
-          $("span",{className:"workspace-launch-arrow","aria-hidden":"true",textContent:"›"}));return b;
+      const matches=group.items.filter(name=>names.includes(name)&&plain(name+" "+(workspaceDescriptions[name]??"")).includes(q));
+      grid.replaceChildren(...matches.map(name=>{
+        const link=$("a",{href:"#/rubrique/"+encodeURIComponent(name),className:"workspace-launch-card","aria-label":"Ouvrir le module "+name});
+        link.append($("span",{className:"tile-icon"},icon(name)),
+          $("span",{className:"workspace-launch-copy"},$("strong",{textContent:name}),$("small",{textContent:workspaceDescriptions[name]??"Ouvrir le module"})),
+          $("span",{className:"workspace-launch-arrow","aria-hidden":"true",textContent:"→"}));
+        link.addEventListener("click",event=>{event.preventDefault();go(name)});
+        return link;
       }));
-      details.hidden=matches.length===0;
+      details.hidden=!matches.length;
       if(q&&matches.length)details.open=true;
       else if(!q)details.open=group.title==="Vie scolaire";
       visible+=matches.length;
     });
-    count.textContent=q?visible+" rubrique(s) trouvée(s).":"Choisissez une catégorie pour afficher ses rubriques.";
+    count.textContent=q?visible+" module(s) correspondant(s).":visible+" modules disponibles · sélectionnez une rubrique pour ouvrir son espace dédié.";
   };
-  groups.forEach(group=>{
+  workspaceGroups.forEach(group=>{
     const details=$("details",{className:"workspace-category"});
     const summary=$("summary",{className:"workspace-category-summary"});
-    summary.append($("span",{className:"workspace-category-icon","aria-hidden":"true",textContent:group.icon}),
-      $("strong",{textContent:group.title}),
-      $("span",{className:"workspace-category-count",textContent:String(group.items.filter(n=>names.includes(n)).length)}),
+    summary.append($("span",{className:"workspace-category-icon"},icon(group.icon)),
+      $("span",{className:"workspace-category-heading"},$("strong",{textContent:group.title}),$("small",{textContent:group.title==="Vie scolaire"?"Dossiers, présence et suivi":group.title==="Pédagogie"?"Enseignement et évaluations":group.title==="Finances"?"Paiements et abonnements":"Comptes, sécurité et outils"})),
+      $("span",{className:"workspace-category-count",textContent:String(group.items.filter(name=>names.includes(name)).length)}),
       $("span",{className:"workspace-category-chevron","aria-hidden":"true",textContent:"⌄"}));
     const grid=$("div",{className:"workspace-launch-grid"});
-    details.append(summary,grid);
-    panels.push({group,details,grid});
+    details.append(summary,grid);panels.push({group,details,grid});
   });
-  search.addEventListener("input",draw);
-  draw();
-  const section=$("section",{className:"workspace-launcher","aria-label":"Rubriques regroupées par catégorie"});
-  section.append(search,count,$("div",{className:"workspace-category-list"},...panels.map(x=>x.details)));
+  search.addEventListener("input",draw);draw();
+  const section=$("section",{className:"workspace-launcher","aria-label":"Modules classés par domaine"});
+  section.append($("div",{className:"workspace-launcher-head"},$("div",{},$("span",{className:"launch-kicker",textContent:"VOTRE ENVIRONNEMENT DE TRAVAIL"}),$("h3",{textContent:"Tous les modules"}),$("p",{textContent:"Chaque module s’ouvre dans son propre espace de travail."})),search),
+    count,$("div",{className:"workspace-category-list"},...panels.map(panel=>panel.details)));
   return section;
 }
 function syncOverview(){
@@ -2766,7 +2822,7 @@ let pendingWorkspace=null;
 const pendingKey="edukongo.route.pending";
 function rememberWorkspace(name){pendingWorkspace=name;try{if(name)sessionStorage.setItem(pendingKey,name);else sessionStorage.removeItem(pendingKey)}catch{}}
 function navigate(hash){if(location.hash===hash)route();else location.hash=hash}
-function hideWorkspace(){activeWorkspaceName=null;win.hidden=true;home.hidden=false}
+function hideWorkspace(){activeWorkspaceName=null;document.body.classList.remove("workspace-open");win.hidden=true;home.hidden=false}
 function closeWorkspacePage(){
   hideWorkspace();
   if(role&&location.hash.startsWith("#/rubrique/"))history.replaceState(null,"","#/accueil");
@@ -2819,13 +2875,20 @@ function workspacePageStats(name){
  return stats[name]??[["Élèves inscrits",String(students)],["Votre rôle",role||"—"]];
 }
 function renderWorkspace(name){
-  home.hidden=true;win.hidden=false;document.getElementById("app-intro").hidden=true;
-  win.querySelector("h2").textContent=name;
+  if(!role||!allowed(role).includes(name)||typeof views[name]!=="function"){navigate("#/accueil");return}
+  document.body.classList.add("workspace-open");
+  document.getElementById("app-intro").hidden=true;
+  home.hidden=true;
+  win.hidden=false;
+  win.setAttribute("data-active-module",name);
+  const bar=win.querySelector(".workspace-bar");
+  bar.querySelector("h2").textContent=name;
   win.querySelector(".workspace-sub").textContent=[role,schoolName()].filter(Boolean).join(" · ");
   win.querySelector(".workspace-close").onclick=()=>navigate("#/accueil");
-  activeWorkspaceName=name;main.replaceChildren();
+  activeWorkspaceName=name;
+  main.replaceChildren();
   const meta=workspacePageInfo[name]??{eyebrow:"ESPACE SCOLAIRE",intro:workspaceDescriptions[name]??"Gérez les informations de votre établissement.",color:"#315f91"};
-  views[name]();
+  try{views[name]()}catch(error){console.error("Erreur module "+name,error);main.replaceChildren($("section",{className:"module-error"},$("h3",{textContent:"Ce module n’a pas pu être ouvert"}),$("p",{textContent:"Une erreur est survenue pendant le chargement. Vos données n’ont pas été supprimées."}),btn("Réessayer",()=>renderWorkspace(name))))}
   const content=[...main.childNodes];
   const page=$("div",{className:"module-page","data-module":name});
   page.style.setProperty("--module-accent",meta.color);
@@ -2838,13 +2901,13 @@ function renderWorkspace(name){
         $("p",{textContent:meta.intro}))),
     $("div",{className:"module-metrics"},...workspacePageStats(name).map(([label,value])=>
       $("div",{className:"module-metric"},$("span",{textContent:label}),$("strong",{textContent:value})))));
-  const body=$("section",{className:"module-content"});
-  body.append(...content);
-  page.append(heading,body);
-  main.replaceChildren(page);
-  [...nav.children].forEach(b=>b.setAttribute("aria-current",b.textContent===name?"page":"false"));
+  const body=$("section",{className:"module-content"});body.append(...content);
+  page.append(heading,body);main.replaceChildren(page);
+  renderSidebar(role);
+  const active=nav.querySelector('a[href="#/rubrique/'+CSS.escape(encodeURIComponent(name))+'"]');
+  if(active)active.setAttribute("aria-current","page");
   document.title=name+" · EduKongo";
-  win.querySelector("h2").focus({preventScroll:true});window.scrollTo(0,0);
+  window.scrollTo({top:0,behavior:"instant"});
 }
 const ACCOUNTS="edukongo.comptes";
 const readAccounts=()=>{try{const a=JSON.parse(localStorage.getItem(ACCOUNTS));return Array.isArray(a)?a:[]}catch{return[]}};
@@ -2904,10 +2967,42 @@ async function rotateSchoolCode(code){
 const same=(a,nom,prenom)=>plain(a.nom)===plain(nom)&&plain(a.prenom)===plain(prenom);
 let current=null;
 
+const workspaceGroups=[
+  {title:"Vie scolaire",icon:"Élèves",items:["Élèves","Présences","Incidents","Recherche","Identité de l’école"]},
+  {title:"Pédagogie",icon:"Matières",items:["Notes","Bulletins","Matières","Calendrier et examens","Emploi du temps"]},
+  {title:"Finances",icon:"Frais",items:["Frais","Abonnement"]},
+  {title:"Administration",icon:"Paramètres",items:["Personnel en ligne","Restrictions","Synchronisation","Sauvegarde","Paramètres","Aide"]}
+];
+function renderSidebar(accountRole){
+  const allowedNames=allowed(accountRole),currentRoute=decodeRoute(location.hash);
+  const homeLink=navLink("Accueil","#/accueil");
+  homeLink.classList.add("sidebar-home");
+  homeLink.setAttribute("aria-current",currentRoute[0]==="rubrique"?"false":"page");
+  const groups=workspaceGroups.map(group=>{
+    const items=group.items.filter(name=>allowedNames.includes(name));
+    if(!items.length)return null;
+    const details=$("details",{className:"sidebar-group"});
+    const open=items.some(name=>currentRoute[0]==="rubrique"&&currentRoute[1]===name);
+    details.open=open;
+    const summary=$("summary",{className:"sidebar-group-title"});
+    summary.append(icon(group.icon),$("span",{textContent:group.title}),$("span",{className:"sidebar-group-count",textContent:String(items.length)}));
+    const links=$("div",{className:"sidebar-group-links"});
+    items.forEach(name=>{
+      const link=navLink(name,"#/rubrique/"+encodeURIComponent(name));
+      link.setAttribute("aria-current",currentRoute[0]==="rubrique"&&currentRoute[1]===name?"page":"false");
+      links.append(link);
+    });
+    details.append(summary,links);
+    return details;
+  }).filter(Boolean);
+  const logout=iconBtn("Se déconnecter",()=>login());
+  logout.classList.add("sidebar-logout");
+  nav.replaceChildren(homeLink,...groups,logout);
+}
 function enter(account){
   closeAuth();current=account;role=account.role;
   document.getElementById("session").textContent=account.prenom+" "+account.nom+" · "+role+" · "+schoolName();
-  nav.replaceChildren(navLink("Accueil","#/accueil"),...allowed(role).map(n=>navLink(n,"#/rubrique/"+encodeURIComponent(n))),iconBtn("Se déconnecter",()=>login()));
+  renderSidebar(role);
   let pending=pendingWorkspace;try{pending=pending||sessionStorage.getItem(pendingKey)}catch{}
   rememberWorkspace(null);
   const direct=decodeRoute(location.hash);
