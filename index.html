@@ -1082,7 +1082,7 @@ const visibleSecret=el=>{const toggle=$("button",{type:"button",className:"revea
   return $("span",{className:"secret-field"},el,toggle)};
 const select=items=>$("select",{},...items.map(([value,textContent])=>$("option",{value,textContent})));
 const table=(head,rows)=>$("div",{className:"wrap"},$("table",{},$("tr",{},...head.map(h=>$("th",{textContent:h}))),...rows.map(r=>$("tr",{},...r.map(c=>$("td",{},c))))));
-const form=(onsubmit,label,...kids)=>$("form",{className:"noprint",onsubmit:async e=>{e.preventDefault();try{await onsubmit(e.target)}catch(err){if(!err?.saveFailure)notify(err?.message||"Cette action n’a pas abouti.","error")}}},...kids,$("button",{textContent:label,className:"primary"}));
+const form=(onsubmit,label,...kids)=>$("form",{className:"noprint",autocomplete:"off",onsubmit:async e=>{e.preventDefault();try{await onsubmit(e.target)}catch(err){if(!err?.saveFailure)notify(err?.message||"Cette action n’a pas abouti.","error")}}},...kids,$("button",{textContent:label,className:"primary"}));
 let toastTimer=0;
 function notify(message,kind="success"){
   if(kind==="error"&&document.visibilityState==="hidden"&&"Notification" in window&&Notification.permission==="granted"&&localStorage.getItem("edukongo.notifications")==="on"){
@@ -3288,9 +3288,11 @@ function renderAuth(mode="signin"){
     const links={signin:[["staff","Créer un compte sur cet appareil"],["school","Créer une école hors ligne"]],join:[["school","Créer une école hors ligne"]],staff:[["signin","J’ai déjà un compte"]]};
     tabs.replaceChildren(...(links[mode]??[]).map(([m,t])=>btn(t,()=>login(m))));
     if(mode==="join"){joinSchool(content);return}
-    const nom=input({autocomplete:"family-name"}),prenom=input({autocomplete:"given-name"}),
-      pass=input({type:"password",minLength:6,autocomplete:mode==="signin"?"current-password":"new-password"}),
-      code=input({type:"password",minLength:6,autocomplete:"off"}),name=input({placeholder:"Nom de l’école",maxLength:100}),
+    const nom=input({name:"edukongo-local-nom",autocomplete:"off",autocapitalize:"words"}),
+      prenom=input({name:"edukongo-local-prenom",autocomplete:"off",autocapitalize:"words"}),
+      pass=input({name:"edukongo-local-secret",type:"password",minLength:6,autocomplete:"new-password",autocapitalize:"off",spellcheck:false}),
+      code=input({name:"edukongo-school-unlock-code",type:"password",minLength:6,autocomplete:"new-password",autocapitalize:"off",spellcheck:false}),
+      name=input({placeholder:"Nom de l’école",maxLength:100}),
       kind=select(Object.keys(RIGHTS).filter(r=>r!=="Directeur").map(r=>[r,r])),
       status=$("p",{role:"status",className:"auth-status"});
     let busy=false;
