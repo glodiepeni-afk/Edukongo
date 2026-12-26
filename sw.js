@@ -1,5 +1,5 @@
 // EduKongo PWA — cache versionné et mises à jour automatiques.
-const CACHE = "edukongo-pwa-v6";
+const CACHE = "edukongo-pwa-v7";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/edukongo-icon.svg"];
 
 self.addEventListener("install", event => {
