@@ -22,17 +22,27 @@ async function processCallback(raw: string, headers: Headers) {
   const apiKey = Deno.env.get("OPENPAY_API_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!secret || !apiKey || !supabaseUrl || !service) {
+  if (!apiKey || !supabaseUrl || !service) {
     console.error("[EduKongo callback] Configuration serveur incomplète");
     return;
   }
 
-  // OpenPay documents callback signing as optional. If enabled, require valid headers.
+  // OpenPay rend la signature optionnelle. Si elle est présente, elle doit être valide.
+  // Sans signature, la référence sera tout de même vérifiée directement auprès d'OpenPay
+  // avant toute mise à jour de paiement ou d'abonnement.
   const timestamp = headers.get("X-OpenPay-Timestamp") ?? "";
   const signature = headers.get("X-OpenPay-Signature") ?? "";
-  if (timestamp || signature) {
+  if (Boolean(timestamp) !== Boolean(signature)) {
+    console.warn("[EduKongo callback] En-têtes de signature incomplets");
+    return;
+  }
+  if (timestamp && signature) {
+    if (!secret) {
+      console.warn("[EduKongo callback] Signature reçue mais secret non configuré");
+      return;
+    }
     const seconds = Number(timestamp);
-    if (!/^\d+$/.test(timestamp) || !Number.isFinite(seconds) ||
+    if (!/^\\d+$/.test(timestamp) || !Number.isFinite(seconds) ||
         Math.abs(Date.now() / 1000 - seconds) > 300) {
       console.warn("[EduKongo callback] Horodatage invalide");
       return;
@@ -43,9 +53,7 @@ async function processCallback(raw: string, headers: Headers) {
       return;
     }
   } else {
-    // Do not process unsigned callbacks: acknowledge receipt only, for OpenPay connectivity tests.
-    console.warn("[EduKongo callback] Callback sans signature : reçu mais non traité");
-    return;
+    console.info("[EduKongo callback] Sans signature : validation serveur OpenPay obligatoire");
   }
 
   const payload = JSON.parse(raw);
