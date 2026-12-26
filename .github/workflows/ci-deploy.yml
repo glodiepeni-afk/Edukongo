@@ -26,11 +26,13 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Exécuter les tests et compiler
         run: npm run build
-      - name: Publier sur Cloudflare si le jeton est configuré
+      - name: Vérifier la configuration Cloudflare
         shell: bash
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "Compilation validée. Publication en attente du secret CLOUDFLARE_API_TOKEN dans GitHub Actions." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            echo "::error::Publication impossible : le secret CLOUDFLARE_API_TOKEN est absent des secrets GitHub Actions."
+            echo "Le code est compilé, mais il n'est pas publié sur le site EduKongo." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
-          npm run deploy
+      - name: Publier sur Cloudflare
+        run: npm run deploy
