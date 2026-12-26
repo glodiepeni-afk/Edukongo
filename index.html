@@ -1017,6 +1017,58 @@ input,select,textarea{border-radius:10px}
 .workspace-category[open]>.workspace-category-summary{border-bottom:1px solid #edf1f6}
 @media(max-width:600px){.workspace-category-summary{min-height:54px;padding:.7rem .8rem}.workspace-category .workspace-launch-grid{grid-template-columns:1fr;padding:.65rem}.workspace-category .workspace-launch-card{min-height:62px}}
 </style>
+
+<style id="edukongo-visual-refresh-2026">
+/* Refonte de présentation uniquement : le fond photographique africain est volontairement conservé. */
+:root{--ek-navy:#12345b;--ek-blue:#2365ad;--ek-teal:#168477;--ek-gold:#e6b65a;--ek-border:rgba(197,213,232,.88);--ek-elevation:0 12px 32px rgba(17,45,78,.09)}
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94)!important;backdrop-filter:blur(14px);box-shadow:0 5px 22px rgba(16,43,74,.07)!important}
+main{min-width:0}
+#home{min-width:0}
+.launcher-shell{gap:clamp(1rem,2vw,1.55rem)!important}
+.launch-hero{border:1px solid rgba(255,255,255,.24)!important;border-radius:24px!important;box-shadow:0 18px 42px rgba(9,30,57,.2)!important}
+.launch-section-head{margin-bottom:.8rem!important}
+.launch-section-head h3{color:#12345b!important}
+.launch-footnote{border-color:var(--ek-border)!important;border-radius:18px!important;box-shadow:var(--ek-elevation)}
+.launch-group{border-color:var(--ek-border)!important;border-radius:16px!important;box-shadow:0 6px 22px rgba(15,44,77,.055)!important;transition:box-shadow .2s,border-color .2s}
+.launch-group[open]{border-color:#9db9d9!important;box-shadow:var(--ek-elevation)!important}
+.launch-group-summary{min-height:68px!important}
+.launch-card{border:1px solid #e0e8f1!important;border-radius:15px!important;box-shadow:0 5px 16px rgba(20,49,80,.055)!important;transition:transform .18s,border-color .18s,box-shadow .18s!important}
+.launch-card:hover{transform:translateY(-2px)!important;border-color:#9bb8d9!important;box-shadow:0 12px 25px rgba(20,49,80,.1)!important}
+.launch-icon-wrap{box-shadow:inset 0 0 0 1px rgba(35,91,150,.06)}
+#nav{min-width:0}
+#nav a,#nav button{border-radius:11px!important;transition:background .18s,color .18s,transform .18s}
+#nav a[aria-current=true],#nav button[aria-current=true]{background:#eaf2fc!important;color:#174f8c!important}
+.workspace-bar{position:sticky;top:74px;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-radius:0 0 14px 14px}
+.workspace-launcher{gap:.8rem!important}
+.workspace-category{border-color:#dce6f1!important;border-radius:16px!important;box-shadow:0 6px 20px rgba(16,46,78,.05)!important}
+.workspace-category-summary{min-height:62px!important}
+.workspace-category-summary:hover{background:#f7faff}
+.workspace-category .workspace-launch-card{border:1px solid #e6edf5!important;transition:transform .18s,border-color .18s,box-shadow .18s!important}
+.workspace-category .workspace-launch-card:hover{transform:translateY(-2px);border-color:#9db9d9!important;box-shadow:0 8px 18px rgba(16,46,78,.08)!important}
+.module-page{max-width:1440px;margin-inline:auto}
+.module-hero{border-radius:20px!important;box-shadow:0 10px 28px rgba(16,46,78,.08)!important}
+.module-content{border-radius:18px!important}
+.cards>*{border-radius:15px!important;box-shadow:0 6px 20px rgba(16,46,78,.055)!important}
+button,.primary,a.launch-card{touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #78a9e2!important;outline-offset:2px}
+input,select,textarea{border-radius:10px}
+button{border-radius:10px}
+@media(max-width:760px){
+ header{min-height:64px!important}
+ .launch-hero{grid-template-columns:1fr!important;padding:1.25rem!important;border-radius:18px!important}
+ .launch-copy h2{font-size:clamp(1.75rem,8vw,2.5rem)!important}
+ .launch-art{max-width:360px;margin-inline:auto}
+ .launch-highlights{gap:.4rem}
+ .launch-highlights span{font-size:.72rem}
+ .launch-group-summary{min-height:64px!important}
+ .workspace-bar{top:64px}
+ .module-hero{border-radius:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .launch-card,.launch-group,.workspace-category .workspace-launch-card,#nav a,#nav button{transition:none!important}
+ .launch-card:hover,.workspace-category .workspace-launch-card:hover{transform:none!important}
+}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
