@@ -2398,7 +2398,7 @@ views["Abonnement"]=()=>{
   const manualRequest=form(async()=>{
     if(busy)return;
     if(!host||!key||!schoolId||!cfg.binding)throw Error("Associez d’abord cette école à Supabase dans Synchronisation.");
-    const cleanPhone=manualPhone.value.replace(/[\\s+()-]/g,"");
+    const cleanPhone=manualPhone.value.replace(/[\s+()-]/g,"");
     if(!/^242[0-9]{9}$/.test(cleanPhone))throw Error("Saisissez le numéro de téléphone au format 242XXXXXXXXX.");
     if(manualReference.value.trim().length<4)throw Error("Saisissez la référence exacte de la transaction.");
     busy=true;manualStatus.textContent="Envoi de la demande…";
@@ -2418,7 +2418,7 @@ views["Abonnement"]=()=>{
   const manualVerify=form(async()=>{
     if(busy)return;
     if(!manualRequestId)throw Error("Créez d’abord une demande de paiement.");
-    if(!/^\\d{6}$/.test(manualCode.value.trim()))throw Error("Le code doit contenir 6 chiffres.");
+    if(!/^\d{6}$/.test(manualCode.value.trim()))throw Error("Le code doit contenir 6 chiffres.");
     busy=true;manualStatus.textContent="Vérification du code…";
     try{
       const response=await fetch(host+"/functions/v1/edukongo-manual-mtn",{
