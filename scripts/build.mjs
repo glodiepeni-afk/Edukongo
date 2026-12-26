@@ -13,32 +13,31 @@ try {
   // Masquer les scripts avant de collecter les styles : certains modèles HTML
   // contenus dans le JavaScript peuvent eux-mêmes contenir une balise <style>.
   const scripts = [];
-  const masked = source.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, script => {
-    const marker = `<!--EDUKONGO_SCRIPT_SLOT_${scripts.length}-->`;
+  const masked = source.replace(/<script\b[\s\S]*?<\/script>/gi, script => {
+    const marker = \`<!--EDUKONGO_SCRIPT_SLOT_\${scripts.length}-->\`;
     scripts.push(script);
     return marker;
   });
-  const styleBlocks = [...masked.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style>/gi)];
+  const styleBlocks = [...masked.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
   if (styleBlocks.length === 0 || scripts.length < 2 ||
       !scripts[0].includes('src="supabase-config.js"') ||
       !scripts[1].startsWith("<script>")) {
     throw new Error("Les styles ou scripts nécessaires à la compilation sont absents.");
   }
 
-  const styles = styleBlocks.map(match => match[1]).join("\\n\\n");
-  let html = masked.replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, "");
+  const styles = styleBlocks.map(match => match[1]).join("\n\n");
+  let html = masked.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
   html = html
     .replace("<!--EDUKONGO_SCRIPT_SLOT_0-->", "")
     .replace("<!--EDUKONGO_SCRIPT_SLOT_1-->", '<script type="module" src="./app.js"></script>');
   for (let i = 2; i < scripts.length; i++) {
-    html = html.replace(`<!--EDUKONGO_SCRIPT_SLOT_${i}-->`, scripts[i]);
+    html = html.replace(\`<!--EDUKONGO_SCRIPT_SLOT_\${i}-->\`, scripts[i]);
   }
-  html = html.replace("<!--EDUKONGO_SCRIPT_SLOT_1-->", '<script type="module" src="./app.js"></script>');
   await Promise.all([
     writeFile(join(stage, "index.html"), html),
     writeFile(join(stage, "styles.css"), styles),
     writeFile(join(stage, "supabase-config.js"), config),
-    writeFile(join(stage, "app.js"), 'import "./supabase-config.js";\\n' + scripts[1].replace(/^<script>/, "").replace(/<\\/script>$/, ""))
+    writeFile(join(stage, "app.js"), 'import "./supabase-config.js";\n' + scripts[1].replace(/^<script>/, "").replace(/<\/script>$/, ""))
   ]);
   await build({
     configFile: false,
