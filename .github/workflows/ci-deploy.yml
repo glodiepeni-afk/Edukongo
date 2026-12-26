@@ -27,19 +27,26 @@ jobs:
   deploy-cloudflare:
     name: Publier sur Cloudflare Workers
     needs: build-and-test
-    if: ${{ github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_API_TOKEN != '' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: "42fb434ebb74dcc1b3dd059fe4318fb3"
     steps:
+      - name: Signaler que la publication attend le jeton Cloudflare
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
+        run: echo "Publication non exécutée : ajoutez le secret CLOUDFLARE_API_TOKEN dans les paramètres Actions du dépôt GitHub." >> "$GITHUB_STEP_SUMMARY"
       - name: Récupérer le dépôt
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         uses: actions/checkout@v4
       - name: Installer Node.js
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         uses: actions/setup-node@v4
         with:
           node-version: "22.12"
       - name: Installer les dépendances
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         run: npm install --no-audit --no-fund
       - name: Compiler et publier
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         run: npm run deploy
