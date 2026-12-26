@@ -2019,6 +2019,7 @@ views.Synchronisation=()=>{
     }catch(e){if(automatic)throw e;status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false}
     finally{busy=false}
   };
+  if(session?.refresh_token&&cfg.binding)autoSyncHandler=()=>sync(true);
   show($("p",{textContent:"L’identifiant de l’école est conservé en arrière-plan et n’est jamais affiché dans cet écran."}),
      form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
  };
@@ -3758,6 +3759,17 @@ async function boot(){
   // y compris après F5, sans exiger un marqueur temporaire de connexion.
   if(unlocked&&activeSchool&&account&&!account.blocked){
     enter(account);
+    if(account.role==="Directeur"){
+      try{
+        const cloudCfg=JSON.parse(localStorage.getItem(CLOUD)||"null"),
+          cloudSession=JSON.parse(localStorage.getItem("edukongo.cloud.session")||"null");
+        if(cloudCfg?.binding&&cloudSession?.refresh_token){
+          views.Synchronisation();
+          route();
+          queueAutoSync();
+        }
+      }catch(error){console.warn("Initialisation de la synchronisation automatique impossible :",error)}
+    }
   }else{
     if(activeSchool){
       vaultKey=null;
