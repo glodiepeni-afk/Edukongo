@@ -970,6 +970,12 @@ input,select,textarea{border-radius:10px}
 .notification-intro-actions{display:flex;gap:.65rem;flex-wrap:wrap;margin-top:1rem}
 .notification-intro-actions button{min-height:46px;padding:.7rem 1rem;border-radius:12px}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#173f78">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="/icons/edukongo-icon.svg" type="image/svg+xml">
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -3633,7 +3639,25 @@ function choosePassword(){
   };
 }
 choosePassword();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).catch(()=>{});
+// Installation PWA et actualisation contrôlée des versions.
+let edukongoInstallPrompt=null;
+const installCta=document.createElement("button");
+installCta.type="button";installCta.textContent="Installer EduKongo";
+installCta.id="edukongo-install";installCta.hidden=true;
+installCta.style.cssText="position:fixed;right:16px;bottom:16px;z-index:9998;background:#173f78;color:white;border:0;border-radius:999px;padding:12px 18px;box-shadow:0 5px 22px #10264f55;font-weight:750";
+document.body.append(installCta);
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();edukongoInstallPrompt=event;installCta.hidden=false;});
+window.addEventListener("appinstalled",()=>{edukongoInstallPrompt=null;installCta.hidden=true;if(typeof notify==="function")notify("EduKongo est installée sur cet appareil.");});
+installCta.addEventListener("click",async()=>{if(!edukongoInstallPrompt)return;edukongoInstallPrompt.prompt();await edukongoInstallPrompt.userChoice;edukongoInstallPrompt=null;installCta.hidden=true;});
+if("serviceWorker" in navigator){
+ let reloadingForUpdate=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloadingForUpdate)return;reloadingForUpdate=true;window.location.reload();});
+ navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).then(registration=>{
+  registration.update().catch(()=>{});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")registration.update().catch(()=>{});});
+  registration.addEventListener("updatefound",()=>{const worker=registration.installing;if(!worker)return;worker.addEventListener("statechange",()=>{if(worker.state==="installed"&&navigator.serviceWorker.controller&&typeof notify==="function")notify("Mise à jour EduKongo téléchargée. Actualisation en cours.");});});
+ }).catch(()=>{});
+}
 const notificationButton=document.getElementById("notifications-toggle");
 const updateNotificationButton=()=>{
   if(!notificationButton)return;
