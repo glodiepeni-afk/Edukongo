@@ -4172,8 +4172,9 @@ const showNotificationIntro=()=>{
   dialog.addEventListener("close",()=>dialog.remove(),{once:true});
   if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
 };
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",showNotificationIntro,{once:true});
-else window.setTimeout(showNotificationIntro,0);
+// Ne jamais ouvrir une fenêtre modale automatiquement au chargement :
+// cela recouvrait l’application et bloquait les premiers clics.
+// Les notifications restent activables depuis les paramètres.
 void boot();
 })();
 </script>
@@ -4196,6 +4197,8 @@ void boot();
   copy.append(secondLogo,title,byline,motto);second.append(photo,shade,copy);splash.append(first,second);document.body.append(splash);
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches,firstDelay=reduced?350:1400,secondDelay=reduced?450:2200;
   window.setTimeout(()=>splash.classList.add("show-school"),firstDelay);window.setTimeout(()=>{splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),reduced?80:500)},firstDelay+secondDelay);
+  // Sécurité anti-écran bloqué : le splash ne peut jamais rester au-dessus de l’app.
+  window.setTimeout(()=>{if(splash.isConnected)splash.remove()},6500);
 })();
 </script>
 
