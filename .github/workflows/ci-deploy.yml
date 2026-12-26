@@ -9,9 +9,12 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
-    name: Tests et compilation
+  build-test-deploy:
+    name: Tests, compilation et publication conditionnelle
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: "42fb434ebb74dcc1b3dd059fe4318fb3"
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -23,30 +26,11 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Exécuter les tests et compiler
         run: npm run build
-
-  deploy-cloudflare:
-    name: Publier sur Cloudflare Workers
-    needs: build-and-test
-    if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: "42fb434ebb74dcc1b3dd059fe4318fb3"
-    steps:
-      - name: Signaler que la publication attend le jeton Cloudflare
-        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
-        run: echo "Publication non exécutée : ajoutez le secret CLOUDFLARE_API_TOKEN dans les paramètres Actions du dépôt GitHub." >> "$GITHUB_STEP_SUMMARY"
-      - name: Récupérer le dépôt
-        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
-        uses: actions/checkout@v4
-      - name: Installer Node.js
-        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22.12"
-      - name: Installer les dépendances
-        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
-        run: npm install --no-audit --no-fund
-      - name: Compiler et publier
-        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
-        run: npm run deploy
+      - name: Publier sur Cloudflare si le jeton est configuré
+        shell: bash
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "Compilation validée. Publication en attente du secret CLOUDFLARE_API_TOKEN dans GitHub Actions." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          npm run deploy
