@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "EduKongo — Gestion scolaire",
+  "short_name": "EduKongo",
+  "description": "La gestion scolaire, simplement.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6fa",
+  "theme_color": "#173f78",
+  "icons": [
+    {
+      "src": "/icons/edukongo-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
