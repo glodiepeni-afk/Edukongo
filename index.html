@@ -2970,7 +2970,7 @@ function dashboard(){
     ...(topStudents.length?[$("h2",{className:"section-title",textContent:"Meilleurs résultats · Trimestre 1"}),table(["Rang","Élève","Classe","Moyenne / 20"],topStudents.map((x,i)=>[String(i+1),x.st.name,x.st.cls,x.avg.toFixed(2)]))]:[]),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
 }
-const workspaceDescriptions={"Élèves":"Inscriptions et listes des classes","Présences":"Appel et suivi des absences","Incidents":"Signalement des faits et suivi par élève","Identité de l’école":"Logo, devise et informations imprimées sur les documents","Calendrier et examens":"Jours fériés, devoirs, compositions et sujets à valider","Notes":"Saisie des notes par matière","Matières":"Cours et suivi des matières","Bulletins":"Consultation et impression des bulletins","Frais":"Encaissements et reçus","Recherche":"Recherche dans les dossiers autorisés","Synchronisation":"Échange des données avec le serveur","Sauvegarde":"Export et import des données locales","Restrictions":"Gestion des droits locaux","Personnel en ligne":"Attribution des rôles sur le serveur","Paramètres":"Préférences et compte","Aide":"Conseils d’utilisation"};
+const workspaceDescriptions={"Élèves":"Inscriptions et listes des classes","Présences":"Appel et suivi des absences","Incidents":"Signalement des faits et suivi par élève","Identité de l’école":"Logo, devise et informations imprimées sur les documents","Calendrier et examens":"Jours fériés, devoirs, compositions et sujets à valider","Notes":"Saisie des notes par matière","Matières":"Cours et suivi des matières","Bulletins":"Consultation et impression des bulletins","Frais":"Encaissements et reçus","Recherche":"Recherche dans les dossiers autorisés","Synchronisation":"Échange des données avec le serveur","Sauvegarde":"Export et import des données locales","Restrictions":"Gestion des droits locaux","Personnel en ligne":"Attribution des rôles sur le serveur","Paramètres":"Préférences et compte","Aide":"Conseils d’utilisation","Abonnement":"Offres, période d’essai et suivi de l’abonnement de l’établissement"};
 
 let pendingWorkspace=null;
 const pendingKey="edukongo.route.pending";
@@ -2999,7 +2999,8 @@ const workspacePageInfo={
  "Personnel en ligne":{eyebrow:"GESTION DU PERSONNEL",intro:"Administrez les accès des membres du personnel associés à votre établissement.",color:"#287b79"},
  "Paramètres":{eyebrow:"PERSONNALISATION",intro:"Ajustez les préférences de l’application et les paramètres de votre espace.",color:"#65718b"},
  "Aide":{eyebrow:"CENTRE D’ASSISTANCE",intro:"Consultez les conseils pratiques pour utiliser les principales fonctions d’EduKongo.",color:"#34749b"},
- "Emploi du temps":{eyebrow:"ORGANISATION DES COURS",intro:"Consultez et organisez les horaires de cours et les activités de l’établissement.",color:"#247d91"}
+ "Emploi du temps":{eyebrow:"ORGANISATION DES COURS",intro:"Consultez et organisez les horaires de cours et les activités de l’établissement.",color:"#247d91"},
+ "Abonnement":{eyebrow:"SERVICES ET ABONNEMENT",intro:"Consultez votre formule, la période d’essai, les échéances et les options de renouvellement de votre établissement.",color:"#5267a4"}
 };
 function workspacePageStats(name){
  const students=db.students.length,classesCount=new Set(db.students.map(x=>x.cls)).size;
@@ -3663,7 +3664,8 @@ function renderLauncher(){
     $("div",{className:"launch-footnote"},
       $("span",{className:"launch-foot-icon",textContent:"✦"}),
       $("div",{},$("strong",{textContent:"Une plateforme au service de la réussite scolaire"}),
-        $("p",{textContent:"EduKongo accompagne les établissements dans leur organisation quotidienne, avec une interface simple et accessible sur ordinateur, tablette et téléphone."})),
+        $("p",{textContent:"EduKongo accompagne les établissements dans leur organisation quotidienne, avec une interface simple et accessible sur ordinateur, tablette et téléphone."}),
+        $("small",{className:"launch-byline",textContent:"EduKongo by Francis Glodi Compagnie"})),
       $("span",{className:"launch-country",textContent:"CONGO · BRAZZAVILLE"}))
   ));
 }
