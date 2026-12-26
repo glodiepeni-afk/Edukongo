@@ -2123,7 +2123,6 @@ const FLAG_OPTIONS=[["cg","🇨🇬 République du Congo"],["za","🇿🇦 Afriq
 const savePrefs=patch=>{try{localStorage.setItem(PREFS,JSON.stringify({...readPrefs(),...patch}))}catch{alert("Préférences non enregistrées sur cet appareil.")}};
 const applyPrefs=()=>{const p=readPrefs(),st=document.documentElement.style;st.fontSize=p.size||"";p.color?st.setProperty("--board",p.color):st.removeProperty("--board")};
 applyPrefs();
-const ICONS={Abonnement:"💳",Recherche:"🔍","Matières":"📚","Présences":"✅",Notes:"📝",Bulletins:"📄",Frais:"💰",Synchronisation:"🔄",Sauvegarde:"💾",Restrictions:"🔒","Élèves":"🎓","Paramètres":"⚙️",Aide:"❓"};
 views["Paramètres"]=()=>{
   const prefs=readPrefs(),size=select([["","Normale"],["112.5%","Grande"],["125%","Très grande"]]),color=select([["","Violet"],["#005fb8","Bleu"],["#00704a","Vert"],["#b4005a","Rose"]]);
   size.value=prefs.size??"";color.value=prefs.color??"";
@@ -2314,8 +2313,8 @@ views["Comptes élèves"]=()=>{
         $("span",{className:"module-eyebrow",textContent:"GESTION DES ACCÈS"}),        $("h2",{textContent:"Choisir l’espace à gérer"}),
         $("p",{textContent:"La connexion directeur est validée. Ouvrez maintenant la page correspondant au type de compte."})),
       $("div",{className:"account-mode-tabs account-mode-cards","aria-label":"Espaces de gestion"},
-        btn("👨‍🎓 Ouvrir les comptes élèves",()=>openMode("students")),
-        btn("👪 Ouvrir les comptes parents",()=>openMode("parents"))),
+        btn("Ouvrir les comptes élèves",()=>openMode("students")),
+        btn("Ouvrir les comptes parents",()=>openMode("parents"))),
       btn("← Retour à la connexion",()=>{token="";renderLogin()},"route-back")));
   const openMode=async(next)=>{
     mode=next;selectedClass=null;status.textContent="Chargement de l’espace…";
