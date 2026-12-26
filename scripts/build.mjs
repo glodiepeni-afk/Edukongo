@@ -27,6 +27,7 @@ try {
 
   const styles = styleBlocks.map(match => match[1]).join("\n\n");
   let html = masked.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
+  html = html.replace("</head>", '<link rel="stylesheet" href="./styles.css">\\n</head>');
   html = html
     .replace("<!--EDUKONGO_SCRIPT_SLOT_0-->", "")
     .replace("<!--EDUKONGO_SCRIPT_SLOT_1-->", '<script type="module" src="./app.js"></script>');
