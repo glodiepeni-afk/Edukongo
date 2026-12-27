@@ -4446,6 +4446,19 @@ function route(){
 }
 window.addEventListener("hashchange",route);
 
+// Actualisation automatique des données du compte, du rôle et de l’abonnement.
+// Le gestionnaire existant vérifie les droits côté serveur et conserve les conflits.
+let accountRefreshTimer=0;
+const scheduleAccountRefresh=()=>{
+  window.clearInterval(accountRefreshTimer);
+  accountRefreshTimer=window.setInterval(()=>{
+    if(document.visibilityState==="visible"&&navigator.onLine&&autoSyncHandler)queueAutoSync();
+  },5*60*1000);
+};
+scheduleAccountRefresh();
+window.addEventListener("online",()=>{if(autoSyncHandler)queueAutoSync()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&autoSyncHandler&&navigator.onLine)queueAutoSync()});
+
 if(typeof applySchoolTheme==="function")applySchoolTheme();
 async function boot(){
   // La clé du coffre est conservée dans sessionStorage : elle survit à un rechargement
@@ -4515,7 +4528,9 @@ if("serviceWorker" in navigator){
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloadingForUpdate)return;reloadingForUpdate=true;window.location.reload();});
  navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).then(registration=>{
   registration.update().catch(()=>{});
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")registration.update().catch(()=>{});});
+  const checkForAppUpdate=()=>{if(document.visibilityState==="visible"&&navigator.onLine)registration.update().catch(()=>{});};
+  document.addEventListener("visibilitychange",checkForAppUpdate);
+  window.setInterval(checkForAppUpdate,5*60*1000);
   registration.addEventListener("updatefound",()=>{const worker=registration.installing;if(!worker)return;worker.addEventListener("statechange",()=>{if(worker.state==="installed"&&navigator.serviceWorker.controller&&typeof notify==="function")notify("Mise à jour EduKongo téléchargée. Actualisation en cours.");});});
  }).catch(()=>{});
 }
