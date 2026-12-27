@@ -122,7 +122,7 @@ SELECT public.edukongo_staff_manage(
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000011',false);
 
-DO $
+DO $$
 DECLARE snapshot jsonb; result jsonb; current_version bigint;
 BEGIN
   snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
@@ -158,10 +158,10 @@ BEGIN
   );
   IF jsonb_array_length(result#>'{data,grades}')<>1 THEN RAISE EXCEPTION 'Valid assigned grade write did not return scoped data'; END IF;
 END
-$;
+$$;
 
 -- A regular teacher must not gain staff-management powers.
-DO $
+DO $$
 BEGIN
   BEGIN
     PERFORM public.edukongo_staff_manage(
@@ -171,10 +171,10 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END
-$;
+$$;
 
 -- No assignments means no pedagogical student data.
-DO $
+DO $$
 DECLARE snapshot jsonb;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000012',false);
@@ -183,12 +183,12 @@ BEGIN
     RAISE EXCEPTION 'Teacher without assignments must not see students';
   END IF;
 END
-$;
+$$;
 
 -- Promoter can manage school staff; only the initial school administrator can
 -- appoint another promoter/director.
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000013',false);
-DO $
+DO $$
 DECLARE staff_rows jsonb;
 BEGIN
   staff_rows := public.edukongo_staff_list('00000000-0000-0000-0000-000000000001');
@@ -204,10 +204,10 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END
-$;
+$$;
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000014',false);
-DO $
+DO $$
 DECLARE snapshot jsonb;
 BEGIN
   snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
@@ -218,6 +218,6 @@ BEGIN
     RAISE EXCEPTION 'Proviseur must not receive finance data';
   END IF;
 END
-$;
+$$;
 
 SELECT 'School structure, teacher scope and leadership role checks passed' AS result;
