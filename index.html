@@ -2933,7 +2933,7 @@ async function installStaff(container){
   const open=async(host,publicKey,mail,password,m,token,code)=>{
     const entitlement=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_school_access_check",{p_school_id:m.id});
     try{rawStore.setItem("edukongo.trial."+m.id,JSON.stringify(entitlement));rawStore.setItem("edukongo.active.trial",JSON.stringify({school_id:m.id,...entitlement}))}catch{}
-    if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 2 600 FCFA.");
+    if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 1 600 FCFA.");
     const previous=cached(host,mail,m.id,m.role),snapshot=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_staff_read",{p_school:m.id});
     if(snapshot.role!==m.role||!valid(snapshot.data))throw Error("Accès ou données invalides.");
     if(code.length<6)throw Error("Choisissez un code local de chiffrement de 6 caractères minimum.");
@@ -3175,7 +3175,7 @@ views["Abonnement"]=()=>{
     password=input({type:"password",autocomplete:"current-password"}),
     phone=input({type:"tel",placeholder:"242061234567",inputMode:"numeric",pattern:"242[0-9]{9}"}),
     provider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]),
-    plan=select([["2600","Trimestriel · 2 600 FCFA / 90 jours"],["5200","Annuel · 5 200 FCFA / 12 mois"]]);
+    plan=select([["1600","Trimestriel · 1 600 FCFA / 90 jours"],["5200","Annuel · 1 600 FCFA / 12 mois"]]);
   let session=null,busy=false;
   const host=String(cfg.url??centralCloud()?.url??"").replace(/\/$/,""),
     key=cfg.key??centralCloud()?.key??"",schoolId=cfg.id??"";
@@ -3190,7 +3190,7 @@ views["Abonnement"]=()=>{
         $("div",{className:"admin-request-card"},
           $("h3",{textContent:"État de l’abonnement"}),
           $("p",{textContent:!sub?"Aucun abonnement actif pour cette école.":(sub.status==="active"?"Actif jusqu’au ":"Statut : "+sub.status+" · Expiration : ")+(sub.expires_at?new Date(sub.expires_at).toLocaleDateString("fr-FR"):"—")}),
-          $("p",{textContent:"Forfaits : 2 600 FCFA / 90 jours ou 5 200 FCFA / 12 mois"})),
+          $("p",{textContent:"Forfaits : 1 600 FCFA / 90 jours ou 1 600 FCFA / 12 mois"})),
         $("h3",{textContent:"Historique des paiements"}),
         ...(data?.payments??[]).map(p=>$("article",{className:"admin-request-card"},
           $("strong",{textContent:(Number(p.amount)||0).toLocaleString("fr-FR")+" FCFA · "+(p.provider==="MTN"?"MTN":"Airtel")}),
@@ -3224,7 +3224,7 @@ views["Abonnement"]=()=>{
   },"Payer le forfait choisi",field("Forfait",plan),field("Opérateur mobile",provider),field("Numéro Mobile Money (242XXXXXXXXX)",phone));
   let manualRequestId="";
   const manualProvider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]);
-  const manualPlan=select([["2600","Trimestriel · 2 600 FCFA / 90 jours"],["5200","Annuel · 5 200 FCFA / 12 mois"]]);
+  const manualPlan=select([["1600","Trimestriel · 1 600 FCFA / 90 jours"],["5200","Annuel · 1 600 FCFA / 12 mois"]]);
   const manualPhone=input({type:"tel",placeholder:"242XXXXXXXXX",inputMode:"numeric",pattern:"242[0-9]{9}"});
   const manualReference=input({type:"text",placeholder:"Référence exacte du transfert",maxLength:120});
   const manualCode=input({type:"text",inputMode:"numeric",placeholder:"Code à 6 chiffres",maxLength:6,className:"code-entry-input"});
@@ -3268,7 +3268,7 @@ views["Abonnement"]=()=>{
   },"Confirmer le code",field("Code reçu par e-mail",manualCode));
   const manualPanel=$("section",{className:"admin-request-card"},
     $("h3",{textContent:"Paiement mobile manuel"}),
-    $("p",{textContent:"Forfaits : 2 600 FCFA pour 90 jours ou 5 200 FCFA pour 12 mois. Effectuez le transfert du montant correspondant vers l’un des numéros marchands ci-dessous, puis choisissez le forfait et saisissez votre numéro payeur et la référence exacte de la transaction."}),
+    $("p",{textContent:"Forfaits : 1 600 FCFA pour 90 jours ou 1 600 FCFA pour 12 mois. Effectuez le transfert du montant correspondant vers l’un des numéros marchands ci-dessous, puis choisissez le forfait et saisissez votre numéro payeur et la référence exacte de la transaction."}),
     $("div",{className:"admin-request-card"},
       $("p",{textContent:"MTN Mobile Money · Congo (+242)"}),
       $("strong",{textContent:"+242 06 506 06 11"}),
@@ -3277,7 +3277,7 @@ views["Abonnement"]=()=>{
     ),
     $("p",{className:"notice",textContent:"La vérification de l’e-mail ne confirme pas le paiement. L’accès ne sera rétabli qu’après contrôle du reçu et approbation manuelle du propriétaire."}),
     manualRequest,manualVerify,manualStatus);
-  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Choisissez le forfait trimestriel à 2 600 FCFA pour 90 jours ou le forfait annuel à 5 200 FCFA pour 12 mois. OpenPay et le paiement manuel MTN/Airtel restent disponibles."})),
+  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Choisissez le forfait trimestriel à 1 600 FCFA pour 90 jours ou le forfait annuel à 1 600 FCFA pour 12 mois. OpenPay et le paiement manuel MTN/Airtel restent disponibles."})),
     $("div",{className:"admin-request-card"},field("E-mail Supabase du directeur",email),field("Mot de passe Supabase",visibleSecret(password)),connect),
     $("h3",{textContent:"Paiement automatique OpenPay"}),pay,status,panel,btn("Actualiser l’abonnement et les reçus",load),
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
@@ -4062,7 +4062,7 @@ function platformAdmin(container){
       $("div",{className:"admin-school-list"},...(list.length?list:[$("p",{textContent:"Aucune formule créée."})])));
   };
   const renderManualPayments=async()=>{
-    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement : 3 mois (2 600 FCFA) ou 12 mois (5 200 FCFA)."})),
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement : 3 mois (1 600 FCFA) ou 12 mois (1 600 FCFA)."})),
       $("p",{textContent:"Chargement des demandes…"}));
     try{
       const rows=await rpc("edukongo_manual_payment_owner_list");
@@ -4082,7 +4082,7 @@ function platformAdmin(container){
             if(busy)return;
             if(!confirm("Confirmer que le paiement de "+Number(r.amount).toLocaleString("fr-FR")+" FCFA est visible et réussi dans le compte marchand correspondant ?"))return;
             busy=true;status.textContent="Approbation du paiement…";
-            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de "+(Number(r.amount)===5200?"12":"3")+" mois.")}
+            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de "+(Number(r.amount)===2600?"12":"3")+" mois.")}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
           },"Approuver après vérification"),
           form(async(note)=>{
@@ -4648,7 +4648,7 @@ function route(){
       if(role==="Directeur"){
         home.replaceChildren($("section",{className:"auth-panel"},
           $("h2",{textContent:"Abonnement requis"}),
-          $("p",{textContent:"La période gratuite de 3 mois est terminée. Les accès de l’établissement sont suspendus. Réglez 2 600 FCFA pour 3 mois afin de rétablir les accès."}),
+          $("p",{textContent:"La période gratuite de 3 mois est terminée. Les accès de l’établissement sont suspendus. Réglez 1 600 FCFA pour 3 mois afin de rétablir les accès."}),
           btn("Payer l’abonnement",()=>navigate("#/rubrique/Abonnement"))));
       }else{
         home.replaceChildren($("section",{className:"auth-panel"},
