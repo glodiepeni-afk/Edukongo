@@ -531,7 +531,7 @@ BEGIN
     IF NOT (k=ANY(allowed)) THEN
       RAISE EXCEPTION 'Champ interdit' USING errcode='42501';
     END IF;
-    IF jsonb_typeof(val)<>CASE WHEN k='school' THEN 'string' WHEN k IN ('grades','students','payments','events') THEN 'array' ELSE 'object' END THEN
+    IF jsonb_typeof(val)<>CASE WHEN k='school' THEN 'string' WHEN k IN ('grades','students','payments','events','incidents','parentMessages') THEN 'array' ELSE 'object' END THEN
       RAISE EXCEPTION 'Format de champ invalide';
     END IF;
 
@@ -695,6 +695,16 @@ BEGIN
   SELECT u.id INTO target FROM auth.users u
   WHERE lower(u.email)=lower(trim(p_email)) AND u.email_confirmed_at IS NOT NULL;
   IF target IS NULL THEN RAISE EXCEPTION 'Compte confirmé introuvable'; END IF;
+  IF target=(SELECT auth.uid()) THEN
+    RAISE EXCEPTION 'Vous ne pouvez pas modifier ou supprimer votre propre rôle' USING errcode='42501';
+  END IF;
+  IF NOT actor_is_admin AND EXISTS (
+    SELECT 1 FROM public.edukongo_staff current_target
+    WHERE current_target.school_id=p_school AND current_target.user_id=target
+      AND current_target.staff_role IN ('Promoteur','Directeur')
+  ) THEN
+    RAISE EXCEPTION 'Seul l’administrateur initial peut modifier un promoteur ou un directeur' USING errcode='42501';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM public.edukongo_school_admins a
     WHERE a.school_id=p_school AND a.user_id=target
