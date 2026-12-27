@@ -1672,7 +1672,19 @@ const field=(t,el)=>{
   if(secret?.type==="password"&&/code/i.test(t)){secret.autocomplete="one-time-code";secret.name="code-ecole-"+uid();secret.setAttribute("data-lpignore","true");secret.setAttribute("data-1p-ignore","")}
   return $("label",{},t,el);
 };
-const input=(props={})=>$("input",{required:true,...props});
+const input=(props={})=>{
+  const field=$("input",{required:true,...props});
+  if(["username","current-password"].includes(String(props.autocomplete||""))){
+    field.value="";
+    field.setAttribute("autocomplete","off");
+    field.setAttribute("name","edukongo-login-"+uid());
+    field.setAttribute("readonly","");
+    field.addEventListener("focus",()=>field.removeAttribute("readonly"),{once:true});
+    field.setAttribute("data-lpignore","true");
+    field.setAttribute("data-1p-ignore","");
+  }
+  return field;
+};
 const visibleSecret=el=>{const toggle=$("button",{type:"button",className:"reveal-secret",textContent:"◉", "aria-label":"Afficher le code ou le mot de passe","aria-pressed":"false",title:"Afficher le code"});
   toggle.onclick=()=>{const visible=el.type==="password";el.type=visible?"text":"password";toggle.textContent="◉";toggle.title=visible?"Masquer le code":"Afficher le code";toggle.setAttribute("aria-label",visible?"Masquer le code ou le mot de passe":"Afficher le code ou le mot de passe");toggle.setAttribute("aria-pressed",String(visible))};
   return $("span",{className:"secret-field"},el,toggle)};
