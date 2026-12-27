@@ -1314,6 +1314,36 @@ body:has(>main>#home>.route-page) #home>.route-page textarea{max-width:100%!impo
 }
 </style>
 
+
+<style id="edukongo-global-clarity-fix">
+/* Correctif global de lisibilité : supprimer le voile blanc et le flou
+   appliqués à toute l'application, sans toucher aux images des cartes. */
+html, body {
+  background-color: #f3f6fb !important;
+  background-image: none !important;
+  background-attachment: initial !important;
+}
+body {
+  color: #14243b !important;
+}
+body.workspace-open #win.workspace-page:not([hidden]),
+body.workspace-open #win.workspace-page:not([hidden]) #main,
+.workspace-page #main,
+body:has(.launcher-shell) main {
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+}
+#home, #app-intro, .launcher-shell, .launch-copy, .module-page,
+.module-hero, .module-content {
+  opacity: 1 !important;
+}
+#home::before, #home::after, main::before, main::after {
+  pointer-events: none;
+}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
