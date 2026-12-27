@@ -28,7 +28,7 @@ BEGIN
       CHECK (manager_title IN ('Promoteur','Directeur','Proviseur','Directeur des études'));
   END IF;
 END
-$;
+$$;
 
 -- Existing schools remain "complexe" for compatibility; their real cycle can
 -- be classified by an administrator later, without hiding existing classes.
