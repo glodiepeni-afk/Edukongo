@@ -1344,6 +1344,54 @@ body:has(.launcher-shell) main {
   pointer-events: none;
 }
 </style>
+<style id="edukongo-navigation-auth-recovery">
+/* Une rubrique masquée ne doit jamais recouvrir le tableau de bord.
+   Seule l'ouverture explicite d'un espace autorise #win à prendre l'écran. */
+body:not(.workspace-open)>main>#win.workspace-page{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+body.workspace-open>main>#win.workspace-page:not([hidden]){
+  display:block!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+}
+/* Le menu reste une barre latérale ; il ne devient jamais un voile plein écran. */
+@media(min-width:851px){
+  body:not(.workspace-open) #nav{
+    position:sticky!important;top:78px!important;z-index:15!important;
+    width:auto!important;height:calc(100vh - 78px)!important;
+    max-height:calc(100vh - 78px)!important;
+  }
+  body.sidebar-collapsed{grid-template-columns:0 minmax(0,1fr)!important}
+  body.sidebar-collapsed #nav{display:none!important}
+}
+@media(max-width:850px){
+  body:not(.workspace-open) #nav{
+    position:relative!important;top:auto!important;z-index:15!important;
+    width:100%!important;height:auto!important;max-height:55vh!important;
+  }
+  body.sidebar-collapsed #nav{display:none!important}
+}
+/* Le champ secret est un conteneur flex : il doit occuper toute la largeur du label. */
+.route-page .auth-panel form label{width:100%;min-width:0}
+.route-page .auth-panel form .secret-field{
+  display:flex!important;align-items:stretch!important;gap:8px!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+}
+.route-page .auth-panel form .secret-field>input{
+  display:block!important;flex:1 1 auto!important;width:100%!important;
+  min-width:0!important;min-height:50px!important;box-sizing:border-box!important;
+}
+.route-page .auth-panel form .secret-field>button{
+  flex:0 0 auto!important;min-width:88px!important;min-height:50px!important;
+}
+@media(max-width:650px){
+  .route-page .auth-panel form{grid-template-columns:minmax(0,1fr)!important}
+  .route-page .auth-panel form .secret-field{width:100%!important}
+}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -1414,6 +1462,21 @@ if(!schools.length&&(rawStore.getItem("edukongo.comptes")||rawStore.getItem("edu
 }
 let activeSchool=sessionStorage.getItem(activeKey);
 if(!schools.some(s=>s.id===activeSchool))activeSchool=schools[0]?.id??null;
+// Migration prudente des anciens comptes locaux : uniquement lorsqu'une seule
+// école est enregistrée, afin de ne jamais mélanger les comptes de plusieurs écoles.
+if(schools.length===1&&activeSchool&&activeSchool!=="legacy"){
+  const legacyKeys=["edukongo.comptes","edukongo.code","edukongo.gestion.v1",
+    "edukongo.staff.cloud","edukongo.staff.cloud.session","edukongo.staff.connection",
+    "edukongo.device.vault.wrap","edukongo.device.vault"];
+  const tenantPrefix="edukongo.tenant."+activeSchool+".";
+  for(const key of legacyKeys){
+    const destination=tenantPrefix+key;
+    if(rawStore.getItem(destination)===null){
+      const legacyValue=rawStore.getItem(key);
+      if(legacyValue!==null)rawStore.setItem(destination,legacyValue);
+    }
+  }
+}
 const scopedKey=k=>activeSchool==="legacy"?k:"edukongo.tenant."+(activeSchool??"unselected")+"."+k;
 const localStorage={getItem:k=>rawStore.getItem(scopedKey(k)),setItem:(k,v)=>rawStore.setItem(scopedKey(k),v)};
 const selectSchool=id=>{sessionStorage.setItem(activeKey,id);location.reload()};
