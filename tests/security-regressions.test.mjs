@@ -39,10 +39,19 @@ test("la description de connexion propriétaire ne révèle pas l'adresse e-mail
 
 const manualPaymentEdge = readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts", import.meta.url), "utf8");
 const otpPatch = readFileSync(new URL("../supabase/patches/20261227_manual_payment_otp_persistence_proposal.sql", import.meta.url), "utf8");
+const emailFailurePatch = readFileSync(new URL("../supabase/patches/20261227_manual_payment_email_failure_proposal.sql", import.meta.url), "utf8");
 
 test("la demande de paiement manuel transmet le montant choisi au RPC", () => {
   assert.match(manualPaymentEdge, /p_amount: amount/);
   assert.match(manualPaymentEdge, /\[2600, 5200\]\.includes\(amount\)/);
+});
+
+test("un échec Resend clôture uniquement la demande OTP du compte connecté", () => {
+  assert.match(manualPaymentEdge, /edukongo_manual_payment_email_failed/);
+  assert.match(manualPaymentEdge, /AbortSignal\.timeout\(8000\)/);
+  assert.match(emailFailurePatch, /created_by = auth\.uid\(\)/);
+  assert.match(emailFailurePatch, /status = 'expired'/);
+  assert.match(emailFailurePatch, /grant execute on function public\.edukongo_manual_payment_email_failed\(uuid\) to authenticated/i);
 });
 
 test("les échecs OTP sont renvoyés comme résultats structurés et non comme exceptions annulant l'UPDATE", () => {
