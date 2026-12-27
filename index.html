@@ -3099,7 +3099,7 @@ function staffSync(){
 }
 views["Personnel en ligne"]=()=>{
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(role==="Directeur"?"edukongo.cloud.v2":"edukongo.staff.cloud"))??{}}catch{}
-  if(!["Directeur","Promoteur"].includes(role)||!cfg.id||!cfg.binding){show($("p",{textContent:"La gestion du personnel en ligne est réservée au promoteur ou au directeur autorisé. Configurez d’abord la synchronisation de l’école."}));return}
+  if(!["Directeur","Promoteur","Proviseur"].includes(role)||!cfg.id||!cfg.binding){show($("p",{textContent:"La gestion du personnel en ligne est réservée au promoteur ou au directeur autorisé. Configurez d’abord la synchronisation de l’école."}));return}
   const pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div");
   let token="",busy=false;
   const call=(path,body)=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+path,body);
@@ -3346,7 +3346,7 @@ views["Abonnement"]=()=>{
 const RIGHTS={
   Promoteur:Object.keys(views).filter(v=>!["Restrictions","Abonnement","Comptes élèves"].includes(v)),
   Directeur:Object.keys(views),
-  Proviseur:["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Matières","Présences","Notes","Bulletins","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
+  Proviseur:["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Matières","Présences","Notes","Bulletins","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications","Personnel en ligne"],
   "Directeur des études":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Matières","Présences","Notes","Bulletins","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
   Censeur:["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
   Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
@@ -3897,7 +3897,6 @@ function schoolEnrollment(container){
       ["Promoteur","Promoteur"],
       ["Directeur","Directeur"],
       ["Proviseur","Proviseur"],
-      ["Directeur des études","Directeur des études"]
     ]);
     const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
     const schoolTypeLabels={primaire:"École primaire",secondaire:"Établissement secondaire",college:"Collège",lycee:"Lycée",complexe:"Complexe scolaire"};
