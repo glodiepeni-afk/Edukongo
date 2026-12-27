@@ -42,7 +42,7 @@ async function processCallback(raw: string, headers: Headers) {
       return;
     }
     const seconds = Number(timestamp);
-    if (!/^\\d+$/.test(timestamp) || !Number.isFinite(seconds) ||
+    if (!/^\d+$/.test(timestamp) || !Number.isFinite(seconds) ||
         Math.abs(Date.now() / 1000 - seconds) > 300) {
       console.warn("[EduKongo callback] Horodatage invalide");
       return;
