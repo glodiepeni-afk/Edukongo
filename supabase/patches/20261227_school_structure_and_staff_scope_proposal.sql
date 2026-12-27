@@ -233,7 +233,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
   END IF;
-  IF jsonb_typeof(p_assignments)<>'array' THEN
+  IF p_assignments IS NULL OR jsonb_typeof(p_assignments)<>'array' THEN
     RAISE EXCEPTION 'Les affectations doivent être une liste';
   END IF;
 
