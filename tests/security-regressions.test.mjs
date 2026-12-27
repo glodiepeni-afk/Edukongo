@@ -114,11 +114,12 @@ test("une invitation du personnel reste limitée aux rôles autorisés et à l'�
   assert.match(staffInviteEdge, /\.eq\("school_id", schoolId\)[\s\S]*?\.eq\("user_id", auth\.user\.id\)/);
 });
 
-test("un échec d'enregistrement du rôle déclenche une compensation de l'invitation", () => {
+test("un échec d'enregistrement du rôle ne supprime pas un compte Auth potentiellement existant", () => {
   const roleErrorBlock = staffInviteEdge.slice(staffInviteEdge.indexOf("if (roleError)"), staffInviteEdge.indexOf("return reply(201"));
-  assert.match(roleErrorBlock, /supabase\.auth\.admin\.deleteUser\(invitation\.user\.id\)/);
   assert.match(roleErrorBlock, /cleanup_required: true/);
-  assert.match(roleErrorBlock, /invitation_cancelled: true/);
+  assert.match(roleErrorBlock, /Aucun compte n’a été supprimé/);
+  assert.doesNotMatch(roleErrorBlock, /supabase\.auth\.admin\.deleteUser/);
+  assert.doesNotMatch(roleErrorBlock, /invitation_cancelled: true/);
 });
 
 test("la fonction d'invitation ne contient qu'un import createClient et un point d'entrée Deno", () => {
