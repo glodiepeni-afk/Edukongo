@@ -814,3 +814,84 @@ GRANT EXECUTE ON FUNCTION public.edukongo_staff_assignments_set(uuid,text,jsonb)
 REVOKE ALL ON FUNCTION public.edukongo_staff_assignments_list(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.edukongo_staff_assignments_list(uuid) TO authenticated;
 
+
+
+CREATE OR REPLACE FUNCTION public.edukongo_staff_pending(p_school uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE result jsonb;
+BEGIN
+  IF NOT public.edukongo_school_can_manage_staff(p_school) THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  SELECT coalesce(jsonb_agg(jsonb_build_object('email',u.email)),'[]'::jsonb)
+  INTO result
+  FROM auth.users u
+  JOIN public.edukongo_schools s ON s.id=p_school
+    AND lower(trim(u.raw_user_meta_data->>'join_school'))=lower(trim(s.name))
+  WHERE u.email_confirmed_at IS NOT NULL
+    AND NOT EXISTS(SELECT 1 FROM public.edukongo_staff m WHERE m.school_id=p_school AND m.user_id=u.id)
+    AND NOT EXISTS(SELECT 1 FROM public.edukongo_school_admins a WHERE a.school_id=p_school AND a.user_id=u.id)
+    AND NOT EXISTS(SELECT 1 FROM public.edukongo_staff_rejections r WHERE r.school_id=p_school AND r.user_id=u.id);
+  RETURN result;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_staff_reject(p_school uuid,p_email text)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+BEGIN
+  IF NOT public.edukongo_school_can_manage_staff(p_school) THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  INSERT INTO public.edukongo_staff_rejections(school_id,user_id)
+  SELECT p_school,u.id FROM auth.users u
+  WHERE lower(u.email)=lower(trim(p_email))
+  ON CONFLICT DO NOTHING;
+  RETURN true;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_school_devices_list(p_school uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE result jsonb;
+BEGIN
+  IF NOT public.edukongo_school_can_manage_staff(p_school) THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'email',u.email,
+    'device_label',d.device_label,
+    'user_role',d.user_role,
+    'network_state',d.network_state,
+    'last_seen',d.last_seen,
+    'last_sync',d.last_sync
+  ) ORDER BY d.last_seen DESC),'[]'::jsonb)
+  INTO result
+  FROM public.edukongo_platform_devices d
+  JOIN auth.users u ON u.id=d.user_id
+  WHERE d.school_id=p_school
+    AND d.user_role='Personnel'
+    AND EXISTS(SELECT 1 FROM public.edukongo_staff m WHERE m.school_id=p_school AND m.user_id=d.user_id);
+  RETURN result;
+END
+$function$;
+
+REVOKE ALL ON FUNCTION public.edukongo_staff_pending(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_pending(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_staff_reject(uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_reject(uuid,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_school_devices_list(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_school_devices_list(uuid) TO authenticated;
+
