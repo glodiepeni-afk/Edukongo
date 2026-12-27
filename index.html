@@ -3134,7 +3134,7 @@ views["Personnel en ligne"]=()=>{
     const drawAssignments=()=>{
       const mail=assignmentTeacher.value;
       const existing=assignments.filter(x=>x.email===mail);
-      const classOptions=classes().filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+      const classOptions=[...new Set([...classes(),...Object.keys(db.subjects??{})])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
       const blocks=classOptions.map(cls=>{
         const assigned=existing.filter(x=>x.class===cls).map(x=>x.subject);
         const classCheck=$("input",{type:"checkbox",checked:assigned.length>0});
