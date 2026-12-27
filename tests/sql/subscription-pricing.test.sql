@@ -311,4 +311,39 @@ begin
 end
 $$;
 
-select 'Subscription pricing and historical plan preservation tests passed' as result;
+
+-- A late pending callback must never reopen a terminal failed/cancelled order.
+do $
+declare
+  r jsonb;
+  order_id uuid;
+begin
+  r := public.edukongo_payment_create_order(
+    '10000000-0000-4000-8000-000000000003','MTN','242065060611',1600,3
+  );
+  order_id := (r->>'order_id')::uuid;
+  update public.edukongo_payment_orders
+    set openpay_reference='STATE-FAILED-PENDING',status='pending'
+    where id=order_id;
+  perform public.edukongo_payment_apply_callback('STATE-FAILED-PENDING','failed',1600,'MTN','{}'::jsonb);
+  perform public.edukongo_payment_apply_callback('STATE-FAILED-PENDING','pending',1600,'MTN','{}'::jsonb);
+  if (select status from public.edukongo_payment_orders where id=order_id) <> 'failed' then
+    raise exception 'Late pending callback reopened a failed payment order';
+  end if;
+
+  r := public.edukongo_payment_create_order(
+    '10000000-0000-4000-8000-000000000006','AIRTEL','242056245909',2600,12
+  );
+  order_id := (r->>'order_id')::uuid;
+  update public.edukongo_payment_orders
+    set openpay_reference='STATE-CANCELLED-PENDING',status='pending'
+    where id=order_id;
+  perform public.edukongo_payment_apply_callback('STATE-CANCELLED-PENDING','cancelled',2600,'AIRTEL','{}'::jsonb);
+  perform public.edukongo_payment_apply_callback('STATE-CANCELLED-PENDING','pending',2600,'AIRTEL','{}'::jsonb);
+  if (select status from public.edukongo_payment_orders where id=order_id) <> 'cancelled' then
+    raise exception 'Late pending callback reopened a cancelled payment order';
+  end if;
+end
+$;
+
+select 'Subscription pricing, historical plan preservation and payment state tests passed' as result;
