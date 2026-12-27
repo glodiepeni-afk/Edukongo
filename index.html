@@ -2664,6 +2664,13 @@ function staffSync(){
     try{
       const remote=await call("edukongo_staff_read",{p_school:cfg.id});
       if(remote.role!==role||!valid(remote.data))throw Error("Votre rôle a changé ou votre accès a été retiré. Contactez le directeur.");
+      try{
+        let deviceId=localStorage.getItem("edukongo.platform.device.id");
+        if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem("edukongo.platform.device.id",deviceId)}
+        const platform=navigator.userAgentData?.platform||navigator.platform||"Appareil";
+        const label=(/Android/i.test(navigator.userAgent)?"Android":/iPhone|iPad/i.test(navigator.userAgent)?"iPhone / iPad":/Windows/i.test(platform)?"Windows":/Mac/i.test(platform)?"Mac":/Linux/i.test(platform)?"Linux":platform).slice(0,80);
+        await call("edukongo_platform_device_ping",{p_school:cfg.id,p_device_id:deviceId,p_device_label:label,p_network:navigator.onLine?"online":"offline"});
+      }catch(deviceError){console.warn("Suivi appareil du personnel indisponible :",deviceError)}
       const baseKey="edukongo.base.staff."+cfg.binding;
       let base;try{base=await readPrivate(localStorage,baseKey)}catch{}
       const baseline=valid(base)?base:{students:[],attendance:{},grades:[],payments:[],incidents:[],events:[]},
@@ -2706,6 +2713,7 @@ views["Personnel en ligne"]=()=>{
   const refresh=async()=>{
     const list=await call("edukongo_staff_list",{p_school:cfg.id});
     const pending=await call("edukongo_staff_pending",{p_school:cfg.id});
+    const devices=await call("edukongo_school_devices_list",{p_school:cfg.id});
     const reject=async mail=>{
       if(busy||!confirm("Refuser la demande de "+mail+" ?"))return;busy=true;
       try{await call("edukongo_staff_reject",{p_school:cfg.id,p_email:mail});await refresh();status.textContent="Demande refusée."}
@@ -2736,7 +2744,14 @@ views["Personnel en ligne"]=()=>{
       form(invite,"Envoyer l’invitation",field("Adresse e-mail",inviteEmail),field("Rôle",inviteRole)),
       $("h3",{textContent:"Attribuer un rôle à un compte existant"}),
       form(()=>change(email.value.trim(),kind.value),"Autoriser",field("E-mail confirmé du personnel",email),field("Rôle",kind)),
-      table(["E-mail","Rôle",""],list.map(x=>[x.email,x.role,btn("Retirer l’accès",()=>{if(confirm("Retirer l’accès en ligne de "+x.email+" ?"))change(x.email,null)})])));
+      table(["E-mail","Rôle",""],list.map(x=>[x.email,x.role,btn("Retirer l’accès",()=>{if(confirm("Retirer l’accès en ligne de "+x.email+" sur tous ses appareils ?"))change(x.email,null)})])),
+      $("h3",{textContent:"Appareils du personnel ("+devices.length+")"}),
+      $("p",{textContent:"Les appareils sont enregistrés lors de la synchronisation. Retirer l’accès d’un membre bloque ses prochaines synchronisations sur tous ses appareils."}),
+      devices.length?table(["Membre","Appareil","Rôle","Réseau","Dernière activité","Action"],devices.map(x=>[
+        x.email,x.device_label,x.user_role,x.network_state==="online"?"En ligne":"Hors ligne",
+        x.last_seen?new Date(x.last_seen).toLocaleString("fr-FR"):"—",
+        btn("Retirer tous les accès",()=>{if(confirm("Retirer définitivement l’accès de "+x.email+" à cette école, sur tous ses appareils ?"))change(x.email,null)})
+      ])):$("p",{textContent:"Aucun appareil du personnel enregistré pour le moment."})));
   };
   show($("p",{textContent:"Les comptes doivent avoir une adresse confirmée dans Supabase. Attribuez ensuite un rôle pour cette école."}),
     form(async()=>{
