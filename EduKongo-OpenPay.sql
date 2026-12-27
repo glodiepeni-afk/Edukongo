@@ -6,7 +6,7 @@ create table if not exists public.edukongo_payment_orders (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.edukongo_schools(id) on delete cascade,
   created_by uuid not null references auth.users(id),
-  amount integer not null default 1600 check (amount = 1600),
+  amount integer not null default 4800 check (amount in (1600,4800)),
   currency text not null default 'XAF' check (currency = 'XAF'),
   provider text not null check (provider in ('MTN','AIRTEL')),
   phone text not null check (phone ~ '^242[0-9]{9}$'),
@@ -24,7 +24,7 @@ create index if not exists edukongo_payment_orders_school_created_idx
 create table if not exists public.edukongo_school_subscriptions (
   school_id uuid primary key references public.edukongo_schools(id) on delete cascade,
   status text not null default 'inactive' check (status in ('active','inactive','expired')),
-  plan_name text not null default 'Abonnement mensuel',
+  plan_name text not null default 'Abonnement trimestriel',
   amount integer not null default 1600,
   currency text not null default 'XAF',
   started_at timestamptz,
@@ -101,10 +101,10 @@ begin
       update public.edukongo_payment_orders set status='success',paid_at=coalesce(paid_at,now()),
         raw_callback=coalesce(p_payload,'{}'::jsonb),updated_at=now() where id=v_order.id;
       insert into public.edukongo_school_subscriptions(school_id,status,plan_name,amount,currency,started_at,expires_at,last_payment_reference,updated_at)
-      values(v_order.school_id,'active','Abonnement mensuel',1600,'XAF',now(),now()+interval '1 month',p_reference,now())
-      on conflict (school_id) do update set status='active',plan_name='Abonnement mensuel',amount=1600,currency='XAF',
+      values(v_order.school_id,'active',case when v_order.amount=4800 then 'Abonnement trimestriel' else 'Ancien abonnement mensuel' end,v_order.amount,'XAF',now(),now()+case when v_order.amount=4800 then interval '3 months' else interval '30 days' end,p_reference,now())
+      on conflict (school_id) do update set status='active',plan_name=excluded.plan_name,amount=excluded.amount,currency='XAF',
         started_at=coalesce(public.edukongo_school_subscriptions.started_at,now()),
-        expires_at=greatest(coalesce(edukongo_school_subscriptions.expires_at,now()),now())+interval '1 month',
+        expires_at=greatest(coalesce(edukongo_school_subscriptions.expires_at,now()),now())+case when v_order.amount=4800 then interval '3 months' else interval '30 days' end,
         last_payment_reference=p_reference,updated_at=now();
     end if;
   elsif p_status in ('failed','cancelled') then
