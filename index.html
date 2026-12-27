@@ -4452,7 +4452,8 @@ window.addEventListener("hashchange",route);
 // Le gestionnaire existant vérifie les droits côté serveur et conserve les conflits.
 let accountRefreshTimer=0;
 const scheduleAccountRefresh=()=>{
-  window.clearInterval(accountRefreshTimer);
+  // Les environnements de test ne disposent pas toujours des minuteries du navigateur.
+  if(typeof window.setInterval!=="function")return;
   accountRefreshTimer=window.setInterval(()=>{
     if(document.visibilityState==="visible"&&navigator.onLine&&autoSyncHandler)queueAutoSync();
   },5*60*1000);
