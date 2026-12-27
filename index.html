@@ -3894,22 +3894,28 @@ function platformAdmin(container){
       $("div",{className:"admin-request-list"},...(list.length?list:[$("p",{textContent:"Aucun message pour le moment."})])));
   };
   const renderMaintenance=()=>{
-    const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=maintenanceState.enabled===true;
     const message=document.createElement("textarea");message.rows=5;message.maxLength=1000;message.value=maintenanceState.message||"EduKongo est temporairement indisponible pour maintenance. Merci de revenir un peu plus tard.";message.placeholder="Message affiché pendant les travaux…";
-    const save=form(async()=>{
+    const setMaintenance=async(enabled)=>{
       if(busy)return;
-      if(enabled.checked&&!confirm("Activer la maintenance ? Tous les utilisateurs, sauf l’accès propriétaire, verront uniquement le message de maintenance."))return;
-      busy=true;status.textContent="Enregistrement du mode maintenance…";
-      try{const updated=await rpc("edukongo_platform_owner_set_maintenance",{p_enabled:enabled.checked,p_message:message.value});
-       maintenanceState=updated;platformMaintenance={enabled:updated.enabled===true,message:String(updated.message||"")};
-       status.textContent=updated.enabled?"Mode maintenance activé.":"Mode maintenance désactivé.";renderTab();
-       notify(updated.enabled?"Mode maintenance activé pour les visiteurs.":"EduKongo est de nouveau accessible.");
+      if(enabled&&!confirm("Bloquer EduKongo ? Tous les appareils connectés au site ou à l’application afficheront la page de maintenance dès leur prochaine synchronisation."))return;
+      if(!enabled&&!confirm("Débloquer EduKongo et rétablir l’accès pour tous les appareils ?"))return;
+      busy=true;status.textContent=enabled?"Blocage du site en cours…":"Déblocage du site en cours…";
+      try{
+        const updated=await rpc("edukongo_platform_owner_set_maintenance",{p_enabled:enabled,p_message:message.value});
+        maintenanceState=updated;platformMaintenance={enabled:updated.enabled===true,message:String(updated.message||"")};
+        status.textContent=updated.enabled?"Site bloqué. La consigne est enregistrée sur le serveur.":"Site débloqué. L’accès est rétabli sur le serveur.";
+        renderTab();
+        notify(updated.enabled?"EduKongo est bloqué sur tous les appareils connectés.":"EduKongo est débloqué pour tous les appareils.");
       }catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
-    },"Enregistrer les réglages",field("Bloquer temporairement l’accès au site",enabled),field("Message affiché pendant la maintenance",message));
+    };
     content.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Maintenance générale du site"}),$("p",{textContent:"Bloquez temporairement l’accès à EduKongo pendant vos travaux. Les visiteurs verront le message ci-dessous. Le propriétaire pourra toujours se connecter à cette console pour rétablir le site."})),
-      $("div",{className:"owner-notice"},$("strong",{textContent:maintenanceState.enabled?"Maintenance actuellement activée":"Le site est actuellement accessible"}),$("p",{textContent:maintenanceState.enabled?"Les utilisateurs sont dirigés vers l’écran de maintenance.":"L’activation ne supprime aucune donnée et ne modifie aucun compte."})),
-      save
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Maintenance générale du site"}),$("p",{textContent:"Les boutons ci-dessous commandent un état centralisé dans Supabase. Tous les téléphones, tablettes et ordinateurs qui utilisent le site ou l’application récupèrent le même état automatiquement lorsqu’ils sont en ligne."})),
+      $("div",{className:"owner-notice"},$("strong",{textContent:maintenanceState.enabled?"ÉTAT ACTUEL : SITE BLOQUÉ":"ÉTAT ACTUEL : SITE DÉBLOQUÉ"}),$("p",{textContent:maintenanceState.enabled?"Les utilisateurs voient la page de maintenance. Votre accès propriétaire reste disponible pour débloquer le site.":"Le site est accessible normalement sur les appareils connectés."})),
+      field("Message affiché pendant le blocage",message),
+      $("div",{className:"owner-maintenance-actions"},
+        btn("Bloquer le site",()=>setMaintenance(true),"danger"),
+        btn("Débloquer le site",()=>setMaintenance(false),"secondary")
+      )
     );
   };
   const renderPlans=()=>{
@@ -4536,7 +4542,16 @@ if(typeof document.addEventListener==="function")document.addEventListener("visi
 if(typeof applySchoolTheme==="function")applySchoolTheme();
 async function boot(){
   await refreshPlatformMaintenance();platformGateReady=true;
-  if(!platformMaintenanceTimer&&typeof window.setInterval==="function")platformMaintenanceTimer=window.setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine)refreshPlatformMaintenance()},60000);
+  if(!platformMaintenanceTimer&&typeof window.setInterval==="function")platformMaintenanceTimer=window.setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine)refreshPlatformMaintenance()},10000);
+  // Chaque appareil récupère immédiatement le nouvel état lorsqu’il revient au premier plan ou en ligne.
+  if(!window.__edukongoMaintenanceSyncBound){
+    window.__edukongoMaintenanceSyncBound=true;
+    const syncMaintenanceNow=()=>{if(navigator.onLine)refreshPlatformMaintenance()};
+    window.addEventListener("focus",syncMaintenanceNow);
+    window.addEventListener("pageshow",syncMaintenanceNow);
+    window.addEventListener("online",syncMaintenanceNow);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncMaintenanceNow()});
+  }
   if(!platformAnnouncementTimer&&typeof window.setInterval==="function")platformAnnouncementTimer=window.setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine)refreshSchoolAnnouncements()},120000);
   // La clé du coffre est conservée dans sessionStorage : elle survit à un rechargement
   // de la page, mais disparaît à la fermeture de la session du navigateur.
