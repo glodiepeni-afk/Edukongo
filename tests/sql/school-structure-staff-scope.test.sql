@@ -86,7 +86,7 @@ INSERT INTO public.edukongo_schools(id,name,data,version) VALUES
    ),
    'attendance',jsonb_build_object('2026-12-27',jsonb_build_object('s1',true,'s2',false)),
    'subjectAttendance',jsonb_build_object(
-     '2026-12-27|CP1|Français',jsonb_build_object('s1',true),
+     '2026-12-27|CP1|Français',jsonb_build_object('s1',true,'s2',false),
      '2026-12-27|CP2|Mathématiques',jsonb_build_object('s2',true)
    ),
    'grades',jsonb_build_array(
@@ -158,6 +158,9 @@ BEGIN
   IF jsonb_array_length(snapshot#>'{data,grades}')<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned subject grades'; END IF;
   IF (snapshot#>'{data,grades,0,subject}')::text<>'"Français"' THEN RAISE EXCEPTION 'Unexpected subject in teacher grade payload'; END IF;
   IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,subjectAttendance}'))<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned subject attendance'; END IF;
+  IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,subjectAttendance,2026-12-27|CP1|Français}'))<>1 THEN
+    RAISE EXCEPTION 'Teacher must not see a different-class student inside a subject-attendance key';
+  END IF;
   IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,attendance,2026-12-27}'))<>1 THEN RAISE EXCEPTION 'Teacher must see attendance only for assigned class students'; END IF;
 
   SELECT version INTO current_version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001';
@@ -213,6 +216,10 @@ BEGIN
   IF (SELECT data#>>'{subjectAttendance,2026-12-27|CP2|Mathématiques,s2}' FROM public.edukongo_schools
       WHERE id='00000000-0000-0000-0000-000000000001') IS DISTINCT FROM 'true' THEN
     RAISE EXCEPTION 'Teacher sync erased another class subject attendance';
+  END IF;
+  IF (SELECT data#>>'{subjectAttendance,2026-12-27|CP1|Français,s2}' FROM public.edukongo_schools
+      WHERE id='00000000-0000-0000-0000-000000000001') IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'Teacher sync erased a different-class entry sharing an attendance key';
   END IF;
 END
 $$;
