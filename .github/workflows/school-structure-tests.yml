@@ -40,3 +40,17 @@ jobs:
           psql -h 127.0.0.1 -U edukongo -d edukongo_test \
             -v ON_ERROR_STOP=1 \
             -f tests/sql/school-structure-staff-scope.test.sql
+
+  verify-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Exécuter les tests et compiler sans publier
+        run: npm run build
