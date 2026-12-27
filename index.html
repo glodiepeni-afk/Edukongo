@@ -2522,7 +2522,7 @@ views.Synchronisation=()=>{
       await call("/rest/v1/rpc/edukongo_school_trial_start",{method:"POST",body:JSON.stringify({p_school_id:sid})});
       const entitlement=await call("/rest/v1/rpc/edukongo_school_access_check",{method:"POST",body:JSON.stringify({p_school_id:sid})});
       try{localStorage.setItem("edukongo.trial."+sid,JSON.stringify(entitlement));localStorage.setItem("edukongo.active.trial",JSON.stringify({school_id:sid,...entitlement}))}catch{}
-      if(!entitlement?.allowed)throw Error("Accès de l’établissement suspendu : la période gratuite est terminée. Ouvrez Abonnement pour régler les 2 600 FCFA et rétablir les accès.");
+      if(!entitlement?.allowed)throw Error("Accès de l’établissement suspendu : la période d’essai ou le forfait est arrivé à expiration. Ouvrez Abonnement pour renouveler et rétablir les accès.");
       const rows=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&select=id,name,data,version");
       const row=rows[0];if(!row||!valid(row.data))throw Error("École inaccessible ou données du serveur invalides.");
       const name=db.school||schoolName();
@@ -2688,11 +2688,12 @@ const readBlocks=()=>{try{return JSON.parse(localStorage.getItem(BLOCKS))??{}}ca
 const localTrialLocked=()=>{
   try{
     const e=JSON.parse(localStorage.getItem("edukongo.active.trial")||"null");
-    if(!e)return false;
-    if(e.bypass===true)return false;
-    if(e.allowed===false)return true;
+    if(!e||e.bypass===true)return false;
+    // Ne jamais bloquer sur le seul booléen "allowed:false" : seule l'échéance réelle fait foi.
     const expiry=e.subscription_expires_at||e.trial_expires_at;
-    return !!expiry&&Date.parse(expiry)<=Date.now();
+    if(!expiry)return false;
+    const timestamp=Date.parse(expiry);
+    return Number.isFinite(timestamp)&&timestamp<=Date.now();
   }catch{return false}
 };
 const allowed=r=>{
@@ -3004,7 +3005,8 @@ views["Abonnement"]=()=>{
   const status=$("p",{role:"status"}),email=input({type:"email",autocomplete:"off",placeholder:"Saisissez l’e-mail du directeur"}),
     password=input({type:"password",autocomplete:"current-password"}),
     phone=input({type:"tel",placeholder:"242061234567",inputMode:"numeric",pattern:"242[0-9]{9}"}),
-    provider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]);
+    provider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]),
+    plan=select([["2600","Trimestriel · 2 600 FCFA / 90 jours"],["5200","Annuel · 5 200 FCFA / 12 mois"]]);
   let session=null,busy=false;
   const host=String(cfg.url??centralCloud()?.url??"").replace(/\/$/,""),
     key=cfg.key??centralCloud()?.key??"",schoolId=cfg.id??"";
@@ -3019,7 +3021,7 @@ views["Abonnement"]=()=>{
         $("div",{className:"admin-request-card"},
           $("h3",{textContent:"État de l’abonnement"}),
           $("p",{textContent:!sub?"Aucun abonnement actif pour cette école.":(sub.status==="active"?"Actif jusqu’au ":"Statut : "+sub.status+" · Expiration : ")+(sub.expires_at?new Date(sub.expires_at).toLocaleDateString("fr-FR"):"—")}),
-          $("p",{textContent:"Tarif : 2 600 FCFA / 3 mois (trimestre)"})),
+          $("p",{textContent:"Forfaits : 2 600 FCFA / 90 jours ou 5 200 FCFA / 12 mois"})),
         $("h3",{textContent:"Historique des paiements"}),
         ...(data?.payments??[]).map(p=>$("article",{className:"admin-request-card"},
           $("strong",{textContent:(Number(p.amount)||0).toLocaleString("fr-FR")+" FCFA · "+(p.provider==="MTN"?"MTN":"Airtel")}),
@@ -3042,17 +3044,18 @@ views["Abonnement"]=()=>{
       if(!session)session=await cloudAuth(host,key,email.value.trim(),password.value);
       const response=await fetch(host+"/functions/v1/edukongo-openpay-start",{
         method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
-        body:JSON.stringify({school_id:schoolId,provider:provider.value,phone:phone.value.replace(/[\s+()-]/g,"")})
+        body:JSON.stringify({school_id:schoolId,provider:provider.value,phone:phone.value.replace(/[\s+()-]/g,""),amount:Number(plan.value)})
       });
       const result=await response.json().catch(()=>null);
       if(!response.ok)throw Error(result?.error??"La demande de paiement n’a pas abouti.");
-      status.textContent="Demande envoyée. Référence : "+result.reference+". Validez le paiement sur votre téléphone, puis actualisez l’état.";
+      status.textContent="Demande de "+Number(result.amount).toLocaleString("fr-FR")+" FCFA envoyée. Référence : "+result.reference+". Validez le paiement sur votre téléphone, puis actualisez l’état.";
       await load();
     }catch(e){status.textContent=e.message}
     finally{busy=false}
-  },"Payer 2 600 FCFA",field("Opérateur mobile",provider),field("Numéro Mobile Money (242XXXXXXXXX)",phone));
+  },"Payer le forfait choisi",field("Forfait",plan),field("Opérateur mobile",provider),field("Numéro Mobile Money (242XXXXXXXXX)",phone));
   let manualRequestId="";
   const manualProvider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]);
+  const manualPlan=select([["2600","Trimestriel · 2 600 FCFA / 90 jours"],["5200","Annuel · 5 200 FCFA / 12 mois"]]);
   const manualPhone=input({type:"tel",placeholder:"242XXXXXXXXX",inputMode:"numeric",pattern:"242[0-9]{9}"});
   const manualReference=input({type:"text",placeholder:"Référence exacte du transfert",maxLength:120});
   const manualCode=input({type:"text",inputMode:"numeric",placeholder:"Code à 6 chiffres",maxLength:6,className:"code-entry-input"});
@@ -3068,7 +3071,7 @@ views["Abonnement"]=()=>{
       if(!session)session=await cloudAuth(host,key,email.value.trim(),password.value);
       const response=await fetch(host+"/functions/v1/edukongo-manual-mtn",{
         method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
-        body:JSON.stringify({action:"request",school_id:schoolId,provider:manualProvider.value,phone:cleanPhone,transaction_reference:manualReference.value.trim()})
+        body:JSON.stringify({action:"request",school_id:schoolId,provider:manualProvider.value,phone:cleanPhone,transaction_reference:manualReference.value.trim(),amount:Number(manualPlan.value)})
       });
       const result=await response.json().catch(()=>null);
       if(!response.ok)throw Error(result?.error??"Impossible de créer la demande.");
@@ -3076,7 +3079,7 @@ views["Abonnement"]=()=>{
       manualStatus.textContent="Demande enregistrée. Saisissez le code reçu par e-mail pour la transmettre à la vérification du propriétaire.";
     }catch(e){manualStatus.textContent=e.message}
     finally{busy=false}
-  },"Envoyer le code de vérification",field("Opérateur utilisé",manualProvider),field("Numéro utilisé pour le paiement (242XXXXXXXXX)",manualPhone),field("Référence de transaction",manualReference));
+  },"Envoyer le code de vérification",field("Forfait réglé",manualPlan),field("Opérateur utilisé",manualProvider),field("Numéro utilisé pour le paiement (242XXXXXXXXX)",manualPhone),field("Référence de transaction",manualReference));
   const manualVerify=form(async()=>{
     if(busy)return;
     if(!manualRequestId)throw Error("Créez d’abord une demande de paiement.");
@@ -3096,7 +3099,7 @@ views["Abonnement"]=()=>{
   },"Confirmer le code",field("Code reçu par e-mail",manualCode));
   const manualPanel=$("section",{className:"admin-request-card"},
     $("h3",{textContent:"Paiement mobile manuel"}),
-    $("p",{textContent:"Tarif : 2 600 FCFA pour 3 mois. Effectuez le transfert vers l’un des numéros marchands ci-dessous, puis saisissez votre numéro payeur et la référence exacte de la transaction."}),
+    $("p",{textContent:"Forfaits : 2 600 FCFA pour 90 jours ou 5 200 FCFA pour 12 mois. Effectuez le transfert du montant correspondant vers l’un des numéros marchands ci-dessous, puis choisissez le forfait et saisissez votre numéro payeur et la référence exacte de la transaction."}),
     $("div",{className:"admin-request-card"},
       $("p",{textContent:"MTN Mobile Money · Congo (+242)"}),
       $("strong",{textContent:"+242 06 506 06 11"}),
@@ -3105,7 +3108,7 @@ views["Abonnement"]=()=>{
     ),
     $("p",{className:"notice",textContent:"La vérification de l’e-mail ne confirme pas le paiement. L’accès ne sera rétabli qu’après contrôle du reçu et approbation manuelle du propriétaire."}),
     manualRequest,manualVerify,manualStatus);
-  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Payez 2 600 FCFA pour prolonger l’accès de votre école de 3 mois. OpenPay reste disponible et son fonctionnement n’est pas modifié."})),
+  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Choisissez le forfait trimestriel à 2 600 FCFA pour 90 jours ou le forfait annuel à 5 200 FCFA pour 12 mois. OpenPay et le paiement manuel MTN/Airtel restent disponibles."})),
     $("div",{className:"admin-request-card"},field("E-mail Supabase du directeur",email),field("Mot de passe Supabase",visibleSecret(password)),connect),
     $("h3",{textContent:"Paiement automatique OpenPay"}),pay,status,panel,btn("Actualiser l’abonnement et les reçus",load),
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
