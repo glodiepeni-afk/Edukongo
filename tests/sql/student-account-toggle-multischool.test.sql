@@ -30,7 +30,7 @@ returns boolean
 language sql
 as $$ select false $$;
 
-\\ir ../../supabase/patches/20261227_student_account_toggle_multischool_guard_proposal.sql
+\ir ../../supabase/patches/20261227_student_account_toggle_multischool_guard_proposal.sql
 
 -- User A belongs to exactly one school; only that school's duplicate student
 -- identifier may be updated.
