@@ -2781,6 +2781,29 @@ const cloudRequest=async(host,key,token,path,body)=>{
   if(!res.ok){const message=result?.message??result?.error_description??result?.error??"Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et les droits.";const diagnostic=[result?.diagnostic,result?.detail].filter(Boolean).join(" — ");throw Error(diagnostic?message+" ("+diagnostic+")":message);}
   return result;
 };
+let platformMaintenance={enabled:false,message:"EduKongo est temporairement indisponible pour maintenance. Merci de revenir un peu plus tard."};
+let platformGateReady=false,platformMaintenanceTimer=0,platformAnnouncementTimer=0;
+async function refreshPlatformMaintenance(){
+ const cfg=centralCloud();if(!cfg)return platformMaintenance;
+ try{const next=await cloudRequest(cfg.url,cfg.key,"","/rest/v1/rpc/edukongo_platform_maintenance_status",{});
+ const changed=!!next&&(!!next.enabled!==!!platformMaintenance.enabled||String(next.message??"")!==String(platformMaintenance.message??""));
+ if(next&&typeof next==="object")platformMaintenance={enabled:next.enabled===true,message:String(next.message||"EduKongo est temporairement indisponible pour maintenance. Merci de revenir un peu plus tard.")};
+ if(changed&&platformGateReady&&!location.hash.startsWith("#/connexion/platform"))route();
+ }catch(error){console.warn("État de maintenance indisponible :",error)}
+ return platformMaintenance;
+}
+async function refreshSchoolAnnouncements(){
+ if(!role||!["Directeur","Personnel"].includes(role))return;
+ const cfg=centralCloud();if(!cfg)return;
+ try{const rows=await cloudRequest(cfg.url,cfg.key,"","/rest/v1/rpc/edukongo_platform_public_announcements",{p_audience:"directors"});
+ const messages=Array.isArray(rows)?rows:[],previous=home.querySelector("[data-platform-announcements]");
+ if(!messages.length){previous?.remove();return}
+ const box=document.createElement("section");box.className="ek-platform-announcements";box.dataset.platformAnnouncements="true";box.setAttribute("aria-label","Messages de l’administration EduKongo");
+ box.append($("div",{className:"ek-platform-announcements-head"},$("span",{textContent:"INFORMATIONS DE LA PLATEFORME"}),$("strong",{textContent:"Messages aux établissements"})));
+ for(const message of messages){const article=document.createElement("article");article.append($("h3",{textContent:message.title||"Information EduKongo"}),$("p",{textContent:message.body||""}),$("small",{textContent:message.created_at?new Date(message.created_at).toLocaleString("fr-FR"):""}));box.append(article)}
+ if(previous)previous.replaceWith(box);else home.insertBefore(box,home.firstChild);
+ }catch(error){console.warn("Chargement des messages de la plateforme impossible :",error)}
+}
 const cloudAuth=async(h,k,email,password)=>{
   const session=await cloudRequest(h,k,"","/auth/v1/token?grant_type=password",{email,password});
   if(!session.access_token)throw Error("Connexion au serveur impossible.");
@@ -3404,6 +3427,7 @@ function dashboard(){
     ...(classSummary.length?[$("h2",{className:"section-title",textContent:"Performance par classe · Trimestre 1"}),$("div",{className:"dashboard-class-grid"},...classSummary)]:[]),
     ...(topStudents.length?[$("h2",{className:"section-title",textContent:"Meilleurs résultats · Trimestre 1"}),table(["Rang","Élève","Classe","Moyenne / 20"],topStudents.map((x,i)=>[String(i+1),x.st.name,x.st.cls,x.avg.toFixed(2)]))]:[]),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
+  void refreshSchoolAnnouncements();
 }
 const workspaceDescriptions={"Classes":"Espaces dédiés par classe : effectifs, présences, résultats, paiements et suivi.", "Élèves":"Inscriptions et listes des classes","Présences":"Appel et suivi des absences","Incidents":"Signalement des faits et suivi par élève","Identité de l’école":"Logo, devise et informations imprimées sur les documents","Calendrier et examens":"Jours fériés, devoirs, compositions et sujets à valider","Notes":"Saisie des notes par matière","Matières":"Cours et suivi des matières","Bulletins":"Consultation et impression des bulletins","Frais":"Encaissements et reçus","Recherche":"Recherche dans les dossiers autorisés","Synchronisation":"Échange des données avec le serveur","Sauvegarde":"Export et import des données locales","Restrictions":"Gestion des droits locaux","Personnel en ligne":"Attribution des rôles sur le serveur","Paramètres":"Préférences et compte","Aide":"Conseils d’utilisation","Abonnement":"Offres, période d’essai et suivi de l’abonnement de l’établissement"};
 
@@ -3763,7 +3787,7 @@ function platformAdmin(container){
     status=$("p",{role:"status",className:"admin-status"}),
     loginCard=$("section",{className:"admin-login-card"}),
     adminPanel=$("section",{className:"platform-admin-dashboard"});
-  let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],deviceRows=[],deviceTrackingAvailable=true,query="",activeTab="overview";
+  let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],deviceRows=[],deviceTrackingAvailable=true,query="",activeTab="overview",maintenanceState={enabled:false,message:"EduKongo est temporairement indisponible pour maintenance. Merci de revenir un peu plus tard."};
   const rpc=(name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
   const stats=$("div",{className:"admin-metrics"});
   const search=input({type:"search",placeholder:"Rechercher une école ou une demande…","aria-label":"Rechercher dans l’administration"});
@@ -3771,13 +3795,14 @@ function platformAdmin(container){
   const content=$("div",{className:"owner-tab-content"});
   const refreshButton=btn("Actualiser",async()=>{if(busy)return;busy=true;status.textContent="Actualisation…";try{await refresh();renderTab();status.textContent="Données actualisées."}catch(e){status.textContent=e.message}finally{busy=false}});
   async function refresh(){
-    const [overview,requests,ann,pl,aud,devices]=await Promise.all([
+    const [overview,requests,ann,pl,aud,devices,maintenance]=await Promise.all([
       rpc("edukongo_platform_owner_overview"),
       rpc("edukongo_school_requests_list"),
       rpc("edukongo_platform_owner_announcements_list"),
       rpc("edukongo_platform_owner_plans_list"),
       rpc("edukongo_platform_owner_audit_list",{p_limit:50}),
-      rpc("edukongo_platform_owner_devices_list").catch(()=>null)
+      rpc("edukongo_platform_owner_devices_list").catch(()=>null),
+      rpc("edukongo_platform_maintenance_status")
     ]);
     schoolRows=Array.isArray(overview?.schools)?overview.schools:[];
     requestRows=Array.isArray(requests)?requests:[];
@@ -3785,6 +3810,8 @@ function platformAdmin(container){
     plans=Array.isArray(pl)?pl:[];
     auditRows=Array.isArray(aud)?aud:[];
     deviceTrackingAvailable=Array.isArray(devices);deviceRows=deviceTrackingAvailable?devices:[];
+    maintenanceState=maintenance&&typeof maintenance==="object"?maintenance:maintenanceState;
+    platformMaintenance={enabled:maintenanceState.enabled===true,message:String(maintenanceState.message||platformMaintenance.message)};
     const pending=requestRows.filter(x=>x.status==="pending").length;
     stats.replaceChildren(
       card("Établissements",String(overview?.school_count??schoolRows.length)),
@@ -3848,7 +3875,7 @@ function platformAdmin(container){
     catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
   }
   const renderAnnouncements=()=>{
-    const title=input({type:"text",placeholder:"Ex. Maintenance programmée",maxLength:160});
+    const title=input({type:"text",placeholder:"Ex. Information importante aux établissements",maxLength:160});
     const body=document.createElement("textarea");body.rows=4;body.maxLength=5000;body.placeholder="Rédigez votre message…";
     const audience=document.createElement("select");
     [["all","Toute la plateforme"],["directors","Directeurs d’école"],["students","Élèves et parents"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;audience.append(o)});
@@ -3861,9 +3888,28 @@ function platformAdmin(container){
       $("div",{className:"admin-request-meta"},$("strong",{textContent:a.title}),$("span",{className:"admin-status-pill "+(a.published?"status-approved":""),textContent:a.published?"Publié":"Brouillon"})),
       $("p",{textContent:a.body}),$("p",{className:"sub",textContent:"Cible : "+({all:"Toute la plateforme",directors:"Directeurs",students:"Élèves et parents"}[a.audience]??a.audience)+" · "+new Date(a.created_at).toLocaleString("fr-FR")})
     ));
-    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Communication plateforme"}),$("p",{textContent:"Préparez les annonces, informations de service et messages de maintenance. Les messages sont stockés de façon centralisée."})),
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages aux établissements"}),$("p",{textContent:"Envoyez une information aux directeurs, aux élèves et aux parents, ou à tous les établissements. Cochez « Publier » pour rendre le message visible dans leur tableau de bord."})),
       save,$("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages enregistrés"})),
       $("div",{className:"admin-request-list"},...(list.length?list:[$("p",{textContent:"Aucun message pour le moment."})])));
+  };
+  const renderMaintenance=()=>{
+    const enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=maintenanceState.enabled===true;
+    const message=document.createElement("textarea");message.rows=5;message.maxLength=1000;message.value=maintenanceState.message||"EduKongo est temporairement indisponible pour maintenance. Merci de revenir un peu plus tard.";message.placeholder="Message affiché pendant les travaux…";
+    const save=form(async()=>{
+      if(busy)return;
+      if(enabled.checked&&!confirm("Activer la maintenance ? Tous les utilisateurs, sauf l’accès propriétaire, verront uniquement le message de maintenance."))return;
+      busy=true;status.textContent="Enregistrement du mode maintenance…";
+      try{const updated=await rpc("edukongo_platform_owner_set_maintenance",{p_enabled:enabled.checked,p_message:message.value});
+       maintenanceState=updated;platformMaintenance={enabled:updated.enabled===true,message:String(updated.message||"")};
+       status.textContent=updated.enabled?"Mode maintenance activé.":"Mode maintenance désactivé.";renderTab();
+       notify(updated.enabled?"Mode maintenance activé pour les visiteurs.":"EduKongo est de nouveau accessible.");
+      }catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    },"Enregistrer les réglages",field("Bloquer temporairement l’accès au site",enabled),field("Message affiché pendant la maintenance",message));
+    content.replaceChildren(
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Maintenance générale du site"}),$("p",{textContent:"Bloquez temporairement l’accès à EduKongo pendant vos travaux. Les visiteurs verront le message ci-dessous. Le propriétaire pourra toujours se connecter à cette console pour rétablir le site."})),
+      $("div",{className:"owner-notice"},$("strong",{textContent:maintenanceState.enabled?"Maintenance actuellement activée":"Le site est actuellement accessible"}),$("p",{textContent:maintenanceState.enabled?"Les utilisateurs sont dirigés vers l’écran de maintenance.":"L’activation ne supprime aucune donnée et ne modifie aucun compte."})),
+      save
+    );
   };
   const renderPlans=()=>{
     const id=input({type:"text",placeholder:"ex. standard",maxLength:40});
@@ -3976,13 +4022,14 @@ function platformAdmin(container){
     );
   };
   function renderTab(){
-    const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["manual_mtn","Paiements MTN"],["messages","Communication"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
+    const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["manual_mtn","Paiements MTN"],["messages","Messages aux établissements"],["maintenance","Maintenance"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
     tabBar.replaceChildren(...tabs.map(([id,label])=>btn(label,()=>{activeTab=id;renderTab()})));
     tabBar.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(tabs[i][0]===activeTab)));
     if(activeTab==="schools")renderSchools();
     else if(activeTab==="manual_mtn")renderManualPayments();
     else if(activeTab==="plans")renderPlans();
     else if(activeTab==="messages")renderAnnouncements();
+    else if(activeTab==="maintenance")renderMaintenance();
     else if(activeTab==="devices")renderDevices();
     else if(activeTab==="audit")renderAudit();
     else renderOverview();
@@ -4415,9 +4462,21 @@ function renderCompany(){
       navTabs,content)));
   render();document.title="À propos · EduKongo";
 }
+function renderMaintenancePage(){
+ hideWorkspace();nav.replaceChildren();document.getElementById("app-intro").hidden=true;home.hidden=false;
+ home.replaceChildren($("section",{className:"ek-maintenance-page","aria-labelledby":"ek-maintenance-title"},
+  $("div",{className:"ek-maintenance-icon","aria-hidden":"true",textContent:"⚙"}),
+  $("span",{className:"ek-maintenance-kicker",textContent:"EDUKONGO · MAINTENANCE"}),
+  $("h1",{id:"ek-maintenance-title",textContent:"Nous revenons bientôt"}),
+  $("p",{textContent:platformMaintenance.message}),
+  $("p",{className:"ek-maintenance-note",textContent:"Nos équipes effectuent actuellement des travaux pour améliorer votre expérience. Merci de votre patience."}),
+  btn("Accès propriétaire",()=>navigate("#/connexion/platform"),"secondary")));
+ document.title="Maintenance · EduKongo";
+}
 function route(){
-  const [section,item]=decodeRoute(location.hash);
-  document.title="EduKongo · Gestion scolaire";
+ const [section,item]=decodeRoute(location.hash);
+ document.title="EduKongo · Gestion scolaire";
+ if(platformMaintenance.enabled&&!(section==="connexion"&&item==="platform")){renderMaintenancePage();return;}
   if(section==="rubrique"&&item){
     if(!role){
       rememberWorkspace(item);hideWorkspace();nav.replaceChildren();
@@ -4475,6 +4534,9 @@ if(typeof document.addEventListener==="function")document.addEventListener("visi
 
 if(typeof applySchoolTheme==="function")applySchoolTheme();
 async function boot(){
+  await refreshPlatformMaintenance();platformGateReady=true;
+  if(!platformMaintenanceTimer&&typeof window.setInterval==="function")platformMaintenanceTimer=window.setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine)refreshPlatformMaintenance()},60000);
+  if(!platformAnnouncementTimer&&typeof window.setInterval==="function")platformAnnouncementTimer=window.setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine)refreshSchoolAnnouncements()},120000);
   // La clé du coffre est conservée dans sessionStorage : elle survit à un rechargement
   // de la page, mais disparaît à la fermeture de la session du navigateur.
   const unlocked=await restoreVaultSession();
@@ -4544,7 +4606,10 @@ if("serviceWorker" in navigator){
   registration.update().catch(()=>{});
   const checkForAppUpdate=()=>{if(document.visibilityState==="visible"&&navigator.onLine)registration.update().catch(()=>{});};
   document.addEventListener("visibilitychange",checkForAppUpdate);
-  window.setInterval(checkForAppUpdate,5*60*1000);
+  window.addEventListener("focus",checkForAppUpdate);
+  window.addEventListener("pageshow",checkForAppUpdate);
+  window.addEventListener("online",checkForAppUpdate);
+  window.setInterval(checkForAppUpdate,2*60*1000);
   registration.addEventListener("updatefound",()=>{const worker=registration.installing;if(!worker)return;worker.addEventListener("statechange",()=>{if(worker.state==="installed"&&navigator.serviceWorker.controller&&typeof notify==="function")notify("Mise à jour EduKongo téléchargée. Actualisation en cours.");});});
  }).catch(()=>{});
 }
@@ -4947,6 +5012,27 @@ html.dark-theme #win :focus-visible,html.dark-theme #home :focus-visible{outline
  #win .workspace-bar button{min-height:40px;padding:8px 10px!important}
  #win :is(input,select,textarea){font-size:16px!important}
 }
+</style>
+
+<style id="edukongo-platform-notices-maintenance-2026">
+.ek-platform-announcements{display:grid;gap:12px;margin:0 0 18px;padding:clamp(14px,2.5vw,22px);border:1px solid #d9e6f3;border-radius:18px;background:linear-gradient(135deg,#f4f8ff,#fff);box-shadow:0 10px 28px rgba(20,52,88,.07)}
+.ek-platform-announcements-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;color:#214e7d}
+.ek-platform-announcements-head span{font-size:.7rem;font-weight:850;letter-spacing:.12em}
+.ek-platform-announcements article{padding:12px 14px;border:1px solid #dce7f2;border-radius:12px;background:#fff}
+.ek-platform-announcements article h3{margin:0 0 6px;color:#173b65;font-size:1rem}
+.ek-platform-announcements article p{margin:0 0 7px;white-space:pre-wrap;overflow-wrap:anywhere;color:#30465f}
+.ek-platform-announcements article small{color:#72839a}
+.ek-maintenance-page{display:grid;justify-items:center;gap:14px;width:min(100% - 24px,760px);margin:clamp(35px,10vh,100px) auto;padding:clamp(24px,5vw,52px);text-align:center;background:rgba(255,255,255,.97);border:1px solid #dbe5f0;border-radius:24px;box-shadow:0 24px 70px rgba(15,38,67,.16)}
+.ek-maintenance-icon{display:grid;place-items:center;width:76px;height:76px;border-radius:22px;background:#edf4fc;color:#245b91;font-size:2.2rem}
+.ek-maintenance-kicker{font-size:.72rem;font-weight:850;letter-spacing:.16em;color:#4a6d91}
+.ek-maintenance-page h1{margin:0;color:#163b65;font-size:clamp(1.7rem,5vw,2.6rem)}
+.ek-maintenance-page>p{max-width:58ch;margin:0;color:#425a74;line-height:1.65;white-space:pre-wrap}
+.ek-maintenance-page .ek-maintenance-note{font-size:.92rem;color:#708198}
+.ek-maintenance-page button{min-height:46px;padding:10px 18px;border-radius:12px}
+@media(max-width:600px){.ek-platform-announcements{padding:12px;border-radius:14px}.ek-maintenance-page{margin:24px auto;border-radius:18px}}
+html.dark-theme .ek-platform-announcements{background:#142338;border-color:#30445d}
+html.dark-theme .ek-platform-announcements :is(strong,h3,p,small,span){color:#eaf1fa!important}
+html.dark-theme .ek-platform-announcements article{background:#0d1b2c;border-color:#40556e}
 </style>
 </body>
 </html>
