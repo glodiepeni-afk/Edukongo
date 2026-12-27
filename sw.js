@@ -1,5 +1,5 @@
 // EduKongo PWA — cache versionné et mises à jour automatiques.
-const CACHE = "edukongo-pwa-v24";
+const CACHE = "edukongo-pwa-v25";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/edukongo-icon.svg"];
 
 self.addEventListener("install", event => {
@@ -30,9 +30,18 @@ self.addEventListener("activate", event => {
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   event.waitUntil((async () => {
+    let target;
+    try {
+      target = new URL(event.notification.data?.url || "/", self.location.origin);
+      if (target.origin !== self.location.origin) target = new URL("/", self.location.origin);
+    } catch { target = new URL("/", self.location.origin); }
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of windows) if ("focus" in client) return client.focus();
-    if (self.clients.openWindow) return self.clients.openWindow("/");
+    for (const client of windows) {
+      if (new URL(client.url).origin !== self.location.origin) continue;
+      if ("navigate" in client && client.url !== target.href) await client.navigate(target.href);
+      if ("focus" in client) return client.focus();
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(target.href);
   })());
 });
 self.addEventListener("fetch", event => {
