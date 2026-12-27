@@ -572,3 +572,206 @@ GRANT EXECUTE ON FUNCTION public.edukongo_staff_write(uuid,bigint,jsonb) TO auth
 
 COMMENT ON TABLE public.edukongo_staff_subjects IS
   'Affectations de matières par enseignant et classe. Proposition: la lecture/écriture des données pédagogiques doit être filtrée par ces affectations avant activation.';
+
+-- Delegated school leadership. Platform owner remains the only authority
+-- that approves the initial school request; school leadership is scoped to
+-- one school and cannot grant platform-owner privileges.
+ALTER TABLE public.edukongo_staff
+  DROP CONSTRAINT IF EXISTS edukongo_staff_staff_role_check;
+ALTER TABLE public.edukongo_staff
+  ADD CONSTRAINT edukongo_staff_staff_role_check CHECK (
+    staff_role IN (
+      'Enseignant','Surveillant','Secrétaire','Caissier',
+      'Promoteur','Directeur','Proviseur','Directeur des études','Censeur'
+    )
+  );
+
+CREATE OR REPLACE FUNCTION public.edukongo_school_can_manage_staff(p_school uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.edukongo_school_admins a
+    WHERE a.school_id=p_school AND a.user_id=(SELECT auth.uid())
+  ) OR EXISTS (
+    SELECT 1 FROM public.edukongo_staff m
+    WHERE m.school_id=p_school AND m.user_id=(SELECT auth.uid())
+      AND m.staff_role IN ('Promoteur','Directeur')
+  )
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_staff_list(p_school uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE result jsonb;
+BEGIN
+  IF NOT public.edukongo_school_can_manage_staff(p_school) THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  SELECT coalesce(jsonb_agg(jsonb_build_object('email',u.email,'role',m.staff_role)
+    ORDER BY m.staff_role,u.email),'[]'::jsonb)
+  INTO result
+  FROM public.edukongo_staff m
+  JOIN auth.users u ON u.id=m.user_id
+  WHERE m.school_id=p_school;
+  RETURN result;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_staff_manage(
+  p_school uuid,p_email text,p_role text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE target uuid; actor_role text; actor_is_admin boolean;
+BEGIN
+  SELECT m.staff_role INTO actor_role
+  FROM public.edukongo_staff m
+  WHERE m.school_id=p_school AND m.user_id=(SELECT auth.uid());
+  SELECT EXISTS (
+    SELECT 1 FROM public.edukongo_school_admins a
+    WHERE a.school_id=p_school AND a.user_id=(SELECT auth.uid())
+  ) INTO actor_is_admin;
+
+  IF NOT actor_is_admin AND actor_role NOT IN ('Promoteur','Directeur') THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  IF p_role IS NOT NULL AND p_role NOT IN (
+    'Enseignant','Surveillant','Secrétaire','Caissier',
+    'Promoteur','Directeur','Proviseur','Directeur des études','Censeur'
+  ) THEN RAISE EXCEPTION 'Rôle invalide'; END IF;
+  IF NOT actor_is_admin AND p_role IN ('Promoteur','Directeur') THEN
+    RAISE EXCEPTION 'Seul l’administrateur initial peut attribuer ces fonctions' USING errcode='42501';
+  END IF;
+
+  SELECT u.id INTO target FROM auth.users u
+  WHERE lower(u.email)=lower(trim(p_email)) AND u.email_confirmed_at IS NOT NULL;
+  IF target IS NULL THEN RAISE EXCEPTION 'Compte confirmé introuvable'; END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.edukongo_school_admins a
+    WHERE a.school_id=p_school AND a.user_id=target
+  ) THEN RAISE EXCEPTION 'Ce compte est administrateur initial de l’école'; END IF;
+
+  IF p_role IS NULL THEN
+    DELETE FROM public.edukongo_staff WHERE school_id=p_school AND user_id=target;
+    DELETE FROM public.edukongo_staff_subjects WHERE school_id=p_school AND user_id=target;
+    DELETE FROM public.edukongo_staff_classes WHERE school_id=p_school AND user_id=target;
+    DELETE FROM public.edukongo_platform_devices WHERE school_id=p_school AND user_id=target;
+  ELSE
+    INSERT INTO public.edukongo_staff(school_id,user_id,staff_role)
+    VALUES(p_school,target,p_role)
+    ON CONFLICT (school_id,user_id) DO UPDATE SET staff_role=excluded.staff_role;
+    IF p_role<>'Enseignant' THEN
+      DELETE FROM public.edukongo_staff_subjects WHERE school_id=p_school AND user_id=target;
+      DELETE FROM public.edukongo_staff_classes WHERE school_id=p_school AND user_id=target;
+    END IF;
+  END IF;
+  RETURN true;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_staff_assignments_set(
+  p_school uuid,p_email text,p_assignments jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  target uuid;
+  mail text := lower(trim(coalesce(p_email,'')));
+  item jsonb;
+  cls text;
+  subj text;
+  classes text[] := ARRAY[]::text[];
+  result jsonb;
+BEGIN
+  IF NOT public.edukongo_school_can_manage_staff(p_school) THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  IF p_assignments IS NULL OR jsonb_typeof(p_assignments)<>'array' THEN
+    RAISE EXCEPTION 'Les affectations doivent être une liste';
+  END IF;
+  SELECT u.id INTO target
+  FROM auth.users u
+  JOIN public.edukongo_staff s ON s.user_id=u.id AND s.school_id=p_school
+  WHERE lower(u.email)=mail AND u.email_confirmed_at IS NOT NULL
+    AND s.staff_role='Enseignant';
+  IF target IS NULL THEN RAISE EXCEPTION 'Compte enseignant confirmé introuvable'; END IF;
+
+  FOR item IN SELECT value FROM jsonb_array_elements(p_assignments) LOOP
+    IF jsonb_typeof(item)<>'object'
+       OR jsonb_typeof(item->'cls')<>'string'
+       OR jsonb_typeof(item->'subject')<>'string' THEN
+      RAISE EXCEPTION 'Affectation invalide';
+    END IF;
+    cls:=trim(item->>'cls'); subj:=trim(item->>'subject');
+    IF char_length(cls) NOT BETWEEN 1 AND 80 OR char_length(subj) NOT BETWEEN 1 AND 120 THEN
+      RAISE EXCEPTION 'Classe ou matière invalide';
+    END IF;
+    classes:=array_append(classes,cls);
+  END LOOP;
+
+  DELETE FROM public.edukongo_staff_classes WHERE school_id=p_school AND user_id=target;
+  DELETE FROM public.edukongo_staff_subjects WHERE school_id=p_school AND user_id=target;
+
+  INSERT INTO public.edukongo_staff_classes(school_id,user_id,cls)
+  SELECT p_school,target,x FROM (SELECT DISTINCT unnest(classes) x) q
+  ON CONFLICT DO NOTHING;
+  INSERT INTO public.edukongo_staff_subjects(school_id,user_id,cls,subject)
+  SELECT p_school,target,trim(value->>'cls'),trim(value->>'subject')
+  FROM jsonb_array_elements(p_assignments) AS entries(value)
+  ON CONFLICT DO NOTHING;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object('class',a.cls,'subject',a.subject)
+    ORDER BY a.cls,a.subject),'[]'::jsonb)
+  INTO result
+  FROM public.edukongo_staff_subjects a
+  WHERE a.school_id=p_school AND a.user_id=target;
+  RETURN result;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_staff_assignments_list(p_school uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE result jsonb;
+BEGIN
+  IF NOT public.edukongo_school_can_manage_staff(p_school) THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'email',u.email,'class',a.cls,'subject',a.subject
+  ) ORDER BY u.email,a.cls,a.subject),'[]'::jsonb)
+  INTO result
+  FROM public.edukongo_staff_subjects a
+  JOIN auth.users u ON u.id=a.user_id
+  WHERE a.school_id=p_school;
+  RETURN result;
+END
+$function$;
+
+REVOKE ALL ON FUNCTION public.edukongo_school_can_manage_staff(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_school_can_manage_staff(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_staff_list(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_list(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_staff_manage(uuid,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_manage(uuid,text,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_staff_assignments_set(uuid,text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_assignments_set(uuid,text,jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_staff_assignments_list(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_assignments_list(uuid) TO authenticated;
+
