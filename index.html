@@ -1477,6 +1477,42 @@ button:focus-visible,a:focus-visible{outline:3px solid #77a8ef!important;outline
 }
 </style>
 
+
+<style id="edukongo-command-center-2026">
+/* Tableau de bord professionnel : hiérarchie visuelle et accès opérationnels */
+.ek-command-center{margin:1.4rem 0 1.8rem;padding:clamp(1rem,2.2vw,1.5rem);background:linear-gradient(145deg,#fff 0%,#f7faff 100%);border:1px solid #dce6f2;border-radius:20px;box-shadow:0 12px 34px #193c8310}
+.ek-command-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.15rem}
+.ek-command-eyebrow{display:block;margin-bottom:.3rem;color:#28708b;font-size:.68rem;font-weight:850;letter-spacing:.15em}
+.ek-command-heading h2{margin:0;color:#172f52;font-size:clamp(1.35rem,2.3vw,1.8rem);letter-spacing:-.035em}
+.ek-command-heading p{margin:.35rem 0 0;color:#64748b;font-size:.9rem}
+.ek-command-date{flex:none;padding:.45rem .75rem;border:1px solid #dce6f2;border-radius:99px;background:#fff;color:#52647c;font-size:.78rem;font-weight:700}
+.ek-command-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.85fr);gap:1rem;align-items:stretch}
+.ek-action-panel,.ek-focus-panel{min-width:0;padding:1rem;background:#fff;border:1px solid #e1e8f1;border-radius:15px}
+.ek-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-bottom:.8rem}
+.ek-panel-heading h3{margin:0;color:#243d60;font-size:1rem}
+.ek-panel-heading>span{color:#718096;font-size:.72rem;font-weight:700}
+.ek-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.ek-quick-action{display:flex;align-items:center;gap:.7rem;min-width:0;min-height:76px;padding:.75rem .8rem;border:1px solid #e2eaf4;border-radius:12px;background:#fbfdff;color:#203956;text-decoration:none;transition:transform .16s,border-color .16s,background .16s,box-shadow .16s}
+.ek-quick-action:hover{transform:translateY(-2px);border-color:#9bb9df;background:#f2f7ff;box-shadow:0 7px 18px #1d4c8512}
+.ek-quick-action-icon{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:11px;background:#eaf2ff;color:#24599a}
+.ek-quick-action-icon svg{width:20px;height:20px}
+.ek-quick-action-copy{display:grid;gap:.18rem;min-width:0}
+.ek-quick-action-copy strong{font-size:.82rem;line-height:1.25}
+.ek-quick-action-copy small{color:#718096;font-size:.7rem;line-height:1.35}
+.ek-quick-action-arrow{margin-left:auto;color:#718096;font-size:1rem}
+.ek-focus-list{display:grid;gap:.55rem}
+.ek-focus-item{display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.7rem .75rem;border:1px solid #e7edf4;border-radius:11px;background:#fbfcfe;cursor:pointer;transition:border-color .15s,background .15s}
+.ek-focus-item:hover,.ek-focus-item:focus-visible{border-color:#9bb9df;background:#f4f8ff;outline:none}
+.ek-focus-item-copy{min-width:0}
+.ek-focus-item-copy strong{display:block;color:#263f60;font-size:.8rem}
+.ek-focus-item-copy p{margin:.18rem 0 0;color:#718096;font-size:.72rem;line-height:1.4}
+.ek-focus-state{flex:none;padding:.3rem .5rem;border-radius:99px;font-size:.65rem;font-weight:800;white-space:nowrap}
+.ek-focus-state.is-ready{background:#e8f6ef;color:#18734f}
+.ek-focus-state.is-pending{background:#fff3dc;color:#95600e}
+.ek-command-center+.attendance-alert,.ek-command-center+.sync-overview{margin-top:1rem}
+@media(max-width:850px){.ek-command-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.ek-command-heading{align-items:flex-start;flex-direction:column}.ek-command-date{align-self:flex-start}.ek-quick-actions{grid-template-columns:1fr}.ek-quick-action{min-height:68px}.ek-focus-item{align-items:flex-start;flex-direction:column}.ek-focus-state{align-self:flex-start}}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -3123,6 +3159,70 @@ function dashboard(){
   const topStudents=allowed(role).includes("Notes")?db.students.map(st=>({st,avg:average(st.id,"1")})).filter(x=>x.avg!==null)
     .sort((a,b)=>b.avg-a.avg).slice(0,5):[];
   const tiles=workspaceLauncher(allowed(role));
+  const quickActions=[
+    ["Inscrire un élève","Élèves","Créer un dossier et l’affecter à sa classe."],
+    ["Faire l’appel","Présences","Enregistrer les présences de la journée."],
+    ["Saisir les notes","Notes","Renseigner les résultats par matière."],
+    ["Enregistrer un paiement","Frais","Suivre les règlements et éditer les reçus."],
+    ["Préparer les bulletins","Bulletins","Consulter et imprimer les résultats."],
+    ["Programmer une activité","Calendrier et examens","Organiser les échéances scolaires."],
+    ["Signaler un incident","Incidents","Consigner un événement de vie scolaire."]
+  ].filter(([,name])=>permissions.includes(name)).slice(0,4);
+  const actionLinks=quickActions.map(([label,name,description])=>{
+    const link=$("a",{href:"#/rubrique/"+encodeURIComponent(name),className:"ek-quick-action"});
+    link.addEventListener("click",event=>{event.preventDefault();go(name)});
+    link.append($("span",{className:"ek-quick-action-icon"},icon(name)),
+      $("span",{className:"ek-quick-action-copy"},$("strong",{textContent:label}),$("small",{textContent:description})),
+      $("span",{className:"ek-quick-action-arrow","aria-hidden":"true",textContent:"→"}));
+    return link;
+  });
+  const focusItems=[];
+  if(canSeeAttendance){
+    focusItems.push({
+      title:"Appel du jour",
+      detail:todayMarks.length?present+" présent(s) · "+absent+" absent(s)": "Aucun appel enregistré pour aujourd’hui.",
+      state:todayMarks.length?"Suivi commencé":"À effectuer",
+      target:"Présences"
+    });
+  }
+  if(canSeeGrades){
+    const withoutResults=db.students.filter(st=>average(st.id,"1")===null).length;
+    focusItems.push({
+      title:"Résultats du trimestre 1",
+      detail:withoutResults?withoutResults+" élève(s) sans moyenne calculée.":"Les élèves ont une moyenne calculée.",
+      state:withoutResults?"À compléter":"À jour",
+      target:"Notes"
+    });
+  }
+  if(canSeeStudents){
+    focusItems.push({
+      title:"Dossiers des élèves",
+      detail:studentsCount+" dossier(s) réparti(s) dans "+new Set(db.students.map(st=>st.cls)).size+" classe(s).",
+      state:studentsCount?"Disponible":"À créer",
+      target:"Élèves"
+    });
+  }
+  const commandCenter=$("section",{className:"ek-command-center","aria-label":"Vue d’ensemble et actions rapides"},
+    $("div",{className:"ek-command-heading"},
+      $("div",{},$("span",{className:"ek-command-eyebrow",textContent:"CENTRE DE PILOTAGE"}),
+        $("h2",{textContent:"Vue d’ensemble"}),
+        $("p",{textContent:"Accédez directement aux opérations quotidiennes de votre établissement."})),
+      $("span",{className:"ek-command-date",textContent:new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})})),
+    $("div",{className:"ek-command-grid"},
+      $("section",{className:"ek-action-panel"},
+        $("div",{className:"ek-panel-heading"},$("h3",{textContent:"Actions rapides"}),$("span",{textContent:"Accès direct"})),
+        $("div",{className:"ek-quick-actions"},...(actionLinks.length?actionLinks:[$("p",{className:"sub",textContent:"Aucune action n’est disponible pour votre profil."})]))),
+      $("aside",{className:"ek-focus-panel"},
+        $("div",{className:"ek-panel-heading"},$("h3",{textContent:"À suivre"}),$("span",{textContent:String(focusItems.length)+" indicateur(s)"})),
+        $("div",{className:"ek-focus-list"},...(focusItems.length?focusItems.map(item=>{
+          const row=$("article",{className:"ek-focus-item"},
+            $("div",{className:"ek-focus-item-copy"},$("strong",{textContent:item.title}),$("p",{textContent:item.detail})),
+            $("span",{className:"ek-focus-state "+(item.state==="À effectuer"||item.state==="À compléter"||item.state==="À créer"?"is-pending":"is-ready"),textContent:item.state}));
+          row.addEventListener("click",()=>go(item.target));
+          row.setAttribute("role","button");row.setAttribute("tabindex","0");
+          row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();go(item.target)}});
+          return row;
+        }):[$("p",{className:"sub",textContent:"Aucun indicateur pour ce profil."})])))));
   let accessCard=null;
   if(role==="Directeur"){
     try{
@@ -3153,7 +3253,7 @@ function dashboard(){
       }
     }catch{}
   }
-  home.replaceChildren(homeBanner(),
+  home.replaceChildren(homeBanner(),commandCenter,
     ...(accessCard?[accessCard]:[]),
     ...(db.demo&&role==="Directeur"?[$("div",{className:"notice"},$("span",{textContent:"Vous consultez des données d’exemple."}),btn("Effacer les exemples",async()=>{if(confirm("Supprimer les élèves d’exemple et leurs données associées ?")){const ids=new Set(db.students.filter(s=>/^demo[0-9]+$/.test(s.id)).map(s=>s.id));db.students=db.students.filter(s=>!ids.has(s.id));db.grades=db.grades.filter(g=>!ids.has(g.sid));db.payments=db.payments.filter(p=>!ids.has(p.sid));for(const f of ["attendance","subjectAttendance"])for(const day of Object.values(db[f]??{}))for(const id of ids)delete day[id];delete db.demo;await save(false);closeWorkspacePage();dashboard()}}))]:[]),
     ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de "+absenceLimit()+" absences : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
