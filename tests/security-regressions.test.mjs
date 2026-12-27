@@ -32,3 +32,28 @@ test("la description de connexion propriétaire ne révèle pas l'adresse e-mail
   assert.match(app, /email\.value\.trim\(\)\.toLowerCase\(\)!==ownerEmail/);
   assert.match(app, /edukongo_platform_owner_check/);
 });
+
+const manualPaymentEdge = readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts", import.meta.url), "utf8");
+const otpPatch = readFileSync(new URL("../supabase/patches/20261227_manual_payment_otp_persistence_proposal.sql", import.meta.url), "utf8");
+
+test("la demande de paiement manuel transmet le montant choisi au RPC", () => {
+  assert.match(manualPaymentEdge, /p_amount: amount/);
+  assert.match(manualPaymentEdge, /\[2600, 5200\]\.includes\(amount\)/);
+});
+
+test("les échecs OTP sont renvoyés comme résultats structurés et non comme exceptions annulant l'UPDATE", () => {
+  assert.match(otpPatch, /set otp_attempts = v_attempts/);
+  assert.match(otpPatch, /status = case when v_attempts >= 5 then 'expired' else status end/);
+  assert.match(otpPatch, /'incorrect_code'/);
+  assert.match(otpPatch, /'too_many_attempts'/);
+  assert.match(otpPatch, /'expired'/);
+  assert.doesNotMatch(otpPatch, /raise exception 'Code incorrect'/i);
+  assert.match(manualPaymentEdge, /result\?\.success !== true/);
+  assert.match(manualPaymentEdge, /attempts_remaining/);
+});
+
+test("le succès OTP seul transmet la demande à la revue propriétaire", () => {
+  assert.match(otpPatch, /'success', true,[\s\S]*?'status', 'pending_owner_review'/);
+  assert.match(otpPatch, /created_by = auth\.uid\(\)/);
+  assert.match(otpPatch, /for update/i);
+});
