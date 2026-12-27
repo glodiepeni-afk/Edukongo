@@ -73,7 +73,7 @@ async function processCallback(raw: string, headers: Headers): Promise<Response>
       "https://api.openpay-cg.com/v1/transaction/status/" + encodeURIComponent(payload.reference),
       {
         headers: { "XO-API-KEY": apiKey, "Accept": "application/json" },
-        signal: AbortSignal.timeout(6500),
+        signal: AbortSignal.timeout(5500),
       },
     );
     verified = await verify.json().catch(() => null);
