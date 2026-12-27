@@ -3088,6 +3088,7 @@ views["Personnel en ligne"]=()=>{
     const list=await call("edukongo_staff_list",{p_school:cfg.id});
     const pending=await call("edukongo_staff_pending",{p_school:cfg.id});
     const devices=await call("edukongo_school_devices_list",{p_school:cfg.id});
+    const assignments=await call("edukongo_staff_assignments_list",{p_school:cfg.id});
     const reject=async mail=>{
       if(busy||!confirm("Refuser la demande de "+mail+" ?"))return;busy=true;
       try{await call("edukongo_staff_reject",{p_school:cfg.id,p_email:mail});await refresh();status.textContent="Demande refusée."}
@@ -3109,7 +3110,44 @@ views["Personnel en ligne"]=()=>{
         await refresh();
       }catch(e){status.textContent=e.message}finally{busy=false}
     };
+    const assignmentTeacher=select(list.filter(x=>x.role==="Enseignant").map(x=>[x.email,x.email]));
+    const assignmentArea=$("div");
+    const drawAssignments=()=>{
+      const mail=assignmentTeacher.value;
+      const existing=assignments.filter(x=>x.email===mail);
+      const classes=[...new Set([...db.students.map(x=>x.cls),...Object.keys(db.subjects??{})])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+      const blocks=classes.map(cls=>{
+        const assigned=existing.filter(x=>x.class===cls).map(x=>x.subject);
+        const classCheck=$("input",{type:"checkbox",checked:assigned.length>0});
+        const subjects=$("div",{className:"assignment-subjects"});
+        subjects.replaceChildren(...subjectsOf(cls).map(subject=>{
+          const box=$("input",{type:"checkbox",checked:assigned.includes(subject),disabled:!classCheck.checked});
+          box.dataset.assignmentClass=cls;box.dataset.assignmentSubject=subject;
+          return $("label",{className:"assignment-subject-option"},box,$("span",{textContent:subject}));
+        }));
+        classCheck.onchange=()=>subjects.querySelectorAll("input").forEach(x=>x.disabled=!classCheck.checked);
+        return $("section",{className:"assignment-class"},$("label",{className:"assignment-class-title"},classCheck,$("strong",{textContent:"Classe "+cls})),subjects);
+      });
+      assignmentArea.replaceChildren(...(classes.length?blocks:[$("p",{textContent:"Ajoutez d’abord des classes et des matières à l’établissement."})]));
+    };
+    assignmentTeacher.onchange=drawAssignments;
+    drawAssignments();
+    const saveAssignments=async()=>{
+      if(busy||!assignmentTeacher.value)return;
+      const chosen=[...assignmentArea.querySelectorAll("[data-assignment-subject]:checked")].map(x=>({cls:x.dataset.assignmentClass,subject:x.dataset.assignmentSubject}));
+      if(!chosen.length){status.textContent="Sélectionnez au moins une matière dans une classe autorisée.";return}
+      busy=true;status.textContent="Enregistrement des affectations…";
+      try{
+        await call("edukongo_staff_assignments_set",{p_school:cfg.id,p_email:assignmentTeacher.value,p_assignments:chosen});
+        status.textContent="Classes et matières autorisées enregistrées.";
+        await refresh();
+      }catch(e){status.textContent=e.message||"Impossible d’enregistrer les affectations."}
+      finally{busy=false}
+    };
     area.replaceChildren(
+      $("h3",{textContent:"Affecter les classes et matières des enseignants"}),
+      $("p",{textContent:"Un enseignant ne pourra consulter et modifier que les matières attribuées dans les classes sélectionnées. Une affectation vide signifie aucun accès pédagogique."}),
+      ...(list.some(x=>x.role==="Enseignant")?[field("Enseignant",assignmentTeacher),assignmentArea,btn("Enregistrer les affectations",saveAssignments)]:[$("p",{textContent:"Aucun compte enseignant autorisé pour le moment."})]),
       $("h3",{textContent:"Demandes en attente ("+pending.length+")"}),
       table(["E-mail","Rôle","",""],pending.map(x=>{const r=select(Object.keys(staffWritable).map(n=>[n,n]));
         return[x.email,r,btn("Approuver",()=>change(x.email,r.value)),btn("Refuser",()=>reject(x.email))]})),
