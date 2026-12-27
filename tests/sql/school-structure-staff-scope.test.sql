@@ -52,7 +52,7 @@ CREATE TABLE auth.users (
   raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb
 );
 CREATE OR REPLACE FUNCTION public.edukongo_platform_owner_check()
-RETURNS boolean LANGUAGE sql STABLE AS $ SELECT true $;
+RETURNS boolean LANGUAGE sql STABLE AS $owner$ SELECT true $owner$;
 CREATE OR REPLACE FUNCTION public.edukongo_platform_owner_audit_write(text,text,text,jsonb)
 RETURNS void LANGUAGE sql AS $$ SELECT $$;
 CREATE OR REPLACE FUNCTION public.edukongo_school_access_check(p_school uuid)
