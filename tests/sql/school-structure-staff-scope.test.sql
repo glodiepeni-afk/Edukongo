@@ -323,7 +323,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END
-$;
+$$;
 
 -- Promoter can manage school staff; only the initial school administrator can
 -- appoint another promoter/director.
