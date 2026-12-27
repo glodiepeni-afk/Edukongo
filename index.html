@@ -4907,5 +4907,46 @@ html.dark-theme button:not(.primary),html.dark-theme .btn:not(.primary){color:#e
 .preference-action{display:flex;align-items:center;gap:10px;margin:8px 0 18px}
 .preference-action button{min-height:44px;padding:10px 16px;border-radius:12px;font-weight:750;cursor:pointer}
 </style>
+
+<style id="edukongo-contrast-responsive-fix-2026">
+/* Correctifs ciblés : contraste, formulaires et petits écrans. Photos et animations conservées. */
+#win .module-page,#win .module-content,#win .module-hero,#win .workspace-category-list,
+#win .workspace-category-card,#win .table-wrap{min-width:0;max-width:100%;box-sizing:border-box}
+#win .table-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+#win input,#win select,#win textarea{max-width:100%;min-width:0;box-sizing:border-box}
+#win button,#home button{min-height:42px;touch-action:manipulation}
+#win img,#home img{max-width:100%;height:auto}
+#win :is(.form-grid,.fields-grid,.cards,.tiles){grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+html.dark-theme body.workspace-open #win.workspace-page .workspace-bar{background:#102238!important;color:#f1f5fb!important;border-color:#30445d!important}
+html.dark-theme body.workspace-open #win.workspace-page .workspace-bar :is(h1,h2,h3,p,span,small){color:#f1f5fb!important}
+html.dark-theme #win :is(.card,.panel,.box,.module-hero,.module-content,.module-page>section,
+.module-page>div,.form-section,.table-wrap,.stat-card,.teacher-fields,.class-page-heading,
+.workspace-category-card,.workspace-category-summary,.workspace-launch-card,details,fieldset){
+ background-color:#142338!important;color:#eaf1fa!important;border-color:#30445d!important
+}
+html.dark-theme #win :is(.card,.panel,.box,.module-hero,.module-content,.module-page>section,
+.module-page>div,.form-section,.table-wrap,.stat-card,.teacher-fields,.class-page-heading,
+.workspace-category-card,.workspace-category-summary,.workspace-launch-card,details,fieldset) :is(h1,h2,h3,h4,p,label,small,strong,span,li,summary,legend,th,td){
+ color:#eaf1fa!important
+}
+html.dark-theme #win :is(input,select,textarea){background:#0d1b2c!important;color:#f1f5fb!important;border-color:#526981!important}
+html.dark-theme #win :is(input,select,textarea)::placeholder{color:#aebed0!important;opacity:1}
+html.dark-theme #win :is(button:not(.primary),.btn:not(.primary)){background:#20354d!important;color:#f1f5fb!important;border-color:#526981!important}
+html.dark-theme #win :is(.muted,.subtle,.form-hint,.help-text){color:#bdcadd!important}
+html.dark-theme #win a{color:#9bcaff!important}
+html.dark-theme #win :focus-visible,html.dark-theme #home :focus-visible{outline:3px solid #f0c66b!important;outline-offset:2px}
+@media(max-width:760px){
+ body.workspace-open #win.workspace-page #main{width:100%!important;padding:10px!important}
+ #win .workspace-bar{gap:8px!important}
+ #win .workspace-bar h1,#win .workspace-bar h2{font-size:1.05rem!important}
+ #win :is(.form-grid,.fields-grid,.cards,.tiles){grid-template-columns:minmax(0,1fr)!important}
+ #win .table-wrap table{min-width:600px}
+}
+@media(max-width:420px){
+ #win .workspace-bar{padding:9px 10px!important}
+ #win .workspace-bar button{min-height:40px;padding:8px 10px!important}
+ #win :is(input,select,textarea){font-size:16px!important}
+}
+</style>
 </body>
 </html>
