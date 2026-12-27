@@ -2240,7 +2240,19 @@ function calendar(){
     const lines=[p.slogan,p.motto,p.address,p.phone,p.email].filter(Boolean).map(x=>"<p>"+safe(x)+"</p>").join("");
     const logo=p.logo?"<img class='logo' src='"+p.logo+"' alt='Logo'>":"",file=event.attachment;
     const preview=file&&file.data&&file.type==="application/pdf"?"<iframe class='doc' src='"+file.data+"'></iframe>":file&&file.type.startsWith("image/")?"<img class='preview' src='"+file.data+"' alt='Sujet joint'>":"<p class='note'>Pièce jointe : "+safe(file?.name||"Aucun fichier")+" — téléchargez le fichier joint pour consulter son contenu.</p>";
-    w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Sujet scolaire</title><style>body{font:14px Arial,sans-serif;color:#18263b;margin:28px}.head{display:flex;gap:18px;align-items:center;border-bottom:3px solid #294f83;padding-bottom:14px}.logo{max-width:90px;max-height:75px;object-fit:contain}.head p{margin:4px 0;color:#52647a}.meta{margin:22px 0;line-height:1.8}.doc{width:100%;height:75vh;border:0}.preview{display:block;max-width:100%;max-height:75vh;margin:20px auto}.note{padding:20px;background:#f2f5fa}@media print{body{margin:15mm}.doc{height:240mm}}</style><body><header class='head'>"+logo+"<div><h2>"+safe(db.school||"Établissement scolaire")+"</h2>"+lines+"</div></header><h1>"+safe(event.title)+"</h1><div class='meta'><b>Type :</b> "+safe(event.type)+"<br><b>Classe :</b> "+safe(event.cls)+"<br><b>Matière :</b> "+safe(event.subject)+"<br><b>Date :</b> "+safe(event.date)+"<br><b>Soumis par :</b> "+safe(event.submittedBy)+"</div><p>"+safe(event.description||"").replace(/\n/g,"<br>")+"</p>"+preview+"<scr"+"ipt>window.onload=()=>setTimeout(()=>window.print(),500)</scr"+"ipt></body></html>");
+    w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Sujet scolaire</title><style>body{font:14px Arial,sans-serif;color:#18263b;margin:28px}.head{display:flex;gap:18px;align-items:center;border-bottom:3px solid #294f83;padding-bottom:14px}.logo{max-width:90px;max-height:75px;object-fit:contain}.head p{margin:4px 0;color:#52647a}.meta{margin:22px 0;line-height:1.8}.doc{width:100%;height:75vh;border:0}.preview{display:block;max-width:100%;max-height:75vh;margin:20px auto}.note{padding:20px;background:#f2f5fa}@media print{body{margin:15mm}.doc{height:240mm}}</style><body><header class='head'>"+logo+"<div><h2>"+safe(db.school||"Établissement scolaire")+"</h2>"+lines+"</div></header><h1>"+safe(event.title)+"</h1><div class='meta'><b>Type :</b> "+safe(event.type)+"<br><b>Classe :</b> "+safe(event.cls)+"<br><b>Matière :</b> "+safe(event.subject)+"<br><b>Date :</b> "+safe(event.date)+"<br><b>Soumis par :</b> "+safe(event.submittedBy)+"</div><p>"+safe(event.description||"").replace(/\n/g,"<br>")+"</p>"+preview+"<scr"+"ipt>window.onload=()=>setTimeout(()=>window.print(),500)</scr"+"ipt><style id="edukongo-announcement-splash-integration">
+#edukongo-splash .splash-school-copy{width:min(100% - 28px,900px);max-height:94dvh;overflow:auto;padding:clamp(18px,3vw,34px);box-sizing:border-box}
+#edukongo-splash .splash-announcement{display:grid;gap:10px;width:100%;margin-top:10px;text-align:left;animation:ek-rise-in .65s .4s both}
+#edukongo-splash .splash-announcement-item{padding:clamp(12px,2vw,18px);border:1px solid #ffffff55;border-radius:16px;background:linear-gradient(145deg,#ffffff25,#071b356e);box-shadow:0 12px 30px #020d2535;backdrop-filter:blur(10px)}
+#edukongo-splash .splash-announcement-item>span{display:block;color:#f5d58a;font-size:.68rem;font-weight:900;letter-spacing:.14em}
+#edukongo-splash .splash-announcement-item h3{margin:7px 0;color:#fff;font-size:clamp(1.05rem,2.6vw,1.45rem);line-height:1.25}
+#edukongo-splash .splash-announcement-item p{margin:0;color:#f0f5fc;font-size:clamp(.88rem,1.8vw,1rem);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+#edukongo-splash .splash-announcement-item small{display:block;margin-top:10px;color:#f5d58a}
+#edukongo-splash .splash-announcement-item.is-alert{border-color:#f5d58a;box-shadow:0 0 0 1px #f5d58a35,0 12px 30px #020d2535}
+.ek-platform-message-preview{white-space:pre-wrap!important;overflow-wrap:anywhere;line-height:1.7!important}
+.ek-platform-message-card{animation:ek-soft-appear .45s ease both}
+@media(max-width:600px){#edukongo-splash .splash-school-copy{max-height:96dvh;padding:14px}}
+</style></body></html>");
     w.document.close();
   };
   const downloadSubject=event=>{const f=event.attachment;if(!f?.data)return;const a=document.createElement("a");a.href=f.data;a.download=f.name||"sujet";a.click();};
@@ -2793,49 +2805,28 @@ async function refreshPlatformMaintenance(){
  return platformMaintenance;
 }
 async function refreshSchoolAnnouncements(){
-  if(!role)return;
-  const cfg=centralCloud();if(!cfg)return;
-  try{
-    const rows=await cloudRequest(cfg.url,cfg.key,"","/rest/v1/rpc/edukongo_platform_public_announcements",{p_audience:"all"});
-    const messages=Array.isArray(rows)?rows:[],previous=home.querySelector("[data-platform-announcements]");
-    if(!messages.length){previous?.remove();return}
-    const logoSource=document.querySelector("header .school-logo");
-    const box=document.createElement("section");box.className="ek-platform-announcements";box.dataset.platformAnnouncements="true";box.setAttribute("aria-label","Messages de l’administration EduKongo");
-    box.append($("div",{className:"ek-platform-announcements-head"},$("span",{textContent:"INFORMATIONS DE LA PLATEFORME"}),$("strong",{textContent:"Messages et alertes"})));
-    for(const message of messages){
-      const alert=message.is_update_alert===true,article=document.createElement("article");
-      article.className="ek-platform-message-card"+(alert?" ek-platform-update-alert":"");
-      const identity=document.createElement("div");identity.className="ek-platform-message-identity";
-      if(logoSource){const mark=logoSource.cloneNode(true);mark.classList.add("ek-platform-message-logo");mark.removeAttribute("id");mark.alt="Logo EduKongo";identity.append(mark)}
-      const copy=document.createElement("div");copy.className="ek-platform-message-copy";
-      copy.append($("span",{className:"ek-platform-message-kind",textContent:alert?"ALERTE DE MISE À JOUR":"INFORMATION"}),$("h3",{textContent:message.title||"Information EduKongo"}));
-      identity.append(copy);
-      const action=document.createElement("button");action.type="button";action.className="ek-platform-open-message";action.textContent="Ouvrir le message";
-      action.addEventListener("click",()=>{
-        const viewer=document.createElement("section");viewer.className="ek-message-viewer";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label",message.title||"Message EduKongo");
-        const panel=document.createElement("div");panel.className="ek-message-viewer-panel";
-        const brand=document.createElement("div");brand.className="ek-message-viewer-brand";
-        if(logoSource){const mark=logoSource.cloneNode(true);mark.classList.add("ek-message-viewer-logo");mark.removeAttribute("id");mark.alt="Logo EduKongo";brand.append(mark)}
-        brand.append($("span",{className:"ek-message-viewer-kicker",textContent:alert?"ALERTE DE MISE À JOUR":"MESSAGE DE LA PLATEFORME"}),$("h2",{textContent:"EduKongo"}),$("p",{textContent:"by Francis Glodi Compagnie"}));
-        const prompt=$("p",{className:"ek-message-viewer-prompt",textContent:"Un message important vous est destiné."});
-        const openButton=document.createElement("button");openButton.type="button";openButton.className="ek-message-viewer-open";openButton.textContent="Ouvrir le message";
-        const content=document.createElement("div");content.className="ek-message-viewer-content";content.hidden=true;
-        content.append($("span",{className:"ek-platform-message-kind",textContent:alert?"ALERTE DE MISE À JOUR":"INFORMATION"}),$("h2",{textContent:message.title||"Information EduKongo"}),$("p",{className:"ek-message-viewer-body",textContent:message.body||""}));
-        const metadata=(message.created_at?new Date(message.created_at).toLocaleString("fr-FR"):"")+(alert&&message.expires_at?" · Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR"):"");
-        if(metadata)content.append($("small",{textContent:metadata}));
-        const close=document.createElement("button");close.type="button";close.className="ek-message-viewer-close";close.textContent="Retour à EduKongo";close.hidden=true;
-        const dismiss=()=>{viewer.remove();action.focus()};
-        close.addEventListener("click",dismiss);
-        viewer.addEventListener("click",e=>{if(e.target===viewer)dismiss()});
-        openButton.addEventListener("click",()=>{viewer.classList.add("is-opened");prompt.hidden=true;openButton.hidden=true;content.hidden=false;close.hidden=false;close.focus()});
-        panel.append(brand,prompt,openButton,content,close);viewer.append(panel);document.body.append(viewer);openButton.focus();
-      });
-      const meta=(message.created_at?new Date(message.created_at).toLocaleString("fr-FR"):"")+(alert&&message.expires_at?" · Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR"):"");
-      article.append(identity,$("p",{className:"ek-platform-message-preview",textContent:message.body||""}),...(meta?[$("small",{textContent:meta})]:[]),action);
-      box.append(article);
-    }
-    if(previous)previous.replaceWith(box);else home.insertBefore(box,home.firstChild);
-  }catch(error){console.warn("Chargement des messages de la plateforme impossible :",error)}
+ if(!role)return;const cfg=centralCloud();if(!cfg)return;
+ try{
+  const rows=await cloudRequest(cfg.url,cfg.key,"","/rest/v1/rpc/edukongo_platform_public_announcements",{p_audience:"all"});
+  const messages=Array.isArray(rows)?rows:[];window.__edukongoPlatformMessages=messages;
+  if(typeof window.__edukongoShowAnnouncements==="function")window.__edukongoShowAnnouncements(messages);
+  const previous=home.querySelector("[data-platform-announcements]");
+  if(!messages.length){previous?.remove();return}
+  const box=document.createElement("section");box.className="ek-platform-announcements";box.dataset.platformAnnouncements="true";box.setAttribute("aria-label","Messages de l’administration EduKongo");
+  box.append($("div",{className:"ek-platform-announcements-head"},$("span",{textContent:"INFORMATIONS DE LA PLATEFORME"}),$("strong",{textContent:"Messages et alertes"})));
+  const logoSource=document.querySelector("header .school-logo");
+  for(const message of messages){
+   const alert=message.is_update_alert===true,article=document.createElement("article");article.className="ek-platform-message-card"+(alert?" ek-platform-update-alert":"");
+   const identity=document.createElement("div");identity.className="ek-platform-message-identity";
+   if(logoSource){const mark=logoSource.cloneNode(true);mark.classList.add("ek-platform-message-logo");mark.removeAttribute("id");mark.alt="Logo EduKongo";identity.append(mark)}
+   const copy=document.createElement("div");copy.className="ek-platform-message-copy";
+   copy.append($("span",{className:"ek-platform-message-kind",textContent:alert?"ALERTE DE MISE À JOUR":"INFORMATION"}),$("h3",{textContent:message.title||"Information EduKongo"}));identity.append(copy);
+   const body=$("p",{className:"ek-platform-message-preview",textContent:message.body||""});body.style.webkitLineClamp="unset";body.style.display="block";body.style.overflow="visible";
+   const meta=(message.created_at?new Date(message.created_at).toLocaleString("fr-FR"):"")+(alert&&message.expires_at?" · Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR"):"");
+   article.append(identity,body,...(meta?[$("small",{textContent:meta})]:[]));box.append(article);
+  }
+  if(previous)previous.replaceWith(box);else home.insertBefore(box,home.firstChild);
+ }catch(error){console.warn("Chargement des messages de la plateforme impossible :",error)}
 }
 const cloudAuth=async(h,k,email,password)=>{
   const session=await cloudRequest(h,k,"","/auth/v1/token?grant_type=password",{email,password});
@@ -4805,11 +4796,15 @@ void boot().catch(error=>{
   const secondLogo=logo.cloneNode(true);secondLogo.classList.add("splash-second-logo");secondLogo.setAttribute("aria-hidden","true");
   const title=document.createElement("h2");title.textContent="EduKongo";const byline=document.createElement("p");byline.className="splash-byline";byline.textContent="by Francis Glodi Compagnie";
   const motto=document.createElement("p");motto.className="splash-school-motto";motto.textContent="Une nouvelle vision pour la gestion scolaire";
-  copy.append(secondLogo,title,byline,motto);second.append(photo,shade,copy);splash.append(first,second);document.body.append(splash);
+  const announcement=document.createElement("div");announcement.className="splash-announcement";announcement.hidden=true;
+  copy.append(secondLogo,title,byline,motto,announcement);second.append(photo,shade,copy);splash.append(first,second);document.body.append(splash);
+  const showAnnouncements=messages=>{announcement.replaceChildren();if(!Array.isArray(messages)||!messages.length){announcement.hidden=true;return}announcement.hidden=false;messages.forEach(message=>{const item=document.createElement("article");item.className="splash-announcement-item"+(message.is_update_alert===true?" is-alert":"");const label=document.createElement("span");label.textContent=message.is_update_alert===true?"ALERTE DE MISE À JOUR":"MESSAGE DE LA PLATEFORME";const heading=document.createElement("h3");heading.textContent=message.title||"Information EduKongo";const body=document.createElement("p");body.textContent=message.body||"";item.append(label,heading,body);if(message.is_update_alert===true&&message.expires_at){const expiry=document.createElement("small");expiry.textContent="Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR");item.append(expiry)}announcement.append(item)})};
+  window.__edukongoShowAnnouncements=showAnnouncements;showAnnouncements(window.__edukongoPlatformMessages||[]);
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches,firstDelay=reduced?350:1300,secondDelay=reduced?450:1900;
-  window.setTimeout(()=>splash.classList.add("show-school"),firstDelay);window.setTimeout(()=>{splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),reduced?80:500)},firstDelay+secondDelay);
-  // Sécurité anti-écran bloqué : le splash ne peut jamais rester au-dessus de l’app.
-  window.setTimeout(()=>{if(splash.isConnected)splash.remove()},6500);
+  window.setTimeout(()=>splash.classList.add("show-school"),firstDelay);let finished=false;
+  const finishWhenReady=()=>{if(finished||!splash.isConnected)return;if(document.readyState!=="complete"||!document.querySelector("main"))return;finished=true;splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),reduced?80:500)};
+  window.setTimeout(finishWhenReady,firstDelay+secondDelay);window.addEventListener("load",()=>window.setTimeout(finishWhenReady,250),{once:true});
+  window.setTimeout(()=>{if(splash.isConnected)finishWhenReady()},12000);
 })();
 </script>
 
