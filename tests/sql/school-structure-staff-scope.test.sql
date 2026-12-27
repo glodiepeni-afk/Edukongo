@@ -157,8 +157,8 @@ BEGIN
   IF jsonb_array_length(snapshot#>'{data,students}')<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned class students'; END IF;
   IF jsonb_array_length(snapshot#>'{data,grades}')<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned subject grades'; END IF;
   IF (snapshot#>'{data,grades,0,subject}')::text<>'"Français"' THEN RAISE EXCEPTION 'Unexpected subject in teacher grade payload'; END IF;
-  IF jsonb_object_length(snapshot#>'{data,subjectAttendance}')<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned subject attendance'; END IF;
-  IF jsonb_object_length(snapshot#>'{data,attendance,2026-12-27}')<>1 THEN RAISE EXCEPTION 'Teacher must see attendance only for assigned class students'; END IF;
+  IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,subjectAttendance}'))<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned subject attendance'; END IF;
+  IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,attendance,2026-12-27}'))<>1 THEN RAISE EXCEPTION 'Teacher must see attendance only for assigned class students'; END IF;
 
   SELECT version INTO current_version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001';
   BEGIN
