@@ -910,6 +910,39 @@ input.code-entry-input{
 }
 input.code-entry-input:focus{outline:3px solid color-mix(in srgb,var(--accent) 25%,transparent)!important;outline-offset:1px!important}
 @media(max-width:650px){input.code-entry-input{min-height:72px!important;font-size:1.7rem!important;letter-spacing:.25em!important}}
+
+/* Correctif global des champs mot de passe/code : le champ occupe toute la largeur,
+   tandis que le bouton d’affichage reste un petit bouton icône. */
+.auth-panel label:has(.secret-field),
+.route-page label:has(.secret-field),
+label:has(> .secret-field){
+  display:flex!important;width:100%!important;max-width:100%!important;min-width:0!important;
+}
+.secret-field{
+  display:flex!important;align-items:center!important;gap:.5rem!important;
+  width:100%!important;max-width:none!important;min-width:0!important;flex:1 1 100%!important;
+}
+.secret-field input{
+  display:block!important;flex:1 1 0%!important;width:0!important;
+  min-width:0!important;max-width:none!important;box-sizing:border-box!important;
+}
+.secret-field .reveal-secret{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 42px!important;width:42px!important;min-width:42px!important;max-width:42px!important;
+  height:42px!important;min-height:42px!important;padding:0!important;
+  overflow:hidden!important;font-size:0!important;line-height:0!important;
+}
+.secret-field .reveal-secret::before{
+  display:block!important;content:"◉"!important;font-size:1.05rem!important;line-height:1!important;
+}
+.secret-field .reveal-secret[aria-pressed="true"]::before{content:"◎"!important}
+@media(max-width:650px){
+  .auth-panel label:has(.secret-field),.route-page label:has(.secret-field),
+  label:has(> .secret-field){width:100%!important;max-width:100%!important}
+  .secret-field{width:100%!important;max-width:100%!important}
+  .secret-field input{width:0!important;min-width:0!important}
+}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 
