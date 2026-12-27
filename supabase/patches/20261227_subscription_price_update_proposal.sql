@@ -309,7 +309,7 @@ begin
   else
     update public.edukongo_payment_orders
       set status='pending',raw_callback=coalesce(p_payload,'{}'::jsonb),updated_at=now()
-      where id=v_order.id and status<>'success';
+      where id=v_order.id and status in ('created','pending');
   end if;
   return jsonb_build_object('received',true,'order_id',v_order.id,'status',p_status,'plan_months',v_order.plan_months);
 end
