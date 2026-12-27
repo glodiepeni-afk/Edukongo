@@ -160,6 +160,19 @@ BEGIN
 END
 $;
 
+-- A regular teacher must not gain staff-management powers.
+DO $
+BEGIN
+  BEGIN
+    PERFORM public.edukongo_staff_manage(
+      '00000000-0000-0000-0000-000000000001','teacher2@example.test','Caissier'
+    );
+    RAISE EXCEPTION 'Teacher unexpectedly managed school staff';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$;
+
 -- No assignments means no pedagogical student data.
 DO $
 DECLARE snapshot jsonb;
