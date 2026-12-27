@@ -1,10 +1,10 @@
 -- EduKongo : migration du paiement mensuel vers le paiement trimestriel.
--- Tarif trimestriel : 4 800 FCFA pour 3 mois.
+-- Tarif trimestriel : 2 600 FCFA pour 3 mois.
 -- Les anciennes commandes à 1 600 FCFA restent validables pendant leur traitement.
 begin;
 alter table public.edukongo_payment_orders alter column amount set default 2600;
 alter table public.edukongo_payment_orders drop constraint if exists edukongo_payment_orders_amount_check;
-alter table public.edukongo_payment_orders add constraint edukongo_payment_orders_amount_check check (amount in (1600,2600));
+alter table public.edukongo_payment_orders add constraint edukongo_payment_orders_amount_check check (amount in (1600,2600,4800));
 alter table public.edukongo_manual_payment_requests alter column amount set default 2600;
 alter table public.edukongo_manual_payment_requests drop constraint if exists edukongo_manual_payment_requests_amount_check;
 alter table public.edukongo_manual_payment_requests add constraint edukongo_manual_payment_requests_amount_check check (amount in (1600,2600));
