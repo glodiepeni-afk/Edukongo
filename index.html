@@ -899,6 +899,17 @@ body.workspace-open>header,body.workspace-open>nav,body.workspace-open>main>#app
     min-height:68px!important;font-size:1.6rem!important;letter-spacing:.25em!important;
   }
 }
+
+/* Saisie des codes d'accès et de vérification : grande zone visible. */
+input.code-entry-input{
+ box-sizing:border-box!important;display:block!important;width:100%!important;max-width:100%!important;
+ min-width:0!important;min-height:68px!important;padding:1rem 1.15rem!important;
+ font-size:1.55rem!important;font-weight:750!important;letter-spacing:.22em!important;
+ text-align:center!important;border:2px solid var(--accent)!important;border-radius:13px!important;
+ background:var(--surface)!important;color:var(--ink)!important;
+}
+input.code-entry-input:focus{outline:3px solid color-mix(in srgb,var(--accent) 25%,transparent)!important;outline-offset:1px!important}
+@media(max-width:650px){input.code-entry-input{min-height:72px!important;font-size:1.7rem!important;letter-spacing:.25em!important}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 
@@ -2564,7 +2575,7 @@ async function installStaff(container){
   let saved={};try{saved=JSON.parse(rawStore.getItem("edukongo.staff.connection"))??{}}catch{}
   const url=input({type:"url",value:centralCloud()?.url??saved.url??"",placeholder:"https://projet.supabase.co"}),
     key=input({value:centralCloud()?.key??saved.key??"",placeholder:"Clé publique"}),
-    email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),vaultCode=input({type:"password",minLength:6,autocomplete:"off"}),
+    email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),vaultCode=input({type:"password",minLength:6,autocomplete:"off",className:"code-entry-input",placeholder:"Code de l’école"}),
     status=$("p",{role:"status"}),step=$("div");
   let busy=false,cloudSession=null;
   const prefixFor=id=>id==="legacy"?"":"edukongo.tenant."+id+".";
@@ -2880,7 +2891,7 @@ views["Abonnement"]=()=>{
   const manualProvider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]);
   const manualPhone=input({type:"tel",placeholder:"242XXXXXXXXX",inputMode:"numeric",pattern:"242[0-9]{9}"});
   const manualReference=input({type:"text",placeholder:"Référence exacte du transfert",maxLength:120});
-  const manualCode=input({type:"text",inputMode:"numeric",placeholder:"Code à 6 chiffres",maxLength:6});
+  const manualCode=input({type:"text",inputMode:"numeric",placeholder:"Code à 6 chiffres",maxLength:6,className:"code-entry-input"});
   const manualStatus=$("p",{role:"status"});
   const manualRequest=form(async()=>{
     if(busy)return;
@@ -3454,8 +3465,7 @@ function schoolEnrollment(container){
 function platformAdmin(container){
   const cfg=centralCloud();
   if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
-  const ownerEmail="glodiepeni@gmail.com";
-  const email=input({type:"email",autocomplete:"username",value:ownerEmail}),
+  const email=input({type:"email",autocomplete:"off",placeholder:"Adresse e-mail administrateur"}),
     pass=input({type:"password",autocomplete:"current-password"}),
     status=$("p",{role:"status",className:"admin-status"}),
     loginCard=$("section",{className:"admin-login-card"}),
