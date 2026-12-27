@@ -1,15 +1,12 @@
 \set ON_ERROR_STOP on
 
--- Disposable PostgreSQL schema contract checks.
--- These tests validate the proposed schema objects; they do NOT prove that
--- teacher read/write payloads are filtered. That remains a release blocker.
 CREATE SCHEMA auth;
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon; END IF;
 END
-$;
+$$;
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid
@@ -18,7 +15,8 @@ $$;
 CREATE TABLE public.edukongo_schools (
   id uuid PRIMARY KEY,
   name text NOT NULL,
-  data jsonb NOT NULL DEFAULT '{}'::jsonb
+  data jsonb NOT NULL DEFAULT '{}'::jsonb,
+  version bigint NOT NULL DEFAULT 1
 );
 CREATE TABLE public.edukongo_school_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -50,44 +48,108 @@ CREATE TABLE public.edukongo_staff_classes (
 CREATE TABLE auth.users (
   id uuid PRIMARY KEY,
   email text,
-  email_confirmed_at timestamptz
+  email_confirmed_at timestamptz,
+  raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb
 );
 CREATE OR REPLACE FUNCTION public.edukongo_platform_owner_check()
 RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
 CREATE OR REPLACE FUNCTION public.edukongo_platform_owner_audit_write(text,text,text,jsonb)
 RETURNS void LANGUAGE sql AS $$ SELECT $$;
+CREATE OR REPLACE FUNCTION public.edukongo_school_access_check(p_school uuid)
+RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{"allowed":true}'::jsonb $$;
 
 \ir ../../supabase/patches/20261227_school_structure_and_staff_scope_proposal.sql
 
 DO $$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid='public.edukongo_school_requests'::regclass
-      AND conname='edukongo_school_requests_school_type_check'
-  ) THEN RAISE EXCEPTION 'School type constraint was not created'; END IF;
-
-  IF to_regclass('public.edukongo_staff_subjects') IS NULL THEN
-    RAISE EXCEPTION 'Teacher subject assignment table was not created';
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.edukongo_school_requests'::regclass AND conname='edukongo_school_requests_school_type_check') THEN
+    RAISE EXCEPTION 'School type constraint missing';
   END IF;
-
-  IF (SELECT relrowsecurity FROM pg_class WHERE oid='public.edukongo_staff_subjects'::regclass) IS NOT TRUE THEN
-    RAISE EXCEPTION 'Teacher subject assignment table must have RLS enabled';
-  END IF;
-
+  IF to_regclass('public.edukongo_staff_subjects') IS NULL THEN RAISE EXCEPTION 'Teacher subject assignment table missing'; END IF;
+  IF (SELECT relrowsecurity FROM pg_class WHERE oid='public.edukongo_staff_subjects'::regclass) IS NOT TRUE THEN RAISE EXCEPTION 'RLS must be enabled'; END IF;
   IF has_table_privilege('authenticated','public.edukongo_staff_subjects','SELECT')
      OR has_table_privilege('authenticated','public.edukongo_staff_subjects','INSERT')
      OR has_table_privilege('authenticated','public.edukongo_staff_subjects','UPDATE')
      OR has_table_privilege('authenticated','public.edukongo_staff_subjects','DELETE') THEN
-    RAISE EXCEPTION 'Authenticated role must not access assignment table directly';
-  END IF;
-
-  IF to_regprocedure('public.edukongo_request_school(text,text)') IS NULL
-     OR to_regprocedure('public.edukongo_staff_assignments_set(uuid,text,jsonb)') IS NULL
-     OR to_regprocedure('public.edukongo_staff_assignments_list(uuid)') IS NULL THEN
-    RAISE EXCEPTION 'Expected school/assignment RPC signature is missing';
+    RAISE EXCEPTION 'Authenticated users must not access assignment table directly';
   END IF;
 END
 $$;
 
-SELECT 'School structure and teacher assignment schema checks passed' AS result;
+INSERT INTO public.edukongo_schools(id,name,data,version) VALUES
+('00000000-0000-0000-0000-000000000001','École Test',
+ jsonb_build_object(
+   'school','École Test',
+   'students',jsonb_build_array(
+     jsonb_build_object('id','s1','cls','CP1','name','Élève A'),
+     jsonb_build_object('id','s2','cls','CP2','name','Élève B')
+   ),
+   'attendance',jsonb_build_object('2026-12-27',jsonb_build_object('s1',true,'s2',false)),
+   'subjectAttendance',jsonb_build_object(
+     '2026-12-27|CP1|Français',jsonb_build_object('s1',true),
+     '2026-12-27|CP2|Mathématiques',jsonb_build_object('s2',true)
+   ),
+   'grades',jsonb_build_array(
+     jsonb_build_object('sid','s1','term','1','subject','Français','composition',15),
+     jsonb_build_object('sid','s2','term','1','subject','Mathématiques','composition',18)
+   ),
+   'subjects',jsonb_build_object('CP1',jsonb_build_array('Français','Mathématiques')),
+   'payments',jsonb_build_array()
+ ),1);
+
+INSERT INTO auth.users(id,email,email_confirmed_at) VALUES
+('00000000-0000-0000-0000-000000000010','admin@example.test',now()),
+('00000000-0000-0000-0000-000000000011','teacher@example.test',now());
+INSERT INTO public.edukongo_school_admins VALUES
+('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010');
+INSERT INTO public.edukongo_staff VALUES
+('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011','Enseignant');
+
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000010',false);
+SELECT public.edukongo_staff_assignments_set(
+ '00000000-0000-0000-0000-000000000001',
+ 'teacher@example.test',
+ '[{"cls":"CP1","subject":"Français"}]'::jsonb
+);
+
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000011',false);
+
+DO $$
+DECLARE snapshot jsonb; result jsonb; current_version bigint;
+BEGIN
+  snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
+  IF jsonb_array_length(snapshot#>'{data,students}')<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned class students'; END IF;
+  IF jsonb_array_length(snapshot#>'{data,grades}')<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned subject grades'; END IF;
+  IF (snapshot#>'{data,grades,0,subject}')::text<>'"Français"' THEN RAISE EXCEPTION 'Unexpected subject in teacher grade payload'; END IF;
+  IF jsonb_object_length(snapshot#>'{data,subjectAttendance}')<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned subject attendance'; END IF;
+  IF jsonb_object_length(snapshot#>'{data,attendance,2026-12-27}')<>1 THEN RAISE EXCEPTION 'Teacher must see attendance only for assigned class students'; END IF;
+
+  SELECT version INTO current_version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001';
+  BEGIN
+    PERFORM public.edukongo_staff_write(
+      '00000000-0000-0000-0000-000000000001',current_version,
+      '{"grades":[{"sid":"s2","term":"1","subject":"Mathématiques","composition":19}]}'::jsonb
+    );
+    RAISE EXCEPTION 'Out-of-scope grade write unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  SELECT version INTO current_version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001';
+  BEGIN
+    PERFORM public.edukongo_staff_write(
+      '00000000-0000-0000-0000-000000000001',current_version,
+      '{"subjects":{"CP1":["Fraude"]}}'::jsonb
+    );
+    RAISE EXCEPTION 'Teacher subject catalog write unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  result := public.edukongo_staff_write(
+    '00000000-0000-0000-0000-000000000001',current_version,
+    '{"grades":[{"sid":"s1","term":"1","subject":"Français","composition":16}]}'::jsonb
+  );
+  IF jsonb_array_length(result#>'{data,grades}')<>1 THEN RAISE EXCEPTION 'Valid assigned grade write did not return scoped data'; END IF;
+END
+$$;
+
+SELECT 'School type, assignment privacy, teacher read/write scope checks passed' AS result;
