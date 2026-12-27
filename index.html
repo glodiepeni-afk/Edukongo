@@ -3819,18 +3819,26 @@ function schoolEnrollment(container){
   const refresh=async()=>{
     const requests=await rpc(token,"edukongo_my_school_requests");
     const name=input({minLength:3,maxLength:120,autocomplete:"organization",placeholder:"Ex. : École Les Pionniers"});
+    const schoolType=select([
+      ["primaire","École primaire uniquement"],
+      ["secondaire","Établissement secondaire"],
+      ["college","Collège uniquement"],
+      ["lycee","Lycée uniquement"],
+      ["complexe","Complexe scolaire"]
+    ]);
     const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
+    const schoolTypeLabels={primaire:"École primaire",secondaire:"Établissement secondaire",college:"Collège",lycee:"Lycée",complexe:"Complexe scolaire"};
     area.replaceChildren($("section",{className:"enrollment-next-step"},
       $("h3",{textContent:"2. Inscrire votre établissement"}),
       $("p",{textContent:"Indiquez le nom officiel de votre école. Votre demande sera transmise à l’administration EduKongo."}),
       form(async()=>{
         if(busy||name.value.trim().length<3){status.textContent="Saisissez le nom de l’école (3 caractères minimum).";return}
         busy=true;status.textContent="Envoi de votre demande…";
-        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim()});await refresh();status.textContent="Votre demande a bien été enregistrée."}
+        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim(),p_school_type:schoolType.value});await refresh();status.textContent="Votre demande a bien été enregistrée."}
         catch(e){status.textContent=e.message||"Impossible d’envoyer la demande."}finally{busy=false}
-      },"Envoyer ma demande",field("Nom officiel de l’école",name))),
+      },"Envoyer ma demande",field("Nom officiel de l’école",name),field("Type d’établissement",schoolType))),
       $("section",{className:"enrollment-requests"},$("h3",{textContent:"Suivi de mes demandes"}),
-      ...(requests.length?requests.map(r=>$("p",{className:"request-status"},$("strong",{textContent:r.name})," · "+(labels[r.status]??r.status),
+      ...(requests.length?requests.map(r=>$("p",{className:"request-status"},$("strong",{textContent:r.name})," · "+(schoolTypeLabels[r.school_type]??"Type non précisé")," · "+(labels[r.status]??r.status),
         ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[]))):[$("p",{className:"sub",textContent:"Aucune demande envoyée pour le moment."})])));
   };
   const showSignup=()=>{
@@ -4340,6 +4348,13 @@ function renderAuth(mode="signin"){
       pass=input({name:"edukongo-local-secret",type:"password",minLength:6,autocomplete:"current-password",autocapitalize:"off",spellcheck:false}),
       code=input({name:"edukongo-school-unlock-code",type:"password",minLength:6,autocomplete:"new-password",autocapitalize:"off",spellcheck:false}),
       name=input({placeholder:"Nom de l’école",maxLength:100}),
+      schoolTypeLocal=select([
+        ["primaire","École primaire uniquement"],
+        ["secondaire","Établissement secondaire"],
+        ["college","Collège uniquement"],
+        ["lycee","Lycée uniquement"],
+        ["complexe","Complexe scolaire"]
+      ]),
       kind=select(Object.keys(RIGHTS).filter(r=>r!=="Directeur").map(r=>[r,r])),
       status=$("p",{role:"status",className:"auth-status"});
     let busy=false;
@@ -4355,7 +4370,7 @@ function renderAuth(mode="signin"){
           const account={nom:n,prenom:pn,role:"Directeur",salt,hash:await derive(pass.value,salt)};
           const schoolCode={salt:cs,hash:await derive(code.value,cs)};
           const prefix="edukongo.tenant."+id+".";
-          rawStore.setItem(prefix+"edukongo.gestion.v1",JSON.stringify({school,students:[],attendance:{},grades:[],payments:[]}));
+          rawStore.setItem(prefix+"edukongo.gestion.v1",JSON.stringify({school,schoolType:schoolTypeLocal.value,students:[],attendance:{},grades:[],payments:[],schoolProfile:{managerTitle:"Directeur"}}));
           rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
           rawStore.setItem(prefix+"edukongo.code",JSON.stringify(schoolCode));
           writeRegistry([...schools,{id,name:school}]);selectSchool(id);return;
@@ -4385,7 +4400,7 @@ function renderAuth(mode="signin"){
       }catch(e){status.textContent=e?.message||"Impossible d’enregistrer ou de lire les données sur cet appareil."}
       finally{busy=false}
     };
-    const fields=[...(mode==="school"?[field("Nom de la nouvelle école",name)]:[]),
+    const fields=[...(mode==="school"?[field("Nom de la nouvelle école",name),field("Type d’établissement",schoolTypeLocal)]:[]),
       field("Nom",nom),field("Prénom",prenom),field("Mot de passe (6 caractères minimum)",visibleSecret(pass)),
       ...(mode==="staff"?[field("Rôle",kind),field("Code donné par le directeur",visibleSecret(code))]:[]),
       ...(mode==="signin"?[field("Code de l’établissement",visibleSecret(code))]:[]),
