@@ -1508,8 +1508,8 @@ const field=(t,el)=>{
   return $("label",{},t,el);
 };
 const input=(props={})=>$("input",{required:true,...props});
-const visibleSecret=el=>{const toggle=$("button",{type:"button",className:"reveal-secret",textContent:"Afficher", "aria-label":"Afficher le code ou le mot de passe","aria-pressed":"false"});
-  toggle.onclick=()=>{const visible=el.type==="password";el.type=visible?"text":"password";toggle.textContent=visible?"Masquer":"Afficher";toggle.setAttribute("aria-pressed",String(visible))};
+const visibleSecret=el=>{const toggle=$("button",{type:"button",className:"reveal-secret",textContent:"◉", "aria-label":"Afficher le code ou le mot de passe","aria-pressed":"false",title:"Afficher le code"});
+  toggle.onclick=()=>{const visible=el.type==="password";el.type=visible?"text":"password";toggle.textContent="◉";toggle.title=visible?"Masquer le code":"Afficher le code";toggle.setAttribute("aria-label",visible?"Masquer le code ou le mot de passe":"Afficher le code ou le mot de passe");toggle.setAttribute("aria-pressed",String(visible))};
   return $("span",{className:"secret-field"},el,toggle)};
 const select=items=>$("select",{},...items.map(([value,textContent])=>$("option",{value,textContent})));
 const table=(head,rows)=>$("div",{className:"wrap"},$("table",{},$("tr",{},...head.map(h=>$("th",{textContent:h}))),...rows.map(r=>$("tr",{},...r.map(c=>$("td",{},c))))));
@@ -2048,7 +2048,16 @@ function calendar(){
     const lines=[p.slogan,p.motto,p.address,p.phone,p.email].filter(Boolean).map(x=>"<p>"+safe(x)+"</p>").join("");
     const logo=p.logo?"<img class='logo' src='"+p.logo+"' alt='Logo'>":"",file=event.attachment;
     const preview=file&&file.data&&file.type==="application/pdf"?"<iframe class='doc' src='"+file.data+"'></iframe>":file&&file.type.startsWith("image/")?"<img class='preview' src='"+file.data+"' alt='Sujet joint'>":"<p class='note'>Pièce jointe : "+safe(file?.name||"Aucun fichier")+" — téléchargez le fichier joint pour consulter son contenu.</p>";
-    w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Sujet scolaire</title><style>body{font:14px Arial,sans-serif;color:#18263b;margin:28px}.head{display:flex;gap:18px;align-items:center;border-bottom:3px solid #294f83;padding-bottom:14px}.logo{max-width:90px;max-height:75px;object-fit:contain}.head p{margin:4px 0;color:#52647a}.meta{margin:22px 0;line-height:1.8}.doc{width:100%;height:75vh;border:0}.preview{display:block;max-width:100%;max-height:75vh;margin:20px auto}.note{padding:20px;background:#f2f5fa}@media print{body{margin:15mm}.doc{height:240mm}}</style><body><header class='head'>"+logo+"<div><h2>"+safe(db.school||"Établissement scolaire")+"</h2>"+lines+"</div></header><h1>"+safe(event.title)+"</h1><div class='meta'><b>Type :</b> "+safe(event.type)+"<br><b>Classe :</b> "+safe(event.cls)+"<br><b>Matière :</b> "+safe(event.subject)+"<br><b>Date :</b> "+safe(event.date)+"<br><b>Soumis par :</b> "+safe(event.submittedBy)+"</div><p>"+safe(event.description||"").replace(/\n/g,"<br>")+"</p>"+preview+"<scr"+"ipt>window.onload=()=>setTimeout(()=>window.print(),500)</scr"+"ipt></body></html>");
+    w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Sujet scolaire</title><style>body{font:14px Arial,sans-serif;color:#18263b;margin:28px}.head{display:flex;gap:18px;align-items:center;border-bottom:3px solid #294f83;padding-bottom:14px}.logo{max-width:90px;max-height:75px;object-fit:contain}.head p{margin:4px 0;color:#52647a}.meta{margin:22px 0;line-height:1.8}.doc{width:100%;height:75vh;border:0}.preview{display:block;max-width:100%;max-height:75vh;margin:20px auto}.note{padding:20px;background:#f2f5fa}@media print{body{margin:15mm}.doc{height:240mm}}</style><body><header class='head'>"+logo+"<div><h2>"+safe(db.school||"Établissement scolaire")+"</h2>"+lines+"</div></header><h1>"+safe(event.title)+"</h1><div class='meta'><b>Type :</b> "+safe(event.type)+"<br><b>Classe :</b> "+safe(event.cls)+"<br><b>Matière :</b> "+safe(event.subject)+"<br><b>Date :</b> "+safe(event.date)+"<br><b>Soumis par :</b> "+safe(event.submittedBy)+"</div><p>"+safe(event.description||"").replace(/\n/g,"<br>")+"</p>"+preview+"<scr"+"ipt>window.onload=()=>setTimeout(()=>window.print(),500)</scr"+"ipt><style id="edukongo-compact-secret-field">
+/* Le bouton d’affichage du code reste discret et laisse la largeur au champ de saisie. */
+.secret-field{display:flex;align-items:center;gap:.3rem;width:100%;max-width:100%;min-width:0}
+.secret-field input{flex:1 1 auto;width:100%;min-width:0}
+.secret-field .reveal-secret{flex:0 0 2.45rem;width:2.45rem;min-width:2.45rem;height:42px;padding:.25rem;border-radius:9px;font-size:0;line-height:1}
+.secret-field .reveal-secret::before{content:"◉";font-size:1.05rem}
+.secret-field .reveal-secret[aria-pressed="true"]::before{content:"◎"}
+@media(max-width:650px){.route-page .auth-panel form .secret-field{width:100%;max-width:100%}.route-page .auth-panel form .secret-field input{width:100%;min-width:0}}
+</style>
+</body></html>");
     w.document.close();
   };
   const downloadSubject=event=>{const f=event.attachment;if(!f?.data)return;const a=document.createElement("a");a.href=f.data;a.download=f.name||"sujet";a.click();};
