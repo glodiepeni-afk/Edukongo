@@ -37,7 +37,8 @@ test("les deux forfaits EduKongo affichent les tarifs demandés sans ambiguïté
   assert.match(app, /\["1600","Trimestriel · 1 600 FCFA \/ 90 jours"\]/);
   assert.match(app, /\["2600","Annuel · 2 600 FCFA \/ 12 mois"\]/);
   assert.match(app, /forfait trimestriel à 1 600 FCFA pour 90 jours ou le forfait annuel à 2 600 FCFA pour 12 mois/);
-  assert.match(app, /Number\(r\.amount\)===2600\?"12":"3"/);
+  assert.match(app, /Number\(r\.plan_months\)===12\?"12":"3"/);
+  assert.match(app, /Forfait : "\+\(Number\(r\.plan_months\)===12\?"Annuel · 12 mois":"Trimestriel · 3 mois"\)/);
 });
 
 test("OpenPay utilise le montant sélectionné et refuse tout autre forfait", () => {
@@ -52,10 +53,13 @@ test("OpenPay utilise le montant sélectionné et refuse tout autre forfait", ()
 test("la proposition SQL applique les nouveaux montants et conserve les anciennes transactions", () => {
   assert.match(subscriptionPricePatch, /alter column amount set default 1600/);
   assert.match(subscriptionPricePatch, /p_amount not in \(1600,2600\)/);
-  assert.match(subscriptionPricePatch, /v\.amount in \(2600,5200\) then interval '12 months'/);
-  assert.match(subscriptionPricePatch, /v\.amount in \(1600,4800\) then interval '3 months'/);
-  assert.match(subscriptionPricePatch, /v_order\.amount in \(2600,5200\) then interval '12 months'/);
-  assert.match(subscriptionPricePatch, /v_order\.amount in \(1600,4800\) then interval '3 months'/);
+  assert.match(subscriptionPricePatch, /add column if not exists plan_months integer/i);
+  assert.match(subscriptionPricePatch, /set plan_months = case when amount = 5200 then 12 else 3 end/i);
+  assert.match(subscriptionPricePatch, /case when p_amount=2600 then 12 else 3 end/i);
+  assert.match(subscriptionPricePatch, /v\.plan_months not in \(3,12\)/);
+  assert.match(subscriptionPricePatch, /v_order\.plan_months not in \(3,12\)/);
+  assert.match(subscriptionPricePatch, /amount,plan_months,currency/);
+  assert.match(subscriptionPricePatch, /select id,school_id,created_by,requester_email,customer_phone,transaction_reference,\s*amount,plan_months,currency/i);
 });
 
 test("la description de connexion propriétaire ne révèle pas l'adresse e-mail", () => {
