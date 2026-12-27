@@ -130,6 +130,33 @@ SELECT public.edukongo_staff_assignments_set(
  '[{"cls":"CP1","subject":"Français"}]'::jsonb
 );
 
+DO $
+DECLARE rejected boolean;
+BEGIN
+  rejected:=false;
+  BEGIN
+    PERFORM public.edukongo_staff_assignments_set(
+      '00000000-0000-0000-0000-000000000001',
+      'teacher2@example.test',
+      '[{"cls":"CP1","subject":"Matière inventée"}]'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN rejected:=true;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Unknown subject assignment unexpectedly succeeded'; END IF;
+
+  rejected:=false;
+  BEGIN
+    PERFORM public.edukongo_staff_assignments_set(
+      '00000000-0000-0000-0000-000000000001',
+      'teacher2@example.test',
+      '[{"cls":"Classe inconnue","subject":"Français"}]'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN rejected:=true;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Unknown class assignment unexpectedly succeeded'; END IF;
+END
+$;
+
 DO $$
 DECLARE memberships jsonb; snapshot jsonb;
 BEGIN
@@ -283,5 +310,22 @@ BEGIN
   END IF;
 END
 $$;
+
+-- Removing all assignments must revoke the teacher's complete academic view.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000010',false);
+SELECT public.edukongo_staff_assignments_set(
+ '00000000-0000-0000-0000-000000000001','teacher@example.test','[]'::jsonb
+);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000011',false);
+DO $
+DECLARE snapshot jsonb;
+BEGIN
+  snapshot:=public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
+  IF jsonb_array_length(snapshot#>'{data,students}')<>0
+     OR jsonb_array_length(snapshot#>'{data,grades}')<>0 THEN
+    RAISE EXCEPTION 'Revoked teacher assignments must immediately remove academic data';
+  END IF;
+END
+$;
 
 SELECT 'School structure, teacher scope and leadership role checks passed' AS result;
