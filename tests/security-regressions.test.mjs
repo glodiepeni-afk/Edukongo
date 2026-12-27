@@ -57,3 +57,17 @@ test("le succès OTP seul transmet la demande à la revue propriétaire", () => 
   assert.match(otpPatch, /created_by = auth\.uid\(\)/);
   assert.match(otpPatch, /for update/i);
 });
+
+const staffInviteEdge = readFileSync(new URL("../supabase/functions/edukongo-invite-staff/index.ts", import.meta.url), "utf8");
+
+test("une invitation du personnel reste limitée aux rôles autorisés et à l'école du directeur", () => {
+  assert.match(staffInviteEdge, /new Set\(\["Enseignant", "Surveillant", "Secrétaire", "Caissier"\]\)/);
+  assert.match(staffInviteEdge, /\.eq\("school_id", schoolId\)[\s\S]*?\.eq\("user_id", auth\.user\.id\)/);
+});
+
+test("un échec d'enregistrement du rôle déclenche une compensation de l'invitation", () => {
+  const roleErrorBlock = staffInviteEdge.slice(staffInviteEdge.indexOf("if (roleError)"), staffInviteEdge.indexOf("return reply(201"));
+  assert.match(roleErrorBlock, /supabase\.auth\.admin\.deleteUser\(invitation\.user\.id\)/);
+  assert.match(roleErrorBlock, /cleanup_required: true/);
+  assert.match(roleErrorBlock, /invitation_cancelled: true/);
+});
