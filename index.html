@@ -1893,7 +1893,7 @@ function openStudentDossier(id,back="Incidents"){
     const editName=input({value:st.name||"",maxLength:140}),editClass=select(schoolLevels().map(c=>[c,c])),
       editBirth=input({type:"date",value:st.birthDate||""}),editGuardian=input({value:st.guardian||"",maxLength:120}),
       editPhone=input({type:"tel",value:st.guardianPhone||"",maxLength:30}),editAddress=input({value:st.address||"",maxLength:220});
-    if(!LEVELS.includes(st.cls))editClass.append($("option",{value:st.cls,textContent:st.cls}));
+    if(!schoolLevels().includes(st.cls))editClass.append($("option",{value:st.cls,textContent:st.cls}));
     editClass.value=st.cls;
     parts.push($("details",{},$("summary",{textContent:"Modifier les informations personnelles"}),
       form(async()=>{
