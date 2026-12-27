@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const schoolId = String(body.school_id ?? "");
     const provider = String(body.provider ?? "").toUpperCase();
-    const phone = String(body.phone ?? "").replace(/[\s+()-]/g, "");
+    const phone = String(body.phone ?? "").replace(/[\\s+()-]/g, "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(schoolId))
       return json({ error: "Identifiant d’école invalide" }, 400);
     if (!["MTN", "AIRTEL"].includes(provider)) return json({ error: "Opérateur invalide" }, 400);
@@ -65,12 +65,38 @@ Deno.serve(async (req) => {
       return json({ error: result?.message ?? result?.error ?? "OpenPay n’a pas accepté le paiement" }, 502);
     }
     const status = ["success", "failed", "cancelled"].includes(result.status) ? result.status : "pending";
-    await rpc("edukongo_payment_set_reference", {
-      p_order_id: orderId, p_reference: String(result.reference),
+    const reference = String(result.reference);
+    let stored = await rpc("edukongo_payment_set_reference", {
+      p_order_id: orderId, p_reference: reference,
       p_status: status === "failed" ? "failed" : "pending",
       p_message: String(result.message ?? "")
     });
-    return json({ order_id: orderId, reference: result.reference, status,
+
+    // La RPC retourne false si la ligne n'était plus dans l'état attendu.
+    // Vérifier l'état réellement persisté avant d'annoncer que le paiement est enregistré.
+    if (stored !== true) {
+      const check = await fetch(
+        url + "/rest/v1/edukongo_payment_orders?id=eq." + encodeURIComponent(String(orderId)) +
+          "&select=openpay_reference,status",
+        { headers: { apikey: service, Authorization: "Bearer " + service, Accept: "application/json" } }
+      );
+      const rows = await check.json().catch(() => null);
+      stored = check.ok && Array.isArray(rows) && rows.some((row) =>
+        row?.openpay_reference === reference &&
+        ["pending", "success", "failed", "cancelled"].includes(row?.status)
+      );
+    }
+    if (stored !== true) {
+      console.error("[EduKongo OpenPay] Paiement créé mais référence non confirmée en base", {
+        order_id: orderId, reference
+      });
+      return json({
+        error: "OpenPay a créé une transaction, mais son enregistrement n’a pas pu être confirmé. Ne relancez pas le paiement avant vérification par l’assistance.",
+        order_id: orderId, reference, support_required: true
+      }, 503);
+    }
+
+    return json({ order_id: orderId, reference, status,
       amount: order.amount, currency: "XAF", provider, message: result.message ?? "Demande envoyée. Validez sur votre téléphone." });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Erreur interne" }, 400);
