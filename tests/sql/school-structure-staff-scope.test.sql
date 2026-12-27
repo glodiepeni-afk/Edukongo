@@ -103,6 +103,19 @@ INSERT INTO auth.users(id,email,email_confirmed_at) VALUES
 ('00000000-0000-0000-0000-000000000012','teacher2@example.test',now()),
 ('00000000-0000-0000-0000-000000000013','promoter@example.test',now()),
 ('00000000-0000-0000-0000-000000000014','proviseur@example.test',now());
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000010',false);
+SELECT public.edukongo_request_school('École Primaire Démo','primaire','Promoteur');
+DO $$
+DECLARE req record;
+BEGIN
+  SELECT school_type,manager_title INTO req FROM public.edukongo_school_requests
+  WHERE requester='00000000-0000-0000-0000-000000000010' AND name='École Primaire Démo';
+  IF req.school_type<>'primaire' OR req.manager_title<>'Promoteur' THEN
+    RAISE EXCEPTION 'School type and initial leader title were not persisted';
+  END IF;
+END
+$$;
+
 INSERT INTO public.edukongo_school_admins VALUES
 ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010');
 INSERT INTO public.edukongo_staff VALUES
