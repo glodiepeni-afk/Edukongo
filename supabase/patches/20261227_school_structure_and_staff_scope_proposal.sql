@@ -25,7 +25,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.edukongo_school_requests
       ADD CONSTRAINT edukongo_school_requests_manager_title_check
-      CHECK (manager_title IN ('Promoteur','Directeur','Proviseur','Directeur des études'));
+      CHECK (manager_title IN ('Promoteur','Directeur','Proviseur'));
   END IF;
 END
 $$;
@@ -88,7 +88,7 @@ BEGIN
   IF kind NOT IN ('primaire','secondaire','college','lycee','complexe') THEN
     RAISE EXCEPTION 'Type d’établissement invalide';
   END IF;
-  IF title NOT IN ('Promoteur','Directeur','Proviseur','Directeur des études') THEN
+  IF title NOT IN ('Promoteur','Directeur','Proviseur') THEN
     RAISE EXCEPTION 'Fonction principale invalide';
   END IF;
   IF EXISTS (
@@ -390,9 +390,18 @@ DECLARE
   teacher_grades jsonb;
   teacher_subjects jsonb;
 BEGIN
-  SELECT m.staff_role INTO r
-  FROM public.edukongo_staff m
-  WHERE m.school_id=p_school AND m.user_id=(SELECT auth.uid());
+  SELECT coalesce(
+    m.staff_role,
+    CASE WHEN a.user_id IS NOT NULL
+      THEN coalesce(s.data#>>'{schoolProfile,managerTitle}','Directeur')
+    END
+  ) INTO r
+  FROM public.edukongo_schools s
+  LEFT JOIN public.edukongo_staff m
+    ON m.school_id=s.id AND m.user_id=(SELECT auth.uid())
+  LEFT JOIN public.edukongo_school_admins a
+    ON a.school_id=s.id AND a.user_id=(SELECT auth.uid())
+  WHERE s.id=p_school AND (m.user_id IS NOT NULL OR a.user_id IS NOT NULL);
   IF r IS NULL THEN
     RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
   END IF;
@@ -535,9 +544,18 @@ DECLARE
   assignment_subject text;
   student_id text;
 BEGIN
-  SELECT m.staff_role INTO r
-  FROM public.edukongo_staff m
-  WHERE m.school_id=p_school AND m.user_id=(SELECT auth.uid());
+  SELECT coalesce(
+    m.staff_role,
+    CASE WHEN a.user_id IS NOT NULL
+      THEN coalesce(s.data#>>'{schoolProfile,managerTitle}','Directeur')
+    END
+  ) INTO r
+  FROM public.edukongo_schools s
+  LEFT JOIN public.edukongo_staff m
+    ON m.school_id=s.id AND m.user_id=(SELECT auth.uid())
+  LEFT JOIN public.edukongo_school_admins a
+    ON a.school_id=s.id AND a.user_id=(SELECT auth.uid())
+  WHERE s.id=p_school AND (m.user_id IS NOT NULL OR a.user_id IS NOT NULL);
   IF r IS NULL THEN RAISE EXCEPTION 'Accès refusé' USING errcode='42501'; END IF;
   IF NOT coalesce((public.edukongo_school_access_check(p_school)->>'allowed')::boolean,false) THEN
     RAISE EXCEPTION 'Établissement bloqué : abonnement requis pour enregistrer les données.' USING errcode='42501';
@@ -668,7 +686,7 @@ AS $function$
   ) OR EXISTS (
     SELECT 1 FROM public.edukongo_staff m
     WHERE m.school_id=p_school AND m.user_id=(SELECT auth.uid())
-      AND m.staff_role IN ('Promoteur','Directeur')
+      AND m.staff_role IN ('Promoteur','Directeur','Proviseur')
   )
 $function$;
 
@@ -711,7 +729,7 @@ BEGIN
     WHERE a.school_id=p_school AND a.user_id=(SELECT auth.uid())
   ) INTO actor_is_admin;
 
-  IF NOT actor_is_admin AND coalesce(actor_role,'') NOT IN ('Promoteur','Directeur') THEN
+  IF NOT actor_is_admin AND coalesce(actor_role,'') NOT IN ('Promoteur','Directeur','Proviseur') THEN
     RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
   END IF;
   IF p_role IS NOT NULL AND p_role NOT IN (
@@ -934,4 +952,27 @@ REVOKE ALL ON FUNCTION public.edukongo_staff_reject(uuid,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.edukongo_staff_reject(uuid,text) TO authenticated;
 REVOKE ALL ON FUNCTION public.edukongo_school_devices_list(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.edukongo_school_devices_list(uuid) TO authenticated;
+
+
+CREATE OR REPLACE FUNCTION public.edukongo_my_staff()
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id',s.id,
+    'name',s.name,
+    'role',coalesce(m.staff_role,s.data#>>'{schoolProfile,managerTitle}','Directeur')
+  ) ORDER BY s.name),'[]'::jsonb)
+  FROM public.edukongo_schools s
+  LEFT JOIN public.edukongo_staff m
+    ON m.school_id=s.id AND m.user_id=(SELECT auth.uid())
+  LEFT JOIN public.edukongo_school_admins a
+    ON a.school_id=s.id AND a.user_id=(SELECT auth.uid())
+  WHERE m.user_id IS NOT NULL OR a.user_id IS NOT NULL
+$function$;
+
+REVOKE ALL ON FUNCTION public.edukongo_my_staff() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_my_staff() TO authenticated;
 
