@@ -455,7 +455,12 @@ BEGIN
       'attendance',teacher_attendance,
       'subjectAttendance',teacher_subject_attendance,
       'grades',teacher_grades,
-      'subjects',teacher_subjects
+      'subjects',teacher_subjects,
+      'events',coalesce((
+        SELECT jsonb_agg(ev)
+        FROM jsonb_array_elements(coalesce(d->'events','[]'::jsonb)) ev
+        WHERE public.edukongo_staff_has_assignment(p_school,ev->>'cls',ev->>'subject')
+      ),'[]'::jsonb)
     );
   ELSIF r IN ('Surveillant','Secrétaire') THEN
     out_data := out_data || jsonb_build_object(
@@ -513,7 +518,7 @@ BEGIN
     WHEN 'Proviseur' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events','schoolProfile']
     WHEN 'Directeur des études' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events']
     WHEN 'Censeur' THEN ARRAY['attendance','subjectAttendance','incidents']
-    WHEN 'Enseignant' THEN ARRAY['grades','attendance','subjectAttendance']
+    WHEN 'Enseignant' THEN ARRAY['grades','attendance','subjectAttendance','events']
     WHEN 'Surveillant' THEN ARRAY['attendance','subjectAttendance','incidents']
     WHEN 'Secrétaire' THEN ARRAY['students']
     WHEN 'Caissier' THEN ARRAY['payments']
@@ -526,7 +531,7 @@ BEGIN
     IF NOT (k=ANY(allowed)) THEN
       RAISE EXCEPTION 'Champ interdit' USING errcode='42501';
     END IF;
-    IF jsonb_typeof(val)<>CASE WHEN k IN ('grades','students','payments') THEN 'array' ELSE 'object' END THEN
+    IF jsonb_typeof(val)<>CASE WHEN k IN ('school',) THEN 'string' WHEN k IN ('grades','students','payments','events') THEN 'array' ELSE 'object' END THEN
       RAISE EXCEPTION 'Format de champ invalide';
     END IF;
 
@@ -557,6 +562,14 @@ BEGIN
             RAISE EXCEPTION 'Présence hors classe attribuée' USING errcode='42501';
           END IF;
         END LOOP;
+      END LOOP;
+    ELSIF r='Enseignant' AND k='events' THEN
+      FOR row_item IN SELECT value FROM jsonb_array_elements(val) LOOP
+        IF NOT public.edukongo_staff_has_assignment(
+          p_school,row_item->>'cls',row_item->>'subject'
+        ) THEN
+          RAISE EXCEPTION 'Événement hors classe ou matière attribuée' USING errcode='42501';
+        END IF;
       END LOOP;
     ELSIF r='Enseignant' AND k='subjectAttendance' THEN
       FOR assignment_class IN SELECT key FROM jsonb_each(val) LOOP
