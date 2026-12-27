@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
       headers: { "XO-API-KEY": apiKey, "Content-Type": "application/json", "Accept": "application/json",
         "Idempotency-Key": String(orderId) },
       body: JSON.stringify({
-        amount: 4800, payment_phone_number: phone, provider,
+        amount: 2600, payment_phone_number: phone, provider,
         customer_external_id: String(user.id),
         customer: { name: user.email ?? "École EduKongo", phone },
         metadata: { order_id: orderId, school_id: schoolId, customer_email: user.email ?? null }
@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
       p_message: String(result.message ?? "")
     });
     return json({ order_id: orderId, reference: result.reference, status,
-      amount: 4800, currency: "XAF", provider, message: result.message ?? "Demande envoyée. Validez sur votre téléphone." });
+      amount: 2600, currency: "XAF", provider, message: result.message ?? "Demande envoyée. Validez sur votre téléphone." });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Erreur interne" }, 400);
   }
