@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const schoolId = String(body.school_id ?? "");
     const provider = String(body.provider ?? "").toUpperCase();
-    const phone = String(body.phone ?? "").replace(/[\\s+()-]/g, "");
+    const phone = String(body.phone ?? "").replace(/[\s+()-]/g, "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(schoolId))
       return json({ error: "Identifiant d’école invalide" }, 400);
     if (!["MTN", "AIRTEL"].includes(provider)) return json({ error: "Opérateur invalide" }, 400);
