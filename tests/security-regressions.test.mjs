@@ -44,7 +44,7 @@ test("les deux forfaits EduKongo affichent les tarifs demandés sans ambiguïté
 test("OpenPay utilise le montant sélectionné et refuse tout autre forfait", () => {
   assert.match(openpayStartEdge, /const amount = Number\(body\.amount \?\? 1600\)/);
   assert.match(openpayStartEdge, /\[1600, 2600\]\.includes\(amount\)/);
-  assert.match(openpayStartEdge, /p_amount: amount/);
+  assert.match(openpayStartEdge, /p_amount: amount, p_plan_months: amount === 2600 \? 12 : 3/);
   assert.match(openpayStartEdge, /amount: order\.amount, payment_phone_number: phone/);
   assert.match(openpayStartEdge, /amount: order\.amount, currency: "XAF"/);
   assert.doesNotMatch(openpayStartEdge, /amount: 5200/);
@@ -55,10 +55,13 @@ test("la proposition SQL applique les nouveaux montants et conserve les ancienne
   assert.match(subscriptionPricePatch, /p_amount not in \(1600,2600\)/);
   assert.match(subscriptionPricePatch, /add column if not exists plan_months integer/i);
   assert.match(subscriptionPricePatch, /set plan_months = case when amount = 5200 then 12 else 3 end/i);
-  assert.match(subscriptionPricePatch, /case when p_amount=2600 then 12 else 3 end/i);
+  assert.match(subscriptionPricePatch, /p_amount=2600 and p_plan_months=12/);
+  assert.match(subscriptionPricePatch, /v_months := case when p_amount=5200 then 12 else 3 end/);
   assert.match(subscriptionPricePatch, /v\.plan_months not in \(3,12\)/);
   assert.match(subscriptionPricePatch, /v_order\.plan_months not in \(3,12\)/);
   assert.match(subscriptionPricePatch, /amount,plan_months,currency/);
+  assert.match(subscriptionPricePatch, /Legacy 4-argument RPC: 2 600 FCFA garde son ancienne signification/);
+  assert.match(subscriptionPricePatch, /Legacy 7-argument RPC: preserve 2 600 FCFA as quarterly/);
   assert.match(subscriptionPricePatch, /select id,school_id,created_by,requester_email,customer_phone,transaction_reference,\s*amount,plan_months,currency/i);
 });
 
@@ -74,7 +77,7 @@ const otpPatch = readFileSync(new URL("../supabase/patches/20261227_manual_payme
 const emailFailurePatch = readFileSync(new URL("../supabase/patches/20261227_manual_payment_email_failure_proposal.sql", import.meta.url), "utf8");
 
 test("la demande de paiement manuel transmet le montant choisi au RPC", () => {
-  assert.match(manualPaymentEdge, /p_amount: amount/);
+  assert.match(manualPaymentEdge, /p_amount: amount, p_plan_months: amount === 2600 \? 12 : 3/);
   assert.match(manualPaymentEdge, /\[1600, 2600\]\.includes\(amount\)/);
 });
 
