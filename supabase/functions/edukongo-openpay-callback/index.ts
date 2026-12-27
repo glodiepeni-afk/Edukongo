@@ -1,12 +1,14 @@
 // EduKongo OpenPay callback. Supabase: verify_jwt = false.
-// Acknowledge quickly (HTTP 200); validate and process asynchronously.
-// Never activate a subscription unless the signature and payment are verified.
+// Return 200 only after the notification is safely handled/ignored.
+// Transient provider or database failures return 503 so OpenPay can retry.
 import { isValidTimestamp, parseXafAmount, isVerifiedPayment } from "./validation.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function hex(bytes: Uint8Array) { return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+function hex(bytes: Uint8Array) {
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 function constantTimeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
   let out = 0;
@@ -19,106 +21,132 @@ async function hmac(secret: string, value: string) {
   return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value))));
 }
 
-async function processCallback(raw: string, headers: Headers) {
+async function processCallback(raw: string, headers: Headers): Promise<Response> {
   const secret = Deno.env.get("OPENPAY_CALLBACK_SECRET");
   const apiKey = Deno.env.get("OPENPAY_API_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!apiKey || !supabaseUrl || !service) {
     console.error("[EduKongo callback] Configuration serveur incomplète");
-    return;
+    return json({ error: "Configuration serveur incomplète" }, 503);
   }
 
-  // OpenPay rend la signature optionnelle. Si elle est présente, elle doit être valide.
-  // Sans signature, la référence sera tout de même vérifiée directement auprès d'OpenPay
-  // avant toute mise à jour de paiement ou d'abonnement.
+  // La signature OpenPay est optionnelle, mais toute signature fournie est vérifiée.
   const timestamp = headers.get("X-OpenPay-Timestamp") ?? "";
   const signature = headers.get("X-OpenPay-Signature") ?? "";
   if (Boolean(timestamp) !== Boolean(signature)) {
-    console.warn("[EduKongo callback] En-têtes de signature incomplets");
-    return;
+    return json({ error: "En-têtes de signature incomplets" }, 401);
   }
   if (timestamp && signature) {
-    if (!secret) {
-      console.warn("[EduKongo callback] Signature reçue mais secret non configuré");
-      return;
-    }
-    if (!isValidTimestamp(timestamp)) {
-      console.warn("[EduKongo callback] Horodatage invalide");
-      return;
+    if (!secret || !isValidTimestamp(timestamp)) {
+      return json({ error: "Signature ou horodatage invalide" }, 401);
     }
     const expected = "sha256=" + await hmac(secret, timestamp + "." + raw);
     if (!constantTimeEqual(signature, expected)) {
-      console.warn("[EduKongo callback] Signature invalide");
-      return;
+      return json({ error: "Signature invalide" }, 401);
     }
-  } else {
-    console.info("[EduKongo callback] Sans signature : validation serveur OpenPay obligatoire");
   }
 
-  const payload = JSON.parse(raw);
-  if (!payload || payload.type !== "payment" || typeof payload.reference !== "string") {
-    console.info("[EduKongo callback] Notification non-paiement ignorée");
-    return;
+  let payload: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "Notification invalide" }, 400);
+    }
+    payload = parsed as Record<string, unknown>;
+  } catch {
+    return json({ error: "JSON invalide" }, 400);
   }
 
-  // Verify transaction server-to-server before updating the subscription.
-  const verify = await fetch("https://api.openpay-cg.com/v1/transaction/status/" +
-    encodeURIComponent(payload.reference), {
-      headers: { "XO-API-KEY": apiKey, "Accept": "application/json" }
+  if (payload.type !== "payment") {
+    // Événement connu mais hors périmètre de la fonction d'abonnement.
+    return json({ success: true, ignored: true }, 200);
+  }
+  if (typeof payload.reference !== "string" || payload.reference.trim() === "") {
+    return json({ error: "Référence de paiement manquante" }, 400);
+  }
+
+  let verify: Response;
+  let verified: unknown;
+  try {
+    verify = await fetch(
+      "https://api.openpay-cg.com/v1/transaction/status/" + encodeURIComponent(payload.reference),
+      {
+        headers: { "XO-API-KEY": apiKey, "Accept": "application/json" },
+        signal: AbortSignal.timeout(6500),
+      },
+    );
+    verified = await verify.json().catch(() => null);
+  } catch (error) {
+    console.error("[EduKongo callback] Vérification OpenPay indisponible", {
+      message: error instanceof Error ? error.message : String(error),
     });
-  const verified = await verify.json().catch(() => null);
-  // OpenPay's dashboard connectivity test may send a synthetic reference.
-  // A 404 means there is no real transaction to process: acknowledge/ignore it,
-  // never activate a subscription from a test or unknown reference.
+    return json({ error: "Vérification OpenPay temporairement indisponible" }, 503);
+  }
+
   if (verify.status === 404) {
-    console.info("[EduKongo callback] Référence inconnue (test de connexion ou transaction introuvable) : aucun abonnement modifié");
-    return;
+    // Test de connexion OpenPay ou référence inexistante : aucune mutation.
+    return json({ success: true, ignored: true }, 200);
   }
-  if (!verify.ok || !isVerifiedPayment(verified) || verified.reference !== payload.reference) {
-    console.error("[EduKongo callback] Vérification OpenPay échouée ou réponse non conforme", {
-      httpStatus: verify.status,
-      responseReceived: !!verified
-    });
-    return;
+  if (!verify.ok) {
+    console.error("[EduKongo callback] API OpenPay a refusé la vérification", { status: verify.status });
+    return json({ error: "Vérification OpenPay échouée" }, 503);
   }
+  if (!isVerifiedPayment(verified) || verified.reference !== payload.reference) {
+    console.error("[EduKongo callback] Réponse OpenPay non conforme");
+    return json({ error: "Réponse OpenPay non conforme" }, 502);
+  }
+
   const amount = parseXafAmount(verified.amount);
-  if (amount === null) {
-    console.error("[EduKongo callback] Montant XAF invalide");
-    return;
+  if (amount === null) return json({ error: "Montant XAF invalide" }, 502);
+
+  try {
+    const rpc = await fetch(supabaseUrl + "/rest/v1/rpc/edukongo_payment_apply_callback", {
+      method: "POST",
+      headers: {
+        apikey: service,
+        Authorization: "Bearer " + service,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        p_reference: payload.reference,
+        p_status: verified.status.toLowerCase(),
+        p_amount: amount,
+        p_provider: verified.provider.toUpperCase(),
+        p_payload: {
+          type: "payment",
+          reference: payload.reference,
+          verified_status: verified.status,
+          currency: verified.currency,
+        },
+      }),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!rpc.ok) {
+      console.error("[EduKongo callback] RPC Supabase refusée", {
+        httpStatus: rpc.status,
+        detail: (await rpc.text()).slice(0, 400),
+      });
+      return json({ error: "Enregistrement du paiement temporairement impossible" }, 503);
+    }
+    return json({ success: true, received: true }, 200);
+  } catch (error) {
+    console.error("[EduKongo callback] Échec temporaire de l'enregistrement Supabase", {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return json({ error: "Enregistrement du paiement temporairement impossible" }, 503);
   }
-  const rpc = await fetch(supabaseUrl + "/rest/v1/rpc/edukongo_payment_apply_callback", {
-    method: "POST",
-    headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      p_reference: payload.reference,
-      p_status: String(verified.status ?? "").toLowerCase(),
-      p_amount: amount,
-      p_provider: String(verified.provider ?? "").toUpperCase(),
-      p_payload: { type: payload.type, reference: payload.reference, verified_status: verified.status }
-    })
-  });
-  if (!rpc.ok) console.error("[EduKongo callback] RPC Supabase refusée", {
-    httpStatus: rpc.status, detail: (await rpc.text()).slice(0, 400)
-  });
-  else console.info("[EduKongo callback] Paiement vérifié et transmis à Supabase");
 }
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
   const raw = await req.text();
-  const headers = new Headers(req.headers);
   try {
-    // EdgeRuntime.waitUntil keeps the background work alive after the HTTP acknowledgement.
-    EdgeRuntime.waitUntil(processCallback(raw, headers).catch((error) => {
-      console.error("[EduKongo callback] Erreur traitement différé", {
-        message: error instanceof Error ? error.message : String(error)
-      });
-    }));
+    return await processCallback(raw, req.headers);
   } catch (error) {
-    console.error("[EduKongo callback] Impossible de lancer le traitement différé", {
-      message: error instanceof Error ? error.message : String(error)
+    console.error("[EduKongo callback] Erreur inattendue", {
+      message: error instanceof Error ? error.message : String(error),
     });
+    return json({ error: "Erreur temporaire de traitement" }, 503);
   }
-  return json({ success: true, received: true }, 200);
 });
