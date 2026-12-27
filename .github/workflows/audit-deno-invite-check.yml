@@ -1,4 +1,4 @@
-name: EduKongo - vérification Deno de la fonction d'invitation
+name: EduKongo - vérifications Deno des Edge Functions
 
 on:
   push:
@@ -18,3 +18,7 @@ jobs:
           deno-version: v2.x
       - name: Vérifier la compilation et les types de la fonction d'invitation
         run: deno check --no-lock supabase/functions/edukongo-invite-staff/index.ts
+      - name: Vérifier les helpers du callback OpenPay
+        run: deno check --no-lock supabase/functions/edukongo-openpay-callback/validation.ts
+      - name: Tester les validations du callback OpenPay
+        run: deno test --no-check supabase/functions/edukongo-openpay-callback/validation_test.ts
