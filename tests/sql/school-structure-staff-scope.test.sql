@@ -130,7 +130,7 @@ SELECT public.edukongo_staff_assignments_set(
  '[{"cls":"CP1","subject":"Français"}]'::jsonb
 );
 
-DO $
+DO $$
 DECLARE rejected boolean;
 BEGIN
   rejected:=false;
@@ -155,7 +155,7 @@ BEGIN
   END;
   IF NOT rejected THEN RAISE EXCEPTION 'Unknown class assignment unexpectedly succeeded'; END IF;
 END
-$;
+$$;
 
 DO $$
 DECLARE memberships jsonb; snapshot jsonb;
@@ -317,7 +317,7 @@ SELECT public.edukongo_staff_assignments_set(
  '00000000-0000-0000-0000-000000000001','teacher@example.test','[]'::jsonb
 );
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000011',false);
-DO $
+DO $$
 DECLARE snapshot jsonb;
 BEGIN
   snapshot:=public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
@@ -326,6 +326,6 @@ BEGIN
     RAISE EXCEPTION 'Revoked teacher assignments must immediately remove academic data';
   END IF;
 END
-$;
+$$;
 
 SELECT 'School structure, teacher scope and leadership role checks passed' AS result;
