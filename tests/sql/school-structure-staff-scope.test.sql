@@ -122,19 +122,19 @@ $;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000015',false);
 SELECT public.edukongo_request_school('Lycée Démo','lycee','Proviseur');
 DO $
-DECLARE request_id uuid; school_id uuid; school_data jsonb;
+DECLARE request_id uuid; created_school_id uuid; school_data jsonb;
 BEGIN
   SELECT id INTO request_id FROM public.edukongo_school_requests
   WHERE requester='00000000-0000-0000-0000-000000000015' AND name='Lycée Démo';
-  school_id:=public.edukongo_review_school(request_id,true);
-  SELECT data INTO school_data FROM public.edukongo_schools WHERE id=school_id;
+  created_school_id:=public.edukongo_review_school(request_id,true);
+  SELECT data INTO school_data FROM public.edukongo_schools WHERE id=created_school_id;
   IF school_data->>'schoolType'<>'lycee'
      OR school_data#>>'{schoolProfile,managerTitle}'<>'Proviseur' THEN
     RAISE EXCEPTION 'School approval did not persist cycle and initial leader title';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM public.edukongo_school_admins
-    WHERE school_id=school_id AND user_id='00000000-0000-0000-0000-000000000015'
+    SELECT 1 FROM public.edukongo_school_admins a
+    WHERE a.school_id=created_school_id AND a.user_id='00000000-0000-0000-0000-000000000015'
   ) THEN RAISE EXCEPTION 'Approved school requester was not made initial administrator'; END IF;
 END
 $;
