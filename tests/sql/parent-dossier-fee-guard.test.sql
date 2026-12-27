@@ -87,6 +87,23 @@ BEGIN
     RAISE EXCEPTION 'Grades were exposed for negative annual fee';
   END IF;
 
+  -- A negative tuition payment must not increase the amount considered paid.
+  UPDATE public.edukongo_schools
+  SET data=jsonb_set(data,'{schoolProfile,fees}','{"6e":100000}'::jsonb)
+  WHERE id='11111111-1111-4111-8111-111111111111';
+  UPDATE public.edukongo_schools
+  SET data=jsonb_set(data,'{payments}',
+    '[{"sid":"STU-1","amount":"-100000","motif":"Frais de scolarité"}]'::jsonb)
+  WHERE id='11111111-1111-4111-8111-111111111111';
+  result := public.edukongo_parent_dossier('11111111-1111-4111-8111-111111111111','STU-1');
+  IF (result->'payment'->>'paid')::numeric <> 0
+     OR (result->'payment'->>'remaining')::numeric <> 100000 THEN
+    RAISE EXCEPTION 'Negative tuition payment incorrectly reduced the balance';
+  END IF;
+  IF result->'grades' IS NOT NULL AND result->'grades' <> 'null'::jsonb THEN
+    RAISE EXCEPTION 'Negative tuition payment unlocked grades';
+  END IF;
+
   -- Fully paid valid fee: grades become available.
   UPDATE public.edukongo_schools
   SET data=jsonb_set(data,'{schoolProfile,fees}','{"6e":100000}'::jsonb)
