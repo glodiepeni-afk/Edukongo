@@ -1704,7 +1704,7 @@ function notify(message,kind="success"){
     $("span",{className:"toast-message",textContent:String(message)}),
     btn("Fermer",()=>{window.clearTimeout(toastTimer);region.hidden=true}));
   region.hidden=false;region.setAttribute("role",kind==="error"?"alert":"status");
-  toastTimer=window.setTimeout(()=>{region.hidden=true},5200);
+  toastTimer=window.setTimeout(()=>{region.hidden=true},60000);
 }
 let autoSyncHandler=null,autoSyncTimer=0,autoSyncBusy=false,autoSyncAgain=false,autoSyncLastError="";
 function queueAutoSync(){
@@ -2799,8 +2799,13 @@ async function refreshSchoolAnnouncements(){
  const messages=Array.isArray(rows)?rows:[],previous=home.querySelector("[data-platform-announcements]");
  if(!messages.length){previous?.remove();return}
  const box=document.createElement("section");box.className="ek-platform-announcements";box.dataset.platformAnnouncements="true";box.setAttribute("aria-label","Messages de l’administration EduKongo");
- box.append($("div",{className:"ek-platform-announcements-head"},$("span",{textContent:"INFORMATIONS DE LA PLATEFORME"}),$("strong",{textContent:"Messages aux établissements"})));
- for(const message of messages){const article=document.createElement("article");article.append($("h3",{textContent:message.title||"Information EduKongo"}),$("p",{textContent:message.body||""}),$("small",{textContent:message.created_at?new Date(message.created_at).toLocaleString("fr-FR"):""}));box.append(article)}
+ box.append($("div",{className:"ek-platform-announcements-head"},$("span",{textContent:"INFORMATIONS DE LA PLATEFORME"}),$("strong",{textContent:"Messages et alertes"})));
+ for(const message of messages){
+  const alert=message.is_update_alert===true,article=document.createElement("article");
+  article.className=alert?"ek-platform-update-alert":"";
+  article.append($("span",{className:"ek-platform-message-kind",textContent:alert?"ALERTE DE MISE À JOUR":"INFORMATION"}),$("h3",{textContent:message.title||"Information EduKongo"}),$("p",{textContent:message.body||""}),$("small",{textContent:(message.created_at?new Date(message.created_at).toLocaleString("fr-FR"):"")+(alert&&message.expires_at?" · Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR"):"")}));
+  box.append(article);
+ }
  if(previous)previous.replaceWith(box);else home.insertBefore(box,home.firstChild);
  }catch(error){console.warn("Chargement des messages de la plateforme impossible :",error)}
 }
@@ -3880,18 +3885,26 @@ function platformAdmin(container){
     const body=document.createElement("textarea");body.rows=4;body.maxLength=5000;body.placeholder="Rédigez votre message…";
     const audience=document.createElement("select");
     [["all","Tous les utilisateurs"],["directors","Directeurs d’établissement"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;audience.append(o)});
-    const published=document.createElement("input");published.type="checkbox";published.checked=false;
+    const alertType=document.createElement("select");
+    [["message","Message normal"],["update","Alerte de mise à jour"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;alertType.append(o)});
+    const expiry=document.createElement("input");expiry.type="datetime-local";expiry.min=new Date(Date.now()+60000).toISOString().slice(0,16);
+    const updateControls=$("div",{},field("Date et heure de fin de l’alerte",expiry),$("p",{className:"sub",textContent:"L’alerte reste visible jusqu’à la date et l’heure de fin choisies."}));updateControls.hidden=true;
+    alertType.addEventListener("change",()=>{updateControls.hidden=alertType.value!=="update"});
+    const published=document.createElement("input");published.type="checkbox";published.checked=true;
     const save=form(async()=>{
-      if(busy)return;busy=true;status.textContent="Enregistrement du message…";      try{await rpc("edukongo_platform_owner_announcement_save",{p_title:title.value,p_body:body.value,p_audience:audience.value,p_published:published.checked});await refresh();renderTab();notify("Message enregistré dans le centre de communication.")}
+      if(busy)return;const isAlert=alertType.value==="update";
+      const expiresAt=isAlert&&expiry.value?new Date(expiry.value).toISOString():null;
+      if(isAlert&&(!expiresAt||Date.parse(expiresAt)<=Date.now()))return notify("Choisissez une date et une heure de fin dans le futur.","error");
+      if(!title.value.trim()||!body.value.trim())return notify("Renseignez le titre et le contenu du message.","error");
+      busy=true;status.textContent="Publication en cours…";
+      try{await rpc("edukongo_platform_owner_announcement_save",{p_title:title.value,p_body:body.value,p_audience:audience.value,p_published:published.checked,p_is_update_alert:isAlert,p_expires_at:expiresAt});await refresh();renderTab();notify(isAlert?"Alerte publiée jusqu’à l’échéance choisie.":"Message enregistré dans le centre de communication.")}
       catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
-    },"Enregistrer le message",field("Titre",title),field("Message",body),field("Destinataires",audience),field("Publier",published));
+    },"Publier le message",field("Titre",title),field("Message",body),field("Destinataires",audience),field("Type de communication",alertType),updateControls,field("Publier immédiatement",published));
     const list=announcements.map(a=>$("article",{className:"admin-request-card"},
       $("div",{className:"admin-request-meta"},$("strong",{textContent:a.title}),$("span",{className:"admin-status-pill "+(a.published?"status-approved":""),textContent:a.published?"Publié":"Brouillon"})),
-      $("p",{textContent:a.body}),$("p",{className:"sub",textContent:"Cible : "+({all:"Toute la plateforme",directors:"Directeurs",students:"Élèves et parents"}[a.audience]??a.audience)+" · "+new Date(a.created_at).toLocaleString("fr-FR")})
+      $("p",{textContent:a.body}),$("p",{className:"sub",textContent:(a.is_update_alert?"Alerte de mise à jour · Fin : "+(a.expires_at?new Date(a.expires_at).toLocaleString("fr-FR"):"non définie")+" · ":"")+"Cible : "+({all:"Toute la plateforme",directors:"Directeurs",students:"Élèves et parents"}[a.audience]??a.audience)+" · "+new Date(a.created_at).toLocaleString("fr-FR")})
     ));
-    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages aux établissements"}),$("p",{textContent:"Envoyez une information aux directeurs d’établissement ou à tous les utilisateurs. Les messages publiés apparaissent dans le tableau de bord des établissements."})),
-      save,$("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages enregistrés"})),
-      $("div",{className:"admin-request-list"},...(list.length?list:[$("p",{textContent:"Aucun message pour le moment."})])));
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages et alertes de la plateforme"}),$("p",{textContent:"Publiez un message simple ou une alerte de mise à jour qui restera visible jusqu’à son échéance."})),save,$("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages enregistrés"})),$("div",{className:"admin-request-list"},...(list.length?list:[$("p",{textContent:"Aucun message pour le moment."})])));
   };
   const renderMaintenance=()=>{
     const message=document.createElement("textarea");message.rows=5;message.maxLength=1000;message.value=maintenanceState.message||"Nous vous présentons nos sincères excuses pour la gêne occasionnée. L’accès à EduKongo est momentanément suspendu afin de réaliser une intervention. Nous faisons le nécessaire pour rétablir le service dans les meilleurs délais. Merci de votre compréhension et de votre patience.";message.placeholder="Message affiché pendant les travaux…";
@@ -3910,7 +3923,7 @@ function platformAdmin(container){
             await rpc("edukongo_platform_owner_announcement_save",{
               p_title:"EduKongo est de nouveau accessible",
               p_body:"Bonne nouvelle ! La plateforme EduKongo est à nouveau ouverte et l’ensemble de ses services est rétabli. Nous vous remercions sincèrement pour votre patience, votre compréhension et votre confiance pendant cette période d’interruption. Nous vous souhaitons une excellente reprise sur EduKongo.",
-              p_audience:"all",p_published:true
+              p_audience:"all",p_published:true,p_is_update_alert:false,p_expires_at:null
             });
           }catch(announcementError){console.warn("Publication du message de réouverture impossible :",announcementError);notify("EduKongo est débloqué, mais le message de réouverture n’a pas pu être publié. Vous pouvez le publier depuis « Messages aux établissements ».","error")}
         }
