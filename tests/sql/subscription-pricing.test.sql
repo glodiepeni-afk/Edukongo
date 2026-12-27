@@ -1,6 +1,8 @@
 \set ON_ERROR_STOP on
 
 -- Disposable PostgreSQL fixture: no production credentials or data.
+create role anon;
+create role authenticated;
 create schema auth;
 create or replace function auth.uid()
 returns uuid language sql stable
@@ -92,6 +94,23 @@ values
 \ir ../../supabase/patches/20261227_subscription_price_update_proposal.sql
 
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', false);
+do $
+begin
+  if has_function_privilege('anon','public.edukongo_payment_create_order(uuid,text,text,integer,integer)','EXECUTE') then
+    raise exception 'Anonymous users must not execute the new OpenPay RPC';
+  end if;
+  if not has_function_privilege('authenticated','public.edukongo_payment_create_order(uuid,text,text,integer,integer)','EXECUTE') then
+    raise exception 'Authenticated users must execute the new OpenPay RPC';
+  end if;
+  if has_function_privilege('anon','public.edukongo_manual_payment_create(uuid,text,text,text,text,text,integer,integer)','EXECUTE') then
+    raise exception 'Anonymous users must not execute the new manual payment RPC';
+  end if;
+  if not has_function_privilege('authenticated','public.edukongo_manual_payment_create(uuid,text,text,text,text,text,integer,integer)','EXECUTE') then
+    raise exception 'Authenticated users must execute the new manual payment RPC';
+  end if;
+end
+$;
+
 insert into public.edukongo_school_admins(school_id,user_id) values
  ('10000000-0000-4000-8000-000000000001', auth.uid()),
  ('10000000-0000-4000-8000-000000000002', auth.uid()),
