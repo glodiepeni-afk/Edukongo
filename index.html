@@ -2793,9 +2793,9 @@ async function refreshPlatformMaintenance(){
  return platformMaintenance;
 }
 async function refreshSchoolAnnouncements(){
- if(!role||!["Directeur","Personnel"].includes(role))return;
+ if(!role)return;
  const cfg=centralCloud();if(!cfg)return;
- try{const rows=await cloudRequest(cfg.url,cfg.key,"","/rest/v1/rpc/edukongo_platform_public_announcements",{p_audience:"directors"});
+ try{const rows=await cloudRequest(cfg.url,cfg.key,"","/rest/v1/rpc/edukongo_platform_public_announcements",{p_audience:"all"});
  const messages=Array.isArray(rows)?rows:[],previous=home.querySelector("[data-platform-announcements]");
  if(!messages.length){previous?.remove();return}
  const box=document.createElement("section");box.className="ek-platform-announcements";box.dataset.platformAnnouncements="true";box.setAttribute("aria-label","Messages de l’administration EduKongo");
@@ -3905,10 +3905,20 @@ function platformAdmin(container){
         const updated=Array.isArray(response)?response[0]:response;
         if(!updated||typeof updated!=="object"||typeof updated.enabled!=="boolean")throw Error("Le serveur n’a pas confirmé le nouvel état du blocage. Réessayez.");
         maintenanceState=updated;platformMaintenance={enabled:updated.enabled,message:String(updated.message||"")};
-        status.textContent=updated.enabled?"Site bloqué. La consigne est enregistrée sur le serveur.":"Site débloqué. L’accès est rétabli sur le serveur.";
+        if(!updated.enabled){
+          try{
+            await rpc("edukongo_platform_owner_announcement_save",{
+              p_title:"EduKongo est de nouveau accessible",
+              p_body:"Bonne nouvelle ! La plateforme EduKongo est à nouveau ouverte et l’ensemble de ses services est rétabli. Nous vous remercions sincèrement pour votre patience, votre compréhension et votre confiance pendant cette période d’interruption. Nous vous souhaitons une excellente reprise sur EduKongo.",
+              p_audience:"all",p_published:true
+            });
+          }catch(announcementError){console.warn("Publication du message de réouverture impossible :",announcementError);notify("EduKongo est débloqué, mais le message de réouverture n’a pas pu être publié. Vous pouvez le publier depuis « Messages aux établissements ».","error")}
+        }
+        status.textContent=updated.enabled?"Site bloqué. La consigne est enregistrée sur le serveur.":"Site débloqué. Le message de réouverture et de remerciements a été publié.";
         renderTab();
         if(updated.enabled&&location.hash!=="#/connexion/platform")route();
-        notify(updated.enabled?"EduKongo est bloqué : les rubriques sont maintenant masquées.":"EduKongo est débloqué pour tous les appareils.");
+        if(!updated.enabled)void refreshSchoolAnnouncements();
+        notify(updated.enabled?"EduKongo est bloqué : les rubriques sont maintenant masquées.":"EduKongo est débloqué. Le message de réouverture a été publié.");
       }catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
     };
     content.replaceChildren(
