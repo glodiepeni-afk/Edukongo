@@ -68,6 +68,9 @@ begin
 end
 $function$;
 
+revoke all on function public.edukongo_payment_create_order(uuid,text,text,integer,integer) from public, anon;
+grant execute on function public.edukongo_payment_create_order(uuid,text,text,integer,integer) to authenticated;
+
 -- Legacy 4-argument RPC: 2 600 FCFA garde son ancienne signification trimestrielle.
 create or replace function public.edukongo_payment_create_order(
   p_school_id uuid, p_provider text, p_phone text, p_amount integer
