@@ -2237,6 +2237,45 @@ body{
 }
 
 </style>
+
+<style id="edukongo-dark-theme-2026">
+/* Thème sombre activable depuis Paramètres > Affichage. */
+html.dark-theme{color-scheme:dark}
+html.dark-theme body{color:#e6edf7!important;background:linear-gradient(135deg,rgba(5,14,27,.76),rgba(8,19,35,.82)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
+html.dark-theme body:not(.workspace-open)>main>#home>.route-page{color:#e6edf7!important;background:linear-gradient(rgba(8,18,32,.82),rgba(8,18,32,.86)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
+html.dark-theme body.workspace-open>main>#win.workspace-page:not([hidden]){color:#e6edf7!important;background:linear-gradient(rgba(8,18,32,.86),rgba(8,18,32,.90)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
+html.dark-theme #win.workspace-page:not([hidden]) .workspace-bar,
+html.dark-theme .workspace-category-card,
+html.dark-theme .workspace-category-card .workspace-category-summary,
+html.dark-theme .workspace-category-card .workspace-launch-card,
+html.dark-theme #win .module-hero,
+html.dark-theme #win .module-content,
+html.dark-theme .module-page,
+html.dark-theme .card,
+html.dark-theme .panel,
+html.dark-theme .box,
+html.dark-theme .route-page>section,
+html.dark-theme dialog{background-color:#142338!important;color:#e6edf7!important;border-color:#30445d!important}
+html.dark-theme #win.workspace-page:not([hidden]) #main{background:transparent!important}
+html.dark-theme h1,html.dark-theme h2,html.dark-theme h3,html.dark-theme h4,
+html.dark-theme p,html.dark-theme label,html.dark-theme small,
+html.dark-theme strong,html.dark-theme li,html.dark-theme summary,
+html.dark-theme .workspace-category-heading strong,
+html.dark-theme .workspace-launch-copy strong{color:#e6edf7}
+html.dark-theme .workspace-category-heading small,
+html.dark-theme .workspace-launch-copy small,
+html.dark-theme .form-hint{color:#aebed1!important}
+html.dark-theme input,html.dark-theme select,html.dark-theme textarea,
+html.dark-theme option{background:#0d1b2c!important;color:#f1f5fb!important;border-color:#40556e!important}
+html.dark-theme table,html.dark-theme th,html.dark-theme td{border-color:#344a63!important}
+html.dark-theme th{background:#20354d!important;color:#f1f5fb!important}
+html.dark-theme tr:nth-child(even){background:rgba(255,255,255,.035)!important}
+html.dark-theme .workspace-category-card .workspace-launch-card:hover{background:#20354d!important}
+html.dark-theme button:not(.primary),html.dark-theme .btn:not(.primary){border-color:#40556e}
+.preference-action{display:flex;align-items:center;gap:10px;margin:8px 0 18px}
+.preference-action button{min-height:44px;padding:10px 16px;border-radius:12px;font-weight:750;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){html.dark-theme body,html.dark-theme #win{transition:background-color .2s ease,color .2s ease}}
+</style>
 </body></html>");
     w.document.close();
   };
@@ -2511,10 +2550,12 @@ function wavingFlag(code){
 }
 const FLAG_OPTIONS=[["cg","🇨🇬 République du Congo"],["za","🇿🇦 Afrique du Sud"],["dz","🇩🇿 Algérie"],["ao","🇦🇴 Angola"],["bw","🇧🇼 Botswana"],["bf","🇧🇫 Burkina Faso"],["bi","🇧🇮 Burundi"],["bj","🇧🇯 Bénin"],["cm","🇨🇲 Cameroun"],["cv","🇨🇻 Cap-Vert"],["km","🇰🇲 Comores"],["ci","🇨🇮 Côte d’Ivoire"],["dj","🇩🇯 Djibouti"],["eg","🇪🇬 Égypte"],["er","🇪🇷 Érythrée"],["sz","🇸🇿 Eswatini"],["et","🇪🇹 Éthiopie"],["ga","🇬🇦 Gabon"],["gm","🇬🇲 Gambie"],["gh","🇬🇭 Ghana"],["gn","🇬🇳 Guinée"],["gq","🇬🇶 Guinée équatoriale"],["gw","🇬🇼 Guinée-Bissau"],["ke","🇰🇪 Kenya"],["ls","🇱🇸 Lesotho"],["lr","🇱🇷 Liberia"],["ly","🇱🇾 Libye"],["mg","🇲🇬 Madagascar"],["mw","🇲🇼 Malawi"],["ml","🇲🇱 Mali"],["ma","🇲🇦 Maroc"],["mu","🇲🇺 Maurice"],["mr","🇲🇷 Mauritanie"],["mz","🇲🇿 Mozambique"],["na","🇳🇦 Namibie"],["ne","🇳🇪 Niger"],["ng","🇳🇬 Nigeria"],["ug","🇺🇬 Ouganda"],["rw","🇷🇼 Rwanda"],["cf","🇨🇫 République centrafricaine"],["cd","🇨🇩 République démocratique du Congo"],["st","🇸🇹 Sao Tomé-et-Principe"],["sc","🇸🇨 Seychelles"],["sl","🇸🇱 Sierra Leone"],["so","🇸🇴 Somalie"],["sd","🇸🇩 Soudan"],["ss","🇸🇸 Soudan du Sud"],["sn","🇸🇳 Sénégal"],["tz","🇹🇿 Tanzanie"],["td","🇹🇩 Tchad"],["tg","🇹🇬 Togo"],["tn","🇹🇳 Tunisie"],["zm","🇿🇲 Zambie"],["zw","🇿🇼 Zimbabwe"],["fr","🇫🇷 France"]];
 const savePrefs=patch=>{try{localStorage.setItem(PREFS,JSON.stringify({...readPrefs(),...patch}))}catch{alert("Préférences non enregistrées sur cet appareil.")}};
-const applyPrefs=()=>{const p=readPrefs(),st=document.documentElement.style;st.fontSize=p.size||"";p.color?st.setProperty("--board",p.color):st.removeProperty("--board")};
+const applyPrefs=()=>{const p=readPrefs(),st=document.documentElement.style;st.fontSize=p.size||"";p.color?st.setProperty("--board",p.color):st.removeProperty("--board");document.documentElement.classList.toggle("dark-theme",!!p.dark)};
 applyPrefs();
 views["Paramètres"]=()=>{
   const prefs=readPrefs(),size=select([["","Normale"],["112.5%","Grande"],["125%","Très grande"]]),color=select([["","Violet"],["#005fb8","Bleu"],["#00704a","Vert"],["#b4005a","Rose"]]);
+  const darkButton=btn(prefs.dark?"☀️ Désactiver le thème sombre":"🌙 Activer le thème sombre",()=>{const dark=!readPrefs().dark;savePrefs({dark});applyPrefs();darkButton.textContent=dark?"☀️ Désactiver le thème sombre":"🌙 Activer le thème sombre";darkButton.setAttribute("aria-pressed",String(dark))},"secondary");
+  darkButton.setAttribute("aria-pressed",String(!!prefs.dark));
   size.value=prefs.size??"";color.value=prefs.color??"";
   size.onchange=color.onchange=()=>{savePrefs({size:size.value,color:color.value});applyPrefs()};
   const flagsBox=$("div",{className:"flag-preferences"}),flagPreview=$("p",{className:"form-hint","aria-live":"polite"});
@@ -2524,7 +2565,7 @@ views["Paramètres"]=()=>{
   const drawFlags=()=>{flagPreview.textContent="Fond du tableau de bord : "+FLAG_OPTIONS.find(([c])=>c===picked)[1].replace(/^\S+ /,"")};
   flagsBox.replaceChildren(...FLAG_OPTIONS.map(([code,label])=>{const box=$("input",{type:"radio",name:"school-flag",checked:code===picked});box.onchange=()=>{picked=code;savePrefs({flags:[code]});drawFlags()};const row=field(label.slice(label.indexOf(" ")+1),box);row.prepend(flagIcon(code));return row}));drawFlags();
   const old=input({type:"password"}),next=input({type:"password",minLength:6}),school=input({value:db.school??""});
-  show($("h2",{textContent:"Affichage"}),field("Taille du texte",size),field("Couleur principale",color),$("h2",{textContent:"Drapeaux de l’application"}),$("p",{textContent:"Choisissez le drapeau affiché en fond de votre tableau de bord. L’écran d’accueil public garde celui du Congo-Brazzaville."}),field("Pays",search),flagsBox,flagPreview,
+  show($("h2",{textContent:"Affichage"}),field("Taille du texte",size),field("Couleur principale",color),$("div",{className:"preference-action"},darkButton),$("h2",{textContent:"Drapeaux de l’application"}),$("p",{textContent:"Choisissez le drapeau affiché en fond de votre tableau de bord. L’écran d’accueil public garde celui du Congo-Brazzaville."}),field("Pays",search),flagsBox,flagPreview,
     $("h2",{textContent:"Mon mot de passe"}),form(async()=>{
       const list=readAccounts(),me=list.find(a=>same(a,current.nom,current.prenom));
       if(!me||await derive(old.value,me.salt)!==me.hash){alert("Mot de passe actuel incorrect.");return}
