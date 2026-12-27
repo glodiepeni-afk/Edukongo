@@ -1,13 +1,42 @@
 -- PROPOSITION DE MISE À JOUR TARIFAIRE EDUKONGO
--- NO PAS APPLIQUER DIRECTEMENT EN PRODUCTION SANS REVUE ET FENÊTRE DE MAINTENANCE.
--- Nouveau tarif : 1 600 XAF / 3 mois ; 2 600 XAF / 12 mois.
--- Les anciennes transactions validées ne sont pas réécrites.
--- Les commandes échouées historiques restent dans l'historique sans effet sur l'accès.
+-- NE PAS APPLIQUER EN PRODUCTION SANS REVUE ET FENÊTRE DE MAINTENANCE.
+-- Nouveaux tarifs : 1 600 XAF / 3 mois ; 2 600 XAF / 12 mois.
+-- IMPORTANT : avant ce changement, 2 600 XAF correspondait au trimestre.
+-- La durée est donc stockée explicitement pour préserver l'historique.
+-- Les anciennes transactions et abonnements ne sont pas requalifiés selon leur montant seul.
 
 begin;
 
--- Les anciennes surcharges sans paramètre montant restent compatibles :
--- elles créent désormais le forfait trimestriel au nouveau prix.
+-- Durée historique explicite. Les anciens enregistrements à 2 600 XAF restent trimestriels.
+alter table public.edukongo_payment_orders add column if not exists plan_months integer;
+alter table public.edukongo_manual_payment_requests add column if not exists plan_months integer;
+alter table public.edukongo_school_subscriptions add column if not exists plan_months integer;
+
+update public.edukongo_payment_orders
+set plan_months = case when amount = 5200 then 12 else 3 end
+where plan_months is null;
+
+update public.edukongo_manual_payment_requests
+set plan_months = case when amount = 5200 then 12 else 3 end
+where plan_months is null;
+
+update public.edukongo_school_subscriptions
+set plan_months = case
+  when plan_name ilike '%annuel%' then 12
+  when plan_name ilike '%trimestriel%' then 3
+  when amount = 5200 then 12
+  else 3
+end
+where plan_months is null;
+
+alter table public.edukongo_payment_orders alter column plan_months set default 3;
+alter table public.edukongo_payment_orders alter column plan_months set not null;
+alter table public.edukongo_manual_payment_requests alter column plan_months set default 3;
+alter table public.edukongo_manual_payment_requests alter column plan_months set not null;
+alter table public.edukongo_school_subscriptions alter column plan_months set default 3;
+alter table public.edukongo_school_subscriptions alter column plan_months set not null;
+
+-- Les valeurs par défaut des anciennes surcharges deviennent le nouveau trimestre.
 alter table public.edukongo_payment_orders alter column amount set default 1600;
 alter table public.edukongo_manual_payment_requests alter column amount set default 1600;
 alter table public.edukongo_school_subscriptions alter column amount set default 1600;
@@ -29,13 +58,18 @@ begin
   if exists(select 1 from public.edukongo_platform_school_controls c where c.school_id=p_school_id and c.status='suspended') then
     raise exception 'Cet établissement est suspendu';
   end if;
-  insert into public.edukongo_payment_orders(school_id,created_by,provider,phone,amount)
-  values(p_school_id,auth.uid(),p_provider,p_phone,p_amount) returning * into v_order;
-  return jsonb_build_object('order_id',v_order.id,'amount',v_order.amount,'currency',v_order.currency,'provider',v_order.provider,'status',v_order.status);
+  insert into public.edukongo_payment_orders(school_id,created_by,provider,phone,amount,plan_months)
+  values(p_school_id,auth.uid(),p_provider,p_phone,p_amount,case when p_amount=2600 then 12 else 3 end)
+  returning * into v_order;
+  return jsonb_build_object(
+    'order_id',v_order.id,'amount',v_order.amount,'plan_months',v_order.plan_months,
+    'currency',v_order.currency,'provider',v_order.provider,'status',v_order.status
+  );
 end
 $function$;
 
--- Compatibilité avec les anciennes applications qui appellent la surcharge à 3 paramètres.
+-- Compatibilité avec les anciennes applications : l'appel historique sans montant
+-- sélectionne le nouveau forfait trimestriel, jamais le forfait annuel.
 create or replace function public.edukongo_payment_create_order(
   p_school_id uuid, p_provider text, p_phone text
 ) returns jsonb
@@ -73,16 +107,17 @@ begin
   end if;
   insert into public.edukongo_manual_payment_requests(
     school_id,created_by,requester_email,customer_phone,provider,
-    transaction_reference,otp_hash,otp_expires_at,amount
+    transaction_reference,otp_hash,otp_expires_at,amount,plan_months
   ) values(
     p_school_id,auth.uid(),lower(trim(p_email)),p_phone,p_provider,
-    trim(p_reference),p_otp_hash,now()+interval '10 minutes',p_amount
+    trim(p_reference),p_otp_hash,now()+interval '10 minutes',p_amount,
+    case when p_amount=2600 then 12 else 3 end
   ) returning id into v_id;
   return jsonb_build_object('request_id',v_id,'expires_in_seconds',600);
 end
 $function$;
 
--- Compatibilité de l'ancienne surcharge à 6 paramètres : forfait trimestriel.
+-- Compatibilité avec l'ancienne surcharge à 6 paramètres : nouveau trimestre.
 create or replace function public.edukongo_manual_payment_create(
   p_school_id uuid, p_email text, p_phone text, p_provider text,
   p_reference text, p_otp_hash text
@@ -93,6 +128,32 @@ begin
   return public.edukongo_manual_payment_create(
     p_school_id,p_email,p_phone,p_provider,p_reference,p_otp_hash,1600
   );
+end
+$function$;
+
+-- Inclure la durée explicite dans la file propriétaire ; le montant seul est ambigu
+-- pour les anciennes demandes de 2 600 XAF.
+create or replace function public.edukongo_manual_payment_owner_list()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $function$
+declare v jsonb;
+begin
+  if not public.edukongo_platform_owner_check() then
+    raise exception 'Accès propriétaire refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at asc),'[]'::jsonb) into v
+  from (
+    select id,school_id,created_by,requester_email,customer_phone,transaction_reference,
+      amount,plan_months,currency,status,verified_at,created_at,review_note
+    from public.edukongo_manual_payment_requests
+    where status in ('pending_owner_review','approved','rejected')
+    order by created_at desc limit 100
+  ) x;
+  return v;
 end
 $function$;
 
@@ -107,23 +168,17 @@ begin
   select * into v from public.edukongo_manual_payment_requests where id=p_request_id for update;
   if not found then raise exception 'Demande introuvable'; end if;
   if v.status<>'pending_owner_review' then raise exception 'Cette demande n’est plus en attente'; end if;
-
-  -- 1 600 = nouveau trimestre ; 2 600 = nouvelle année.
-  -- 4 800 (ancien trimestre) et 5 200 (ancienne année) sont conservés pour les demandes historiques.
-  v_period := case when v.amount in (2600,5200) then interval '12 months'
-                   when v.amount in (1600,4800) then interval '3 months'
-                   else interval '30 days' end;
-  v_plan := case when v.amount in (2600,5200) then 'Abonnement annuel'
-                 when v.amount in (1600,4800) then 'Abonnement trimestriel'
-                 else 'Ancien abonnement mensuel' end;
+  if v.plan_months not in (3,12) then raise exception 'Durée du forfait invalide'; end if;
+  v_period := make_interval(months => v.plan_months);
+  v_plan := case when v.plan_months=12 then 'Abonnement annuel' else 'Abonnement trimestriel' end;
   if p_approve then
     insert into public.edukongo_school_subscriptions(
-      school_id,status,plan_name,amount,currency,started_at,expires_at,last_payment_reference,updated_at
+      school_id,status,plan_name,amount,plan_months,currency,started_at,expires_at,last_payment_reference,updated_at
     ) values(
-      v.school_id,'active',v_plan,v.amount,'XAF',now(),now()+v_period,'MANUAL-'||v.transaction_reference,now()
+      v.school_id,'active',v_plan,v.amount,v.plan_months,'XAF',now(),now()+v_period,'MANUAL-'||v.transaction_reference,now()
     )
     on conflict(school_id) do update set
-      status='active',plan_name=excluded.plan_name,amount=excluded.amount,currency='XAF',
+      status='active',plan_name=excluded.plan_name,amount=excluded.amount,plan_months=excluded.plan_months,currency='XAF',
       started_at=coalesce(public.edukongo_school_subscriptions.started_at,now()),
       expires_at=greatest(coalesce(public.edukongo_school_subscriptions.expires_at,now()),now())+v_period,
       last_payment_reference='MANUAL-'||v.transaction_reference,updated_at=now()
@@ -133,9 +188,9 @@ begin
       where id=v.id;
     perform public.edukongo_platform_owner_audit_write(
       'manual_payment_approved','manual_payment',v.id::text,
-      jsonb_build_object('school_id',v.school_id,'amount',v.amount,'transaction_reference',v.transaction_reference)
+      jsonb_build_object('school_id',v.school_id,'amount',v.amount,'plan_months',v.plan_months,'transaction_reference',v.transaction_reference)
     );
-    return jsonb_build_object('success',true,'status','approved','expires_at',v_exp,'amount',v.amount,'plan',v_plan);
+    return jsonb_build_object('success',true,'status','approved','expires_at',v_exp,'amount',v.amount,'plan_months',v.plan_months,'plan',v_plan);
   else
     update public.edukongo_manual_payment_requests
       set status='rejected',reviewed_at=now(),reviewed_by=auth.uid(),review_note=left(coalesce(p_note,''),1000)
@@ -159,25 +214,21 @@ begin
   select * into v_order from public.edukongo_payment_orders where openpay_reference=p_reference for update;
   if not found then raise exception 'Référence de paiement inconnue'; end if;
   if p_amount<>v_order.amount or p_provider<>v_order.provider then raise exception 'Montant ou opérateur non conforme'; end if;
-
-  v_period := case when v_order.amount in (2600,5200) then interval '12 months'
-                   when v_order.amount in (1600,4800) then interval '3 months'
-                   else interval '30 days' end;
-  v_plan := case when v_order.amount in (2600,5200) then 'Abonnement annuel'
-                 when v_order.amount in (1600,4800) then 'Abonnement trimestriel'
-                 else 'Ancien abonnement mensuel' end;
+  if v_order.plan_months not in (3,12) then raise exception 'Durée du forfait invalide'; end if;
+  v_period := make_interval(months => v_order.plan_months);
+  v_plan := case when v_order.plan_months=12 then 'Abonnement annuel' else 'Abonnement trimestriel' end;
   if p_status='success' then
     if v_order.status<>'success' then
       update public.edukongo_payment_orders
         set status='success',paid_at=coalesce(paid_at,now()),raw_callback=coalesce(p_payload,'{}'::jsonb),updated_at=now()
         where id=v_order.id;
       insert into public.edukongo_school_subscriptions(
-        school_id,status,plan_name,amount,currency,started_at,expires_at,last_payment_reference,updated_at
+        school_id,status,plan_name,amount,plan_months,currency,started_at,expires_at,last_payment_reference,updated_at
       ) values(
-        v_order.school_id,'active',v_plan,v_order.amount,'XAF',now(),now()+v_period,p_reference,now()
+        v_order.school_id,'active',v_plan,v_order.amount,v_order.plan_months,'XAF',now(),now()+v_period,p_reference,now()
       )
       on conflict(school_id) do update set
-        status='active',plan_name=excluded.plan_name,amount=excluded.amount,currency='XAF',
+        status='active',plan_name=excluded.plan_name,amount=excluded.amount,plan_months=excluded.plan_months,currency='XAF',
         started_at=coalesce(public.edukongo_school_subscriptions.started_at,now()),
         expires_at=greatest(coalesce(public.edukongo_school_subscriptions.expires_at,now()),now())+v_period,
         last_payment_reference=p_reference,updated_at=now();
@@ -192,7 +243,7 @@ begin
       set status='pending',raw_callback=coalesce(p_payload,'{}'::jsonb),updated_at=now()
       where id=v_order.id and status<>'success';
   end if;
-  return jsonb_build_object('received',true,'order_id',v_order.id,'status',p_status);
+  return jsonb_build_object('received',true,'order_id',v_order.id,'status',p_status,'plan_months',v_order.plan_months);
 end
 $function$;
 
