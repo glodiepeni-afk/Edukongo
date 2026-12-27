@@ -274,7 +274,7 @@ BEGIN
 
   INSERT INTO public.edukongo_staff_subjects(school_id,user_id,cls,subject)
   SELECT p_school,target,trim(value->>'cls'),trim(value->>'subject')
-  FROM jsonb_array_elements(p_assignments) value
+  FROM jsonb_array_elements(p_assignments) AS entries(value)
   ON CONFLICT DO NOTHING;
 
   SELECT coalesce(jsonb_agg(jsonb_build_object('class',c.cls,'subject',s.subject)
