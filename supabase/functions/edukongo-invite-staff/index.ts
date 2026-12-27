@@ -43,14 +43,26 @@ Deno.serve(async (request: Request) => {
     }
     if (!allowedRoles.has(staffRole)) return reply(400, { error: "Rôle invalide." });
 
-    const { data: membership, error: membershipError } = await supabase
+    const { data: adminMembership, error: adminError } = await supabase
       .from("edukongo_school_admins")
       .select("school_id")
       .eq("school_id", schoolId)
       .eq("user_id", auth.user.id)
       .maybeSingle();
-    if (membershipError) return reply(500, { error: "Impossible de vérifier les droits du directeur." });
-    if (!membership) return reply(403, { error: "Seul le directeur de cette école peut inviter son personnel." });
+    if (adminError) return reply(500, { error: "Impossible de vérifier les droits de la direction." });
+
+    let authorized = !!adminMembership;
+    if (!authorized) {
+      const { data: staffMembership, error: staffError } = await supabase
+        .from("edukongo_staff")
+        .select("staff_role")
+        .eq("school_id", schoolId)
+        .eq("user_id", auth.user.id)
+        .maybeSingle();
+      if (staffError) return reply(500, { error: "Impossible de vérifier les droits de la direction." });
+      authorized = ["Promoteur", "Directeur"].includes(staffMembership?.staff_role ?? "");
+    }
+    if (!authorized) return reply(403, { error: "Seul le promoteur ou le directeur autorisé de cette école peut inviter son personnel." });
 
     const { data: invitation, error: inviteError } =
       await supabase.auth.admin.inviteUserByEmail(email);
