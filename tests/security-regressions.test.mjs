@@ -41,11 +41,12 @@ test("les deux forfaits EduKongo affichent les tarifs demandés sans ambiguïté
 });
 
 test("OpenPay utilise le montant sélectionné et refuse tout autre forfait", () => {
-  assert.match(openpayStartEdge, /const amount = Number\(body\.amount\)/);
+  assert.match(openpayStartEdge, /const amount = Number\(body\.amount \?\? 1600\)/);
   assert.match(openpayStartEdge, /\[1600, 2600\]\.includes\(amount\)/);
   assert.match(openpayStartEdge, /p_amount: amount/);
-  assert.match(openpayStartEdge, /amount, payment_phone_number: phone/);
-  assert.doesNotMatch(openpayStartEdge, /amount: 2600/);
+  assert.match(openpayStartEdge, /amount: order\.amount, payment_phone_number: phone/);
+  assert.match(openpayStartEdge, /amount: order\.amount, currency: "XAF"/);
+  assert.doesNotMatch(openpayStartEdge, /amount: 5200/);
 });
 
 test("la proposition SQL applique les nouveaux montants et conserve les anciennes transactions", () => {
