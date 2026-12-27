@@ -23,3 +23,12 @@ test("le callback exige une référence OpenPay identique et un montant positif"
   assert.match(callback, /!Number\.isSafeInteger\(amount\) \|\| amount <= 0/);
   assert.match(callback, /edukongo_payment_apply_callback/);
 });
+
+const app = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+test("la description de connexion propriétaire ne révèle pas l'adresse e-mail", () => {
+  assert.match(app, /Saisissez les identifiants du compte propriétaire autorisé/);
+  assert.doesNotMatch(app, /L’adresse "\+ownerEmail\+" est préremplie/);
+  assert.match(app, /email\.value\.trim\(\)\.toLowerCase\(\)!==ownerEmail/);
+  assert.match(app, /edukongo_platform_owner_check/);
+});
