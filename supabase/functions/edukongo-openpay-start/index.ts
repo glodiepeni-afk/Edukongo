@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
       return json({ error: "Identifiant d’école invalide" }, 400);
     if (!["MTN", "AIRTEL"].includes(provider)) return json({ error: "Opérateur invalide" }, 400);
     if (!/^242[0-9]{9}$/.test(phone)) return json({ error: "Numéro invalide. Format attendu : 242XXXXXXXXX" }, 400);
-    const amount = Number(body.amount);
+    const amount = Number(body.amount ?? 1600);
     if (![1600, 2600].includes(amount)) return json({ error: "Forfait invalide. Choisissez 1 600 FCFA par trimestre ou 2 600 FCFA par an." }, 400);
 
     const rpc = async (name: string, payload: unknown, token = "Bearer " + service) => {
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
       headers: { "XO-API-KEY": apiKey, "Content-Type": "application/json", "Accept": "application/json",
         "Idempotency-Key": String(orderId) },
       body: JSON.stringify({
-        amount, payment_phone_number: phone, provider,
+        amount: order.amount, payment_phone_number: phone, provider,
         customer_external_id: String(user.id),
         customer: { name: user.email ?? "École EduKongo", phone },
         metadata: { order_id: orderId, school_id: schoolId, customer_email: user.email ?? null }
@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
       p_message: String(result.message ?? "")
     });
     return json({ order_id: orderId, reference: result.reference, status,
-      amount, currency: "XAF", provider, message: result.message ?? "Demande envoyée. Validez sur votre téléphone." });
+      amount: order.amount, currency: "XAF", provider, message: result.message ?? "Demande envoyée. Validez sur votre téléphone." });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Erreur interne" }, 400);
   }
