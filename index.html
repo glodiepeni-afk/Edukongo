@@ -4205,7 +4205,29 @@ const showNotificationIntro=()=>{
 // Ne jamais ouvrir une fenêtre modale automatiquement au chargement :
 // cela recouvrait l’application et bloquait les premiers clics.
 // Les notifications restent activables depuis les paramètres.
-void boot();
+void boot().catch(error=>{
+  console.error("Échec du démarrage d’EduKongo :",error);
+  try{
+    document.body.classList.remove("workspace-open");
+    const intro=document.getElementById("app-intro");
+    const home=document.getElementById("home");
+    const workspace=document.getElementById("win");
+    if(workspace)workspace.hidden=true;
+    if(intro)intro.hidden=true;
+    if(home){
+      home.hidden=false;
+      home.replaceChildren(
+        $("section",{className:"route-page auth-panel"},
+          $("h2",{textContent:"EduKongo n’a pas pu terminer son chargement"}),
+          $("p",{textContent:"Une erreur technique a interrompu l’initialisation. Actualisez la page pour réessayer. Si le problème persiste, contactez l’assistance EduKongo."}),
+          btn("Réessayer",()=>location.reload(),"primary")
+        )
+      );
+    }
+  }catch(fallbackError){
+    console.error("Affichage de secours indisponible :",fallbackError);
+  }
+});
 })();
 </script>
 
