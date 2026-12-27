@@ -1,6 +1,6 @@
 {
   "name": "edukongo",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,7 +10,7 @@
     "build": "npm test && node scripts/build.mjs",
     "preview": "vite preview --outDir dist",
     "deploy": "npm run build && wrangler deploy",
-    "test": "node --test tests/sync.test.mjs tests/navigation.test.mjs"
+    "test": "node --test tests/sync.test.mjs tests/navigation.test.mjs tests/layout.test.mjs"
   },
   "devDependencies": {
     "vite": "^7.0.0",
