@@ -116,12 +116,12 @@ BEGIN
     RAISE EXCEPTION 'School type and initial leader title were not persisted';
   END IF;
 END
-$;
+$$;
 
 -- Approval must carry the selected cycle and initial leader title into the new school.
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000015',false);
 SELECT public.edukongo_request_school('Lycée Démo','lycee','Proviseur');
-DO $
+DO $$
 DECLARE request_id uuid; created_school_id uuid; school_data jsonb;
 BEGIN
   SELECT id INTO request_id FROM public.edukongo_school_requests
@@ -137,7 +137,7 @@ BEGIN
     WHERE a.school_id=created_school_id AND a.user_id='00000000-0000-0000-0000-000000000015'
   ) THEN RAISE EXCEPTION 'Approved school requester was not made initial administrator'; END IF;
 END
-$;
+$$;
 
 INSERT INTO public.edukongo_school_admins VALUES
 ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010');
