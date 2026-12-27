@@ -4187,7 +4187,7 @@ function platformAdmin(container){
   loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
     $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · SÉCURISÉ"}),
     $("h2",{textContent:"Administration centrale EduKongo"}),
-    $("p",{textContent:"Connectez-vous avec le compte propriétaire autorisé. L’adresse "+ownerEmail+" est préremplie ; la validation des droits est effectuée par Supabase."}),
+    $("p",{textContent:"Saisissez les identifiants du compte propriétaire autorisé. La validation des droits d’accès est effectuée par Supabase."}),
     form(async()=>{
       if(busy)return;
       if(email.value.trim().toLowerCase()!==ownerEmail){status.textContent="Cette console est réservée au compte propriétaire "+ownerEmail+".";return}
