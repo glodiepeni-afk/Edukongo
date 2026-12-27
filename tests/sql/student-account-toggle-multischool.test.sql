@@ -1,8 +1,8 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Disposable PostgreSQL fixture: multi-school isolation for the legacy RPC.
 -- No Supabase or production credentials/data are used.
-create schema auth;
+create schema if not exists auth;
 create or replace function auth.uid()
 returns uuid
 language sql
