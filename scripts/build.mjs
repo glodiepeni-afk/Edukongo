@@ -34,11 +34,15 @@ try {
   for (let i = 2; i < scripts.length; i++) {
     html = html.replace("<!--EDUKONGO_SCRIPT_SLOT_" + i + "-->", scripts[i]);
   }
+  // Les styles identifiés sont déjà exportés dans styles.css. Retirer tout bloc
+  // EduKongo injecté par erreur dans le script évite les erreurs de syntaxe Vite.
+  const appSource = scripts[1].replace(/^<script>/, "").replace(/<\/script>$/, "");
+  const cleanAppSource = appSource.replace(/<style\b(?=[^>]*\bid=["']edukongo-)[^>]*>[\s\S]*?<\/style>/gi, "");
   await Promise.all([
     writeFile(join(stage, "index.html"), html),
     writeFile(join(stage, "styles.css"), styles),
     writeFile(join(stage, "supabase-config.js"), config),
-    writeFile(join(stage, "app.js"), 'import "./supabase-config.js";\n' + scripts[1].replace(/^<script>/, "").replace(/<\/script>$/, ""))
+    writeFile(join(stage, "app.js"), 'import "./supabase-config.js";\n' + cleanAppSource)
   ]);
   await build({
     configFile: false,
