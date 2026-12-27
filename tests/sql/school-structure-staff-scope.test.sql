@@ -94,6 +94,7 @@ INSERT INTO public.edukongo_schools(id,name,data,version) VALUES
      jsonb_build_object('sid','s2','term','1','subject','Mathématiques','composition',18)
    ),
    'subjects',jsonb_build_object('CP1',jsonb_build_array('Français','Mathématiques')),
+   'schoolProfile',jsonb_build_object('managerTitle','Proviseur'),
    'payments',jsonb_build_array()
  ),1);
 
@@ -128,6 +129,20 @@ SELECT public.edukongo_staff_assignments_set(
  'teacher@example.test',
  '[{"cls":"CP1","subject":"Français"}]'::jsonb
 );
+
+DO $
+DECLARE memberships jsonb; snapshot jsonb;
+BEGIN
+  memberships := public.edukongo_my_staff();
+  IF memberships->0->>'role'<>'Proviseur' THEN
+    RAISE EXCEPTION 'Initial school administrator must inherit the selected Proviseur title';
+  END IF;
+  snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
+  IF snapshot->>'role'<>'Proviseur' OR snapshot#>'{data,payments}'<>'[]'::jsonb THEN
+    RAISE EXCEPTION 'Initial Proviseur session must use Proviseur permissions';
+  END IF;
+END
+$;
 
 SELECT public.edukongo_staff_manage(
  '00000000-0000-0000-0000-000000000001','promoter@example.test','Promoteur'
