@@ -682,7 +682,7 @@ BEGIN
     WHERE a.school_id=p_school AND a.user_id=(SELECT auth.uid())
   ) INTO actor_is_admin;
 
-  IF NOT actor_is_admin AND actor_role NOT IN ('Promoteur','Directeur') THEN
+  IF NOT actor_is_admin AND coalesce(actor_role,'') NOT IN ('Promoteur','Directeur') THEN
     RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
   END IF;
   IF p_role IS NOT NULL AND p_role NOT IN (
