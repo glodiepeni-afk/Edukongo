@@ -873,6 +873,14 @@ body.workspace-open>header,body.workspace-open>nav,body.workspace-open>main>#app
 }
 @media(prefers-reduced-motion:reduce){.launch-card,.workspace-launch-card,.launch-group-chevron{transition:none!important}}
 
+
+/* Bouton compact d’affichage du mot de passe/code. */
+.secret-field{display:flex;align-items:center;gap:.3rem;width:100%;max-width:100%;min-width:0}
+.secret-field input{flex:1 1 auto;width:100%;min-width:0}
+.secret-field .reveal-secret{flex:0 0 2.45rem;width:2.45rem;min-width:2.45rem;height:42px;padding:.25rem;border-radius:9px;font-size:0;line-height:1}
+.secret-field .reveal-secret::before{content:"◉";font-size:1.05rem}
+.secret-field .reveal-secret[aria-pressed="true"]::before{content:"◎"}
+@media(max-width:650px){.route-page .auth-panel form .secret-field{width:100%;max-width:100%}.route-page .auth-panel form .secret-field input{width:100%;min-width:0}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 
@@ -2048,15 +2056,7 @@ function calendar(){
     const lines=[p.slogan,p.motto,p.address,p.phone,p.email].filter(Boolean).map(x=>"<p>"+safe(x)+"</p>").join("");
     const logo=p.logo?"<img class='logo' src='"+p.logo+"' alt='Logo'>":"",file=event.attachment;
     const preview=file&&file.data&&file.type==="application/pdf"?"<iframe class='doc' src='"+file.data+"'></iframe>":file&&file.type.startsWith("image/")?"<img class='preview' src='"+file.data+"' alt='Sujet joint'>":"<p class='note'>Pièce jointe : "+safe(file?.name||"Aucun fichier")+" — téléchargez le fichier joint pour consulter son contenu.</p>";
-    w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Sujet scolaire</title><style>body{font:14px Arial,sans-serif;color:#18263b;margin:28px}.head{display:flex;gap:18px;align-items:center;border-bottom:3px solid #294f83;padding-bottom:14px}.logo{max-width:90px;max-height:75px;object-fit:contain}.head p{margin:4px 0;color:#52647a}.meta{margin:22px 0;line-height:1.8}.doc{width:100%;height:75vh;border:0}.preview{display:block;max-width:100%;max-height:75vh;margin:20px auto}.note{padding:20px;background:#f2f5fa}@media print{body{margin:15mm}.doc{height:240mm}}</style><body><header class='head'>"+logo+"<div><h2>"+safe(db.school||"Établissement scolaire")+"</h2>"+lines+"</div></header><h1>"+safe(event.title)+"</h1><div class='meta'><b>Type :</b> "+safe(event.type)+"<br><b>Classe :</b> "+safe(event.cls)+"<br><b>Matière :</b> "+safe(event.subject)+"<br><b>Date :</b> "+safe(event.date)+"<br><b>Soumis par :</b> "+safe(event.submittedBy)+"</div><p>"+safe(event.description||"").replace(/\n/g,"<br>")+"</p>"+preview+"<scr"+"ipt>window.onload=()=>setTimeout(()=>window.print(),500)</scr"+"ipt><style id="edukongo-compact-secret-field">
-/* Le bouton d’affichage du code reste discret et laisse la largeur au champ de saisie. */
-.secret-field{display:flex;align-items:center;gap:.3rem;width:100%;max-width:100%;min-width:0}
-.secret-field input{flex:1 1 auto;width:100%;min-width:0}
-.secret-field .reveal-secret{flex:0 0 2.45rem;width:2.45rem;min-width:2.45rem;height:42px;padding:.25rem;border-radius:9px;font-size:0;line-height:1}
-.secret-field .reveal-secret::before{content:"◉";font-size:1.05rem}
-.secret-field .reveal-secret[aria-pressed="true"]::before{content:"◎"}
-@media(max-width:650px){.route-page .auth-panel form .secret-field{width:100%;max-width:100%}.route-page .auth-panel form .secret-field input{width:100%;min-width:0}}
-</style>
+    w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Sujet scolaire</title><style>body{font:14px Arial,sans-serif;color:#18263b;margin:28px}.head{display:flex;gap:18px;align-items:center;border-bottom:3px solid #294f83;padding-bottom:14px}.logo{max-width:90px;max-height:75px;object-fit:contain}.head p{margin:4px 0;color:#52647a}.meta{margin:22px 0;line-height:1.8}.doc{width:100%;height:75vh;border:0}.preview{display:block;max-width:100%;max-height:75vh;margin:20px auto}.note{padding:20px;background:#f2f5fa}@media print{body{margin:15mm}.doc{height:240mm}}</style><body><header class='head'>"+logo+"<div><h2>"+safe(db.school||"Établissement scolaire")+"</h2>"+lines+"</div></header><h1>"+safe(event.title)+"</h1><div class='meta'><b>Type :</b> "+safe(event.type)+"<br><b>Classe :</b> "+safe(event.cls)+"<br><b>Matière :</b> "+safe(event.subject)+"<br><b>Date :</b> "+safe(event.date)+"<br><b>Soumis par :</b> "+safe(event.submittedBy)+"</div><p>"+safe(event.description||"").replace(/\n/g,"<br>")+"</p>"+preview+"<scr"+"ipt>window.onload=()=>setTimeout(()=>window.print(),500)</scr"+"ipt>
 </body></html>");
     w.document.close();
   };
@@ -3815,16 +3815,13 @@ function renderAuth(mode="signin"){
     const links={signin:[["staff","Créer un compte sur cet appareil"],["school","Créer une école hors ligne"]],join:[["school","Créer une école hors ligne"]],staff:[["signin","J’ai déjà un compte"]]};
     tabs.replaceChildren(...(links[mode]??[]).map(([m,t])=>btn(t,()=>login(m))));
     if(mode==="join"){joinSchool(content);return}
-    let linkedDirector=false,hasWrappedVault=false;
-    try{const saved=readAccounts().find(a=>a.role==="Directeur");linkedDirector=mode==="signin"&&!!saved&&!!localStorage.getItem(CLOUD);hasWrappedVault=linkedDirector&&!!localStorage.getItem("edukongo.device.vault.wrap")}catch{}
-    const nom=input({name:"edukongo-local-nom",type:linkedDirector?"email":"text",autocomplete:"off",autocapitalize:"words",placeholder:linkedDirector?"Adresse e-mail du directeur":""}),
-      prenom=input({name:"edukongo-local-prenom",autocomplete:"off",autocapitalize:"words",value:linkedDirector?"Directeur":""}),
+    const nom=input({name:"edukongo-local-nom",type:"text",autocomplete:"off",autocapitalize:"words",placeholder:"Nom"}),
+      prenom=input({name:"edukongo-local-prenom",type:"text",autocomplete:"off",autocapitalize:"words",placeholder:"Prénom"}),
       pass=input({name:"edukongo-local-secret",type:"password",minLength:6,autocomplete:"current-password",autocapitalize:"off",spellcheck:false}),
       code=input({name:"edukongo-school-unlock-code",type:"password",minLength:6,autocomplete:"new-password",autocapitalize:"off",spellcheck:false}),
       name=input({placeholder:"Nom de l’école",maxLength:100}),
       kind=select(Object.keys(RIGHTS).filter(r=>r!=="Directeur").map(r=>[r,r])),
       status=$("p",{role:"status",className:"auth-status"});
-    if(linkedDirector)prenom.hidden=true;
     let busy=false;
     const submit=async()=>{
       if(busy)return;
@@ -3869,9 +3866,9 @@ function renderAuth(mode="signin"){
       finally{busy=false}
     };
     const fields=[...(mode==="school"?[field("Nom de la nouvelle école",name)]:[]),
-      field(linkedDirector?"Adresse e-mail":"Nom",nom),...(linkedDirector?[]:[field("Prénom",prenom)]),field("Mot de passe (6 caractères minimum)",visibleSecret(pass)),
+      field("Nom",nom),field("Prénom",prenom),field("Mot de passe (6 caractères minimum)",visibleSecret(pass)),
       ...(mode==="staff"?[field("Rôle",kind),field("Code donné par le directeur",visibleSecret(code))]:[]),
-      ...(mode==="signin"&&!hasWrappedVault?[field("Code de l’école pour déverrouiller les données",visibleSecret(code))]:[]),
+      ...(mode==="signin"?[field("Code de l’établissement",visibleSecret(code))]:[]),
       ...(mode==="school"?[field("Code d’accès du personnel (6 caractères minimum)",visibleSecret(code))]:[])];
     content.replaceChildren($("h2",{textContent:mode==="signin"?"Connexion à votre école":mode==="staff"?"Créer un compte du personnel":"Créer une école sur cet appareil"}),
       ...(mode==="school"?[$("p",{className:"form-hint",textContent:"Cette option reste sur cet appareil. Pour envoyer une demande en ligne, choisissez « Inscrire une école en ligne » depuis l’accueil."})]:[]),
