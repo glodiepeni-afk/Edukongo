@@ -532,7 +532,7 @@ BEGIN
     IF NOT (k=ANY(allowed)) THEN
       RAISE EXCEPTION 'Champ interdit' USING errcode='42501';
     END IF;
-    IF jsonb_typeof(val)<>CASE WHEN k='school' THEN 'string' WHEN k IN ('grades','students','payments','events','incidents','parentMessages') THEN 'array' ELSE 'object' END THEN
+    IF jsonb_typeof(val)<>(CASE WHEN k='school' THEN 'string' WHEN k IN ('grades','students','payments','events','incidents','parentMessages') THEN 'array' ELSE 'object' END) THEN
       RAISE EXCEPTION 'Format de champ invalide';
     END IF;
 
