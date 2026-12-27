@@ -4669,7 +4669,12 @@ if(typeof document.addEventListener==="function")document.addEventListener("visi
 
 if(typeof applySchoolTheme==="function")applySchoolTheme();
 async function boot(){
-  await refreshPlatformMaintenance();platformGateReady=true;
+  // Afficher immédiatement l’accueil : une requête réseau lente ne doit jamais
+  // empêcher l’interface de se rendre. Le statut de maintenance se met à jour
+  // en arrière-plan et route() sera rappelée si le serveur signale un changement.
+  platformGateReady=true;
+  route();
+  void refreshPlatformMaintenance();
   if(!platformMaintenanceTimer&&typeof window.setInterval==="function")platformMaintenanceTimer=window.setInterval(()=>{if(document.visibilityState==="visible"&&navigator.onLine)refreshPlatformMaintenance()},10000);
   // Chaque appareil récupère immédiatement le nouvel état lorsqu’il revient au premier plan ou en ligne.
   if(!window.__edukongoMaintenanceSyncBound){
