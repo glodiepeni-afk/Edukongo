@@ -10,13 +10,16 @@ as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 
-do $$
+do $
 begin
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then
     create role authenticated;
   end if;
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    create role anon;
+  end if;
 end
-$$;
+$;
 
 create table public.edukongo_manual_payment_requests (
   id uuid primary key,
