@@ -404,7 +404,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'École introuvable'; END IF;
 
   out_data := jsonb_build_object(
-    'school',n,'students','[]'::jsonb,'attendance','{}'::jsonb,
+    'school',n,'schoolType',coalesce(d->'schoolType','"complexe"'::jsonb),'students','[]'::jsonb,'attendance','{}'::jsonb,
     'subjectAttendance','{}'::jsonb,'grades','[]'::jsonb,'payments','[]'::jsonb
   );
 
