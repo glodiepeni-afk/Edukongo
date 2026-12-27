@@ -1,0 +1,308 @@
+-- EduKongo structure and teacher assignment proposal.
+-- PROPOSAL ONLY: do not apply to production until read/write RPC filtering and UI
+-- are implemented and the complete isolated PostgreSQL suite passes.
+
+ALTER TABLE public.edukongo_school_requests
+  ADD COLUMN IF NOT EXISTS school_type text NOT NULL DEFAULT 'complexe';
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.edukongo_school_requests'::regclass
+      AND conname='edukongo_school_requests_school_type_check'
+  ) THEN
+    ALTER TABLE public.edukongo_school_requests
+      ADD CONSTRAINT edukongo_school_requests_school_type_check
+      CHECK (school_type IN ('primaire','secondaire','college','lycee','complexe'));
+  END IF;
+END
+$$;
+
+-- Existing schools remain "complexe" for compatibility; their real cycle can
+-- be classified by an administrator later, without hiding existing classes.
+UPDATE public.edukongo_schools
+SET data = jsonb_set(
+  coalesce(data,'{}'::jsonb),
+  '{schoolType}',
+  to_jsonb(coalesce(data->>'schoolType','complexe')),
+  true
+)
+WHERE data->>'schoolType' IS NULL;
+
+CREATE TABLE IF NOT EXISTS public.edukongo_staff_subjects (
+  school_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  cls text NOT NULL CHECK (char_length(trim(cls)) BETWEEN 1 AND 80),
+  subject text NOT NULL CHECK (char_length(trim(subject)) BETWEEN 1 AND 120),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (school_id,user_id,cls,subject),
+  FOREIGN KEY (school_id,user_id)
+    REFERENCES public.edukongo_staff(school_id,user_id) ON DELETE CASCADE
+);
+
+ALTER TABLE public.edukongo_staff_classes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.edukongo_staff_subjects ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.edukongo_staff_subjects FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.edukongo_staff_classes FROM PUBLIC, anon, authenticated;
+
+-- New overload; the old one-argument function remains available to existing
+-- clients and is replaced below with a backward-compatible default.
+CREATE OR REPLACE FUNCTION public.edukongo_request_school(
+  p_name text,
+  p_school_type text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  uid uuid := auth.uid();
+  rid uuid;
+  n text := trim(p_name);
+  kind text := lower(trim(coalesce(p_school_type,'')));
+BEGIN
+  IF uid IS NULL OR NOT EXISTS (
+    SELECT 1 FROM auth.users u
+    WHERE u.id=uid AND u.email_confirmed_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Compte e-mail confirmé requis' USING errcode='42501';
+  END IF;
+  IF n IS NULL OR char_length(n) NOT BETWEEN 3 AND 120 THEN
+    RAISE EXCEPTION 'Nom invalide';
+  END IF;
+  IF kind NOT IN ('primaire','secondaire','college','lycee','complexe') THEN
+    RAISE EXCEPTION 'Type d’établissement invalide';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.edukongo_schools s
+    WHERE lower(trim(s.name))=lower(n)
+  ) THEN
+    RAISE EXCEPTION 'Une école porte déjà ce nom';
+  END IF;
+
+  INSERT INTO public.edukongo_school_requests(name,requester,school_type)
+  VALUES(n,uid,kind)
+  ON CONFLICT DO NOTHING
+  RETURNING id INTO rid;
+
+  IF rid IS NULL THEN
+    SELECT r.id INTO rid
+    FROM public.edukongo_school_requests r
+    WHERE r.requester=uid
+      AND lower(trim(r.name))=lower(n)
+      AND r.status='pending'
+      AND r.school_type=kind;
+  END IF;
+  RETURN rid;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_request_school(p_name text)
+RETURNS uuid
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT public.edukongo_request_school(p_name,'complexe')
+$function$;
+
+REVOKE ALL ON FUNCTION public.edukongo_request_school(text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_request_school(text,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_request_school(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_request_school(text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.edukongo_review_school(
+  p_request uuid,
+  p_approve boolean
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  r public.edukongo_school_requests%rowtype;
+  sid uuid;
+BEGIN
+  IF NOT public.edukongo_platform_owner_check() THEN
+    RAISE EXCEPTION 'Accès propriétaire refusé' USING errcode='42501';
+  END IF;
+  IF p_approve IS NULL THEN RAISE EXCEPTION 'Décision invalide'; END IF;
+
+  SELECT * INTO r
+  FROM public.edukongo_school_requests
+  WHERE id=p_request
+  FOR UPDATE;
+  IF NOT FOUND OR r.status<>'pending' THEN
+    RAISE EXCEPTION 'Demande déjà traitée ou introuvable';
+  END IF;
+
+  IF p_approve THEN
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(lower(trim(r.name)),0)
+    );
+    IF EXISTS (
+      SELECT 1 FROM public.edukongo_schools s
+      WHERE lower(trim(s.name))=lower(trim(r.name))
+    ) THEN
+      RAISE EXCEPTION 'Une école porte déjà ce nom';
+    END IF;
+
+    INSERT INTO public.edukongo_schools(name,data)
+    VALUES(
+      r.name,
+      jsonb_build_object(
+        'school',r.name,
+        'schoolType',coalesce(r.school_type,'complexe'),
+        'schoolProfile',jsonb_build_object('managerTitle','Directeur'),
+        'students','[]'::jsonb,
+        'attendance','{}'::jsonb,
+        'grades','[]'::jsonb,
+        'payments','[]'::jsonb
+      )
+    )
+    RETURNING id INTO sid;
+
+    INSERT INTO public.edukongo_school_admins(school_id,user_id)
+    VALUES(sid,r.requester);
+  END IF;
+
+  UPDATE public.edukongo_school_requests
+  SET status=CASE WHEN p_approve THEN 'approved' ELSE 'rejected' END,
+      school_id=sid,
+      reviewed_at=now()
+  WHERE id=r.id;
+
+  PERFORM public.edukongo_platform_owner_audit_write(
+    CASE WHEN p_approve THEN 'school_request_approved' ELSE 'school_request_rejected' END,
+    'school_request',
+    r.id::text,
+    jsonb_build_object(
+      'school',r.name,
+      'school_id',sid,
+      'school_type',coalesce(r.school_type,'complexe')
+    )
+  );
+  RETURN sid;
+END
+$function$;
+
+-- One atomic operation replaces all class/subject assignments for one teacher.
+-- No direct table grants are given; the RPC checks school-admin membership.
+CREATE OR REPLACE FUNCTION public.edukongo_staff_assignments_set(
+  p_school uuid,
+  p_email text,
+  p_assignments jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  target uuid;
+  mail text := lower(trim(coalesce(p_email,'')));
+  item jsonb;
+  cls text;
+  subj text;
+  classes text[] := ARRAY[]::text[];
+  result jsonb;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.edukongo_school_admins a
+    WHERE a.school_id=p_school AND a.user_id=(SELECT auth.uid())
+  ) THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  IF jsonb_typeof(p_assignments)<>'array' THEN
+    RAISE EXCEPTION 'Les affectations doivent être une liste';
+  END IF;
+
+  SELECT u.id INTO target
+  FROM auth.users u
+  JOIN public.edukongo_staff s ON s.user_id=u.id AND s.school_id=p_school
+  WHERE lower(u.email)=mail
+    AND u.email_confirmed_at IS NOT NULL
+    AND s.staff_role='Enseignant';
+  IF target IS NULL THEN
+    RAISE EXCEPTION 'Compte enseignant confirmé introuvable';
+  END IF;
+
+  FOR item IN SELECT value FROM jsonb_array_elements(p_assignments) LOOP
+    IF jsonb_typeof(item)<>'object'
+       OR jsonb_typeof(item->'cls')<>'string'
+       OR jsonb_typeof(item->'subject')<>'string' THEN
+      RAISE EXCEPTION 'Affectation invalide';
+    END IF;
+    cls := trim(item->>'cls');
+    subj := trim(item->>'subject');
+    IF char_length(cls) NOT BETWEEN 1 AND 80
+       OR char_length(subj) NOT BETWEEN 1 AND 120 THEN
+      RAISE EXCEPTION 'Classe ou matière invalide';
+    END IF;
+    classes := array_append(classes,cls);
+  END LOOP;
+
+  DELETE FROM public.edukongo_staff_classes
+  WHERE school_id=p_school AND user_id=target;
+  DELETE FROM public.edukongo_staff_subjects
+  WHERE school_id=p_school AND user_id=target;
+
+  INSERT INTO public.edukongo_staff_classes(school_id,user_id,cls)
+  SELECT p_school,target,x
+  FROM (SELECT DISTINCT unnest(classes) AS x) q
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.edukongo_staff_subjects(school_id,user_id,cls,subject)
+  SELECT p_school,target,trim(value->>'cls'),trim(value->>'subject')
+  FROM jsonb_array_elements(p_assignments) value
+  ON CONFLICT DO NOTHING;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object('class',c.cls,'subject',s.subject)
+    ORDER BY c.cls,s.subject),'[]'::jsonb)
+  INTO result
+  FROM public.edukongo_staff_subjects s
+  JOIN public.edukongo_staff_classes c
+    ON c.school_id=s.school_id AND c.user_id=s.user_id AND c.cls=s.cls
+  WHERE s.school_id=p_school AND s.user_id=target;
+
+  RETURN result;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_staff_assignments_list(p_school uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE result jsonb;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.edukongo_school_admins a
+    WHERE a.school_id=p_school AND a.user_id=(SELECT auth.uid())
+  ) THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'email',u.email,
+    'class',s.cls,
+    'subject',s.subject
+  ) ORDER BY u.email,s.cls,s.subject),'[]'::jsonb)
+  INTO result
+  FROM public.edukongo_staff_subjects s
+  JOIN auth.users u ON u.id=s.user_id
+  WHERE s.school_id=p_school;
+  RETURN result;
+END
+$function$;
+
+REVOKE ALL ON FUNCTION public.edukongo_staff_assignments_set(uuid,text,jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_assignments_set(uuid,text,jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_staff_assignments_list(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_assignments_list(uuid) TO authenticated;
+
+COMMENT ON TABLE public.edukongo_staff_subjects IS
+  'Affectations de matières par enseignant et classe. Proposition: la lecture/écriture des données pédagogiques doit être filtrée par ces affectations avant activation.';
