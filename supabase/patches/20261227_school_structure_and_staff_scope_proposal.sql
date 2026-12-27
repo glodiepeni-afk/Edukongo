@@ -466,7 +466,8 @@ BEGIN
     out_data := out_data || jsonb_build_object(
       'students',coalesce(d->'students','[]'::jsonb),
       'attendance',coalesce(d->'attendance','{}'::jsonb),
-      'subjectAttendance',coalesce(d->'subjectAttendance','{}'::jsonb)
+      'subjectAttendance',coalesce(d->'subjectAttendance','{}'::jsonb),
+      'incidents',CASE WHEN r='Surveillant' THEN coalesce(d->'incidents','[]'::jsonb) ELSE '[]'::jsonb END
     );
     IF r='Secrétaire' THEN
       out_data := out_data || jsonb_build_object(
