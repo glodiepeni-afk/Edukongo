@@ -108,10 +108,14 @@ begin
     '10000000-0000-4000-8000-000000000001','director@example.test','242065060611',
     'MTN','MANUAL-1600','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',1600
   );
+  update public.edukongo_manual_payment_requests set status='expired'
+    where transaction_reference='MANUAL-1600';
   perform public.edukongo_manual_payment_create(
     '10000000-0000-4000-8000-000000000002','director@example.test','242056245909',
     'AIRTEL','MANUAL-2600','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',2600
   );
+  update public.edukongo_manual_payment_requests set status='expired'
+    where transaction_reference='MANUAL-2600';
   perform public.edukongo_manual_payment_create(
     '10000000-0000-4000-8000-000000000003','director@example.test','242065060611',
     'MTN','MANUAL-DEFAULT','cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'
