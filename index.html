@@ -1579,7 +1579,7 @@ html.dark-theme .owner-section-tile{background:#142338;border-color:#30445d}
 html.dark-theme .owner-section-tile :is(strong,.owner-section-description){color:#eaf1fa}
 @media(max-width:600px){.owner-section-grid{grid-template-columns:1fr}.owner-section-tile{min-height:126px}.owner-page-header{align-items:flex-start;flex-direction:column}.owner-page-title h2{font-size:1.2rem}}
 </style>
-</head>
+\n<style id="edukongo-owner-contrast-repair-2026">\n/* Contraste explicite de la console propriétaire, sans modifier les couleurs des autres espaces. */\n.platform-admin-dashboard{color:#17243a!important;background:#fff!important;color-scheme:light}\n.platform-admin-dashboard :is(h1,h2,h3,h4,p,label,strong,span,small,li,td,th,legend){color:#17243a}\n.platform-admin-dashboard :is(.sub,.admin-eyebrow,.owner-section-description,.admin-section-heading p,.owner-notice p){color:#52657e!important}\n.platform-admin-dashboard :is(input,select,textarea){color:#17243a!important;background:#fff!important;border:1px solid #aebdd0!important}\n.platform-admin-dashboard :is(button,.owner-section-tile){color:#17365b!important;background:#f6f9fe;border:1px solid #c5d2e2}\n.platform-admin-dashboard .owner-section-tile :is(strong,.owner-section-open){color:#17365b!important}\n.platform-admin-dashboard .owner-section-icon{color:#174b83!important;background:#e5eefb!important}\n.platform-admin-dashboard .admin-status-pill{color:#17365b!important}\n.platform-admin-dashboard .admin-status{color:#17365b!important}\n.platform-admin-dashboard .owner-page-header{background:#fff}\n.platform-admin-dashboard .owner-page-title h2{color:#17243a!important}\n@media(prefers-color-scheme:dark){.platform-admin-dashboard{color-scheme:light;background:#fff!important;color:#17243a!important}}\n</style>\n</head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
 <defs>
@@ -4872,7 +4872,7 @@ void boot().catch(error=>{
   const brand=document.createElement("h1");brand.className="splash-title";brand.textContent="EduKongo";
   const subtitle=document.createElement("p");subtitle.className="splash-subtitle";subtitle.textContent="La gestion scolaire, simplement";first.append(mark,brand,subtitle);
   const second=document.createElement("section");second.className="splash-scene splash-scene-school";
-  const photo=document.createElement("img");photo.className="splash-school-photo";photo.src="https://www.snpc-group.com/photo/art/grande/92614331-64890171.jpg?v=1763366173";photo.alt="";photo.setAttribute("aria-hidden","true");photo.loading="eager";photo.decoding="async";photo.onerror=()=>{if(!photo.dataset.fallback){photo.dataset.fallback="1";photo.src="https://www.alwihdainfo.com/photo/art/grande/92115462-64672087.jpg?v=1761572246"}else{photo.style.display="none";second.style.background="linear-gradient(135deg,#16365b,#081b35)"}};
+  const photo=document.createElement("img");photo.className="splash-school-photo";photo.src="https://www.alwihdainfo.com/photo/art/grande/92115462-64672087.jpg?v=1761572246";photo.alt="";photo.setAttribute("aria-hidden","true");photo.loading="eager";photo.decoding="async";photo.onerror=()=>{photo.style.display="none";second.style.background="linear-gradient(135deg,#16365b,#081b35)"};
   const shade=document.createElement("div");shade.className="splash-school-shade";const copy=document.createElement("div");copy.className="splash-school-copy";
   const secondLogo=logo.cloneNode(true);secondLogo.classList.add("splash-second-logo");secondLogo.setAttribute("aria-hidden","true");
   const title=document.createElement("h2");title.textContent="EduKongo";const byline=document.createElement("p");byline.className="splash-byline";byline.textContent="by Francis Glodi Compagnie";
@@ -4881,11 +4881,11 @@ void boot().catch(error=>{
   copy.append(secondLogo,title,byline,motto,announcement);second.append(photo,shade,copy);splash.append(first,second);document.body.append(splash);
   const showAnnouncements=messages=>{announcement.replaceChildren();if(!Array.isArray(messages)||!messages.length){announcement.hidden=true;return}announcement.hidden=false;messages.forEach(message=>{const item=document.createElement("article");item.className="splash-announcement-item"+(message.is_update_alert===true?" is-alert":"");const label=document.createElement("span");label.textContent=message.is_update_alert===true?"ALERTE DE MISE À JOUR":"MESSAGE DE LA PLATEFORME";const heading=document.createElement("h3");heading.textContent=message.title||"Information EduKongo";const body=document.createElement("p");body.textContent=message.body||"";item.append(label,heading,body);if(message.is_update_alert===true&&message.expires_at){const expiry=document.createElement("small");expiry.textContent="Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR");item.append(expiry)}announcement.append(item)})};
   window.__edukongoShowAnnouncements=showAnnouncements;showAnnouncements(window.__edukongoPlatformMessages||[]);
-  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches,firstDelay=reduced?350:1300,secondDelay=reduced?450:1900;
-  window.setTimeout(()=>splash.classList.add("show-school"),firstDelay);let finished=false;
-  const finishWhenReady=()=>{if(finished||!splash.isConnected)return;if(document.readyState!=="complete"||!document.querySelector("main"))return;finished=true;splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),reduced?80:500)};
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches,firstDelay=reduced?500:1800,secondDelay=reduced?3500:4500;
+  const minimumSplashUntil=Date.now()+firstDelay+secondDelay;window.setTimeout(()=>splash.classList.add("show-school"),firstDelay);let finished=false;
+  const finishWhenReady=()=>{if(finished||!splash.isConnected)return;const remaining=minimumSplashUntil-Date.now();if(remaining>0){window.setTimeout(finishWhenReady,remaining);return}if(document.readyState!=="complete"||!document.querySelector("main")){window.setTimeout(finishWhenReady,250);return}finished=true;splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),reduced?120:500)};
   window.setTimeout(finishWhenReady,firstDelay+secondDelay);window.addEventListener("load",()=>window.setTimeout(finishWhenReady,250),{once:true});
-  window.setTimeout(()=>{if(splash.isConnected)finishWhenReady()},12000);
+  window.setTimeout(()=>{if(splash.isConnected)finishWhenReady()},15000);
 })();
 </script>
 
