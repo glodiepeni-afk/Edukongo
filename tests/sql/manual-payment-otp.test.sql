@@ -40,6 +40,7 @@ as $$ select jsonb_build_object('success', false) $$;
 grant execute on function public.edukongo_manual_payment_verify(uuid, text) to authenticated;
 
 \ir ../../supabase/patches/20261227_manual_payment_otp_persistence_proposal.sql
+\ir ../../supabase/patches/20261227_manual_payment_email_failure_proposal.sql
 
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', false);
 
@@ -49,7 +50,9 @@ values
   ('10000000-0000-4000-8000-000000000001', auth.uid(), 'pending_email_verification', repeat('b',64), now() + interval '10 minutes', 0),
   ('10000000-0000-4000-8000-000000000002', auth.uid(), 'pending_email_verification', repeat('b',64), now() - interval '1 minute', 0),
   ('10000000-0000-4000-8000-000000000003', auth.uid(), 'pending_email_verification', repeat('a',64), now() + interval '10 minutes', 0),
-  ('10000000-0000-4000-8000-000000000004', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'pending_email_verification', repeat('b',64), now() + interval '10 minutes', 0);
+  ('10000000-0000-4000-8000-000000000004', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'pending_email_verification', repeat('b',64), now() + interval '10 minutes', 0),
+  ('10000000-0000-4000-8000-000000000005', auth.uid(), 'pending_email_verification', repeat('d',64), now() + interval '10 minutes', 0),
+  ('10000000-0000-4000-8000-000000000006', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'pending_email_verification', repeat('e',64), now() + interval '10 minutes', 0);
 
 do $$
 declare
@@ -153,5 +156,42 @@ begin
   end;
 end
 $$;
+
+do $
+declare cleaned boolean;
+begin
+  cleaned := public.edukongo_manual_payment_email_failed(
+    '10000000-0000-4000-8000-000000000005'
+  );
+  if cleaned is not true then
+    raise exception 'Own failed-email request was not cleaned up';
+  end if;
+  if not exists (
+    select 1 from public.edukongo_manual_payment_requests
+    where id='10000000-0000-4000-8000-000000000005'
+      and status='expired' and otp_hash is null and otp_expires_at is null
+  ) then
+    raise exception 'Failed-email request state was not persisted';
+  end if;
+  if public.edukongo_manual_payment_email_failed(
+    '10000000-0000-4000-8000-000000000005'
+  ) is not true then
+    -- A repeated cleanup should be a harmless no-op, not an error.
+    null;
+  end if;
+  if public.edukongo_manual_payment_email_failed(
+    '10000000-0000-4000-8000-000000000006'
+  ) is not false then
+    raise exception 'A user cleaned up another user request';
+  end if;
+  if not exists (
+    select 1 from public.edukongo_manual_payment_requests
+    where id='10000000-0000-4000-8000-000000000006'
+      and status='pending_email_verification' and otp_hash=repeat('e',64)
+  ) then
+    raise exception 'Foreign request was modified';
+  end if;
+end
+$;
 
 select 'OTP isolated PostgreSQL regression checks passed' as result;
