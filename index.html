@@ -2751,7 +2751,7 @@ views["Personnel en ligne"]=()=>{
         x.email,x.device_label,x.user_role,x.network_state==="online"?"En ligne":"Hors ligne",
         x.last_seen?new Date(x.last_seen).toLocaleString("fr-FR"):"—",
         btn("Retirer tous les accès",()=>{if(confirm("Retirer définitivement l’accès de "+x.email+" à cette école, sur tous ses appareils ?"))change(x.email,null)})
-      ])):$("p",{textContent:"Aucun appareil du personnel enregistré pour le moment."})));
+      ])):$("p",{textContent:"Aucun appareil du personnel enregistré pour le moment."}));
   };
   show($("p",{textContent:"Les comptes doivent avoir une adresse confirmée dans Supabase. Attribuez ensuite un rôle pour cette école."}),
     form(async()=>{
