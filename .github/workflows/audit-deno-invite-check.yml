@@ -16,8 +16,11 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Vérifier la compilation et les types de la fonction d'invitation
-        run: deno check --no-lock supabase/functions/edukongo-invite-staff/index.ts
+      - name: Vérifier la compilation et les types des Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/edukongo-invite-staff/index.ts
+          deno check --no-lock supabase/functions/edukongo-manual-mtn/index.ts
+          deno check --no-lock supabase/functions/edukongo-openpay-callback/index.ts
       - name: Vérifier les helpers du callback OpenPay
         run: deno check --no-lock supabase/functions/edukongo-openpay-callback/validation.ts
       - name: Tester les validations du callback OpenPay
