@@ -3884,6 +3884,12 @@ function schoolEnrollment(container){
       ["lycee","Lycée uniquement"],
       ["complexe","Complexe scolaire"]
     ]);
+    const managerTitle=select([
+      ["Promoteur","Promoteur"],
+      ["Directeur","Directeur"],
+      ["Proviseur","Proviseur"],
+      ["Directeur des études","Directeur des études"]
+    ]);
     const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
     const schoolTypeLabels={primaire:"École primaire",secondaire:"Établissement secondaire",college:"Collège",lycee:"Lycée",complexe:"Complexe scolaire"};
     area.replaceChildren($("section",{className:"enrollment-next-step"},
@@ -3892,16 +3898,16 @@ function schoolEnrollment(container){
       form(async()=>{
         if(busy||name.value.trim().length<3){status.textContent="Saisissez le nom de l’école (3 caractères minimum).";return}
         busy=true;status.textContent="Envoi de votre demande…";
-        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim(),p_school_type:schoolType.value});await refresh();status.textContent="Votre demande a bien été enregistrée."}
+        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim(),p_school_type:schoolType.value,p_manager_title:managerTitle.value});await refresh();status.textContent="Votre demande a bien été enregistrée."}
         catch(e){status.textContent=e.message||"Impossible d’envoyer la demande."}finally{busy=false}
-      },"Envoyer ma demande",field("Nom officiel de l’école",name),field("Type d’établissement",schoolType))),
+      },"Envoyer ma demande",field("Nom officiel de l’école",name),field("Type d’établissement",schoolType),field("Fonction principale du responsable",managerTitle))),
       $("section",{className:"enrollment-requests"},$("h3",{textContent:"Suivi de mes demandes"}),
       ...(requests.length?requests.map(r=>$("p",{className:"request-status"},$("strong",{textContent:r.name})," · "+(schoolTypeLabels[r.school_type]??"Type non précisé")," · "+(labels[r.status]??r.status),
         ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[]))):[$("p",{className:"sub",textContent:"Aucune demande envoyée pour le moment."})])));
   };
   const showSignup=()=>{
     mode="signup";
-    accountBox.replaceChildren($("h3",{textContent:"1. Créer votre compte directeur"}),
+    accountBox.replaceChildren($("h3",{textContent:"1. Créer votre compte responsable"}),
       $("p",{className:"sub",textContent:"Une seule adresse e-mail et un mot de passe suffisent pour commencer."}),
       form(async()=>{
         if(busy)return;
@@ -4413,6 +4419,12 @@ function renderAuth(mode="signin"){
         ["lycee","Lycée uniquement"],
         ["complexe","Complexe scolaire"]
       ]),
+      managerTitleLocal=select([
+        ["Promoteur","Promoteur"],
+        ["Directeur","Directeur"],
+        ["Proviseur","Proviseur"],
+        ["Directeur des études","Directeur des études"]
+      ]),
       kind=select(Object.keys(RIGHTS).filter(r=>r!=="Directeur").map(r=>[r,r])),
       status=$("p",{role:"status",className:"auth-status"});
     let busy=false;
@@ -4428,7 +4440,7 @@ function renderAuth(mode="signin"){
           const account={nom:n,prenom:pn,role:"Directeur",salt,hash:await derive(pass.value,salt)};
           const schoolCode={salt:cs,hash:await derive(code.value,cs)};
           const prefix="edukongo.tenant."+id+".";
-          rawStore.setItem(prefix+"edukongo.gestion.v1",JSON.stringify({school,schoolType:schoolTypeLocal.value,students:[],attendance:{},grades:[],payments:[],schoolProfile:{managerTitle:"Directeur"}}));
+          rawStore.setItem(prefix+"edukongo.gestion.v1",JSON.stringify({school,schoolType:schoolTypeLocal.value,students:[],attendance:{},grades:[],payments:[],schoolProfile:{managerTitle:managerTitleLocal.value}}));
           rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
           rawStore.setItem(prefix+"edukongo.code",JSON.stringify(schoolCode));
           writeRegistry([...schools,{id,name:school}]);selectSchool(id);return;
@@ -4458,7 +4470,7 @@ function renderAuth(mode="signin"){
       }catch(e){status.textContent=e?.message||"Impossible d’enregistrer ou de lire les données sur cet appareil."}
       finally{busy=false}
     };
-    const fields=[...(mode==="school"?[field("Nom de la nouvelle école",name),field("Type d’établissement",schoolTypeLocal)]:[]),
+    const fields=[...(mode==="school"?[field("Nom de la nouvelle école",name),field("Type d’établissement",schoolTypeLocal),field("Fonction principale du responsable",managerTitleLocal)]:[]),
       field("Nom",nom),field("Prénom",prenom),field("Mot de passe (6 caractères minimum)",visibleSecret(pass)),
       ...(mode==="staff"?[field("Rôle",kind),field("Code donné par le directeur",visibleSecret(code))]:[]),
       ...(mode==="signin"?[field("Code de l’établissement",visibleSecret(code))]:[]),
