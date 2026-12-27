@@ -3,13 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const callback = readFileSync(new URL("../supabase/functions/edukongo-openpay-callback/index.ts", import.meta.url), "utf8");
+const callbackValidation = readFileSync(new URL("../supabase/functions/edukongo-openpay-callback/validation.ts", import.meta.url), "utf8");
 
-test("le callback accepte un horodatage numérique et rejette un format non numérique", () => {
-  const match = callback.match(/if \(!\/(.*?)\/\.test\(timestamp\)/);
-  assert.ok(match, "Contrôle de l'horodatage introuvable");
-  const timestampPattern = new RegExp(match[1]);
-  assert.equal(timestampPattern.test("1798286790"), true);
-  assert.equal(timestampPattern.test("not-a-timestamp"), false);
+test("le callback valide un timestamp Unix récent en secondes", () => {
+  assert.match(callbackValidation, /Number\.isSafeInteger\(seconds\)/);
+  assert.match(callbackValidation, /Math\.abs\(nowSeconds - seconds\) <= 300/);
+  assert.match(callback, /isValidTimestamp\(timestamp\)/);
 });
 
 test("la signature fournie est vérifiée avant toute validation OpenPay", () => {
@@ -18,10 +17,15 @@ test("la signature fournie est vérifiée avant toute validation OpenPay", () =>
   assert.ok(signatureCheck >= 0 && serverVerify > signatureCheck);
 });
 
-test("le callback exige une référence OpenPay identique et un montant positif", () => {
+test("le callback exige une référence identique et une transaction XAF vérifiée", () => {
   assert.match(callback, /verified\.reference !== payload\.reference/);
-  assert.match(callback, /!Number\.isSafeInteger\(amount\) \|\| amount <= 0/);
+  assert.match(callback, /parseXafAmount\(verified\.amount\)/);
+  assert.match(callbackValidation, /payment\.currency === "XAF"/);
+  assert.match(callbackValidation, /payment\.provider === "MTN" \|\| payment\.provider === "AIRTEL"/);
+  assert.match(callbackValidation, /Number\.isSafeInteger\(amount\) && amount > 0/);
   assert.match(callback, /edukongo_payment_apply_callback/);
+  assert.match(callback, /AbortSignal\.timeout\(5500\)/);
+  assert.match(callback, /if \(!rpc\.ok\)/);
 });
 
 const app = readFileSync(new URL("../index.html", import.meta.url), "utf8");
