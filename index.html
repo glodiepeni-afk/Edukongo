@@ -3871,6 +3871,7 @@ function platformAdmin(container){
   const tabBar=$("div",{className:"owner-tabs","aria-label":"Rubriques de gestion propriétaire"});
   const ownerPageHeader=$("div",{className:"owner-page-header"});
   const content=$("div",{className:"owner-tab-content"});
+  const dashboardToolbar=$("div",{className:"admin-toolbar"});
   const refreshButton=btn("Actualiser",async()=>{if(busy)return;busy=true;status.textContent="Actualisation…";try{await refresh();renderTab();status.textContent="Données actualisées."}catch(e){status.textContent=e.message}finally{busy=false}});
   async function refresh(){
     const [overview,requests,ann,pl,aud,devices,maintenance]=await Promise.all([
@@ -4196,7 +4197,6 @@ function platformAdmin(container){
           status.textContent="Session fermée.";
           document.title="Administration EduKongo · Connexion";
         }));
-        const dashboardToolbar=$("div",{className:"admin-toolbar"});
         dashboardToolbar.append(field("Recherche",search));
         adminPanel.replaceChildren(dashboardHeader,dashboardActions,stats,tabBar,ownerPageHeader,dashboardToolbar,status,content);
         renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
