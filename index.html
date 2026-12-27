@@ -2661,7 +2661,7 @@ views.Synchronisation=()=>{
  };
 
 views["Comptes élèves"]=()=>{
-  let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem(role==="Directeur"?"edukongo.cloud.v2":"edukongo.staff.cloud"))??{}}catch{}
   if(!["Directeur","Promoteur"].includes(role)||!cfg.id||!cfg.binding){
     show($("h2",{textContent:"Portail élèves et parents"}),$("p",{textContent:"Associez d’abord cette école à Supabase dans la rubrique Synchronisation."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
   }
