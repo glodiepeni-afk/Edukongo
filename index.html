@@ -3154,7 +3154,7 @@ views["Personnel en ligne"]=()=>{
     const saveAssignments=async()=>{
       if(busy||!assignmentTeacher.value)return;
       const chosen=[...assignmentArea.querySelectorAll("[data-assignment-subject]:checked:not(:disabled)")].map(x=>({cls:x.dataset.assignmentClass,subject:x.dataset.assignmentSubject}));
-      if(!chosen.length){status.textContent="Sélectionnez au moins une matière dans une classe autorisée.";return}
+      if(!chosen.length&&!confirm("Aucune matière sélectionnée. Cela retirera tous les accès pédagogiques de cet enseignant. Continuer ?"))return;
       busy=true;status.textContent="Enregistrement des affectations…";
       try{
         await call("edukongo_staff_assignments_set",{p_school:cfg.id,p_email:assignmentTeacher.value,p_assignments:chosen});
