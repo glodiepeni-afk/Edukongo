@@ -78,11 +78,11 @@ values
  ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000007','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','MTN','242065060611',2600,'pending','LEGACY-OPEN-Q-2600'),
  ('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000008','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','AIRTEL','242056245909',5200,'pending','LEGACY-OPEN-Y-5200');
 insert into public.edukongo_manual_payment_requests
-  (id,school_id,created_by,requester_email,customer_phone,transaction_reference,amount,status)
+  (id,school_id,created_by,requester_email,customer_phone,transaction_reference,amount,status,created_at)
 values
- ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000007','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','old@example.test','242065060611','LEGACY-MANUAL-Q-2600',2600,'pending_owner_review'),
- ('20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000008','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','old@example.test','242056245909','LEGACY-MANUAL-Y-5200',5200,'pending_owner_review'),
- ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000009','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','old@example.test','242065060611','LEGACY-MANUAL-Q-4800',4800,'pending_owner_review');
+ ('20000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000007','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','old@example.test','242065060611','LEGACY-MANUAL-Q-2600',2600,'pending_owner_review',now()-interval '1 hour'),
+ ('20000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000008','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','old@example.test','242056245909','LEGACY-MANUAL-Y-5200',5200,'pending_owner_review',now()-interval '1 hour'),
+ ('20000000-0000-4000-8000-000000000009','10000000-0000-4000-8000-000000000009','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','old@example.test','242065060611','LEGACY-MANUAL-Q-4800',4800,'pending_owner_review',now()-interval '1 hour');
 insert into public.edukongo_school_subscriptions
   (school_id,status,plan_name,amount,started_at,expires_at)
 values
