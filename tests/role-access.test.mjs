@@ -21,7 +21,7 @@ function makeAccess({ blocks = {}, trial = null } = {}) {
       return null;
     }
   };
-  const context = { localStorage: storage, views: new Proxy({}, { ownKeys: () => ["Abonnement", "Élèves", "Frais", "Présences", "Notes"] }) };
+  const context = { localStorage: storage, views: Object.fromEntries(["Abonnement", "Élèves", "Frais", "Présences", "Notes"].map(name => [name, () => {}])) };
   vm.createContext(context);
   vm.runInContext(rightsSource + "\n" + accessSource + "\nthis.result={RIGHTS,allowed};", context);
   return context.result;
