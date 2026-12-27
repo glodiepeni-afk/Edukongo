@@ -2324,7 +2324,7 @@ views.Synchronisation=()=>{
       await call("/rest/v1/rpc/edukongo_school_trial_start",{method:"POST",body:JSON.stringify({p_school_id:sid})});
       const entitlement=await call("/rest/v1/rpc/edukongo_school_access_check",{method:"POST",body:JSON.stringify({p_school_id:sid})});
       try{localStorage.setItem("edukongo.trial."+sid,JSON.stringify(entitlement));localStorage.setItem("edukongo.active.trial",JSON.stringify({school_id:sid,...entitlement}))}catch{}
-      if(!entitlement?.allowed)throw Error("Accès de l’établissement suspendu : la période gratuite est terminée. Ouvrez Abonnement pour régler les 1 600 FCFA et rétablir les accès.");
+      if(!entitlement?.allowed)throw Error("Accès de l’établissement suspendu : la période gratuite est terminée. Ouvrez Abonnement pour régler les 4 800 FCFA et rétablir les accès.");
       const rows=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&select=id,name,data,version");
       const row=rows[0];if(!row||!valid(row.data))throw Error("École inaccessible ou données du serveur invalides.");
       const name=db.school||schoolName();
@@ -2565,7 +2565,7 @@ async function installStaff(container){
   const open=async(host,publicKey,mail,password,m,token,code)=>{
     const entitlement=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_school_access_check",{p_school_id:m.id});
     try{rawStore.setItem("edukongo.trial."+m.id,JSON.stringify(entitlement));rawStore.setItem("edukongo.active.trial",JSON.stringify({school_id:m.id,...entitlement}))}catch{}
-    if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 1 600 FCFA.");
+    if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 4 800 FCFA.");
     const previous=cached(host,mail,m.id,m.role),snapshot=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_staff_read",{p_school:m.id});
     if(snapshot.role!==m.role||!valid(snapshot.data))throw Error("Accès ou données invalides.");
     if(code.length<6)throw Error("Choisissez un code local de chiffrement de 6 caractères minimum.");
@@ -2806,7 +2806,7 @@ views["Abonnement"]=()=>{
         $("div",{className:"admin-request-card"},
           $("h3",{textContent:"État de l’abonnement"}),
           $("p",{textContent:!sub?"Aucun abonnement actif pour cette école.":(sub.status==="active"?"Actif jusqu’au ":"Statut : "+sub.status+" · Expiration : ")+(sub.expires_at?new Date(sub.expires_at).toLocaleDateString("fr-FR"):"—")}),
-          $("p",{textContent:"Tarif : 1 600 FCFA / 30 jours"})),
+          $("p",{textContent:"Tarif : 4 800 FCFA / 3 mois (trimestre)"})),
         $("h3",{textContent:"Historique des paiements"}),
         ...(data?.payments??[]).map(p=>$("article",{className:"admin-request-card"},
           $("strong",{textContent:(Number(p.amount)||0).toLocaleString("fr-FR")+" FCFA · "+(p.provider==="MTN"?"MTN":"Airtel")}),
@@ -2837,7 +2837,7 @@ views["Abonnement"]=()=>{
       await load();
     }catch(e){status.textContent=e.message}
     finally{busy=false}
-  },"Payer 1 600 FCFA",field("Opérateur mobile",provider),field("Numéro Mobile Money (242XXXXXXXXX)",phone));
+  },"Payer 4 800 FCFA",field("Opérateur mobile",provider),field("Numéro Mobile Money (242XXXXXXXXX)",phone));
   let manualRequestId="";
   const manualProvider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]);
   const manualPhone=input({type:"tel",placeholder:"242XXXXXXXXX",inputMode:"numeric",pattern:"242[0-9]{9}"});
@@ -2883,7 +2883,7 @@ views["Abonnement"]=()=>{
   },"Confirmer le code",field("Code reçu par e-mail",manualCode));
   const manualPanel=$("section",{className:"admin-request-card"},
     $("h3",{textContent:"Paiement mobile manuel"}),
-    $("p",{textContent:"Tarif : 1 600 FCFA pour 30 jours. Effectuez le transfert vers l’un des numéros marchands ci-dessous, puis saisissez votre numéro payeur et la référence exacte de la transaction."}),
+    $("p",{textContent:"Tarif : 4 800 FCFA pour 3 mois. Effectuez le transfert vers l’un des numéros marchands ci-dessous, puis saisissez votre numéro payeur et la référence exacte de la transaction."}),
     $("div",{className:"admin-request-card"},
       $("p",{textContent:"MTN Mobile Money · Congo (+242)"}),
       $("strong",{textContent:"+242 06 506 06 11"}),
@@ -2892,7 +2892,7 @@ views["Abonnement"]=()=>{
     ),
     $("p",{className:"notice",textContent:"La vérification de l’e-mail ne confirme pas le paiement. L’accès ne sera rétabli qu’après contrôle du reçu et approbation manuelle du propriétaire."}),
     manualRequest,manualVerify,manualStatus);
-  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Payez 1 600 FCFA pour prolonger l’accès de votre école de 30 jours. OpenPay reste disponible et son fonctionnement n’est pas modifié."})),
+  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Payez 4 800 FCFA pour prolonger l’accès de votre école de 3 mois. OpenPay reste disponible et son fonctionnement n’est pas modifié."})),
     $("div",{className:"admin-request-card"},field("E-mail Supabase du directeur",email),field("Mot de passe Supabase",visibleSecret(password)),connect),
     $("h3",{textContent:"Paiement automatique OpenPay"}),pay,status,panel,btn("Actualiser l’abonnement et les reçus",load),
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
@@ -3554,7 +3554,7 @@ function platformAdmin(container){
       $("div",{className:"admin-school-list"},...(list.length?list:[$("p",{textContent:"Aucune formule créée."})])));
   };
   const renderManualPayments=async()=>{
-    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement pour 30 jours."})),
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement pour 3 mois."})),
       $("p",{textContent:"Chargement des demandes…"}));
     try{
       const rows=await rpc("edukongo_manual_payment_owner_list");
@@ -3572,9 +3572,9 @@ function platformAdmin(container){
         ...(r.status==="pending_owner_review"?[
           form(async()=>{
             if(busy)return;
-            if(!confirm("Confirmer que le paiement de 1 600 FCFA est visible et réussi dans le compte marchand correspondant ?"))return;
+            if(!confirm("Confirmer que le paiement de 4 800 FCFA est visible et réussi dans le compte marchand correspondant ?"))return;
             busy=true;status.textContent="Approbation du paiement…";
-            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de 30 jours.")}
+            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de 3 mois.")}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
           },"Approuver après vérification"),
           form(async(note)=>{
@@ -4099,7 +4099,7 @@ function route(){
       if(role==="Directeur"){
         home.replaceChildren($("section",{className:"auth-panel"},
           $("h2",{textContent:"Abonnement requis"}),
-          $("p",{textContent:"La période gratuite de 30 jours est terminée. Les accès de l’établissement sont suspendus. Réglez 1 600 FCFA pour 30 jours afin de rétablir les accès."}),
+          $("p",{textContent:"La période gratuite de 3 mois est terminée. Les accès de l’établissement sont suspendus. Réglez 4 800 FCFA pour 3 mois afin de rétablir les accès."}),
           btn("Payer l’abonnement",()=>navigate("#/rubrique/Abonnement"))));
       }else{
         home.replaceChildren($("section",{className:"auth-panel"},
