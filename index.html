@@ -2112,7 +2112,7 @@ function reports(){
   show(root);draw();
 }// Reste à payer : montant annuel fixé par classe, comparé aux paiements de scolarité.
 function balances(){
-  const boss=role==="Directeur",due=()=>db.schoolProfile?.fees??{},money=n=>Number(n||0).toLocaleString("fr-FR")+" FCFA";
+  const boss=["Directeur","Promoteur"].includes(role),due=()=>db.schoolProfile?.fees??{},money=n=>Number(n||0).toLocaleString("fr-FR")+" FCFA";
   const classes=[...new Set(db.students.map(x=>x.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
   const pick=select([["","Toutes les classes"],...classes.map(c=>[c,c])]),only=$("input",{type:"checkbox",checked:false}),out=$("div");
   const draw=()=>{
@@ -2662,7 +2662,7 @@ views.Synchronisation=()=>{
 
 views["Comptes élèves"]=()=>{
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
-  if(role!=="Directeur"||!cfg.id||!cfg.binding){
+  if(!["Directeur","Promoteur"].includes(role)||!cfg.id||!cfg.binding){
     show($("h2",{textContent:"Portail élèves et parents"}),$("p",{textContent:"Associez d’abord cette école à Supabase dans la rubrique Synchronisation."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
   }
   const password=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div"),credentials=$("section",{className:"notice",hidden:true});
@@ -3183,7 +3183,7 @@ views["Personnel en ligne"]=()=>{
     },"Gérer le personnel",field("Mot de passe serveur du directeur",visibleSecret(pass))),status,area);
 };
 views["Emploi du temps"]=()=>{
-  const DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],boss=role==="Directeur";
+  const DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],boss=["Directeur","Promoteur","Proviseur","Directeur des études"].includes(role);
   const all=()=>db.schoolProfile?.timetable??{};
   const classes=[...new Set([...db.students.map(x=>x.cls),...Object.keys(all())])].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
   if(!classes.length){show($("p",{textContent:"Inscrivez d’abord des élèves pour créer les classes."}));return}
@@ -3335,7 +3335,7 @@ views["Abonnement"]=()=>{
   if(!host||!key||!schoolId||!cfg.binding)status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";
 };
 const RIGHTS={
-  Promoteur:Object.keys(views),
+  Promoteur:Object.keys(views).filter(v=>!["Restrictions","Abonnement"].includes(v)),
   Directeur:Object.keys(views),
   Proviseur:["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Matières","Présences","Notes","Bulletins","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
   "Directeur des études":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Matières","Présences","Notes","Bulletins","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
