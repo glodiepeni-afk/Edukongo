@@ -59,10 +59,21 @@ BEGIN
 
   fee := NULLIF(d->'schoolProfile'->'fees'->>(p->>'cls'), '')::numeric;
 
-  SELECT COALESCE(SUM(NULLIF(x->>'amount', '')::numeric), 0) INTO paid
+  -- Count only non-negative tuition payments. A malformed numeric amount
+  -- still fails closed rather than silently changing the student's balance.
+  SELECT COALESCE(SUM(
+    CASE
+      WHEN LOWER(TRANSLATE(
+        COALESCE(x->>'motif', ''),
+        'éèêëàâäîïôöùûüçÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ',
+        'eeeeaaaiioouuucEEEEAAAIIOOUUUC'
+      )) LIKE '%scolarite%'
+      THEN GREATEST(COALESCE(NULLIF(x->>'amount', '')::numeric, 0), 0)
+      ELSE 0
+    END
+  ), 0) INTO paid
   FROM jsonb_array_elements(COALESCE(d->'payments', '[]'::jsonb)) x
-  WHERE x->>'sid' = p_student_id
-    AND LOWER(TRANSLATE(COALESCE(x->>'motif', ''), 'éÉ', 'ee')) LIKE '%scolarit%';
+  WHERE x->>'sid' = p_student_id;
 
   due := CASE WHEN fee IS NULL THEN NULL ELSE GREATEST(fee - paid, 0) END;
 
