@@ -1579,7 +1579,7 @@ html.dark-theme .owner-section-tile{background:#142338;border-color:#30445d}
 html.dark-theme .owner-section-tile :is(strong,.owner-section-description){color:#eaf1fa}
 @media(max-width:600px){.owner-section-grid{grid-template-columns:1fr}.owner-section-tile{min-height:126px}.owner-page-header{align-items:flex-start;flex-direction:column}.owner-page-title h2{font-size:1.2rem}}
 </style>
-\n<style id="edukongo-owner-contrast-repair-2026">
+<style id="edukongo-owner-contrast-repair-2026">
 /* Contraste explicite de la console propriétaire, sans modifier les couleurs des autres espaces. */
 .platform-admin-dashboard{color:#17243a!important;background:#fff!important;color-scheme:light}
 .platform-admin-dashboard :is(h1,h2,h3,h4,p,label,strong,span,small,li,td,th,legend){color:#17243a}
@@ -1593,7 +1593,8 @@ html.dark-theme .owner-section-tile :is(strong,.owner-section-description){color
 .platform-admin-dashboard .owner-page-header{background:#fff}
 .platform-admin-dashboard .owner-page-title h2{color:#17243a!important}
 @media(prefers-color-scheme:dark){.platform-admin-dashboard{color-scheme:light;background:#fff!important;color:#17243a!important}}
-</style>\n</head>
+</style>
+</head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
 <defs>
@@ -4061,7 +4062,7 @@ function platformAdmin(container){
       $("div",{className:"admin-school-list"},...(list.length?list:[$("p",{textContent:"Aucune formule créée."})])));
   };
   const renderManualPayments=async()=>{
-    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement pour 3 mois."})),
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement : 3 mois (2 600 FCFA) ou 12 mois (5 200 FCFA)."})),
       $("p",{textContent:"Chargement des demandes…"}));
     try{
       const rows=await rpc("edukongo_manual_payment_owner_list");
@@ -4079,9 +4080,9 @@ function platformAdmin(container){
         ...(r.status==="pending_owner_review"?[
           form(async()=>{
             if(busy)return;
-            if(!confirm("Confirmer que le paiement de 2 600 FCFA est visible et réussi dans le compte marchand correspondant ?"))return;
+            if(!confirm("Confirmer que le paiement de "+Number(r.amount).toLocaleString("fr-FR")+" FCFA est visible et réussi dans le compte marchand correspondant ?"))return;
             busy=true;status.textContent="Approbation du paiement…";
-            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de 3 mois.")}
+            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de "+(Number(r.amount)===5200?"12":"3")+" mois.")}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
           },"Approuver après vérification"),
           form(async(note)=>{
@@ -5100,6 +5101,9 @@ body.workspace-open #win.workspace-page .workspace-bar{position:sticky!important
 body:not(.workspace-open)>main>#win{display:none!important;visibility:hidden!important;pointer-events:none!important}body:not(.workspace-open)>main>#home>.route-page{display:flex!important;position:fixed!important;inset:0!important;z-index:50!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:clamp(12px,3vw,36px)!important;overflow:auto!important;box-sizing:border-box!important;background:#f3f6fb!important}body:has(>main>#home>.route-page)>header,body:has(>main>#home>.route-page)>nav{display:none!important}body:has(>main>#home>.route-page)>main>#app-intro{display:none!important}body:not(.workspace-open)>main>#home:not([hidden]){display:block!important;visibility:visible!important;pointer-events:auto!important;position:relative!important;z-index:auto!important}
 #win .module-page,#win .module-hero,#win .module-content{min-width:0;max-width:100%;box-sizing:border-box}#win .module-content{overflow-wrap:anywhere}
 @media(max-width:650px){body.workspace-open #win.workspace-page .workspace-bar{align-items:flex-start!important;flex-wrap:wrap!important;padding:10px 12px!important}body.workspace-open #win.workspace-page #main{padding:10px!important}body:not(.workspace-open)>main>#home>.route-page{padding:10px!important}}@media(prefers-reduced-motion:reduce){#win *,#home>.route-page *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Menu vide (visiteur non connecté) : ne doit ni occuper l’écran ni bloquer les rubriques. */
+body #nav:empty{display:none!important}
 </style>
 
 <style id="edukongo-school-background-restore">
