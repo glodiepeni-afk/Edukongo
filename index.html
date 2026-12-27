@@ -4597,15 +4597,5 @@ body.workspace-open>main #app-intro,body.workspace-open>main #home{display:none!
 @media(prefers-reduced-motion:reduce){#edukongo-splash *{animation:none!important;transition:none!important}}
 
 </style>
-
-<style id="edukongo-final-layer-guard">
-/* Empêcher les pages masquées de recouvrir l'accueil ou de bloquer les clics. */
-#home[hidden],#win[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
-body.workspace-open>main>#home{display:none!important;visibility:hidden!important;pointer-events:none!important}
-body.workspace-open>main>#win.workspace-page:not([hidden]){display:block!important;visibility:visible!important;pointer-events:auto!important;position:fixed!important;inset:78px 0 0!important;z-index:100!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;overflow:auto!important;box-sizing:border-box!important;background:#f3f6fb!important}
-body:not(.workspace-open)>main>#win{display:none!important;visibility:hidden!important;pointer-events:none!important}
-body:not(.workspace-open)>main>#home:not([hidden]){display:block!important;visibility:visible!important;pointer-events:auto!important;position:relative!important;z-index:auto!important}
-#edukongo-splash.is-leaving{pointer-events:none!important}
-</style>
 </body>
 </html>
