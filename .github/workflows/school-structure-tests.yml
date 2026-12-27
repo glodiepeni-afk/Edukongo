@@ -54,3 +54,15 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Exécuter les tests et compiler sans publier
         run: npm run build
+
+  verify-invite-function:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier le typage de la fonction d’invitation
+        run: deno check supabase/functions/edukongo-invite-staff/index.ts
