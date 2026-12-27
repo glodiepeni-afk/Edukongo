@@ -4,6 +4,8 @@
 
 ALTER TABLE public.edukongo_school_requests
   ADD COLUMN IF NOT EXISTS school_type text NOT NULL DEFAULT 'complexe';
+ALTER TABLE public.edukongo_school_requests
+  ADD COLUMN IF NOT EXISTS manager_title text NOT NULL DEFAULT 'Directeur';
 
 DO $$
 BEGIN
@@ -16,8 +18,17 @@ BEGIN
       ADD CONSTRAINT edukongo_school_requests_school_type_check
       CHECK (school_type IN ('primaire','secondaire','college','lycee','complexe'));
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.edukongo_school_requests'::regclass
+      AND conname='edukongo_school_requests_manager_title_check'
+  ) THEN
+    ALTER TABLE public.edukongo_school_requests
+      ADD CONSTRAINT edukongo_school_requests_manager_title_check
+      CHECK (manager_title IN ('Promoteur','Directeur','Proviseur','Directeur des études'));
+  END IF;
 END
-$$;
+$;
 
 -- Existing schools remain "complexe" for compatibility; their real cycle can
 -- be classified by an administrator later, without hiding existing classes.
@@ -50,7 +61,8 @@ REVOKE ALL ON public.edukongo_staff_classes FROM PUBLIC, anon, authenticated;
 -- clients and is replaced below with a backward-compatible default.
 CREATE OR REPLACE FUNCTION public.edukongo_request_school(
   p_name text,
-  p_school_type text
+  p_school_type text,
+  p_manager_title text
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -62,6 +74,7 @@ DECLARE
   rid uuid;
   n text := trim(p_name);
   kind text := lower(trim(coalesce(p_school_type,'')));
+  title text := trim(coalesce(p_manager_title,''));
 BEGIN
   IF uid IS NULL OR NOT EXISTS (
     SELECT 1 FROM auth.users u
@@ -75,6 +88,9 @@ BEGIN
   IF kind NOT IN ('primaire','secondaire','college','lycee','complexe') THEN
     RAISE EXCEPTION 'Type d’établissement invalide';
   END IF;
+  IF title NOT IN ('Promoteur','Directeur','Proviseur','Directeur des études') THEN
+    RAISE EXCEPTION 'Fonction principale invalide';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM public.edukongo_schools s
     WHERE lower(trim(s.name))=lower(n)
@@ -82,8 +98,8 @@ BEGIN
     RAISE EXCEPTION 'Une école porte déjà ce nom';
   END IF;
 
-  INSERT INTO public.edukongo_school_requests(name,requester,school_type)
-  VALUES(n,uid,kind)
+  INSERT INTO public.edukongo_school_requests(name,requester,school_type,manager_title)
+  VALUES(n,uid,kind,title)
   ON CONFLICT DO NOTHING
   RETURNING id INTO rid;
 
@@ -93,10 +109,20 @@ BEGIN
     WHERE r.requester=uid
       AND lower(trim(r.name))=lower(n)
       AND r.status='pending'
-      AND r.school_type=kind;
+      AND r.school_type=kind
+      AND r.manager_title=title;
   END IF;
   RETURN rid;
 END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_request_school(p_name text,p_school_type text)
+RETURNS uuid
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT public.edukongo_request_school(p_name,p_school_type,'Directeur')
 $function$;
 
 CREATE OR REPLACE FUNCTION public.edukongo_request_school(p_name text)
@@ -105,9 +131,11 @@ LANGUAGE sql
 SECURITY DEFINER
 SET search_path TO ''
 AS $function$
-  SELECT public.edukongo_request_school(p_name,'complexe')
+  SELECT public.edukongo_request_school(p_name,'complexe','Directeur')
 $function$;
 
+REVOKE ALL ON FUNCTION public.edukongo_request_school(text,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_request_school(text,text,text) TO authenticated;
 REVOKE ALL ON FUNCTION public.edukongo_request_school(text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.edukongo_request_school(text,text) TO authenticated;
 REVOKE ALL ON FUNCTION public.edukongo_request_school(text) FROM PUBLIC, anon;
@@ -124,7 +152,8 @@ AS $function$
     'name',r.name,
     'status',r.status,
     'school_id',r.school_id,
-    'school_type',coalesce(r.school_type,'complexe')
+    'school_type',coalesce(r.school_type,'complexe'),
+    'manager_title',coalesce(r.manager_title,'Directeur')
   ) ORDER BY r.created_at DESC),'[]'::jsonb)
   FROM public.edukongo_school_requests r
   WHERE r.requester=(SELECT auth.uid())
@@ -173,7 +202,7 @@ BEGIN
       jsonb_build_object(
         'school',r.name,
         'schoolType',coalesce(r.school_type,'complexe'),
-        'schoolProfile',jsonb_build_object('managerTitle','Directeur'),
+        'schoolProfile',jsonb_build_object('managerTitle',coalesce(r.manager_title,'Directeur')),
         'students','[]'::jsonb,
         'attendance','{}'::jsonb,
         'grades','[]'::jsonb,
