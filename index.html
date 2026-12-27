@@ -3878,7 +3878,7 @@ function platformAdmin(container){
     const title=input({type:"text",placeholder:"Ex. Information importante aux établissements",maxLength:160});
     const body=document.createElement("textarea");body.rows=4;body.maxLength=5000;body.placeholder="Rédigez votre message…";
     const audience=document.createElement("select");
-    [["all","Toute la plateforme"],["directors","Directeurs d’école"],["students","Élèves et parents"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;audience.append(o)});
+    [["all","Tous les utilisateurs"],["directors","Directeurs d’établissement"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;audience.append(o)});
     const published=document.createElement("input");published.type="checkbox";published.checked=false;
     const save=form(async()=>{
       if(busy)return;busy=true;status.textContent="Enregistrement du message…";      try{await rpc("edukongo_platform_owner_announcement_save",{p_title:title.value,p_body:body.value,p_audience:audience.value,p_published:published.checked});await refresh();renderTab();notify("Message enregistré dans le centre de communication.")}
@@ -3888,7 +3888,7 @@ function platformAdmin(container){
       $("div",{className:"admin-request-meta"},$("strong",{textContent:a.title}),$("span",{className:"admin-status-pill "+(a.published?"status-approved":""),textContent:a.published?"Publié":"Brouillon"})),
       $("p",{textContent:a.body}),$("p",{className:"sub",textContent:"Cible : "+({all:"Toute la plateforme",directors:"Directeurs",students:"Élèves et parents"}[a.audience]??a.audience)+" · "+new Date(a.created_at).toLocaleString("fr-FR")})
     ));
-    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages aux établissements"}),$("p",{textContent:"Envoyez une information aux directeurs, aux élèves et aux parents, ou à tous les établissements. Cochez « Publier » pour rendre le message visible dans leur tableau de bord."})),
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages aux établissements"}),$("p",{textContent:"Envoyez une information aux directeurs d’établissement ou à tous les utilisateurs. Les messages publiés apparaissent dans le tableau de bord des établissements."})),
       save,$("div",{className:"admin-section-heading"},$("h3",{textContent:"Messages enregistrés"})),
       $("div",{className:"admin-request-list"},...(list.length?list:[$("p",{textContent:"Aucun message pour le moment."})])));
   };
