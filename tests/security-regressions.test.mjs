@@ -73,7 +73,7 @@ test("un échec d'enregistrement du rôle déclenche une compensation de l'invit
 });
 
 test("la fonction d'invitation ne contient qu'un import createClient et un point d'entrée Deno", () => {
-  assert.equal([...staffInviteEdge.matchAll(/import\\s+\\{\\s*createClient\\s*\\}/g)].length, 1);
-  assert.match(staffInviteEdge, /^Deno\\.serve\\(/m);
+  assert.equal([...staffInviteEdge.matchAll(/import\s+\{\s*createClient\s*\}/g)].length, 1);
+  assert.match(staffInviteEdge, /^Deno\.serve\(/m);
   assert.doesNotMatch(staffInviteEdge, /withSupabase/);
 });
