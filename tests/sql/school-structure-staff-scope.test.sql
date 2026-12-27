@@ -99,11 +99,15 @@ INSERT INTO public.edukongo_schools(id,name,data,version) VALUES
 
 INSERT INTO auth.users(id,email,email_confirmed_at) VALUES
 ('00000000-0000-0000-0000-000000000010','admin@example.test',now()),
-('00000000-0000-0000-0000-000000000011','teacher@example.test',now());
+('00000000-0000-0000-0000-000000000011','teacher@example.test',now()),
+('00000000-0000-0000-0000-000000000012','teacher2@example.test',now()),
+('00000000-0000-0000-0000-000000000013','promoter@example.test',now()),
+('00000000-0000-0000-0000-000000000014','proviseur@example.test',now());
 INSERT INTO public.edukongo_school_admins VALUES
 ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010');
 INSERT INTO public.edukongo_staff VALUES
-('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011','Enseignant');
+('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011','Enseignant'),
+('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000012','Enseignant');
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000010',false);
 SELECT public.edukongo_staff_assignments_set(
@@ -112,9 +116,13 @@ SELECT public.edukongo_staff_assignments_set(
  '[{"cls":"CP1","subject":"Français"}]'::jsonb
 );
 
+SELECT public.edukongo_staff_manage(
+ '00000000-0000-0000-0000-000000000001','promoter@example.test','Promoteur'
+);
+
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000011',false);
 
-DO $$
+DO $
 DECLARE snapshot jsonb; result jsonb; current_version bigint;
 BEGIN
   snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
@@ -150,6 +158,53 @@ BEGIN
   );
   IF jsonb_array_length(result#>'{data,grades}')<>1 THEN RAISE EXCEPTION 'Valid assigned grade write did not return scoped data'; END IF;
 END
-$$;
+$;
 
-SELECT 'School type, assignment privacy, teacher read/write scope checks passed' AS result;
+-- No assignments means no pedagogical student data.
+DO $
+DECLARE snapshot jsonb;
+BEGIN
+  SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000012',false) INTO snapshot;
+  snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
+  IF jsonb_array_length(snapshot#>'{data,students}')<>0 THEN
+    RAISE EXCEPTION 'Teacher without assignments must not see students';
+  END IF;
+END
+$;
+
+-- Promoter can manage school staff; only the initial school administrator can
+-- appoint another promoter/director.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000013',false);
+DO $
+DECLARE staff_rows jsonb;
+BEGIN
+  staff_rows := public.edukongo_staff_list('00000000-0000-0000-0000-000000000001');
+  IF jsonb_array_length(staff_rows)<2 THEN RAISE EXCEPTION 'Promoter cannot list school staff'; END IF;
+  PERFORM public.edukongo_staff_manage(
+    '00000000-0000-0000-0000-000000000001','proviseur@example.test','Proviseur'
+  );
+  BEGIN
+    PERFORM public.edukongo_staff_manage(
+      '00000000-0000-0000-0000-000000000001','teacher2@example.test','Directeur'
+    );
+    RAISE EXCEPTION 'Promoter unexpectedly appointed a director';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$;
+
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000014',false);
+DO $
+DECLARE snapshot jsonb;
+BEGIN
+  snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
+  IF jsonb_array_length(snapshot#>'{data,students}')<>2 THEN
+    RAISE EXCEPTION 'Proviseur should read school-wide academic students';
+  END IF;
+  IF snapshot#>'{data,payments}' IS DISTINCT FROM '[]'::jsonb THEN
+    RAISE EXCEPTION 'Proviseur must not receive finance data';
+  END IF;
+END
+$;
+
+SELECT 'School structure, teacher scope and leadership role checks passed' AS result;
