@@ -3894,18 +3894,21 @@ function platformAdmin(container){
       $("div",{className:"admin-request-list"},...(list.length?list:[$("p",{textContent:"Aucun message pour le moment."})])));
   };
   const renderMaintenance=()=>{
-    const message=document.createElement("textarea");message.rows=5;message.maxLength=1000;message.value=maintenanceState.message||"EduKongo est temporairement indisponible pour maintenance. Merci de revenir un peu plus tard.";message.placeholder="Message affiché pendant les travaux…";
+    const message=document.createElement("textarea");message.rows=5;message.maxLength=1000;message.value=maintenanceState.message||"Nous vous présentons nos sincères excuses pour la gêne occasionnée. L’accès à EduKongo est momentanément suspendu afin de réaliser une intervention. Nous faisons le nécessaire pour rétablir le service dans les meilleurs délais. Merci de votre compréhension et de votre patience.";message.placeholder="Message affiché pendant les travaux…";
     const setMaintenance=async(enabled)=>{
       if(busy)return;
       if(enabled&&!confirm("Bloquer EduKongo ? Tous les appareils connectés au site ou à l’application afficheront la page de maintenance dès leur prochaine synchronisation."))return;
       if(!enabled&&!confirm("Débloquer EduKongo et rétablir l’accès pour tous les appareils ?"))return;
       busy=true;status.textContent=enabled?"Blocage du site en cours…":"Déblocage du site en cours…";
       try{
-        const updated=await rpc("edukongo_platform_owner_set_maintenance",{p_enabled:enabled,p_message:message.value});
-        maintenanceState=updated;platformMaintenance={enabled:updated.enabled===true,message:String(updated.message||"")};
+        const response=await rpc("edukongo_platform_owner_set_maintenance",{p_enabled:enabled,p_message:message.value});
+        const updated=Array.isArray(response)?response[0]:response;
+        if(!updated||typeof updated!=="object"||typeof updated.enabled!=="boolean")throw Error("Le serveur n’a pas confirmé le nouvel état du blocage. Réessayez.");
+        maintenanceState=updated;platformMaintenance={enabled:updated.enabled,message:String(updated.message||"")};
         status.textContent=updated.enabled?"Site bloqué. La consigne est enregistrée sur le serveur.":"Site débloqué. L’accès est rétabli sur le serveur.";
         renderTab();
-        notify(updated.enabled?"EduKongo est bloqué sur tous les appareils connectés.":"EduKongo est débloqué pour tous les appareils.");
+        if(updated.enabled&&location.hash!=="#/connexion/platform")route();
+        notify(updated.enabled?"EduKongo est bloqué : les rubriques sont maintenant masquées.":"EduKongo est débloqué pour tous les appareils.");
       }catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
     };
     content.replaceChildren(
@@ -4471,14 +4474,16 @@ function renderCompany(){
 }
 function renderMaintenancePage(){
  hideWorkspace();nav.replaceChildren();document.getElementById("app-intro").hidden=true;home.hidden=false;
+ const adminLink=btn("Administration",()=>navigate("#/connexion/platform"),"secondary");
+ adminLink.className="ek-maintenance-admin-link";
  home.replaceChildren($("section",{className:"ek-maintenance-page","aria-labelledby":"ek-maintenance-title"},
   $("div",{className:"ek-maintenance-icon","aria-hidden":"true",textContent:"⚙"}),
-  $("span",{className:"ek-maintenance-kicker",textContent:"EDUKONGO · MAINTENANCE"}),
-  $("h1",{id:"ek-maintenance-title",textContent:"Nous revenons bientôt"}),
-  $("p",{textContent:platformMaintenance.message}),
-  $("p",{className:"ek-maintenance-note",textContent:"Nos équipes effectuent actuellement des travaux pour améliorer votre expérience. Merci de votre patience."}),
-  btn("Accès propriétaire",()=>navigate("#/connexion/platform"),"secondary")));
- document.title="Maintenance · EduKongo";
+  $("span",{className:"ek-maintenance-kicker",textContent:"INFORMATION IMPORTANTE · EDUKONGO"}),
+  $("h1",{id:"ek-maintenance-title",textContent:"EduKongo est temporairement indisponible"}),
+  $("p",{className:"ek-maintenance-message",textContent:platformMaintenance.message||"Nous vous présentons nos sincères excuses pour la gêne occasionnée. L’accès à EduKongo est momentanément suspendu afin de réaliser une intervention. Nous faisons le nécessaire pour rétablir le service dans les meilleurs délais. Merci de votre compréhension et de votre patience."}),
+  $("p",{className:"ek-maintenance-note",textContent:"Pendant cette intervention, les rubriques et les services de la plateforme sont temporairement masqués. Nous vous remercions de votre compréhension."}),
+  adminLink));
+ document.title="Service temporairement indisponible · EduKongo";
 }
 function route(){
  const [section,item]=decodeRoute(location.hash);
@@ -5038,14 +5043,16 @@ html.dark-theme #win :focus-visible,html.dark-theme #home :focus-visible{outline
 .ek-platform-announcements article h3{margin:0 0 6px;color:#173b65;font-size:1rem}
 .ek-platform-announcements article p{margin:0 0 7px;white-space:pre-wrap;overflow-wrap:anywhere;color:#30465f}
 .ek-platform-announcements article small{color:#72839a}
-.ek-maintenance-page{display:grid;justify-items:center;gap:14px;width:min(100% - 24px,760px);margin:clamp(35px,10vh,100px) auto;padding:clamp(24px,5vw,52px);text-align:center;background:rgba(255,255,255,.97);border:1px solid #dbe5f0;border-radius:24px;box-shadow:0 24px 70px rgba(15,38,67,.16)}
-.ek-maintenance-icon{display:grid;place-items:center;width:76px;height:76px;border-radius:22px;background:#edf4fc;color:#245b91;font-size:2.2rem}
-.ek-maintenance-kicker{font-size:.72rem;font-weight:850;letter-spacing:.16em;color:#4a6d91}
-.ek-maintenance-page h1{margin:0;color:#163b65;font-size:clamp(1.7rem,5vw,2.6rem)}
-.ek-maintenance-page>p{max-width:58ch;margin:0;color:#425a74;line-height:1.65;white-space:pre-wrap}
-.ek-maintenance-page .ek-maintenance-note{font-size:.92rem;color:#708198}
-.ek-maintenance-page button{min-height:46px;padding:10px 18px;border-radius:12px}
-@media(max-width:600px){.ek-platform-announcements{padding:12px;border-radius:14px}.ek-maintenance-page{margin:24px auto;border-radius:18px}}
+body:has(.ek-maintenance-page){min-height:100vh;background:radial-gradient(ellipse at top,#eaf2fc 0%,#f5f7fb 52%,#e8eef6 100%)}
+.ek-maintenance-page{display:grid;justify-items:center;gap:18px;width:min(100% - 24px,900px);min-height:min(68vh,680px);align-content:center;margin:clamp(20px,7vh,72px) auto;padding:clamp(28px,6vw,76px);text-align:center;background:rgba(255,255,255,.98);border:1px solid #dbe5f0;border-radius:28px;box-shadow:0 28px 85px rgba(15,38,67,.18)}
+.ek-maintenance-icon{display:grid;place-items:center;width:88px;height:88px;border-radius:26px;background:#edf4fc;color:#245b91;font-size:2.6rem}
+.ek-maintenance-kicker{font-size:.74rem;font-weight:850;letter-spacing:.16em;color:#4a6d91}
+.ek-maintenance-page h1{max-width:19ch;margin:0;color:#163b65;font-size:clamp(2rem,5.5vw,3.35rem);line-height:1.12}
+.ek-maintenance-page>p{max-width:62ch;margin:0;color:#425a74;font-size:clamp(1rem,2vw,1.12rem);line-height:1.75;white-space:pre-wrap}
+.ek-maintenance-page .ek-maintenance-note{font-size:.94rem;color:#708198}
+.ek-maintenance-page .ek-maintenance-admin-link{min-height:30px;margin-top:12px;padding:5px 12px;border:0;border-radius:8px;background:transparent;color:#7a8798;font-size:.78rem;font-weight:600;box-shadow:none;opacity:.8}
+.ek-maintenance-page .ek-maintenance-admin-link:hover{background:#edf2f8;color:#315579;opacity:1}
+@media(max-width:600px){.ek-platform-announcements{padding:12px;border-radius:14px}.ek-maintenance-page{min-height:70vh;margin:12px auto;padding:28px 20px;border-radius:18px}.ek-maintenance-icon{width:70px;height:70px;border-radius:20px}}
 html.dark-theme .ek-platform-announcements{background:#142338;border-color:#30445d}
 html.dark-theme .ek-platform-announcements :is(strong,h3,p,small,span){color:#eaf1fa!important}
 html.dark-theme .ek-platform-announcements article{background:#0d1b2c;border-color:#40556e}
