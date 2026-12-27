@@ -4425,7 +4425,7 @@ function renderAuth(mode="signin"){
         ["Proviseur","Proviseur"],
         ["Directeur des études","Directeur des études"]
       ]),
-      kind=select(Object.keys(RIGHTS).filter(r=>r!=="Directeur").map(r=>[r,r])),
+      kind=select(["Enseignant","Surveillant","Secrétaire","Caissier"].map(r=>[r,r])),
       status=$("p",{role:"status",className:"auth-status"});
     let busy=false;
     const submit=async()=>{
