@@ -321,5 +321,254 @@ GRANT EXECUTE ON FUNCTION public.edukongo_staff_assignments_set(uuid,text,jsonb)
 REVOKE ALL ON FUNCTION public.edukongo_staff_assignments_list(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.edukongo_staff_assignments_list(uuid) TO authenticated;
 
+-- Server-side teacher scope. All three dimensions (school, class, subject)
+-- are checked against auth.uid(); a UI filter is never treated as security.
+CREATE OR REPLACE FUNCTION public.edukongo_staff_has_assignment(
+  p_school uuid, p_cls text, p_subject text
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.edukongo_staff_subjects a
+    WHERE a.school_id=p_school
+      AND a.user_id=(SELECT auth.uid())
+      AND a.cls=p_cls
+      AND a.subject=p_subject
+  )
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_staff_read(p_school uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  r text;
+  d jsonb;
+  v bigint;
+  n text;
+  out_data jsonb;
+  teacher_classes text[];
+  teacher_students jsonb;
+  teacher_attendance jsonb;
+  teacher_subject_attendance jsonb;
+  teacher_grades jsonb;
+  teacher_subjects jsonb;
+BEGIN
+  SELECT m.staff_role INTO r
+  FROM public.edukongo_staff m
+  WHERE m.school_id=p_school AND m.user_id=(SELECT auth.uid());
+  IF r IS NULL THEN
+    RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
+  END IF;
+  IF NOT coalesce((public.edukongo_school_access_check(p_school)->>'allowed')::boolean,false) THEN
+    RAISE EXCEPTION 'Établissement bloqué : abonnement requis pour accéder à EduKongo.' USING errcode='42501';
+  END IF;
+  SELECT s.data,s.version,s.name INTO d,v,n
+  FROM public.edukongo_schools s WHERE s.id=p_school;
+  IF NOT FOUND THEN RAISE EXCEPTION 'École introuvable'; END IF;
+
+  out_data := jsonb_build_object(
+    'school',n,'students','[]'::jsonb,'attendance','{}'::jsonb,
+    'subjectAttendance','{}'::jsonb,'grades','[]'::jsonb,'payments','[]'::jsonb
+  );
+
+  IF r='Enseignant' THEN
+    SELECT coalesce(array_agg(DISTINCT a.cls),'{}'::text[])
+    INTO teacher_classes
+    FROM public.edukongo_staff_subjects a
+    WHERE a.school_id=p_school AND a.user_id=(SELECT auth.uid());
+
+    SELECT coalesce(jsonb_agg(st),'[]'::jsonb)
+    INTO teacher_students
+    FROM jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+    WHERE st->>'cls'=ANY(teacher_classes);
+
+    SELECT coalesce(jsonb_object_agg(day_key,day_data),'{}'::jsonb)
+    INTO teacher_attendance
+    FROM (
+      SELECT a.key AS day_key,
+        coalesce((
+          SELECT jsonb_object_agg(entry.key,entry.value)
+          FROM jsonb_each(a.value) entry
+          WHERE EXISTS (
+            SELECT 1 FROM jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+            WHERE st->>'id'=entry.key AND st->>'cls'=ANY(teacher_classes)
+          )
+        ),'{}'::jsonb) AS day_data
+      FROM jsonb_each(coalesce(d->'attendance','{}'::jsonb)) a
+    ) scoped_attendance;
+
+    SELECT coalesce(jsonb_object_agg(sa.key,sa.value),'{}'::jsonb)
+    INTO teacher_subject_attendance
+    FROM jsonb_each(coalesce(d->'subjectAttendance','{}'::jsonb)) sa
+    WHERE public.edukongo_staff_has_assignment(
+      p_school,split_part(sa.key,'|',2),split_part(sa.key,'|',3)
+    );
+
+    SELECT coalesce(jsonb_agg(g),'[]'::jsonb)
+    INTO teacher_grades
+    FROM jsonb_array_elements(coalesce(d->'grades','[]'::jsonb)) g
+    JOIN jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+      ON st->>'id'=g->>'sid'
+    WHERE public.edukongo_staff_has_assignment(p_school,st->>'cls',g->>'subject');
+
+    SELECT coalesce(jsonb_object_agg(cls,subjects),'{}'::jsonb)
+    INTO teacher_subjects
+    FROM (
+      SELECT a.cls AS cls,
+        to_jsonb(array_agg(DISTINCT a.subject ORDER BY a.subject)) AS subjects
+      FROM public.edukongo_staff_subjects a
+      WHERE a.school_id=p_school AND a.user_id=(SELECT auth.uid())
+      GROUP BY a.cls
+    ) assigned;
+
+    out_data := out_data || jsonb_build_object(
+      'students',teacher_students,
+      'attendance',teacher_attendance,
+      'subjectAttendance',teacher_subject_attendance,
+      'grades',teacher_grades,
+      'subjects',teacher_subjects
+    );
+  ELSIF r IN ('Surveillant','Secrétaire') THEN
+    out_data := out_data || jsonb_build_object(
+      'students',coalesce(d->'students','[]'::jsonb),
+      'attendance',coalesce(d->'attendance','{}'::jsonb),
+      'subjectAttendance',coalesce(d->'subjectAttendance','{}'::jsonb)
+    );
+    IF r='Secrétaire' THEN
+      out_data := out_data || jsonb_build_object(
+        'grades',coalesce(d->'grades','[]'::jsonb),
+        'subjects',coalesce(d->'subjects','{}'::jsonb),
+        'teachers',coalesce(d->'teachers','{}'::jsonb)
+      );
+    END IF;
+  ELSIF r='Caissier' THEN
+    out_data := out_data || jsonb_build_object(
+      'students',coalesce(d->'students','[]'::jsonb),
+      'payments',coalesce(d->'payments','[]'::jsonb)
+    );
+  END IF;
+  RETURN jsonb_build_object('role',r,'data',out_data,'version',v);
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.edukongo_staff_write(
+  p_school uuid, p_version bigint, p_patch jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  r text;
+  allowed text[];
+  k text;
+  val jsonb;
+  affected integer;
+  row_item jsonb;
+  student_class text;
+  assignment_class text;
+  assignment_subject text;
+  student_id text;
+BEGIN
+  SELECT m.staff_role INTO r
+  FROM public.edukongo_staff m
+  WHERE m.school_id=p_school AND m.user_id=(SELECT auth.uid());
+  IF r IS NULL THEN RAISE EXCEPTION 'Accès refusé' USING errcode='42501'; END IF;
+  IF NOT coalesce((public.edukongo_school_access_check(p_school)->>'allowed')::boolean,false) THEN
+    RAISE EXCEPTION 'Établissement bloqué : abonnement requis pour enregistrer les données.' USING errcode='42501';
+  END IF;
+  allowed := CASE r
+    WHEN 'Enseignant' THEN ARRAY['grades','attendance','subjectAttendance']
+    WHEN 'Surveillant' THEN ARRAY['attendance','subjectAttendance']
+    WHEN 'Secrétaire' THEN ARRAY['students']
+    WHEN 'Caissier' THEN ARRAY['payments']
+    ELSE ARRAY[]::text[] END;
+  IF p_patch IS NULL OR jsonb_typeof(p_patch)<>'object' THEN
+    RAISE EXCEPTION 'Données invalides';
+  END IF;
+
+  FOR k,val IN SELECT key,value FROM jsonb_each(p_patch) LOOP
+    IF NOT (k=ANY(allowed)) THEN
+      RAISE EXCEPTION 'Champ interdit' USING errcode='42501';
+    END IF;
+    IF jsonb_typeof(val)<>CASE WHEN k IN ('grades','students','payments') THEN 'array' ELSE 'object' END THEN
+      RAISE EXCEPTION 'Format de champ invalide';
+    END IF;
+
+    IF r='Enseignant' AND k='grades' THEN
+      FOR row_item IN SELECT value FROM jsonb_array_elements(val) LOOP
+        student_id := row_item->>'sid';
+        SELECT st->>'cls' INTO student_class
+        FROM public.edukongo_schools s,
+             jsonb_array_elements(coalesce(s.data->'students','[]'::jsonb)) st
+        WHERE s.id=p_school AND st->>'id'=student_id;
+        IF student_class IS NULL OR NOT public.edukongo_staff_has_assignment(
+          p_school,student_class,row_item->>'subject'
+        ) THEN
+          RAISE EXCEPTION 'Note hors classe ou matière attribuée' USING errcode='42501';
+        END IF;
+      END LOOP;
+    ELSIF r='Enseignant' AND k='attendance' THEN
+      FOR row_item IN SELECT value FROM jsonb_each(val) LOOP
+        FOR student_id IN SELECT key FROM jsonb_each(row_item) LOOP
+          SELECT st->>'cls' INTO student_class
+          FROM public.edukongo_schools s,
+               jsonb_array_elements(coalesce(s.data->'students','[]'::jsonb)) st
+          WHERE s.id=p_school AND st->>'id'=student_id;
+          IF student_class IS NULL OR NOT EXISTS (
+            SELECT 1 FROM public.edukongo_staff_classes c
+            WHERE c.school_id=p_school AND c.user_id=(SELECT auth.uid()) AND c.cls=student_class
+          ) THEN
+            RAISE EXCEPTION 'Présence hors classe attribuée' USING errcode='42501';
+          END IF;
+        END LOOP;
+      END LOOP;
+    ELSIF r='Enseignant' AND k='subjectAttendance' THEN
+      FOR assignment_class IN SELECT key FROM jsonb_each(val) LOOP
+        IF NOT public.edukongo_staff_has_assignment(
+          p_school,split_part(assignment_class,'|',2),split_part(assignment_class,'|',3)
+        ) THEN
+          RAISE EXCEPTION 'Présence de matière non attribuée' USING errcode='42501';
+        END IF;
+        FOR student_id IN SELECT key FROM jsonb_each(val->assignment_class) LOOP
+          SELECT st->>'cls' INTO student_class
+          FROM public.edukongo_schools s,
+               jsonb_array_elements(coalesce(s.data->'students','[]'::jsonb)) st
+          WHERE s.id=p_school AND st->>'id'=student_id;
+          IF student_class IS DISTINCT FROM split_part(assignment_class,'|',2) THEN
+            RAISE EXCEPTION 'Élève hors classe de présence' USING errcode='42501';
+          END IF;
+        END LOOP;
+      END LOOP;
+    END IF;
+  END LOOP;
+
+  UPDATE public.edukongo_schools s
+  SET data=s.data || p_patch, version=s.version+1
+  WHERE s.id=p_school AND s.version=p_version;
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected<>1 THEN
+    RAISE EXCEPTION 'Conflit de version. Relancez la synchronisation.' USING errcode='40001';
+  END IF;
+  RETURN public.edukongo_staff_read(p_school);
+END
+$function$;
+
+REVOKE ALL ON FUNCTION public.edukongo_staff_has_assignment(uuid,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_has_assignment(uuid,text,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_staff_read(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_read(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.edukongo_staff_write(uuid,bigint,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.edukongo_staff_write(uuid,bigint,jsonb) TO authenticated;
+
 COMMENT ON TABLE public.edukongo_staff_subjects IS
   'Affectations de matières par enseignant et classe. Proposition: la lecture/écriture des données pédagogiques doit être filtrée par ces affectations avant activation.';
