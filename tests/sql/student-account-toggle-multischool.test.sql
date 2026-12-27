@@ -55,9 +55,7 @@ begin
 end
 $$;
 
--- User B belongs to two schools: the ambiguous legacy call must fail closed
--- and must not update either matching account.
-select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', false);
+-- Reset the fixture so any subsequent false value can only come from User B.\nupdate public.edukongo_student_accounts set enabled = true;\n\n-- User B belongs to two schools: the ambiguous legacy call must fail closed\n-- and must not update either matching account.\nselect set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', false);
 insert into public.edukongo_school_admins(user_id, school_id) values
  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111'),
  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','22222222-2222-4222-8222-222222222222');
