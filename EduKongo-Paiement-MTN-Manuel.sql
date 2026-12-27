@@ -9,7 +9,7 @@ create table if not exists public.edukongo_manual_payment_requests (
   requester_email text not null,
   customer_phone text not null check (customer_phone ~ '^242[0-9]{9}$'),
   transaction_reference text not null check (char_length(trim(transaction_reference)) between 4 and 120),
-  amount integer not null default 1600 check (amount=1600),
+  amount integer not null default 4800 check (amount in (1600,4800)),
   currency text not null default 'XAF' check (currency='XAF'),
   provider text not null default 'MTN' check (provider='MTN'),
   status text not null default 'pending_email_verification'
@@ -106,16 +106,16 @@ begin
   select email into v_email from auth.users where id=auth.uid();
   if p_approve then
     insert into public.edukongo_school_subscriptions(school_id,status,plan_name,amount,currency,started_at,expires_at,last_payment_reference,updated_at)
-    values(v.school_id,'active','Abonnement mensuel',1600,'XAF',now(),now()+interval '30 days','MTN-MANUAL-'||v.transaction_reference,now())
-    on conflict(school_id) do update set status='active',plan_name='Abonnement mensuel',amount=1600,currency='XAF',
+    values(v.school_id,'active',case when v.amount=4800 then 'Abonnement trimestriel' else 'Ancien abonnement mensuel' end,v.amount,'XAF',now(),now()+case when v.amount=4800 then interval '3 months' else interval '30 days' end,'MTN-MANUAL-'||v.transaction_reference,now())
+    on conflict(school_id) do update set status='active',plan_name=excluded.plan_name,amount=excluded.amount,currency='XAF',
       started_at=coalesce(public.edukongo_school_subscriptions.started_at,now()),
-      expires_at=greatest(coalesce(public.edukongo_school_subscriptions.expires_at,now()),now())+interval '30 days',
+      expires_at=greatest(coalesce(public.edukongo_school_subscriptions.expires_at,now()),now())+case when v.amount=4800 then interval '3 months' else interval '30 days' end,
       last_payment_reference='MTN-MANUAL-'||v.transaction_reference,updated_at=now()
     returning expires_at into v_exp;
     update public.edukongo_manual_payment_requests set status='approved',reviewed_at=now(),
       reviewed_by=auth.uid(),review_note=left(coalesce(p_note,''),1000) where id=v.id;
     perform public.edukongo_platform_owner_audit_write('manual_mtn_payment_approved','manual_payment',v.id::text,
-      jsonb_build_object('school_id',v.school_id,'amount',1600,'transaction_reference',v.transaction_reference));
+      jsonb_build_object('school_id',v.school_id,'amount',v.amount,'transaction_reference',v.transaction_reference));
     return jsonb_build_object('success',true,'status','approved','expires_at',v_exp);
   else
     update public.edukongo_manual_payment_requests set status='rejected',reviewed_at=now(),
