@@ -47,8 +47,8 @@ Deno.serve(async (req) => {
         return json({ error: "Confirmez d’abord l’adresse e-mail de votre compte directeur." }, 400);
       const schoolId = String(body.school_id ?? "");
       const provider = String(body.provider ?? "MTN").toUpperCase();
-      const amount = Number(body.amount ?? 2600);
-      if (![2600, 5200].includes(amount)) return json({ error: "Forfait invalide" }, 400);
+      const amount = Number(body.amount ?? 1600);
+      if (![1600, 2600].includes(amount)) return json({ error: "Forfait invalide. Choisissez 1 600 FCFA par trimestre ou 2 600 FCFA par an." }, 400);
       if (!["MTN", "AIRTEL"].includes(provider)) return json({ error: "Opérateur de paiement invalide" }, 400);
       const phone = String(body.phone ?? "").replace(/[\s+()-]/g, "");
       const reference = String(body.transaction_reference ?? "").trim();
