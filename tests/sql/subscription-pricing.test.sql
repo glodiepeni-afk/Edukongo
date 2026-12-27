@@ -94,7 +94,7 @@ values
 \ir ../../supabase/patches/20261227_subscription_price_update_proposal.sql
 
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', false);
-do $
+do $$
 begin
   if has_function_privilege('anon','public.edukongo_payment_create_order(uuid,text,text,integer,integer)','EXECUTE') then
     raise exception 'Anonymous users must not execute the new OpenPay RPC';
@@ -109,7 +109,7 @@ begin
     raise exception 'Authenticated users must execute the new manual payment RPC';
   end if;
 end
-$;
+$$;
 
 insert into public.edukongo_school_admins(school_id,user_id) values
  ('10000000-0000-4000-8000-000000000001', auth.uid()),
