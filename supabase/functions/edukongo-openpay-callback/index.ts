@@ -85,8 +85,10 @@ async function processCallback(raw: string, headers: Headers): Promise<Response>
   }
 
   if (verify.status === 404) {
-    // Test de connexion OpenPay ou référence inexistante : aucune mutation.
-    return json({ success: true, ignored: true }, 200);
+    // Ne pas acquitter une référence non trouvée : elle peut être temporairement
+    // indisponible côté prestataire. Le HTTP 503 permet une nouvelle tentative.
+    console.warn("[EduKongo callback] Référence absente de l'API de statut OpenPay");
+    return json({ error: "Référence OpenPay introuvable pour le moment" }, 503);
   }
   if (!verify.ok) {
     console.error("[EduKongo callback] API OpenPay a refusé la vérification", { status: verify.status });
