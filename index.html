@@ -4460,7 +4460,7 @@ const scheduleAccountRefresh=()=>{
 };
 scheduleAccountRefresh();
 window.addEventListener("online",()=>{if(autoSyncHandler)queueAutoSync()});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&autoSyncHandler&&navigator.onLine)queueAutoSync()});
+if(typeof document.addEventListener==="function")document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&autoSyncHandler&&navigator.onLine)queueAutoSync()});
 
 if(typeof applySchoolTheme==="function")applySchoolTheme();
 async function boot(){
