@@ -3902,7 +3902,7 @@ function schoolEnrollment(container){
         catch(e){status.textContent=e.message||"Impossible d’envoyer la demande."}finally{busy=false}
       },"Envoyer ma demande",field("Nom officiel de l’école",name),field("Type d’établissement",schoolType),field("Fonction principale du responsable",managerTitle))),
       $("section",{className:"enrollment-requests"},$("h3",{textContent:"Suivi de mes demandes"}),
-      ...(requests.length?requests.map(r=>$("p",{className:"request-status"},$("strong",{textContent:r.name})," · "+(schoolTypeLabels[r.school_type]??"Type non précisé")," · "+(labels[r.status]??r.status),
+      ...(requests.length?requests.map(r=>$("p",{className:"request-status"},$("strong",{textContent:r.name})," · "+(schoolTypeLabels[r.school_type]??"Type non précisé")," · "+(r.manager_title??"Directeur")," · "+(labels[r.status]??r.status),
         ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[]))):[$("p",{className:"sub",textContent:"Aucune demande envoyée pour le moment."})])));
   };
   const showSignup=()=>{
