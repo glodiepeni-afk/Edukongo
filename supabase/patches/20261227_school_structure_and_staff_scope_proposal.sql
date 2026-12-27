@@ -543,6 +543,13 @@ DECLARE
   assignment_class text;
   assignment_subject text;
   student_id text;
+  current_data jsonb;
+  write_patch jsonb;
+  preserved_rows jsonb;
+  day_key text;
+  day_value jsonb;
+  preserved_day jsonb;
+  merged_attendance jsonb;
 BEGIN
   SELECT coalesce(
     m.staff_role,
@@ -560,6 +567,13 @@ BEGIN
   IF NOT coalesce((public.edukongo_school_access_check(p_school)->>'allowed')::boolean,false) THEN
     RAISE EXCEPTION 'Établissement bloqué : abonnement requis pour enregistrer les données.' USING errcode='42501';
   END IF;
+  SELECT s.data INTO current_data
+  FROM public.edukongo_schools s
+  WHERE s.id=p_school AND s.version=p_version;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Conflit de version. Relancez la synchronisation.' USING errcode='40001';
+  END IF;
+  write_patch := p_patch;
   allowed := CASE r
     WHEN 'Promoteur' THEN ARRAY['school','schoolProfile','students','attendance','subjectAttendance','grades','payments','subjects','teachers','incidents','events','parentMessages']
     WHEN 'Directeur' THEN ARRAY['school','schoolProfile','students','attendance','subjectAttendance','grades','payments','subjects','teachers','incidents','events','parentMessages']
@@ -639,8 +653,63 @@ BEGIN
     END IF;
   END LOOP;
 
+  -- A teacher receives only a partial view of these collections. Merge that
+  -- view into the existing JSON instead of replacing school-wide data with the
+  -- teacher's filtered subset (which would erase other classes' records).
+  IF r='Enseignant' THEN
+    IF p_patch ? 'grades' THEN
+      SELECT coalesce(jsonb_agg(g),'[]'::jsonb) INTO preserved_rows
+      FROM jsonb_array_elements(coalesce(current_data->'grades','[]'::jsonb)) g
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(coalesce(current_data->'students','[]'::jsonb)) st
+        WHERE st->>'id'=g->>'sid'
+          AND public.edukongo_staff_has_assignment(p_school,st->>'cls',g->>'subject')
+      );
+      write_patch := jsonb_set(write_patch,'{grades}',preserved_rows || (p_patch->'grades'),true);
+    END IF;
+
+    IF p_patch ? 'attendance' THEN
+      merged_attendance := coalesce(current_data->'attendance','{}'::jsonb);
+      FOR day_key,day_value IN SELECT key,value FROM jsonb_each(p_patch->'attendance') LOOP
+        SELECT coalesce(jsonb_object_agg(old_entry.key,old_entry.value),'{}'::jsonb)
+        INTO preserved_day
+        FROM jsonb_each(coalesce(current_data->'attendance'->day_key,'{}'::jsonb)) old_entry
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(coalesce(current_data->'students','[]'::jsonb)) st
+          JOIN public.edukongo_staff_classes c
+            ON c.school_id=p_school AND c.user_id=(SELECT auth.uid())
+           AND c.cls=st->>'cls'
+          WHERE st->>'id'=old_entry.key
+        );
+        merged_attendance := jsonb_set(
+          merged_attendance,ARRAY[day_key],preserved_day || day_value,true
+        );
+      END LOOP;
+      write_patch := jsonb_set(write_patch,'{attendance}',merged_attendance,true);
+    END IF;
+
+    IF p_patch ? 'subjectAttendance' THEN
+      write_patch := jsonb_set(
+        write_patch,'{subjectAttendance}',
+        coalesce(current_data->'subjectAttendance','{}'::jsonb) || (p_patch->'subjectAttendance'),
+        true
+      );
+    END IF;
+
+    IF p_patch ? 'events' THEN
+      SELECT coalesce(jsonb_agg(ev),'[]'::jsonb) INTO preserved_rows
+      FROM jsonb_array_elements(coalesce(current_data->'events','[]'::jsonb)) ev
+      WHERE NOT public.edukongo_staff_has_assignment(
+        p_school,ev->>'cls',ev->>'subject'
+      );
+      write_patch := jsonb_set(write_patch,'{events}',preserved_rows || (p_patch->'events'),true);
+    END IF;
+  END IF;
+
   UPDATE public.edukongo_schools s
-  SET data=s.data || p_patch, version=s.version+1
+  SET data=s.data || write_patch, version=s.version+1
   WHERE s.id=p_school AND s.version=p_version;
   GET DIAGNOSTICS affected = ROW_COUNT;
   IF affected<>1 THEN
