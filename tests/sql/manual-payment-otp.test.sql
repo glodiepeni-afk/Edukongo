@@ -160,7 +160,7 @@ begin
 end
 $$;
 
-do $
+do $$
 declare cleaned boolean;
 begin
   cleaned := public.edukongo_manual_payment_email_failed(
@@ -194,6 +194,6 @@ begin
     raise exception 'Foreign request was modified';
   end if;
 end
-$;
+$$;
 
 select 'OTP isolated PostgreSQL regression checks passed' as result;
