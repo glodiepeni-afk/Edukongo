@@ -95,5 +95,5 @@ test("la proposition pour l'ancienne RPC refuse les appartenances multi-écoles 
   assert.match(legacyToggleProposal, /membership_count > 1/);
   assert.match(legacyToggleProposal, /Sélection explicite de l’établissement requise/);
   const executableSql = legacyToggleProposal.replace(/--.*$/gm, "");
-  assert.doesNotMatch(executableSql, /limit\\s+1/i);
+  assert.doesNotMatch(executableSql, /limit\s+1/i);
 });
