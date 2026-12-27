@@ -313,7 +313,7 @@ $$;
 
 
 -- A late pending callback must never reopen a terminal failed/cancelled order.
-do $
+do $$
 declare
   r jsonb;
   order_id uuid;
@@ -344,6 +344,6 @@ begin
     raise exception 'Late pending callback reopened a cancelled payment order';
   end if;
 end
-$;
+$$;
 
 select 'Subscription pricing, historical plan preservation and payment state tests passed' as result;
