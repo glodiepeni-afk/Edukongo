@@ -3175,7 +3175,7 @@ views["Abonnement"]=()=>{
     password=input({type:"password",autocomplete:"current-password"}),
     phone=input({type:"tel",placeholder:"242061234567",inputMode:"numeric",pattern:"242[0-9]{9}"}),
     provider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]),
-    plan=select([["1600","Trimestriel · 1 600 FCFA / 90 jours"],["5200","Annuel · 1 600 FCFA / 12 mois"]]);
+    plan=select([["1600","Trimestriel · 1 600 FCFA / 90 jours"],["2600","Annuel · 2 600 FCFA / 12 mois"]]);
   let session=null,busy=false;
   const host=String(cfg.url??centralCloud()?.url??"").replace(/\/$/,""),
     key=cfg.key??centralCloud()?.key??"",schoolId=cfg.id??"";
@@ -3190,7 +3190,7 @@ views["Abonnement"]=()=>{
         $("div",{className:"admin-request-card"},
           $("h3",{textContent:"État de l’abonnement"}),
           $("p",{textContent:!sub?"Aucun abonnement actif pour cette école.":(sub.status==="active"?"Actif jusqu’au ":"Statut : "+sub.status+" · Expiration : ")+(sub.expires_at?new Date(sub.expires_at).toLocaleDateString("fr-FR"):"—")}),
-          $("p",{textContent:"Forfaits : 1 600 FCFA / 90 jours ou 1 600 FCFA / 12 mois"})),
+          $("p",{textContent:"Forfaits : 1 600 FCFA / 90 jours ou 2 600 FCFA / 12 mois"})),
         $("h3",{textContent:"Historique des paiements"}),
         ...(data?.payments??[]).map(p=>$("article",{className:"admin-request-card"},
           $("strong",{textContent:(Number(p.amount)||0).toLocaleString("fr-FR")+" FCFA · "+(p.provider==="MTN"?"MTN":"Airtel")}),
@@ -3224,7 +3224,7 @@ views["Abonnement"]=()=>{
   },"Payer le forfait choisi",field("Forfait",plan),field("Opérateur mobile",provider),field("Numéro Mobile Money (242XXXXXXXXX)",phone));
   let manualRequestId="";
   const manualProvider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]);
-  const manualPlan=select([["1600","Trimestriel · 1 600 FCFA / 90 jours"],["5200","Annuel · 1 600 FCFA / 12 mois"]]);
+  const manualPlan=select([["1600","Trimestriel · 1 600 FCFA / 90 jours"],["2600","Annuel · 2 600 FCFA / 12 mois"]]);
   const manualPhone=input({type:"tel",placeholder:"242XXXXXXXXX",inputMode:"numeric",pattern:"242[0-9]{9}"});
   const manualReference=input({type:"text",placeholder:"Référence exacte du transfert",maxLength:120});
   const manualCode=input({type:"text",inputMode:"numeric",placeholder:"Code à 6 chiffres",maxLength:6,className:"code-entry-input"});
@@ -3268,7 +3268,7 @@ views["Abonnement"]=()=>{
   },"Confirmer le code",field("Code reçu par e-mail",manualCode));
   const manualPanel=$("section",{className:"admin-request-card"},
     $("h3",{textContent:"Paiement mobile manuel"}),
-    $("p",{textContent:"Forfaits : 1 600 FCFA pour 90 jours ou 1 600 FCFA pour 12 mois. Effectuez le transfert du montant correspondant vers l’un des numéros marchands ci-dessous, puis choisissez le forfait et saisissez votre numéro payeur et la référence exacte de la transaction."}),
+    $("p",{textContent:"Forfaits : 1 600 FCFA pour 90 jours ou 2 600 FCFA pour 12 mois. Effectuez le transfert du montant correspondant vers l’un des numéros marchands ci-dessous, puis choisissez le forfait et saisissez votre numéro payeur et la référence exacte de la transaction."}),
     $("div",{className:"admin-request-card"},
       $("p",{textContent:"MTN Mobile Money · Congo (+242)"}),
       $("strong",{textContent:"+242 06 506 06 11"}),
@@ -3277,7 +3277,7 @@ views["Abonnement"]=()=>{
     ),
     $("p",{className:"notice",textContent:"La vérification de l’e-mail ne confirme pas le paiement. L’accès ne sera rétabli qu’après contrôle du reçu et approbation manuelle du propriétaire."}),
     manualRequest,manualVerify,manualStatus);
-  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Choisissez le forfait trimestriel à 1 600 FCFA pour 90 jours ou le forfait annuel à 1 600 FCFA pour 12 mois. OpenPay et le paiement manuel MTN/Airtel restent disponibles."})),
+  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Choisissez le forfait trimestriel à 1 600 FCFA pour 90 jours ou le forfait annuel à 2 600 FCFA pour 12 mois. OpenPay et le paiement manuel MTN/Airtel restent disponibles."})),
     $("div",{className:"admin-request-card"},field("E-mail Supabase du directeur",email),field("Mot de passe Supabase",visibleSecret(password)),connect),
     $("h3",{textContent:"Paiement automatique OpenPay"}),pay,status,panel,btn("Actualiser l’abonnement et les reçus",load),
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
@@ -4062,7 +4062,7 @@ function platformAdmin(container){
       $("div",{className:"admin-school-list"},...(list.length?list:[$("p",{textContent:"Aucune formule créée."})])));
   };
   const renderManualPayments=async()=>{
-    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement : 3 mois (1 600 FCFA) ou 12 mois (1 600 FCFA)."})),
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement : 3 mois (1 600 FCFA) ou 12 mois (2 600 FCFA)."})),
       $("p",{textContent:"Chargement des demandes…"}));
     try{
       const rows=await rpc("edukongo_manual_payment_owner_list");
