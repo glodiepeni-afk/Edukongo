@@ -175,9 +175,8 @@ begin
   end if;
   if public.edukongo_manual_payment_email_failed(
     '10000000-0000-4000-8000-000000000005'
-  ) is not true then
-    -- A repeated cleanup should be a harmless no-op, not an error.
-    null;
+  ) is not false then
+    raise exception 'Repeated cleanup should be a harmless no-op';
   end if;
   if public.edukongo_manual_payment_email_failed(
     '10000000-0000-4000-8000-000000000006'
