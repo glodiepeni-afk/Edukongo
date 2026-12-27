@@ -3134,8 +3134,8 @@ views["Personnel en ligne"]=()=>{
     const drawAssignments=()=>{
       const mail=assignmentTeacher.value;
       const existing=assignments.filter(x=>x.email===mail);
-      const classes=[...new Set([...db.students.map(x=>x.cls),...Object.keys(db.subjects??{})])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
-      const blocks=classes.map(cls=>{
+      const classOptions=classes().filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+      const blocks=classOptions.map(cls=>{
         const assigned=existing.filter(x=>x.class===cls).map(x=>x.subject);
         const classCheck=$("input",{type:"checkbox",checked:assigned.length>0});
         const subjects=$("div",{className:"assignment-subjects"});
@@ -3147,7 +3147,7 @@ views["Personnel en ligne"]=()=>{
         classCheck.onchange=()=>subjects.querySelectorAll("input").forEach(x=>x.disabled=!classCheck.checked);
         return $("section",{className:"assignment-class"},$("label",{className:"assignment-class-title"},classCheck,$("strong",{textContent:"Classe "+cls})),subjects);
       });
-      assignmentArea.replaceChildren(...(classes.length?blocks:[$("p",{textContent:"Ajoutez d’abord des classes et des matières à l’établissement."})]));
+      assignmentArea.replaceChildren(...(classOptions.length?blocks:[$("p",{textContent:"Ajoutez d’abord des classes et des matières à l’établissement."})]));
     };
     assignmentTeacher.onchange=drawAssignments;
     drawAssignments();
