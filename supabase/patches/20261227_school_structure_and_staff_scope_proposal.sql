@@ -562,6 +562,7 @@ DECLARE
   day_value jsonb;
   preserved_day jsonb;
   merged_attendance jsonb;
+  merged_subject_attendance jsonb;
 BEGIN
   SELECT coalesce(
     m.staff_role,
@@ -703,10 +704,23 @@ BEGIN
     END IF;
 
     IF p_patch ? 'subjectAttendance' THEN
+      merged_subject_attendance := coalesce(current_data->'subjectAttendance','{}'::jsonb);
+      FOR day_key,day_value IN SELECT key,value FROM jsonb_each(p_patch->'subjectAttendance') LOOP
+        SELECT coalesce(jsonb_object_agg(old_entry.key,old_entry.value),'{}'::jsonb)
+        INTO preserved_day
+        FROM jsonb_each(coalesce(current_data->'subjectAttendance'->day_key,'{}'::jsonb)) old_entry
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(coalesce(current_data->'students','[]'::jsonb)) st
+          WHERE st->>'id'=old_entry.key
+            AND st->>'cls'=split_part(day_key,'|',2)
+        );
+        merged_subject_attendance := jsonb_set(
+          merged_subject_attendance,ARRAY[day_key],preserved_day || day_value,true
+        );
+      END LOOP;
       write_patch := jsonb_set(
-        write_patch,'{subjectAttendance}',
-        coalesce(current_data->'subjectAttendance','{}'::jsonb) || (p_patch->'subjectAttendance'),
-        true
+        write_patch,'{subjectAttendance}',merged_subject_attendance,true
       );
     END IF;
 
