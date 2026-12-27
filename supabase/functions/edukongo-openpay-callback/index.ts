@@ -1,6 +1,8 @@
 // EduKongo OpenPay callback. Supabase: verify_jwt = false.
 // Acknowledge quickly (HTTP 200); validate and process asynchronously.
 // Never activate a subscription unless the signature and payment are verified.
+import { isValidTimestamp, parseXafAmount, isVerifiedPayment } from "./validation.ts";
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -41,9 +43,7 @@ async function processCallback(raw: string, headers: Headers) {
       console.warn("[EduKongo callback] Signature reçue mais secret non configuré");
       return;
     }
-    const seconds = Number(timestamp);
-    if (!/^\d+$/.test(timestamp) || !Number.isFinite(seconds) ||
-        Math.abs(Date.now() / 1000 - seconds) > 300) {
+    if (!isValidTimestamp(timestamp)) {
       console.warn("[EduKongo callback] Horodatage invalide");
       return;
     }
@@ -75,17 +75,16 @@ async function processCallback(raw: string, headers: Headers) {
     console.info("[EduKongo callback] Référence inconnue (test de connexion ou transaction introuvable) : aucun abonnement modifié");
     return;
   }
-  if (!verify.ok || !verified || verified.reference !== payload.reference) {
-    console.error("[EduKongo callback] Vérification OpenPay échouée", {
+  if (!verify.ok || !isVerifiedPayment(verified) || verified.reference !== payload.reference) {
+    console.error("[EduKongo callback] Vérification OpenPay échouée ou réponse non conforme", {
       httpStatus: verify.status,
       responseReceived: !!verified
     });
     return;
   }
-  const amount = Number(verified.amount);
-  // XAF subscription amounts are integers: never round a fractional amount into a valid payment.
-  if (!Number.isSafeInteger(amount) || amount <= 0) {
-    console.error("[EduKongo callback] Montant invalide");
+  const amount = parseXafAmount(verified.amount);
+  if (amount === null) {
+    console.error("[EduKongo callback] Montant XAF invalide");
     return;
   }
   const rpc = await fetch(supabaseUrl + "/rest/v1/rpc/edukongo_payment_apply_callback", {
