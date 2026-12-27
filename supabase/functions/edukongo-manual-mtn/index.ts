@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
       const otp = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
       const created = await rpc("edukongo_manual_payment_create", {
         p_school_id: schoolId, p_email: email, p_phone: phone, p_provider: provider,
-        p_reference: reference, p_otp_hash: await sha256(otp), p_amount: amount,
+        p_reference: reference, p_otp_hash: await sha256(otp), p_amount: amount, p_plan_months: amount === 2600 ? 12 : 3,
       });
       let sent: Response | null = null;
       let sendFailure = "Impossible d'envoyer le code. Vérifiez la configuration Resend.";
