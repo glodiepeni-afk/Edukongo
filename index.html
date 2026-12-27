@@ -1513,6 +1513,17 @@ button:focus-visible,a:focus-visible{outline:3px solid #77a8ef!important;outline
 @media(max-width:850px){.ek-command-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.ek-command-heading{align-items:flex-start;flex-direction:column}.ek-command-date{align-self:flex-start}.ek-quick-actions{grid-template-columns:1fr}.ek-quick-action{min-height:68px}.ek-focus-item{align-items:flex-start;flex-direction:column}.ek-focus-state{align-self:flex-start}}
 </style>
+
+<style id="edukongo-class-workspaces-2026">
+.ek-class-card{min-width:0;padding:.85rem;border:1px solid var(--line,#dce5f0);border-radius:16px;background:var(--surface,#fff);box-shadow:0 8px 22px #173a6b0a}
+.ek-class-card-open{position:relative;display:grid;gap:.35rem;width:100%;min-height:118px;padding:1rem;text-align:left;border:0;border-radius:12px;background:linear-gradient(135deg,#eef5ff,#f9fbff);color:#1d385e;cursor:pointer}
+.ek-class-card-kicker{font-size:.65rem;font-weight:850;letter-spacing:.13em;color:#52749e}.ek-class-card-name{font-size:1.65rem;line-height:1.2}.ek-class-card-count{font-size:.82rem;color:#63748b}.ek-class-card-arrow{position:absolute;right:1rem;top:1rem;font-size:1.25rem;color:#52749e}
+.ek-class-card-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;padding:.85rem .2rem .15rem;color:var(--muted,#64748b);font-size:.72rem}.ek-class-card-metrics strong{color:var(--ink,#263d5a);font-size:.85rem}
+.ek-class-detail{padding:clamp(1rem,2.5vw,1.5rem);border:1px solid var(--line,#dce5f0);border-radius:17px;background:var(--surface,#fff)}.ek-class-detail h3{margin:.25rem 0 .35rem;font-size:1.65rem;color:var(--ink,#203957)}.ek-class-detail h4{margin:1.35rem 0 .7rem;color:var(--ink,#203957)}
+.ek-class-detail-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:.65rem;margin:1rem 0}.ek-class-detail-stat{display:grid;gap:.3rem;padding:.85rem;border:1px solid var(--line,#e0e7ef);border-radius:12px;background:var(--surface-2,#f8faff)}.ek-class-detail-stat span{font-size:.72rem;color:var(--muted,#68798f)}.ek-class-detail-stat strong{font-size:1.1rem;color:var(--ink,#263e60)}
+.ek-class-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:.65rem}.ek-class-action{display:flex;align-items:center;gap:.7rem;min-width:0;padding:.8rem;text-align:left;border:1px solid var(--line,#dce5f0);border-radius:12px;background:#fff;color:var(--ink,#263e60);cursor:pointer}.ek-class-action:hover{border-color:#91afd5;background:#f5f8ff}.ek-class-action-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:#edf3fc;color:#315f91}.ek-class-action-icon svg{width:20px;height:20px}.ek-class-action-copy{display:grid;gap:.2rem;min-width:0}.ek-class-action-copy strong{font-size:.83rem}.ek-class-action-copy small{font-size:.7rem;color:var(--muted,#6a7b91)}
+@media(max-width:520px){.ek-class-card-metrics{grid-template-columns:1fr 1fr}.ek-class-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -1676,7 +1687,9 @@ const LEVELS=["6e","5e","4e","3e","2nde","1re","Terminale"];
 const classes=()=>[...new Set([...LEVELS,...db.students.map(s=>s.cls)])];
 db.students.forEach(s=>{if(s.id.startsWith("demo")&&s.cls==="3e A")s.cls="3e"});
 const inClass=c=>db.students.filter(s=>s.cls===c).sort((a,b)=>a.name.localeCompare(b.name,"fr",{numeric:true,sensitivity:"base"}));
-const classSelect=()=>{const el=select(classes().map(c=>[c,c]));el.value=classes().find(c=>inClass(c).length)??classes()[0];return el};
+let selectedClassFocus=null;
+const consumeClassFocus=()=>{const value=selectedClassFocus;selectedClassFocus=null;return value};
+const classSelect=()=>{const available=classes(),el=select(available.map(c=>[c,c])),preferred=consumeClassFocus();el.value=available.includes(preferred)?preferred:(available.find(c=>inClass(c).length)??available[0]);return el};
 const termSelect=()=>select([["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]);
 const needStudents=()=>db.students.length?false:(show($("p",{textContent:"Inscrivez d’abord un élève dans l’onglet Élèves."})),true);
 const average=(sid,term)=>{const g=db.grades.filter(x=>x.sid===sid&&x.term===term),w=g.reduce((a,x)=>a+x.coef,0);return w?g.reduce((a,x)=>a+x.note*x.coef,0)/w:null};
@@ -1891,6 +1904,7 @@ function students(){
   const search=$("input",{type:"search",placeholder:"Nom de l’élève ou classe"}),
     classFilter=select([["*","Toutes les classes"],...orderedClasses().map(c=>[c,c])]),
     status=$("p",{role:"status",className:"search-status"});
+  const preferredClass=consumeClassFocus();if(orderedClasses().includes(preferredClass))classFilter.value=preferredClass;
   const filter=()=>{
     const q=plain(search.value.trim()),chosen=classFilter.value;let count=0;
     main.querySelectorAll(".classe").forEach(section=>{
@@ -2224,7 +2238,73 @@ function calendar(){
   show($("div",{className:"calendar-toolbar"},$("p",{textContent:"Jours fériés légaux de la République du Congo et calendrier de l’école."}),field("Mois affiché",month)),
     heading,grid,list,$("h3",{textContent:role==="Directeur"?"Programmer un devoir ou un examen":"Soumettre un sujet à la direction"}),formNode);
 }
-const views={"Élèves":students,"Présences":attendance,"Notes":grades,"Bulletins":reports,"Frais":fees,"Incidents":incidents,"Calendrier et examens":calendar,"Identité de l’école":schoolIdentity,"Sauvegarde":backup};
+function classesWorkspace(){
+  const root=$("div",{className:"class-hub"});let activeClass="";
+  const can=name=>allowed(role).includes(name)&&typeof views[name]==="function";
+  const openModule=name=>{selectedClassFocus=activeClass;go(name)};
+  const render=()=>{
+    const names=orderedClasses().filter(name=>inClass(name).length);
+    if(!activeClass){
+      root.replaceChildren(
+        $("div",{className:"class-hub-intro"},$("h3",{textContent:"Les espaces de classe"}),
+          $("p",{className:"form-hint",textContent:"Chaque classe possède son propre accès aux effectifs, à la présence, aux résultats, aux documents et au suivi autorisés pour votre fonction."})),
+        names.length?$("div",{className:"class-hub-grid"},...names.map(name=>{
+          const students=inClass(name),ids=new Set(students.map(st=>st.id));
+          const payments=db.payments.filter(p=>ids.has(p.sid)),incidents=(db.incidents??[]).filter(x=>ids.has(x.sid));
+          const marks=students.map(st=>average(st.id,"1")).filter(x=>x!==null);
+          const avg=marks.length?marks.reduce((a,b)=>a+b,0)/marks.length:null;
+          const absences=Object.values(db.attendance??{}).reduce((n,day)=>n+students.filter(st=>day?.[st.id]===false).length,0);
+          const cardNode=$("article",{className:"ek-class-card"});
+          const open=$("button",{type:"button",className:"ek-class-card-open","aria-label":"Ouvrir l’espace de la classe "+name});
+          open.append($("span",{className:"ek-class-card-kicker",textContent:"ESPACE DE CLASSE"}),
+            $("strong",{className:"ek-class-card-name",textContent:name}),
+            $("span",{className:"ek-class-card-count",textContent:students.length+" élève(s) inscrit(s)"}),
+            $("span",{className:"ek-class-card-arrow","aria-hidden":"true",textContent:"→"}));
+          open.addEventListener("click",()=>{activeClass=name;render()});
+          cardNode.append(open,$("div",{className:"ek-class-card-metrics"},
+            $("span",{},$("strong",{textContent:String(payments.length)})," paiements"),
+            $("span",{},$("strong",{textContent:String(absences)})," absences cumulées"),
+            $("span",{},$("strong",{textContent:avg===null?"—":avg.toFixed(2)+"/20"})," moyenne T1"),
+            $("span",{},$("strong",{textContent:String(incidents.length)})," incidents")));
+          return cardNode;
+        })): $("p",{className:"document-empty",textContent:"Aucune classe ne contient encore d’élèves. Inscrivez les élèves pour créer automatiquement les espaces de classe."})
+      );return;
+    }
+    const students=inClass(activeClass),ids=new Set(students.map(st=>st.id));
+    const payments=db.payments.filter(p=>ids.has(p.sid)),notes=db.grades.filter(g=>ids.has(g.sid));
+    const incidents=(db.incidents??[]).filter(x=>ids.has(x.sid)),events=(db.events??[]).filter(x=>x.cls===activeClass);
+    const present=Object.values(db.attendance??{}).reduce((n,day)=>n+students.filter(st=>day?.[st.id]===true).length,0);
+    const absent=Object.values(db.attendance??{}).reduce((n,day)=>n+students.filter(st=>day?.[st.id]===false).length,0);
+    const total=payments.reduce((n,p)=>n+(Number(p.amount)||0),0);
+    const actions=[["Élèves","Consulter les dossiers et l’effectif"],["Présences","Faire l’appel et suivre les absences"],
+      ["Notes","Saisir et consulter les résultats"],["Bulletins","Préparer les bulletins scolaires"],
+      ["Frais","Encaisser et consulter les reçus"],["Incidents","Suivre les faits de vie scolaire"],
+      ["Matières","Organiser les matières de la classe"],["Calendrier et examens","Planifier devoirs et compositions"]].filter(([name])=>can(name));
+    root.replaceChildren(btn("← Toutes les classes",()=>{activeClass="";render()},"route-back"),
+      $("section",{className:"ek-class-detail"},
+        $("span",{className:"module-eyebrow",textContent:"ESPACE DE GESTION PAR CLASSE"}),
+        $("h3",{textContent:"Classe "+activeClass}),
+        $("p",{className:"form-hint",textContent:"Les données affichées et les actions ci-dessous concernent uniquement cette classe."}),
+        $("div",{className:"ek-class-detail-stats"},
+          ...[["Élèves",String(students.length)],["Présences",String(present)],["Absences",String(absent)],["Notes",String(notes.length)],
+            ["Paiements",total.toLocaleString("fr-FR")+" FCFA"],["Incidents",String(incidents.length)],["Activités",String(events.length)]]
+            .map(([label,value])=>$("div",{className:"ek-class-detail-stat"},$("span",{textContent:label}),$("strong",{textContent:value})))),
+        $("h4",{textContent:"Rubriques de cette classe"}),
+        $("div",{className:"ek-class-actions"},...(actions.length?actions.map(([name,description])=>{
+          const link=$("button",{type:"button",className:"ek-class-action"});
+          link.append($("span",{className:"ek-class-action-icon"},icon(name)),
+            $("span",{className:"ek-class-action-copy"},$("strong",{textContent:name}),$("small",{textContent:description})),
+            $("span",{className:"ek-class-card-arrow","aria-hidden":"true",textContent:"→"}));
+          link.addEventListener("click",()=>openModule(name));return link;
+        }):[$("p",{className:"document-empty",textContent:"Aucune rubrique disponible pour ce profil."})])),
+        $("h4",{textContent:"Élèves de la classe"}),
+        students.length?table(["N°","Matricule","Nom et prénom","Dossier"],students.map((st,i)=>[String(i+1),st.matricule||"—",st.name,btn("Consulter",()=>openStudentDossier(st.id,"Élèves"))])):$("p",{className:"document-empty",textContent:"Aucun élève inscrit dans cette classe."})
+      )
+    );
+  };
+  show(root);render();
+}
+const views={"Élèves":students,"Présences":attendance,"Notes":grades,"Bulletins":reports,"Frais":fees,"Incidents":incidents,"Calendrier et examens":calendar,"Identité de l’école":schoolIdentity,"Sauvegarde":backup,"Classes":classesWorkspace};
 const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SVT","Sciences physiques","Éducation civique","EPS"];
 const subjectsOf=c=>db.subjects?.[c]??(["6e","5e","4e","3e"].includes(c)?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]);
 function subjectWindow(cls,subject){
@@ -3031,10 +3111,10 @@ views["Abonnement"]=()=>{
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
   if(!host||!key||!schoolId||!cfg.binding)status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";
 };
-const RIGHTS={Directeur:Object.keys(views),Enseignant:["Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Caissier:["Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide"],"Secrétaire":["Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Surveillant:["Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide"]};
+const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide"]};
 const home=document.getElementById("home"),PINS="edukongo.pins";let win=document.getElementById("win");
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
-const paths={Menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',Notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
+const paths={Classes:'<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/>',Menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',Notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
 paths.Abonnement='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/>';paths.Incidents='<path d="M12 3 2.8 19h18.4L12 3Zm0 5v5m0 3h.01"/>';paths["Identité de l’école"]='<path d="M4 21h16M6 21V8l6-5 6 5v13M9 21v-6h6v6"/>';paths["Calendrier et examens"]='<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h2"/>';
 const icon=n=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","ui-icon");s.setAttribute("aria-hidden","true");s.innerHTML=paths[n]||paths.Aide;return s};
 const iconBtn=(n,action)=>{const b=btn("",action);b.append(icon(n),document.createTextNode(n));return b};
@@ -3160,6 +3240,7 @@ function dashboard(){
     .sort((a,b)=>b.avg-a.avg).slice(0,5):[];
   const tiles=workspaceLauncher(allowed(role));
   const quickActions=[
+    ["Gérer les classes","Classes","Ouvrir les espaces dédiés à chaque classe."],
     ["Inscrire un élève","Élèves","Créer un dossier et l’affecter à sa classe."],
     ["Faire l’appel","Présences","Enregistrer les présences de la journée."],
     ["Saisir les notes","Notes","Renseigner les résultats par matière."],
@@ -3263,7 +3344,7 @@ function dashboard(){
     ...(topStudents.length?[$("h2",{className:"section-title",textContent:"Meilleurs résultats · Trimestre 1"}),table(["Rang","Élève","Classe","Moyenne / 20"],topStudents.map((x,i)=>[String(i+1),x.st.name,x.st.cls,x.avg.toFixed(2)]))]:[]),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
 }
-const workspaceDescriptions={"Élèves":"Inscriptions et listes des classes","Présences":"Appel et suivi des absences","Incidents":"Signalement des faits et suivi par élève","Identité de l’école":"Logo, devise et informations imprimées sur les documents","Calendrier et examens":"Jours fériés, devoirs, compositions et sujets à valider","Notes":"Saisie des notes par matière","Matières":"Cours et suivi des matières","Bulletins":"Consultation et impression des bulletins","Frais":"Encaissements et reçus","Recherche":"Recherche dans les dossiers autorisés","Synchronisation":"Échange des données avec le serveur","Sauvegarde":"Export et import des données locales","Restrictions":"Gestion des droits locaux","Personnel en ligne":"Attribution des rôles sur le serveur","Paramètres":"Préférences et compte","Aide":"Conseils d’utilisation","Abonnement":"Offres, période d’essai et suivi de l’abonnement de l’établissement"};
+const workspaceDescriptions={"Classes":"Espaces dédiés par classe : effectifs, présences, résultats, paiements et suivi.", "Élèves":"Inscriptions et listes des classes","Présences":"Appel et suivi des absences","Incidents":"Signalement des faits et suivi par élève","Identité de l’école":"Logo, devise et informations imprimées sur les documents","Calendrier et examens":"Jours fériés, devoirs, compositions et sujets à valider","Notes":"Saisie des notes par matière","Matières":"Cours et suivi des matières","Bulletins":"Consultation et impression des bulletins","Frais":"Encaissements et reçus","Recherche":"Recherche dans les dossiers autorisés","Synchronisation":"Échange des données avec le serveur","Sauvegarde":"Export et import des données locales","Restrictions":"Gestion des droits locaux","Personnel en ligne":"Attribution des rôles sur le serveur","Paramètres":"Préférences et compte","Aide":"Conseils d’utilisation","Abonnement":"Offres, période d’essai et suivi de l’abonnement de l’établissement"};
 
 let pendingWorkspace=null;
 const pendingKey="edukongo.route.pending";
@@ -3276,6 +3357,7 @@ function closeWorkspacePage(){
 }
 function go(name){if(allowed(role).includes(name))navigate("#/rubrique/"+encodeURIComponent(name))}
 const workspacePageInfo={
+ "Classes":{eyebrow:"ORGANISATION DES CLASSES",intro:"Chaque classe dispose de son propre espace : effectifs, suivi, résultats et opérations autorisées.",color:"#315f91"},
  "Élèves":{eyebrow:"VIE SCOLAIRE",intro:"Gérez les inscriptions, les classes et les dossiers individuels de vos élèves.",color:"#2563a6"},
  "Présences":{eyebrow:"SUIVI QUOTIDIEN",intro:"Effectuez l’appel, consultez les absences et repérez rapidement les élèves à accompagner.",color:"#16806c"},
  "Notes":{eyebrow:"ÉVALUATION",intro:"Saisissez les résultats par matière et par trimestre, puis suivez les moyennes.",color:"#7055b5"},
@@ -3302,6 +3384,7 @@ function workspacePageStats(name){
  const totalFees=db.payments.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
  const averageNotes=db.grades.length?db.grades.reduce((sum,x)=>sum+(Number(x.note)||0),0)/db.grades.length:null;
  const stats={
+  "Classes":[["Classes actives",String(classesCount)],["Élèves répartis",String(students)]],
   "Élèves":[["Élèves inscrits",String(students)],["Classes actives",String(classesCount)]],
   "Présences":[["Présents aujourd’hui",String(present)],["Absents aujourd’hui",String(absent)]],
   "Notes":[["Notes enregistrées",String(db.grades.length)],["Moyenne générale",averageNotes===null?"—":averageNotes.toFixed(2)+"/20"]],
@@ -3417,6 +3500,7 @@ const same=(a,nom,prenom)=>plain(a.nom)===plain(nom)&&plain(a.prenom)===plain(pr
 let current=null;
 
 const workspaceGroups=[
+  {title:"Pilotage des classes",description:"Un espace indépendant pour chaque classe et ses données autorisées.",icon:"Classes",items:["Classes"]},
   {title:"Vie scolaire",description:"Dossiers des élèves, présence et suivi quotidien.",icon:"Élèves",items:["Élèves","Présences","Incidents","Recherche"]},
   {title:"Pédagogie",description:"Organisation des cours, évaluations et résultats.",icon:"Matières",items:["Matières","Emploi du temps","Notes","Bulletins","Calendrier et examens"]},
   {title:"Finances",description:"Suivi des frais, encaissements et accès de l’établissement.",icon:"Frais",items:["Frais","Abonnement"]},
