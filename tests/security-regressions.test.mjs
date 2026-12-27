@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const callback = readFileSync(new URL("../supabase/functions/edukongo-openpay-callback/index.ts", import.meta.url), "utf8");
 const callbackValidation = readFileSync(new URL("../supabase/functions/edukongo-openpay-callback/validation.ts", import.meta.url), "utf8");
+const openpayStartEdge = readFileSync(new URL("../supabase/functions/edukongo-openpay-start/index.ts", import.meta.url), "utf8");
 
 test("le callback valide un timestamp Unix récent en secondes", () => {
   assert.match(callbackValidation, /Number\.isSafeInteger\(seconds\)/);
@@ -30,6 +31,32 @@ test("le callback exige une référence identique et une transaction XAF vérifi
 
 const app = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
+const subscriptionPricePatch = readFileSync(new URL("../supabase/patches/20261227_subscription_price_update_proposal.sql", import.meta.url), "utf8");
+
+test("les deux forfaits EduKongo affichent les tarifs demandés sans ambiguïté", () => {
+  assert.match(app, /\["1600","Trimestriel · 1 600 FCFA \/ 90 jours"\]/);
+  assert.match(app, /\["2600","Annuel · 2 600 FCFA \/ 12 mois"\]/);
+  assert.match(app, /forfait trimestriel à 1 600 FCFA pour 90 jours ou le forfait annuel à 2 600 FCFA pour 12 mois/);
+  assert.match(app, /Number\(r\.amount\)===2600\?"12":"3"/);
+});
+
+test("OpenPay utilise le montant sélectionné et refuse tout autre forfait", () => {
+  assert.match(openpayStartEdge, /const amount = Number\(body\.amount\)/);
+  assert.match(openpayStartEdge, /\[1600, 2600\]\.includes\(amount\)/);
+  assert.match(openpayStartEdge, /p_amount: amount/);
+  assert.match(openpayStartEdge, /amount, payment_phone_number: phone/);
+  assert.doesNotMatch(openpayStartEdge, /amount: 2600/);
+});
+
+test("la proposition SQL applique les nouveaux montants et conserve les anciennes transactions", () => {
+  assert.match(subscriptionPricePatch, /alter column amount set default 1600/);
+  assert.match(subscriptionPricePatch, /p_amount not in \(1600,2600\)/);
+  assert.match(subscriptionPricePatch, /v\.amount in \(2600,5200\) then interval '12 months'/);
+  assert.match(subscriptionPricePatch, /v\.amount in \(1600,4800\) then interval '3 months'/);
+  assert.match(subscriptionPricePatch, /v_order\.amount in \(2600,5200\) then interval '12 months'/);
+  assert.match(subscriptionPricePatch, /v_order\.amount in \(1600,4800\) then interval '3 months'/);
+});
+
 test("la description de connexion propriétaire ne révèle pas l'adresse e-mail", () => {
   assert.match(app, /Saisissez les identifiants du compte propriétaire autorisé/);
   assert.doesNotMatch(app, /L’adresse "\+ownerEmail\+" est préremplie/);
@@ -43,7 +70,7 @@ const emailFailurePatch = readFileSync(new URL("../supabase/patches/20261227_man
 
 test("la demande de paiement manuel transmet le montant choisi au RPC", () => {
   assert.match(manualPaymentEdge, /p_amount: amount/);
-  assert.match(manualPaymentEdge, /\[2600, 5200\]\.includes\(amount\)/);
+  assert.match(manualPaymentEdge, /\[1600, 2600\]\.includes\(amount\)/);
 });
 
 test("un échec Resend clôture uniquement la demande OTP du compte connecté", () => {
