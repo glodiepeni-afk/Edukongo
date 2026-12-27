@@ -52,7 +52,8 @@ test("OpenPay utilise le montant sélectionné et refuse tout autre forfait", ()
 
 test("la proposition SQL applique les nouveaux montants et conserve les anciennes transactions", () => {
   assert.match(subscriptionPricePatch, /alter column amount set default 1600/);
-  assert.match(subscriptionPricePatch, /p_amount not in \(1600,2600\)/);
+  assert.match(subscriptionPricePatch, /p_amount=1600 and p_plan_months=3/);
+  assert.match(subscriptionPricePatch, /p_amount=2600 and p_plan_months=12/);
   assert.match(subscriptionPricePatch, /add column if not exists plan_months integer/i);
   assert.match(subscriptionPricePatch, /set plan_months = case when amount = 5200 then 12 else 3 end/i);
   assert.match(subscriptionPricePatch, /p_amount=2600 and p_plan_months=12/);
