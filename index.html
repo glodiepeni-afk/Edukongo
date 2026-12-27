@@ -2661,8 +2661,8 @@ views.Synchronisation=()=>{
  };
 
 views["Comptes élèves"]=()=>{
-  let cfg={};try{cfg=JSON.parse(localStorage.getItem(role==="Directeur"?"edukongo.cloud.v2":"edukongo.staff.cloud"))??{}}catch{}
-  if(!["Directeur","Promoteur"].includes(role)||!cfg.id||!cfg.binding){
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
+  if(role!=="Directeur"||!cfg.id||!cfg.binding){
     show($("h2",{textContent:"Portail élèves et parents"}),$("p",{textContent:"Associez d’abord cette école à Supabase dans la rubrique Synchronisation."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
   }
   const password=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div"),credentials=$("section",{className:"notice",hidden:true});
@@ -3144,7 +3144,7 @@ views["Personnel en ligne"]=()=>{
     drawAssignments();
     const saveAssignments=async()=>{
       if(busy||!assignmentTeacher.value)return;
-      const chosen=[...assignmentArea.querySelectorAll("[data-assignment-subject]:checked")].map(x=>({cls:x.dataset.assignmentClass,subject:x.dataset.assignmentSubject}));
+      const chosen=[...assignmentArea.querySelectorAll("[data-assignment-subject]:checked:not(:disabled)")].map(x=>({cls:x.dataset.assignmentClass,subject:x.dataset.assignmentSubject}));
       if(!chosen.length){status.textContent="Sélectionnez au moins une matière dans une classe autorisée.";return}
       busy=true;status.textContent="Enregistrement des affectations…";
       try{
@@ -3335,7 +3335,7 @@ views["Abonnement"]=()=>{
   if(!host||!key||!schoolId||!cfg.binding)status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";
 };
 const RIGHTS={
-  Promoteur:Object.keys(views).filter(v=>!["Restrictions","Abonnement"].includes(v)),
+  Promoteur:Object.keys(views).filter(v=>!["Restrictions","Abonnement","Comptes élèves"].includes(v)),
   Directeur:Object.keys(views),
   Proviseur:["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Matières","Présences","Notes","Bulletins","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
   "Directeur des études":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Matières","Présences","Notes","Bulletins","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
