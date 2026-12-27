@@ -4476,7 +4476,7 @@ function renderMaintenancePage(){
 function route(){
  const [section,item]=decodeRoute(location.hash);
  document.title="EduKongo · Gestion scolaire";
- if(platformMaintenance.enabled&&!(section==="connexion"&&item==="platform")){renderMaintenancePage();return;}
+ if(typeof platformMaintenance!=="undefined"&&platformMaintenance.enabled&&!(section==="connexion"&&item==="platform")){renderMaintenancePage();return;}
   if(section==="rubrique"&&item){
     if(!role){
       rememberWorkspace(item);hideWorkspace();nav.replaceChildren();
