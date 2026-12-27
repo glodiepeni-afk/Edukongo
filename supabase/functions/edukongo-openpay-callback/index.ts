@@ -82,8 +82,9 @@ async function processCallback(raw: string, headers: Headers) {
     });
     return;
   }
-  const amount = Math.round(Number(verified.amount));
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const amount = Number(verified.amount);
+  // XAF subscription amounts are integers: never round a fractional amount into a valid payment.
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
     console.error("[EduKongo callback] Montant invalide");
     return;
   }
