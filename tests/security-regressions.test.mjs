@@ -20,6 +20,6 @@ test("la signature fournie est vérifiée avant toute validation OpenPay", () =>
 
 test("le callback exige une référence OpenPay identique et un montant positif", () => {
   assert.match(callback, /verified\.reference !== payload\.reference/);
-  assert.match(callback, /!Number\.isFinite\(amount\) \|\| amount <= 0/);
+  assert.match(callback, /!Number\.isSafeInteger\(amount\) \|\| amount <= 0/);
   assert.match(callback, /edukongo_payment_apply_callback/);
 });
