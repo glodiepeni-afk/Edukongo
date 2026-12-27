@@ -943,7 +943,11 @@ label:has(> .secret-field){
   .secret-field input{width:0!important;min-width:0!important}
 }
 
-\n/* Le menu latéral est réservé aux espaces authentifiés. */\nbody:not(.authenticated) #sidebar-toggle{display:none!important}\nbody.authenticated #sidebar-toggle{display:inline-flex!important}\n</style>
+
+/* Le menu latéral est réservé aux espaces authentifiés. */
+body:not(.authenticated) #sidebar-toggle{display:none!important}
+body.authenticated #sidebar-toggle{display:inline-flex!important}
+</style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 
 <style id="edukongo-student-class-layout">.student-class-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}.student-class-grid .class-card{min-height:76px;padding:16px;text-align:left;white-space:normal;border-radius:14px}.student-accounts-screen table{width:100%;min-width:620px}</style>
