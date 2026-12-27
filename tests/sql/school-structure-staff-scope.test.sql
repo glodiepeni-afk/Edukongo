@@ -185,6 +185,35 @@ BEGIN
     '{"grades":[{"sid":"s1","term":"1","subject":"Français","composition":16}]}'::jsonb
   );
   IF jsonb_array_length(result#>'{data,grades}')<>1 THEN RAISE EXCEPTION 'Valid assigned grade write did not return scoped data'; END IF;
+
+  -- Teacher syncs are partial views: writing one class must never erase
+  -- another teacher's grades, attendance or subject-attendance entries.
+  SELECT version INTO current_version FROM public.edukongo_schools
+  WHERE id='00000000-0000-0000-0000-000000000001';
+  PERFORM public.edukongo_staff_write(
+    '00000000-0000-0000-0000-000000000001',current_version,
+    '{"attendance":{"2026-12-27":{"s1":false}}}'::jsonb
+  );
+  SELECT version INTO current_version FROM public.edukongo_schools
+  WHERE id='00000000-0000-0000-0000-000000000001';
+  PERFORM public.edukongo_staff_write(
+    '00000000-0000-0000-0000-000000000001',current_version,
+    '{"subjectAttendance":{"2026-12-27|CP1|Français":{"s1":false}}}'::jsonb
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.edukongo_schools s,
+      jsonb_array_elements(s.data->'grades') g
+    WHERE s.id='00000000-0000-0000-0000-000000000001'
+      AND g->>'sid'='s2' AND g->>'subject'='Mathématiques'
+  ) THEN RAISE EXCEPTION 'Teacher sync erased another class grade'; END IF;
+  IF (SELECT data#>>'{attendance,2026-12-27,s2}' FROM public.edukongo_schools
+      WHERE id='00000000-0000-0000-0000-000000000001') IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'Teacher sync erased another class attendance';
+  END IF;
+  IF (SELECT data#>>'{subjectAttendance,2026-12-27|CP2|Mathématiques,s2}' FROM public.edukongo_schools
+      WHERE id='00000000-0000-0000-0000-000000000001') IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'Teacher sync erased another class subject attendance';
+  END IF;
 END
 $$;
 
