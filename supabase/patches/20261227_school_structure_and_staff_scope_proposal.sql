@@ -558,6 +558,7 @@ DECLARE
   current_data jsonb;
   write_patch jsonb;
   preserved_rows jsonb;
+  new_rows jsonb;
   day_key text;
   day_value jsonb;
   preserved_day jsonb;
@@ -725,12 +726,18 @@ BEGIN
     END IF;
 
     IF p_patch ? 'events' THEN
+      -- The client sends only newly created events for teachers, not a full
+      -- event snapshot. Keep every existing event and append only unseen IDs.
       SELECT coalesce(jsonb_agg(ev),'[]'::jsonb) INTO preserved_rows
-      FROM jsonb_array_elements(coalesce(current_data->'events','[]'::jsonb)) ev
-      WHERE NOT public.edukongo_staff_has_assignment(
-        p_school,ev->>'cls',ev->>'subject'
+      FROM jsonb_array_elements(coalesce(current_data->'events','[]'::jsonb)) ev;
+      SELECT coalesce(jsonb_agg(new_event),'[]'::jsonb) INTO new_rows
+      FROM jsonb_array_elements(p_patch->'events') new_event
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(coalesce(current_data->'events','[]'::jsonb)) existing
+        WHERE existing->>'id'=new_event->>'id'
       );
-      write_patch := jsonb_set(write_patch,'{events}',preserved_rows || (p_patch->'events'),true);
+      write_patch := jsonb_set(write_patch,'{events}',preserved_rows || new_rows,true);
     END IF;
   END IF;
 
