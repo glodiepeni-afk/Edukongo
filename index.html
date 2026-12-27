@@ -1737,7 +1737,8 @@ const consumeClassFocus=()=>{const value=selectedClassFocus;selectedClassFocus=n
 const classSelect=()=>{const available=classes(),el=select(available.map(c=>[c,c])),preferred=consumeClassFocus();el.value=available.includes(preferred)?preferred:(available.find(c=>inClass(c).length)??available[0]);return el};
 const termSelect=()=>select([["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]);
 const needStudents=()=>db.students.length?false:(show($("p",{textContent:"Inscrivez d’abord un élève dans l’onglet Élèves."})),true);
-const average=(sid,term)=>{const g=db.grades.filter(x=>x.sid===sid&&x.term===term),w=g.reduce((a,x)=>a+x.coef,0);return w?g.reduce((a,x)=>a+x.note*x.coef,0)/w:null};
+const subjectResult=g=>{const marks=Array.isArray(g.devoirs)?g.devoirs.slice(0,3):null;const complete=marks&&marks.length===3&&marks.every(v=>v!==""&&v!==null&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=20)&&g.composition!==""&&g.composition!==null&&Number.isFinite(Number(g.composition))&&Number(g.composition)>=0&&Number(g.composition)<=20;return complete?(marks.reduce((a,v)=>a+Number(v),0)+Number(g.composition))/4:(g.note!==undefined&&Number.isFinite(Number(g.note))?Number(g.note):null)};
+ const average=(sid,term)=>{const valid=db.grades.filter(x=>x.sid===sid&&x.term===term).map(x=>({result:subjectResult(x),coef:Number(x.coef)||1})).filter(x=>x.result!==null),w=valid.reduce((a,x)=>a+x.coef,0);return w?valid.reduce((a,x)=>a+x.result*x.coef,0)/w:null};
 function applySchoolTheme(){
   const color=db.schoolProfile?.accentColor;
   if(/^#[0-9a-f]{6}$/i.test(color??""))document.documentElement.style.setProperty("--board",color);
@@ -1993,18 +1994,29 @@ function students(){
   show(form(async()=>{const day=db.attendance[date.value]??={};list.querySelectorAll("[data-id]").forEach(b=>day[b.dataset.id]=b.checked);await save(false);notify("Appel enregistré.")},"Enregistrer l’appel",field("Classe",cls),field("Date",date),list),btn("Élèves souvent absents",frequentAbsences,"noprint"));
 }
 function grades(){
-  if(needStudents())return;
-  const cls=classSelect(),term=termSelect(),subject=$("select"),coef=input({type:"number",min:1,max:10,value:1}),list=$("div");
-  const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(m=>$("option",{value:m,textContent:m})));
-  const draw=()=>list.replaceChildren(table(["Élève","Note sur 20"],inClass(cls.value).map(s=>{
-    const old=db.grades.find(g=>g.sid===s.id&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase());const n=$("input",{type:"number",min:0,max:20,step:"0.25",value:old?.note??""});if(old)coef.value=old.coef;n.dataset.id=s.id;return[s.name,n]})));
-  cls.onchange=()=>{fill();draw()};term.onchange=subject.onchange=draw;fill();draw();
-  show(form(async()=>{const sub=subject.value.trim();if(!sub)return;
-    list.querySelectorAll("[data-id]").forEach(n=>{if(n.value==="")return;const sid=n.dataset.id;
-      db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
-      db.grades.push({sid,term:term.value,subject:sub,note:+n.value,coef:+coef.value})});
-    await save(false);draw();notify("Notes enregistrées.")},"Enregistrer les notes",field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient",coef),list));
-}
+   if(needStudents())return;
+   const cls=classSelect(),term=termSelect(),subject=$("select"),coef=input({type:"number",min:1,max:10,value:1}),list=$("div");
+   const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(m=>$("option",{value:m,textContent:m})));
+   const draw=()=>list.replaceChildren(table(["Élève","Devoir 1 /20","Devoir 2 /20","Devoir 3 /20","Composition /20","Moyenne matière"],inClass(cls.value).map(st=>{
+     const old=db.grades.find(g=>g.sid===st.id&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase());
+     if(old)coef.value=old.coef??1;
+     const values=[...(Array.isArray(old?.devoirs)?old.devoirs:[]),null,null,null].slice(0,3);
+     const inputs=["d1","d2","d3","composition"].map((part,i)=>{const n=$("input",{type:"number",min:0,max:20,step:"0.25",placeholder:"—",value:part==="composition"?(old?.composition??""):(values[i]??"")});n.dataset.gradePart=part;n.dataset.sid=st.id;return n});
+     const averageCell=$("strong",{textContent:old&&subjectResult(old)!==null?subjectResult(old).toFixed(2)+" / 20":"En attente des 4 notes"});
+     inputs.forEach(n=>n.addEventListener("input",()=>{const v=inputs.map(x=>x.value);averageCell.textContent=v.every(x=>x!==""&&Number(x)>=0&&Number(x)<=20)?(v.reduce((a,x)=>a+Number(x),0)/4).toFixed(2)+" / 20":"En attente des 4 notes"}));
+     return[st.name,...inputs,averageCell];
+   })));
+   cls.onchange=()=>{fill();draw()};term.onchange=subject.onchange=draw;fill();draw();
+   show(form(async()=>{const sub=subject.value.trim();if(!sub)return;
+     const grouped=new Map();list.querySelectorAll("[data-grade-part]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.gradePart]=n.value;grouped.set(n.dataset.sid,row)});
+     for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
+       const old=db.grades.find(g=>g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase());
+       db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
+       db.grades.push({sid,term:term.value,subject:sub,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
+     }
+     await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
+   },"Enregistrer les notes",field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
+ }
 function reports(){
   if(needStudents())return;
   const classNames=orderedClasses().filter(c=>inClass(c).length);
@@ -2028,7 +2040,7 @@ function reports(){
         $("div",{className:"document-info"},$("span",{textContent:"Effectif"}),$("strong",{textContent:String(inClass(st.cls).length)+" élèves"})),
         $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:String(new Date().getFullYear())+" – "+String(new Date().getFullYear()+1)}))),
       $("h3",{className:"bulletin-section-title",textContent:"01 · Résultats par matière"}),
-      notes.length?table(["Matière","Enseignant","Note / 20","Coefficient"],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",Number(g.note).toLocaleString("fr-FR"),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
+      notes.length?table(["Matière","Enseignant","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20","Coef."],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":Number(v).toLocaleString("fr-FR")):["—","—","—"]),g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR"),subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
       $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
       $("div",{className:"bulletin-comment"},$("strong",{textContent:"02 · Appréciation générale"}),$("p",{textContent:st.remark||"Aucune observation pédagogique n’a été renseignée."})),
       $("div",{className:"bulletin-signature-grid"},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le directeur / La directrice"}),$("span",{textContent:"Date, signature et cachet"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le parent / tuteur"}),$("span",{textContent:"Pris connaissance le :"}))),
@@ -2353,27 +2365,26 @@ const views={"Élèves":students,"Présences":attendance,"Notes":grades,"Bulleti
 const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SVT","Sciences physiques","Éducation civique","EPS"];
 const subjectsOf=c=>db.subjects?.[c]??(["6e","5e","4e","3e"].includes(c)?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]);
 function subjectWindow(cls,subject){
-  const term=termSelect(),date=input({type:"date",value:today()}),coef=input({type:"number",min:1,max:10,value:1}),body=$("div");
-  const dlg=$("dialog",{className:"matiere"}),list=inClass(cls),key=()=>[date.value,cls,subject].join("|");
-  const draw=()=>{
-    const rows=list.map(st=>{const old=db.grades.find(g=>g.sid===st.id&&g.term===term.value&&g.subject===subject);
-      if(old)coef.value=old.coef;
-      const note=$("input",{type:"number",min:0,max:20,step:"0.25",value:old?.note??""}),
-        here=$("input",{type:"checkbox",checked:db.subjectAttendance?.[key()]?.[st.id]!==false});
-      note.dataset.note=here.dataset.here=st.id;return[st.name,here,note]});
-    body.replaceChildren(list.length?table(["Élève","Présent","Note sur 20"],rows):$("p",{textContent:"Aucun élève dans cette classe."}));
-  };
-  term.onchange=date.onchange=draw;draw();
-  dlg.append($("h2",{textContent:`${subject}, classe ${cls}`}),
-    form(async()=>{if(!list.length)return;const day=(db.subjectAttendance??={})[key()]={};
-      body.querySelectorAll("[data-here]").forEach(b=>day[b.dataset.here]=b.checked);
-      body.querySelectorAll("[data-note]").forEach(n=>{const sid=n.dataset.note;
-        db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject===subject));
-        if(n.value!=="")db.grades.push({sid,term:term.value,subject,note:+n.value,coef:+coef.value})});
-      await save(false);notify("Matière enregistrée.")},"Enregistrer",field("Trimestre",term),field("Date du cours",date),field("Coefficient",coef),body),
-    btn("Retour",()=>{dlg.close();dlg.remove()}));
-  dlg.oncancel=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
-}
+   const term=termSelect(),date=input({type:"date",value:today()}),coef=input({type:"number",min:1,max:10,value:1}),body=$("div");
+   const dlg=$("dialog",{className:"matiere"}),list=inClass(cls),key=()=>[date.value,cls,subject].join("|");
+   const draw=()=>{
+     const rows=list.map(st=>{const old=db.grades.find(g=>g.sid===st.id&&g.term===term.value&&g.subject===subject);if(old)coef.value=old.coef??1;
+       const vals=[...(Array.isArray(old?.devoirs)?old.devoirs:[]),null,null,null].slice(0,3);
+       const marks=["d1","d2","d3","composition"].map((part,i)=>{const n=$("input",{type:"number",min:0,max:20,step:"0.25",value:part==="composition"?(old?.composition??""):(vals[i]??""),placeholder:"—"});n.dataset.mark=part;n.dataset.sid=st.id;return n});
+       const here=$("input",{type:"checkbox",checked:db.subjectAttendance?.[key()]?.[st.id]!==false});here.dataset.here=st.id;return[st.name,here,...marks]});
+     body.replaceChildren(list.length?table(["Élève","Présent","Devoir 1","Devoir 2","Devoir 3","Composition"],rows):$("p",{textContent:"Aucun élève dans cette classe."}));
+   };
+   term.onchange=date.onchange=draw;draw();
+   dlg.append($("h2",{textContent:subject+", classe "+cls}),
+     form(async()=>{if(!list.length)return;const day=(db.subjectAttendance??={})[key()]={};body.querySelectorAll("[data-here]").forEach(b=>day[b.dataset.here]=b.checked);
+       const grouped=new Map();body.querySelectorAll("[data-mark]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.mark]=n.value;grouped.set(n.dataset.sid,row)});
+       for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
+         db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject===subject));db.grades.push({sid,term:term.value,subject,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1});
+       }
+       await save(false);notify("Présences et notes enregistrées. La moyenne est calculée avec les quatre notes.")},"Enregistrer",field("Trimestre",term),field("Date du cours",date),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Trois devoirs de classe et une composition, tous notés sur 20."}),body),
+     btn("Retour",()=>{dlg.close();dlg.remove()}));
+   dlg.oncancel=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
+ }
 views["Matières"]=()=>{
   const cls=classSelect(),area=$("div");
   const draw=()=>area.replaceChildren($("div",{className:"cards"},...subjectsOf(cls.value).map(m=>btn(m,()=>subjectWindow(cls.value,m)))));
