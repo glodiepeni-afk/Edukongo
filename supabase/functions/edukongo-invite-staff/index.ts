@@ -60,7 +60,7 @@ Deno.serve(async (request: Request) => {
         .eq("user_id", auth.user.id)
         .maybeSingle();
       if (staffError) return reply(500, { error: "Impossible de vérifier les droits de la direction." });
-      authorized = ["Promoteur", "Directeur"].includes(staffMembership?.staff_role ?? "");
+      authorized = ["Promoteur", "Directeur", "Proviseur"].includes(staffMembership?.staff_role ?? "");
     }
     if (!authorized) return reply(403, { error: "Seul le promoteur ou le directeur autorisé de cette école peut inviter son personnel." });
 
