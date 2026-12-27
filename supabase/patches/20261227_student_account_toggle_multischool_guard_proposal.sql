@@ -18,8 +18,8 @@ DECLARE
   sid uuid;
   membership_count integer;
 BEGIN
-  SELECT count(*), min(a.school_id)
-    INTO membership_count, sid
+  SELECT count(*)
+    INTO membership_count
   FROM public.edukongo_school_admins a
   WHERE a.user_id = (SELECT auth.uid());
 
@@ -31,6 +31,10 @@ BEGIN
     RAISE EXCEPTION 'Sélection explicite de l’établissement requise pour ce compte'
       USING errcode = '22023';
   END IF;
+
+  SELECT a.school_id INTO sid
+  FROM public.edukongo_school_admins a
+  WHERE a.user_id = (SELECT auth.uid());
 
   UPDATE public.edukongo_student_accounts
   SET enabled = p_enabled
