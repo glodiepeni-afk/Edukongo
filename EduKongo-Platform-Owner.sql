@@ -33,7 +33,7 @@ create table if not exists public.edukongo_platform_plans (
   name text not null check (char_length(trim(name)) between 2 and 100),
   price numeric(12,2) not null default 0 check (price >= 0),
   currency text not null default 'XAF' check (currency in ('XAF','EUR','USD')),
-  billing_period text not null check (billing_period in ('monthly','yearly','one_time')),
+  billing_period text not null check (billing_period in ('monthly','quarterly','yearly','one_time')),
   max_students integer not null default 0 check (max_students >= 0),
   active boolean not null default true,
   created_at timestamptz not null default now(),
