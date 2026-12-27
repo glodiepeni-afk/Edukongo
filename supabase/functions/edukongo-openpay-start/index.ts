@@ -30,6 +30,8 @@ Deno.serve(async (req) => {
       return json({ error: "Identifiant d’école invalide" }, 400);
     if (!["MTN", "AIRTEL"].includes(provider)) return json({ error: "Opérateur invalide" }, 400);
     if (!/^242[0-9]{9}$/.test(phone)) return json({ error: "Numéro invalide. Format attendu : 242XXXXXXXXX" }, 400);
+    const amount = Number(body.amount);
+    if (![1600, 2600].includes(amount)) return json({ error: "Forfait invalide. Choisissez 1 600 FCFA par trimestre ou 2 600 FCFA par an." }, 400);
 
     const rpc = async (name: string, payload: unknown, token = "Bearer " + service) => {
       const r = await fetch(url + "/rest/v1/rpc/" + name, {
@@ -41,14 +43,14 @@ Deno.serve(async (req) => {
       return data;
     };
     const order = await rpc("edukongo_payment_create_order",
-      { p_school_id: schoolId, p_provider: provider, p_phone: phone }, auth);
+      { p_school_id: schoolId, p_provider: provider, p_phone: phone, p_amount: amount }, auth);
     const orderId = order.order_id;
     const openpay = await fetch("https://api.openpay-cg.com/v1/transaction/payment", {
       method: "POST",
       headers: { "XO-API-KEY": apiKey, "Content-Type": "application/json", "Accept": "application/json",
         "Idempotency-Key": String(orderId) },
       body: JSON.stringify({
-        amount: 2600, payment_phone_number: phone, provider,
+        amount, payment_phone_number: phone, provider,
         customer_external_id: String(user.id),
         customer: { name: user.email ?? "École EduKongo", phone },
         metadata: { order_id: orderId, school_id: schoolId, customer_email: user.email ?? null }
@@ -69,7 +71,7 @@ Deno.serve(async (req) => {
       p_message: String(result.message ?? "")
     });
     return json({ order_id: orderId, reference: result.reference, status,
-      amount: 2600, currency: "XAF", provider, message: result.message ?? "Demande envoyée. Validez sur votre téléphone." });
+      amount, currency: "XAF", provider, message: result.message ?? "Demande envoyée. Validez sur votre téléphone." });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Erreur interne" }, 400);
   }
