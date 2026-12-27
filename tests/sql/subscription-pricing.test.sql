@@ -111,7 +111,7 @@ declare
   new_y_id uuid;
 begin
   r := public.edukongo_payment_create_order(
-    '10000000-0000-4000-8000-000000000001','MTN','242065060611',1600
+    '10000000-0000-4000-8000-000000000001','MTN','242065060611',1600,3
   );
   if (r->>'amount')::integer <> 1600 or (r->>'plan_months')::integer <> 3 then
     raise exception 'New 1 600 FCFA OpenPay order must be quarterly';
@@ -119,12 +119,21 @@ begin
   new_q_id := (r->>'order_id')::uuid;
 
   r := public.edukongo_payment_create_order(
-    '10000000-0000-4000-8000-000000000002','AIRTEL','242056245909',2600
+    '10000000-0000-4000-8000-000000000002','AIRTEL','242056245909',2600,12
   );
   if (r->>'amount')::integer <> 2600 or (r->>'plan_months')::integer <> 12 then
     raise exception 'New 2 600 FCFA OpenPay order must be annual';
   end if;
   new_y_id := (r->>'order_id')::uuid;
+
+  r := public.edukongo_payment_create_order(
+    '10000000-0000-4000-8000-000000000004','MTN','242065060611',2600
+  );
+  if (r->>'plan_months')::integer <> 3 then raise exception 'Legacy 2 600 FCFA OpenPay RPC must remain quarterly'; end if;
+  r := public.edukongo_payment_create_order(
+    '10000000-0000-4000-8000-000000000005','AIRTEL','242056245909',5200
+  );
+  if (r->>'plan_months')::integer <> 12 then raise exception 'Legacy 5 200 FCFA OpenPay RPC must remain annual'; end if;
 
   r := public.edukongo_payment_create_order(
     '10000000-0000-4000-8000-000000000003','MTN','242065060611'
@@ -135,7 +144,7 @@ begin
 
   begin
     perform public.edukongo_payment_create_order(
-      '10000000-0000-4000-8000-000000000001','MTN','242065060611',5200
+      '10000000-0000-4000-8000-000000000001','MTN','242065060611',5200,12
     );
     raise exception 'Obsolete 5 200 FCFA amount was accepted for a new order';
   exception when raise_exception then
@@ -144,16 +153,34 @@ begin
 
   perform public.edukongo_manual_payment_create(
     '10000000-0000-4000-8000-000000000004','director@example.test','242065060611',
-    'MTN','MANUAL-1600','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',1600
+    'MTN','MANUAL-1600','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',1600,3
   );
   update public.edukongo_manual_payment_requests set status='expired'
     where transaction_reference='MANUAL-1600';
   perform public.edukongo_manual_payment_create(
     '10000000-0000-4000-8000-000000000005','director@example.test','242056245909',
-    'AIRTEL','MANUAL-2600','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',2600
+    'AIRTEL','MANUAL-2600','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',2600,12
   );
   update public.edukongo_manual_payment_requests set status='expired'
     where transaction_reference='MANUAL-2600';
+  perform public.edukongo_manual_payment_create(
+    '10000000-0000-4000-8000-000000000004','director@example.test','242065060611',
+    'MTN','LEGACY-API-2600','dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',2600
+  );
+  if (select plan_months from public.edukongo_manual_payment_requests where transaction_reference='LEGACY-API-2600') <> 3 then
+    raise exception 'Legacy 2 600 FCFA manual RPC must remain quarterly';
+  end if;
+  update public.edukongo_manual_payment_requests set status='expired'
+    where transaction_reference='LEGACY-API-2600';
+  perform public.edukongo_manual_payment_create(
+    '10000000-0000-4000-8000-000000000005','director@example.test','242056245909',
+    'AIRTEL','LEGACY-API-5200','eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',5200
+  );
+  if (select plan_months from public.edukongo_manual_payment_requests where transaction_reference='LEGACY-API-5200') <> 12 then
+    raise exception 'Legacy 5 200 FCFA manual RPC must remain annual';
+  end if;
+  update public.edukongo_manual_payment_requests set status='expired'
+    where transaction_reference='LEGACY-API-5200';
   perform public.edukongo_manual_payment_create(
     '10000000-0000-4000-8000-000000000006','director@example.test','242065060611',
     'MTN','MANUAL-DEFAULT','cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'
