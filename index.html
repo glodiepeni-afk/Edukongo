@@ -1765,7 +1765,8 @@ function queueAutoSync(){
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const byId=id=>db.students.find(s=>s.id===id);
-const LEVELS=["6e","5e","4e","3e","2nde","1re","Terminale"];
+const PRIMARY_LEVELS=["CP1","CP2","CE1","CE2","CM1","CM2"];
+const LEVELS=[...PRIMARY_LEVELS,"6e","5e","4e","3e","2nde","1re","Terminale"];
 const classes=()=>[...new Set([...LEVELS,...db.students.map(s=>s.cls)])];
 db.students.forEach(s=>{if(s.id.startsWith("demo")&&s.cls==="3e A")s.cls="3e"});
 const inClass=c=>db.students.filter(s=>s.cls===c).sort((a,b)=>a.name.localeCompare(b.name,"fr",{numeric:true,sensitivity:"base"}));
@@ -1782,7 +1783,7 @@ function applySchoolTheme(){
 }
 function schoolDocHeader(){
   const p=db.schoolProfile??{},name=db.school||"Établissement scolaire";
-  const lines=[p.slogan,p.motto,p.address,[p.phone,p.email].filter(Boolean).join(" · ")].filter(Boolean);
+  const lines=[p.slogan,p.motto,p.managerTitle?`${p.managerTitle} · Responsable de l’établissement`:null,p.address,[p.phone,p.email].filter(Boolean).join(" · ")].filter(Boolean);
   const identity=$("div",{className:"school-document-identity"},$("strong",{textContent:name}),...lines.map(x=>$("p",{textContent:x})));
   return $("div",{className:"school-document-heading"},...(p.logo?[$("img",{src:p.logo,alt:"Logo de "+name})]:[]),identity);
 }
@@ -1954,14 +1955,15 @@ function openStudentDossier(id,back="Incidents"){
   show(...parts);window.scrollTo(0,0);
 }function schoolIdentity(){
   const name=input({value:db.school??""}),slogan=input({value:db.schoolProfile?.slogan??""}),
-    motto=input({value:db.schoolProfile?.motto??""}),address=input({value:db.schoolProfile?.address??""}),
+    motto=input({value:db.schoolProfile?.motto??""}),managerTitle=select([["Directeur","Directeur"],["Proviseur","Proviseur"],["Promoteur","Promoteur"]]),address=input({value:db.schoolProfile?.address??""}),
     phone=input({value:db.schoolProfile?.phone??""}),email=input({type:"email",value:db.schoolProfile?.email??""}),
     color=input({type:"color",value:/^#[0-9a-f]{6}$/i.test(db.schoolProfile?.accentColor??"")?db.schoolProfile.accentColor:"#2254a5"}),
     logo=input({type:"file",accept:"image/png,image/jpeg,image/webp"}),preview=$("div");
+  managerTitle.value=["Directeur","Proviseur","Promoteur"].includes(db.schoolProfile?.managerTitle)?db.schoolProfile.managerTitle:"Directeur";
   const draw=()=>preview.replaceChildren(schoolDocHeader());
   show(form(async()=>{
     if(!name.value.trim())return notify("Renseignez le nom de l’école.","error");
-    const profile={...db.schoolProfile,slogan:slogan.value.trim(),motto:motto.value.trim(),address:address.value.trim(),phone:phone.value.trim(),email:email.value.trim(),accentColor:color.value};
+    const profile={...db.schoolProfile,slogan:slogan.value.trim(),motto:motto.value.trim(),managerTitle:managerTitle.value,address:address.value.trim(),phone:phone.value.trim(),email:email.value.trim(),accentColor:color.value};
     const file=logo.files?.[0];
     if(file){
       if(file.size>700000)return notify("Le logo doit peser moins de 700 Ko.","error");
@@ -1969,7 +1971,7 @@ function openStudentDossier(id,back="Incidents"){
       catch{return notify("Impossible de lire ce logo.","error")}
     }
     db.school=name.value.trim();db.schoolProfile=profile;applySchoolTheme();await save(false);notify("Identité et personnalisation enregistrées.");draw();
-  },"Enregistrer l’identité",field("Nom de l’école",name),field("Slogan",slogan),field("Devise",motto),
+  },"Enregistrer l’identité",field("Nom de l’école",name),field("Titre du responsable",managerTitle),field("Slogan",slogan),field("Devise",motto),
     field("Adresse",address),field("Téléphone",phone),field("E-mail",email),field("Couleur principale",color),field("Logo de l’école (PNG, JPEG ou WebP)",logo)),
     $("h3",{textContent:"Aperçu des documents"}),preview);draw();
 }
@@ -2399,8 +2401,9 @@ function classesWorkspace(){
   show(root);render();
 }
 const views={"Élèves":students,"Présences":attendance,"Notes":grades,"Bulletins":reports,"Frais":fees,"Incidents":incidents,"Calendrier et examens":calendar,"Identité de l’école":schoolIdentity,"Sauvegarde":backup,"Classes":classesWorkspace};
+const PRIMARY_SUBJECTS=["Français","Mathématiques","Éveil scientifique","Histoire-Géographie","Éducation civique et morale","EPS","Éducation artistique"];
 const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SVT","Sciences physiques","Éducation civique","EPS"];
-const subjectsOf=c=>db.subjects?.[c]??(["6e","5e","4e","3e"].includes(c)?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]);
+const subjectsOf=c=>db.subjects?.[c]??(PRIMARY_LEVELS.includes(c)?PRIMARY_SUBJECTS:(["6e","5e","4e","3e"].includes(c)?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]));
 function subjectWindow(cls,subject){
    const term=termSelect(),date=input({type:"date",value:today()}),coef=input({type:"number",min:1,max:10,value:1}),body=$("div");
    const dlg=$("dialog",{className:"matiere"}),list=inClass(cls),key=()=>[date.value,cls,subject].join("|");
