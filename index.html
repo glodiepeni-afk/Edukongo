@@ -2216,66 +2216,7 @@ function calendar(){
     const lines=[p.slogan,p.motto,p.address,p.phone,p.email].filter(Boolean).map(x=>"<p>"+safe(x)+"</p>").join("");
     const logo=p.logo?"<img class='logo' src='"+p.logo+"' alt='Logo'>":"",file=event.attachment;
     const preview=file&&file.data&&file.type==="application/pdf"?"<iframe class='doc' src='"+file.data+"'></iframe>":file&&file.type.startsWith("image/")?"<img class='preview' src='"+file.data+"' alt='Sujet joint'>":"<p class='note'>Pièce jointe : "+safe(file?.name||"Aucun fichier")+" — téléchargez le fichier joint pour consulter son contenu.</p>";
-    w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Sujet scolaire</title><style>body{font:14px Arial,sans-serif;color:#18263b;margin:28px}.head{display:flex;gap:18px;align-items:center;border-bottom:3px solid #294f83;padding-bottom:14px}.logo{max-width:90px;max-height:75px;object-fit:contain}.head p{margin:4px 0;color:#52647a}.meta{margin:22px 0;line-height:1.8}.doc{width:100%;height:75vh;border:0}.preview{display:block;max-width:100%;max-height:75vh;margin:20px auto}.note{padding:20px;background:#f2f5fa}@media print{body{margin:15mm}.doc{height:240mm}}</style><body><header class='head'>"+logo+"<div><h2>"+safe(db.school||"Établissement scolaire")+"</h2>"+lines+"</div></header><h1>"+safe(event.title)+"</h1><div class='meta'><b>Type :</b> "+safe(event.type)+"<br><b>Classe :</b> "+safe(event.cls)+"<br><b>Matière :</b> "+safe(event.subject)+"<br><b>Date :</b> "+safe(event.date)+"<br><b>Soumis par :</b> "+safe(event.submittedBy)+"</div><p>"+safe(event.description||"").replace(/\n/g,"<br>")+"</p>"+preview+"<scr"+"ipt>window.onload=()=>setTimeout(()=>window.print(),500)</scr"+"ipt><style id="edukongo-school-background-restore">
-
-/* Restaurer le fond photographique des élèves en tenue scolaire sur toutes les pages. */
-body{
-  background:
-    linear-gradient(135deg,rgba(241,245,251,.24),rgba(246,249,253,.30)),
-    url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg")
-    center center/cover fixed!important;
-}
-#home>.route-page{
-  background:linear-gradient(rgba(244,247,251,.58),rgba(244,247,251,.62)),
-    url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg")
-    center center/cover fixed!important;
-}
-#win.workspace-page:not([hidden]){
-  background:linear-gradient(rgba(244,247,251,.52),rgba(244,247,251,.58)),
-    url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg")
-    center center/cover fixed!important;
-}
-
-</style>
-
-<style id="edukongo-dark-theme-2026">
-/* Thème sombre activable depuis Paramètres > Affichage. */
-html.dark-theme{color-scheme:dark}
-html.dark-theme body{color:#e6edf7!important;background:linear-gradient(135deg,rgba(5,14,27,.76),rgba(8,19,35,.82)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
-html.dark-theme body:not(.workspace-open)>main>#home>.route-page{color:#e6edf7!important;background:linear-gradient(rgba(8,18,32,.82),rgba(8,18,32,.86)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
-html.dark-theme body.workspace-open>main>#win.workspace-page:not([hidden]){color:#e6edf7!important;background:linear-gradient(rgba(8,18,32,.86),rgba(8,18,32,.90)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
-html.dark-theme #win.workspace-page:not([hidden]) .workspace-bar,
-html.dark-theme .workspace-category-card,
-html.dark-theme .workspace-category-card .workspace-category-summary,
-html.dark-theme .workspace-category-card .workspace-launch-card,
-html.dark-theme #win .module-hero,
-html.dark-theme #win .module-content,
-html.dark-theme .module-page,
-html.dark-theme .card,
-html.dark-theme .panel,
-html.dark-theme .box,
-html.dark-theme .route-page>section,
-html.dark-theme dialog{background-color:#142338!important;color:#e6edf7!important;border-color:#30445d!important}
-html.dark-theme #win.workspace-page:not([hidden]) #main{background:transparent!important}
-html.dark-theme h1,html.dark-theme h2,html.dark-theme h3,html.dark-theme h4,
-html.dark-theme p,html.dark-theme label,html.dark-theme small,
-html.dark-theme strong,html.dark-theme li,html.dark-theme summary,
-html.dark-theme .workspace-category-heading strong,
-html.dark-theme .workspace-launch-copy strong{color:#e6edf7}
-html.dark-theme .workspace-category-heading small,
-html.dark-theme .workspace-launch-copy small,
-html.dark-theme .form-hint{color:#aebed1!important}
-html.dark-theme input,html.dark-theme select,html.dark-theme textarea,
-html.dark-theme option{background:#0d1b2c!important;color:#f1f5fb!important;border-color:#40556e!important}
-html.dark-theme table,html.dark-theme th,html.dark-theme td{border-color:#344a63!important}
-html.dark-theme th{background:#20354d!important;color:#f1f5fb!important}
-html.dark-theme tr:nth-child(even){background:rgba(255,255,255,.035)!important}
-html.dark-theme .workspace-category-card .workspace-launch-card:hover{background:#20354d!important}
-html.dark-theme button:not(.primary),html.dark-theme .btn:not(.primary){border-color:#40556e}
-.preference-action{display:flex;align-items:center;gap:10px;margin:8px 0 18px}
-.preference-action button{min-height:44px;padding:10px 16px;border-radius:12px;font-weight:750;cursor:pointer}
-@media(prefers-reduced-motion:no-preference){html.dark-theme body,html.dark-theme #win{transition:background-color .2s ease,color .2s ease}}
-</style>
+    w.document.write("<!doctype html><html lang='fr'><meta charset='utf-8'><title>Sujet scolaire</title><style>body{font:14px Arial,sans-serif;color:#18263b;margin:28px}.head{display:flex;gap:18px;align-items:center;border-bottom:3px solid #294f83;padding-bottom:14px}.logo{max-width:90px;max-height:75px;object-fit:contain}.head p{margin:4px 0;color:#52647a}.meta{margin:22px 0;line-height:1.8}.doc{width:100%;height:75vh;border:0}.preview{display:block;max-width:100%;max-height:75vh;margin:20px auto}.note{padding:20px;background:#f2f5fa}@media print{body{margin:15mm}.doc{height:240mm}}</style><body><header class='head'>"+logo+"<div><h2>"+safe(db.school||"Établissement scolaire")+"</h2>"+lines+"</div></header><h1>"+safe(event.title)+"</h1><div class='meta'><b>Type :</b> "+safe(event.type)+"<br><b>Classe :</b> "+safe(event.cls)+"<br><b>Matière :</b> "+safe(event.subject)+"<br><b>Date :</b> "+safe(event.date)+"<br><b>Soumis par :</b> "+safe(event.submittedBy)+"</div><p>"+safe(event.description||"").replace(/\n/g,"<br>")+"</p>"+preview+"<scr"+"ipt>window.onload=()=>setTimeout(()=>window.print(),500)</scr"+"ipt>
 </body></html>");
     w.document.close();
   };
@@ -4682,7 +4623,7 @@ void boot().catch(error=>{
   const brand=document.createElement("h1");brand.className="splash-title";brand.textContent="EduKongo";
   const subtitle=document.createElement("p");subtitle.className="splash-subtitle";subtitle.textContent="La gestion scolaire, simplement";first.append(mark,brand,subtitle);
   const second=document.createElement("section");second.className="splash-scene splash-scene-school";
-  const photo=document.createElement("img");photo.className="splash-school-photo";photo.src="https://www.alwihdainfo.com/photo/art/grande/92115462-64672087.jpg?v=1761572246";photo.alt="Élèves du CEG de la Liberté à Talangaï en uniformes scolaires bleus et beiges";photo.loading="eager";photo.decoding="async";
+  const photo=document.createElement("img");photo.className="splash-school-photo";photo.src="https://www.snpc-group.com/photo/art/grande/92614331-64890171.jpg?v=1763366173";photo.alt="";photo.setAttribute("aria-hidden","true");photo.loading="eager";photo.decoding="async";photo.onerror=()=>{if(!photo.dataset.fallback){photo.dataset.fallback="1";photo.src="https://www.alwihdainfo.com/photo/art/grande/92115462-64672087.jpg?v=1761572246"}else{photo.style.display="none";second.style.background="linear-gradient(135deg,#16365b,#081b35)"}};
   const shade=document.createElement("div");shade.className="splash-school-shade";const copy=document.createElement("div");copy.className="splash-school-copy";
   const secondLogo=logo.cloneNode(true);secondLogo.classList.add("splash-second-logo");secondLogo.setAttribute("aria-hidden","true");
   const title=document.createElement("h2");title.textContent="EduKongo";const byline=document.createElement("p");byline.className="splash-byline";byline.textContent="by Francis Glodi Compagnie";
@@ -4887,6 +4828,44 @@ body.workspace-open #win.workspace-page .workspace-bar{position:sticky!important
 body:not(.workspace-open)>main>#win{display:none!important;visibility:hidden!important;pointer-events:none!important}body:not(.workspace-open)>main>#home>.route-page{display:flex!important;position:fixed!important;inset:0!important;z-index:50!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:clamp(12px,3vw,36px)!important;overflow:auto!important;box-sizing:border-box!important;background:#f3f6fb!important}body:has(>main>#home>.route-page)>header,body:has(>main>#home>.route-page)>nav{display:none!important}body:has(>main>#home>.route-page)>main>#app-intro{display:none!important}body:not(.workspace-open)>main>#home:not([hidden]){display:block!important;visibility:visible!important;pointer-events:auto!important;position:relative!important;z-index:auto!important}
 #win .module-page,#win .module-hero,#win .module-content{min-width:0;max-width:100%;box-sizing:border-box}#win .module-content{overflow-wrap:anywhere}
 @media(max-width:650px){body.workspace-open #win.workspace-page .workspace-bar{align-items:flex-start!important;flex-wrap:wrap!important;padding:10px 12px!important}body.workspace-open #win.workspace-page #main{padding:10px!important}body:not(.workspace-open)>main>#home>.route-page{padding:10px!important}}@media(prefers-reduced-motion:reduce){#win *,#home>.route-page *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+
+<style id="edukongo-school-background-restore">
+/* Fond photographique de l'application, conservé sous les contenus. */
+body{background:linear-gradient(135deg,rgba(241,245,251,.24),rgba(246,249,253,.30)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
+body:not(.workspace-open)>main>#home>.route-page{background:linear-gradient(rgba(244,247,251,.58),rgba(244,247,251,.62)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
+body.workspace-open>main>#win.workspace-page:not([hidden]){background:linear-gradient(rgba(244,247,251,.52),rgba(244,247,251,.58)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
+</style>
+<style id="edukongo-dark-theme-2026">
+/* Mode sombre complet : contrastes lisibles sur toutes les rubriques. */
+html.dark-theme{color-scheme:dark}
+html.dark-theme body{color:#eaf1fa!important;background:linear-gradient(135deg,rgba(5,14,27,.76),rgba(8,19,35,.82)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
+html.dark-theme body:not(.workspace-open)>main>#home>.route-page{color:#eaf1fa!important;background:linear-gradient(rgba(8,18,32,.82),rgba(8,18,32,.86)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
+html.dark-theme body.workspace-open>main>#win.workspace-page:not([hidden]){color:#eaf1fa!important;background:linear-gradient(rgba(8,18,32,.86),rgba(8,18,32,.90)),url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Guinea_schoolgirls.jpg/500px-Guinea_schoolgirls.jpg") center center/cover fixed!important}
+html.dark-theme #win.workspace-page:not([hidden]) .workspace-bar,
+html.dark-theme #win .module-hero,html.dark-theme #win .module-content,
+html.dark-theme #win .module-page>div,html.dark-theme #win .module-page>section,
+html.dark-theme #win .card,html.dark-theme #win .panel,html.dark-theme #win .box,
+html.dark-theme #win details,html.dark-theme #win .teacher-fields,
+html.dark-theme #win .workspace-category-card,
+html.dark-theme #win .workspace-category-card .workspace-category-summary,
+html.dark-theme #win .workspace-category-card .workspace-launch-card,
+html.dark-theme #win .class-page-heading,html.dark-theme #win .stat-card,
+html.dark-theme #win .table-wrap,html.dark-theme #win .form-section,
+html.dark-theme dialog{background-color:#142338!important;color:#eaf1fa!important;border-color:#30445d!important}
+html.dark-theme #win.workspace-page:not([hidden]) #main{background:transparent!important}
+html.dark-theme #win *,html.dark-theme body:not(#edukongo-splash) main,
+html.dark-theme body:not(#edukongo-splash) main :is(h1,h2,h3,h4,h5,p,label,small,strong,li,summary,th,td,legend,dt,dd){color:#eaf1fa}
+html.dark-theme #win :is(.workspace-category-heading small,.workspace-launch-copy small,.form-hint,.muted,.subtle){color:#b7c6d8!important}
+html.dark-theme input,html.dark-theme select,html.dark-theme textarea,html.dark-theme option{background:#0d1b2c!important;color:#f1f5fb!important;border-color:#40556e!important}
+html.dark-theme table,html.dark-theme th,html.dark-theme td{border-color:#344a63!important}
+html.dark-theme th{background:#20354d!important}
+html.dark-theme tr:nth-child(even){background:rgba(255,255,255,.035)!important}
+html.dark-theme #win .workspace-category-card .workspace-launch-card:hover{background:#20354d!important}
+html.dark-theme a{color:#91c5ff}
+html.dark-theme button:not(.primary),html.dark-theme .btn:not(.primary){color:#eaf1fa;border-color:#40556e}
+.preference-action{display:flex;align-items:center;gap:10px;margin:8px 0 18px}
+.preference-action button{min-height:44px;padding:10px 16px;border-radius:12px;font-weight:750;cursor:pointer}
 </style>
 </body>
 </html>
