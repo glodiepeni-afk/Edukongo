@@ -113,6 +113,23 @@ GRANT EXECUTE ON FUNCTION public.edukongo_request_school(text,text) TO authentic
 REVOKE ALL ON FUNCTION public.edukongo_request_school(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.edukongo_request_school(text) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.edukongo_my_school_requests()
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id',r.id,
+    'name',r.name,
+    'status',r.status,
+    'school_id',r.school_id,
+    'school_type',coalesce(r.school_type,'complexe')
+  ) ORDER BY r.created_at DESC),'[]'::jsonb)
+  FROM public.edukongo_school_requests r
+  WHERE r.requester=(SELECT auth.uid())
+$function$;
+
 CREATE OR REPLACE FUNCTION public.edukongo_review_school(
   p_request uuid,
   p_approve boolean
