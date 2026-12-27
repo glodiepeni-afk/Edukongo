@@ -66,8 +66,19 @@ Deno.serve(async (request: Request) => {
       staff_role: staffRole
     }, { onConflict: "school_id,user_id" });
     if (roleError) {
+      // L'invitation vient d'être créée par cette requête : tenter de supprimer
+      // le compte Auth pour ne pas laisser un compte sans rôle dans cette école.
+      const { error: cleanupError } = await supabase.auth.admin.deleteUser(invitation.user.id);
+      if (cleanupError) {
+        console.error("Staff invitation compensation failed", cleanupError.message);
+        return reply(500, {
+          error: "Le rôle n’a pas été enregistré et le compte invité n’a pas pu être supprimé. Une vérification administrateur est nécessaire.",
+          cleanup_required: true
+        });
+      }
       return reply(500, {
-        error: "Le compte a été invité, mais son rôle n’a pas pu être enregistré. Contactez l’administrateur."
+        error: "Le rôle n’a pas pu être enregistré. L’invitation a été annulée et le compte créé a été supprimé.",
+        invitation_cancelled: true
       });
     }
 
