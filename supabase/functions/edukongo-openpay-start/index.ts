@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
       return data;
     };
     const order = await rpc("edukongo_payment_create_order",
-      { p_school_id: schoolId, p_provider: provider, p_phone: phone, p_amount: amount }, auth);
+      { p_school_id: schoolId, p_provider: provider, p_phone: phone, p_amount: amount, p_plan_months: amount === 2600 ? 12 : 3 }, auth);
     const orderId = order.order_id;
     const openpay = await fetch("https://api.openpay-cg.com/v1/transaction/payment", {
       method: "POST",
