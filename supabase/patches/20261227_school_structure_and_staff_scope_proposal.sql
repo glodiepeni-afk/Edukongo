@@ -379,7 +379,28 @@ BEGIN
     'subjectAttendance','{}'::jsonb,'grades','[]'::jsonb,'payments','[]'::jsonb
   );
 
-  IF r='Enseignant' THEN
+  IF r IN ('Promoteur','Directeur') THEN
+    RETURN jsonb_build_object('role',r,'data',d,'version',v);
+  ELSIF r IN ('Proviseur','Directeur des études') THEN
+    out_data := out_data || jsonb_build_object(
+      'students',coalesce(d->'students','[]'::jsonb),
+      'attendance',coalesce(d->'attendance','{}'::jsonb),
+      'subjectAttendance',coalesce(d->'subjectAttendance','{}'::jsonb),
+      'grades',coalesce(d->'grades','[]'::jsonb),
+      'subjects',coalesce(d->'subjects','{}'::jsonb),
+      'teachers',coalesce(d->'teachers','{}'::jsonb),
+      'events',coalesce(d->'events','[]'::jsonb),
+      'incidents',coalesce(d->'incidents','[]'::jsonb),
+      'schoolProfile',coalesce(d->'schoolProfile','{}'::jsonb)
+    );
+  ELSIF r='Censeur' THEN
+    out_data := out_data || jsonb_build_object(
+      'students',coalesce(d->'students','[]'::jsonb),
+      'attendance',coalesce(d->'attendance','{}'::jsonb),
+      'subjectAttendance',coalesce(d->'subjectAttendance','{}'::jsonb),
+      'incidents',coalesce(d->'incidents','[]'::jsonb)
+    );
+  ELSIF r='Enseignant' THEN
     SELECT coalesce(array_agg(DISTINCT a.cls),'{}'::text[])
     INTO teacher_classes
     FROM public.edukongo_staff_subjects a
@@ -487,8 +508,13 @@ BEGIN
     RAISE EXCEPTION 'Établissement bloqué : abonnement requis pour enregistrer les données.' USING errcode='42501';
   END IF;
   allowed := CASE r
+    WHEN 'Promoteur' THEN ARRAY['school','schoolProfile','students','attendance','subjectAttendance','grades','payments','subjects','teachers','incidents','events','parentMessages']
+    WHEN 'Directeur' THEN ARRAY['school','schoolProfile','students','attendance','subjectAttendance','grades','payments','subjects','teachers','incidents','events','parentMessages']
+    WHEN 'Proviseur' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events','schoolProfile']
+    WHEN 'Directeur des études' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events']
+    WHEN 'Censeur' THEN ARRAY['attendance','subjectAttendance','incidents']
     WHEN 'Enseignant' THEN ARRAY['grades','attendance','subjectAttendance']
-    WHEN 'Surveillant' THEN ARRAY['attendance','subjectAttendance']
+    WHEN 'Surveillant' THEN ARRAY['attendance','subjectAttendance','incidents']
     WHEN 'Secrétaire' THEN ARRAY['students']
     WHEN 'Caissier' THEN ARRAY['payments']
     ELSE ARRAY[]::text[] END;
