@@ -2,13 +2,13 @@
 -- Tarif trimestriel : 4 800 FCFA pour 3 mois.
 -- Les anciennes commandes à 1 600 FCFA restent validables pendant leur traitement.
 begin;
-alter table public.edukongo_payment_orders alter column amount set default 4800;
+alter table public.edukongo_payment_orders alter column amount set default 2600;
 alter table public.edukongo_payment_orders drop constraint if exists edukongo_payment_orders_amount_check;
-alter table public.edukongo_payment_orders add constraint edukongo_payment_orders_amount_check check (amount in (1600,4800));
-alter table public.edukongo_manual_payment_requests alter column amount set default 4800;
+alter table public.edukongo_payment_orders add constraint edukongo_payment_orders_amount_check check (amount in (1600,2600));
+alter table public.edukongo_manual_payment_requests alter column amount set default 2600;
 alter table public.edukongo_manual_payment_requests drop constraint if exists edukongo_manual_payment_requests_amount_check;
-alter table public.edukongo_manual_payment_requests add constraint edukongo_manual_payment_requests_amount_check check (amount in (1600,4800));
-alter table public.edukongo_school_subscriptions alter column amount set default 4800;
+alter table public.edukongo_manual_payment_requests add constraint edukongo_manual_payment_requests_amount_check check (amount in (1600,2600));
+alter table public.edukongo_school_subscriptions alter column amount set default 2600;
 alter table public.edukongo_school_subscriptions alter column plan_name set default 'Abonnement trimestriel';
 alter table public.edukongo_platform_plans drop constraint if exists edukongo_platform_plans_billing_period_check;
 alter table public.edukongo_platform_plans add constraint edukongo_platform_plans_billing_period_check
@@ -21,8 +21,8 @@ begin
  select * into v_order from public.edukongo_payment_orders where openpay_reference=p_reference for update;
  if not found then raise exception 'Référence de paiement inconnue'; end if;
  if p_amount <> v_order.amount or p_provider <> v_order.provider then raise exception 'Montant ou opérateur non conforme'; end if;
- v_period := case when v_order.amount=4800 then interval '3 months' else interval '30 days' end;
- v_plan := case when v_order.amount=4800 then 'Abonnement trimestriel' else 'Ancien abonnement mensuel' end;
+ v_period := case when v_order.amount in (2600,4800) then interval '3 months' else interval '30 days' end;
+ v_plan := case when v_order.amount in (2600,4800) then 'Abonnement trimestriel' else 'Ancien abonnement mensuel' end;
  if p_status='success' then
    if v_order.status <> 'success' then
      update public.edukongo_payment_orders set status='success',paid_at=coalesce(paid_at,now()),raw_callback=coalesce(p_payload,'{}'::jsonb),updated_at=now() where id=v_order.id;
@@ -50,8 +50,8 @@ begin
  select * into v from public.edukongo_manual_payment_requests where id=p_request_id for update;
  if not found then raise exception 'Demande introuvable'; end if;
  if v.status<>'pending_owner_review' then raise exception 'Cette demande n’est plus en attente'; end if;
- v_period := case when v.amount=4800 then interval '3 months' else interval '30 days' end;
- v_plan := case when v.amount=4800 then 'Abonnement trimestriel' else 'Ancien abonnement mensuel' end;
+ v_period := case when v.amount in (2600,4800) then interval '3 months' else interval '30 days' end;
+ v_plan := case when v.amount in (2600,4800) then 'Abonnement trimestriel' else 'Ancien abonnement mensuel' end;
  if p_approve then
    insert into public.edukongo_school_subscriptions(school_id,status,plan_name,amount,currency,started_at,expires_at,last_payment_reference,updated_at)
    values(v.school_id,'active',v_plan,v.amount,'XAF',now(),now()+v_period,'MTN-MANUAL-'||v.transaction_reference,now())
