@@ -887,6 +887,10 @@ DECLARE
   subj text;
   classes text[] := ARRAY[]::text[];
   result jsonb;
+  school_data jsonb;
+  school_type text;
+  class_is_valid boolean;
+  subject_is_valid boolean;
 BEGIN
   IF NOT public.edukongo_school_can_manage_staff(p_school) THEN
     RAISE EXCEPTION 'Accès refusé' USING errcode='42501';
@@ -894,6 +898,10 @@ BEGIN
   IF p_assignments IS NULL OR jsonb_typeof(p_assignments)<>'array' THEN
     RAISE EXCEPTION 'Les affectations doivent être une liste';
   END IF;
+  SELECT data,coalesce(data->>'schoolType','complexe')
+  INTO school_data,school_type
+  FROM public.edukongo_schools WHERE id=p_school;
+  IF NOT FOUND THEN RAISE EXCEPTION 'École introuvable'; END IF;
   SELECT u.id INTO target
   FROM auth.users u
   JOIN public.edukongo_staff s ON s.user_id=u.id AND s.school_id=p_school
@@ -911,6 +919,33 @@ BEGIN
     IF char_length(cls) NOT BETWEEN 1 AND 80 OR char_length(subj) NOT BETWEEN 1 AND 120 THEN
       RAISE EXCEPTION 'Classe ou matière invalide';
     END IF;
+
+    class_is_valid :=
+      (school_data->'subjects' ? cls)
+      OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(coalesce(school_data->'students','[]'::jsonb)) st
+        WHERE st->>'cls'=cls
+      )
+      OR CASE school_type
+        WHEN 'primaire' THEN cls=ANY(ARRAY['CP1','CP2','CE1','CE2','CM1','CM2']::text[])
+        WHEN 'college' THEN cls=ANY(ARRAY['6e','5e','4e','3e']::text[])
+        WHEN 'lycee' THEN cls=ANY(ARRAY['2nde','1re','Terminale']::text[])
+        WHEN 'secondaire' THEN cls=ANY(ARRAY['6e','5e','4e','3e','2nde','1re','Terminale']::text[])
+        ELSE cls=ANY(ARRAY['CP1','CP2','CE1','CE2','CM1','CM2','6e','5e','4e','3e','2nde','1re','Terminale']::text[])
+      END;
+    IF NOT class_is_valid THEN RAISE EXCEPTION 'Classe inconnue pour cet établissement'; END IF;
+
+    IF jsonb_typeof(school_data->'subjects'->cls)='array' THEN
+      subject_is_valid := (school_data->'subjects'->cls) ? subj;
+    ELSIF cls=ANY(ARRAY['CP1','CP2','CE1','CE2','CM1','CM2']::text[]) THEN
+      subject_is_valid := subj=ANY(ARRAY['Français','Mathématiques','Éveil scientifique','Histoire-Géographie','Éducation civique et morale','EPS','Éducation artistique']::text[]);
+    ELSIF cls=ANY(ARRAY['6e','5e','4e','3e']::text[]) THEN
+      subject_is_valid := subj=ANY(ARRAY['Français','Mathématiques','Anglais','Histoire-Géographie','SVT','Sciences physiques','Éducation civique','EPS']::text[]);
+    ELSE
+      subject_is_valid := subj=ANY(ARRAY['Français','Mathématiques','Anglais','Histoire-Géographie','SVT','Sciences physiques','EPS','Philosophie']::text[]);
+    END IF;
+    IF NOT subject_is_valid THEN RAISE EXCEPTION 'Matière non autorisée dans cette classe'; END IF;
+
     classes:=array_append(classes,cls);
   END LOOP;
 
