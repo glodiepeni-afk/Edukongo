@@ -87,10 +87,12 @@ INSERT INTO public.edukongo_schools(id,name,data,version) VALUES
    'attendance',jsonb_build_object('2026-12-27',jsonb_build_object('s1',true,'s2',false)),
    'subjectAttendance',jsonb_build_object(
      '2026-12-27|CP1|Français',jsonb_build_object('s1',true,'s2',false),
+     '2026-12-27|CP1|Mathématiques',jsonb_build_object('s1',true),
      '2026-12-27|CP2|Mathématiques',jsonb_build_object('s2',true)
    ),
    'grades',jsonb_build_array(
      jsonb_build_object('sid','s1','term','1','subject','Français','composition',15),
+     jsonb_build_object('sid','s1','term','1','subject','Mathématiques','composition',17),
      jsonb_build_object('sid','s2','term','1','subject','Mathématiques','composition',18)
    ),
    'subjects',jsonb_build_object('CP1',jsonb_build_array('Français','Mathématiques')),
@@ -149,7 +151,7 @@ SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000010'
 SELECT public.edukongo_staff_assignments_set(
  '00000000-0000-0000-0000-000000000001',
  'teacher@example.test',
- '[{"cls":"CP1","subject":"Français"}]'::jsonb
+ '[{"cls":"CP1","subject":"Français"},{"cls":"CP1","subject":"Mathématiques"}]'::jsonb
 );
 
 DO $$
@@ -204,9 +206,12 @@ DECLARE snapshot jsonb; result jsonb; current_version bigint;
 BEGIN
   snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
   IF jsonb_array_length(snapshot#>'{data,students}')<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned class students'; END IF;
-  IF jsonb_array_length(snapshot#>'{data,grades}')<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned subject grades'; END IF;
-  IF (snapshot#>'{data,grades,0,subject}')::text<>'"Français"' THEN RAISE EXCEPTION 'Unexpected subject in teacher grade payload'; END IF;
-  IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,subjectAttendance}'))<>1 THEN RAISE EXCEPTION 'Teacher must see only assigned subject attendance'; END IF;
+  IF jsonb_array_length(snapshot#>'{data,grades}')<>2 THEN RAISE EXCEPTION 'Teacher must see both assigned subjects and no other class grades'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(snapshot#>'{data,grades}') g WHERE g->>'subject'='Français')
+     OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(snapshot#>'{data,grades}') g WHERE g->>'subject'='Mathématiques') THEN
+    RAISE EXCEPTION 'Teacher must receive each assigned subject';
+  END IF;
+  IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,subjectAttendance}'))<>2 THEN RAISE EXCEPTION 'Teacher must see both assigned subject attendance keys'; END IF;
   IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,subjectAttendance,2026-12-27|CP1|Français}'))<>1 THEN
     RAISE EXCEPTION 'Teacher must not see a different-class student inside a subject-attendance key';
   END IF;
@@ -236,7 +241,7 @@ BEGIN
     '00000000-0000-0000-0000-000000000001',current_version,
     '{"grades":[{"sid":"s1","term":"1","subject":"Français","composition":16}]}'::jsonb
   );
-  IF jsonb_array_length(result#>'{data,grades}')<>1 THEN RAISE EXCEPTION 'Valid assigned grade write did not return scoped data'; END IF;
+  IF jsonb_array_length(result#>'{data,grades}')<>2 THEN RAISE EXCEPTION 'Valid assigned grade write did not return both assigned subjects'; END IF;
 
   -- Teacher syncs are partial views: writing one class must never erase
   -- another teacher's grades, attendance or subject-attendance entries.
@@ -269,6 +274,10 @@ BEGIN
   IF (SELECT data#>>'{subjectAttendance,2026-12-27|CP1|Français,s2}' FROM public.edukongo_schools
       WHERE id='00000000-0000-0000-0000-000000000001') IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'Teacher sync erased a different-class entry sharing an attendance key';
+  END IF;
+  IF (SELECT data#>>'{subjectAttendance,2026-12-27|CP1|Mathématiques,s1}' FROM public.edukongo_schools
+      WHERE id='00000000-0000-0000-0000-000000000001') IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'Teacher sync erased another assigned subject attendance key';
   END IF;
 END
 $$;
