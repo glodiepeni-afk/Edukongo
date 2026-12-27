@@ -20,6 +20,7 @@ jobs:
         run: |
           deno check --no-lock supabase/functions/edukongo-invite-staff/index.ts
           deno check --no-lock supabase/functions/edukongo-manual-mtn/index.ts
+          deno check --no-lock supabase/functions/edukongo-openpay-start/index.ts
           deno check --no-lock supabase/functions/edukongo-openpay-callback/index.ts
       - name: Vérifier les helpers du callback OpenPay
         run: deno check --no-lock supabase/functions/edukongo-openpay-callback/validation.ts
