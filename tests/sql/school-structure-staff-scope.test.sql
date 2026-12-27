@@ -130,7 +130,7 @@ SELECT public.edukongo_staff_assignments_set(
  '[{"cls":"CP1","subject":"Français"}]'::jsonb
 );
 
-DO $
+DO $$
 DECLARE memberships jsonb; snapshot jsonb;
 BEGIN
   memberships := public.edukongo_my_staff();
@@ -142,7 +142,7 @@ BEGIN
     RAISE EXCEPTION 'Initial Proviseur session must use Proviseur permissions';
   END IF;
 END
-$;
+$$;
 
 SELECT public.edukongo_staff_manage(
  '00000000-0000-0000-0000-000000000001','promoter@example.test','Promoteur'
