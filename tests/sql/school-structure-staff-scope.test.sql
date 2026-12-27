@@ -4,21 +4,15 @@
 -- These tests validate the proposed schema objects; they do NOT prove that
 -- teacher read/write payloads are filtered. That remains a release blocker.
 CREATE SCHEMA auth;
+DO $
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon; END IF;
+END
+$;
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid
-$$;
-
-DO $$
-BEGIN
-  IF to_regclass('public.edukongo_schools') IS NULL
-     OR to_regclass('public.edukongo_school_requests') IS NULL
-     OR to_regclass('public.edukongo_school_admins') IS NULL
-     OR to_regclass('public.edukongo_staff') IS NULL
-     OR to_regclass('public.edukongo_staff_classes') IS NULL THEN
-    RAISE EXCEPTION 'Required baseline EduKongo tables are missing from fixture';
-  END IF;
-END
 $$;
 
 CREATE TABLE public.edukongo_schools (
