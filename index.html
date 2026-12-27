@@ -1561,6 +1561,24 @@ button:focus-visible,a:focus-visible{outline:3px solid #77a8ef!important;outline
 .ek-class-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:.65rem}.ek-class-action{display:flex;align-items:center;gap:.7rem;min-width:0;padding:.8rem;text-align:left;border:1px solid var(--line,#dce5f0);border-radius:12px;background:#fff;color:var(--ink,#263e60);cursor:pointer}.ek-class-action:hover{border-color:#91afd5;background:#f5f8ff}.ek-class-action-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:#edf3fc;color:#315f91}.ek-class-action-icon svg{width:20px;height:20px}.ek-class-action-copy{display:grid;gap:.2rem;min-width:0}.ek-class-action-copy strong{font-size:.83rem}.ek-class-action-copy small{font-size:.7rem;color:var(--muted,#6a7b91)}
 @media(max-width:520px){.ek-class-card-metrics{grid-template-columns:1fr 1fr}.ek-class-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+
+<style id="edukongo-owner-separate-pages-2026">
+.owner-section-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:14px;margin:14px 0 22px}
+.owner-section-tile{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;column-gap:12px;row-gap:5px;min-height:150px;padding:17px;text-align:left;white-space:normal;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
+.owner-section-tile:hover{border-color:var(--board);background:var(--accent)}
+.owner-section-icon{grid-row:1/4;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--accent);color:var(--board);font-size:1.35rem}
+.owner-section-tile strong{font-size:1rem;color:var(--ink)}
+.owner-section-description{color:var(--muted);font-size:.86rem;line-height:1.5;font-weight:400}
+.owner-section-open{margin-top:8px;color:var(--board);font-size:.82rem;font-weight:750}
+.owner-page-header{display:flex;align-items:center;gap:16px;margin:0 0 18px;padding:14px 0 18px;border-bottom:1px solid var(--line)}
+.owner-page-header>button{flex:none;border-radius:999px}
+.owner-page-title h2{margin:3px 0 0;font-size:1.4rem}
+.owner-page-title .admin-eyebrow{margin:0}
+.owner-page-header[hidden],.owner-tabs[hidden],.admin-metrics[hidden],.admin-toolbar[hidden]{display:none!important}
+html.dark-theme .owner-section-tile{background:#142338;border-color:#30445d}
+html.dark-theme .owner-section-tile :is(strong,.owner-section-description){color:#eaf1fa}
+@media(max-width:600px){.owner-section-grid{grid-template-columns:1fr}.owner-section-tile{min-height:126px}.owner-page-header{align-items:flex-start;flex-direction:column}.owner-page-title h2{font-size:1.2rem}}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -3851,6 +3869,7 @@ function platformAdmin(container){
   const stats=$("div",{className:"admin-metrics"});
   const search=input({type:"search",placeholder:"Rechercher une école ou une demande…","aria-label":"Rechercher dans l’administration"});
   const tabBar=$("div",{className:"owner-tabs","aria-label":"Rubriques de gestion propriétaire"});
+  const ownerPageHeader=$("div",{className:"owner-page-header"});
   const content=$("div",{className:"owner-tab-content"});
   const refreshButton=btn("Actualiser",async()=>{if(busy)return;busy=true;status.textContent="Actualisation…";try{await refresh();renderTab();status.textContent="Données actualisées."}catch(e){status.textContent=e.message}finally{busy=false}});
   async function refresh(){
@@ -4096,21 +4115,49 @@ function platformAdmin(container){
     const pending=requestRows.filter(x=>x.status==="pending").length;
     const active=schoolRows.filter(x=>x.status!=="suspended").length;
     const suspended=schoolRows.length-active;
+    const sections=[
+      ["schools","Écoles & demandes","Valider les inscriptions, gérer les établissements et leurs directeurs.","🏫"],
+      ["plans","Abonnements","Créer et gérer les formules et leurs conditions.","▤"],
+      ["manual_mtn","Paiements MTN","Examiner les demandes de paiement mobile avant validation.","▣"],
+      ["messages","Messages aux établissements","Publier les informations et alertes destinées aux utilisateurs.","✉"],
+      ["maintenance","Maintenance","Contrôler l’accès général à la plateforme.","⚙"],
+      ["devices","Appareils & synchronisation","Consulter les appareils connus et leur dernière synchronisation.","▣"],
+      ["audit","Sécurité & journal","Consulter les opérations enregistrées dans le journal de sécurité.","◈"]
+    ];
+    const tiles=sections.map(([id,label,description,icon])=>{
+      const button=btn("",()=>{activeTab=id;renderTab()});
+      button.className="owner-section-tile";
+      button.setAttribute("aria-label","Ouvrir la rubrique "+label);
+      button.append($("span",{className:"owner-section-icon","aria-hidden":"true",textContent:icon}),
+        $("strong",{textContent:label}),$("span",{className:"owner-section-description",textContent:description}),
+        $("span",{className:"owner-section-open",textContent:"Ouvrir la rubrique →"}));
+      return button;
+    });
     content.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage propriétaire · "+ownerEmail})),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage propriétaire · "+ownerEmail+" · Choisissez une rubrique pour l’ouvrir dans sa propre page."})),
       $("div",{className:"owner-overview-grid"},
         card("Écoles actives",String(active)),card("Écoles suspendues",String(suspended)),
         card("Messages",String(announcements.length)),card("Formules",String(plans.length)),
         card("Demandes à traiter",String(pending)),card("Actions journalisées",String(auditRows.length))
       ),
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"État de la plateforme"}),$("p",{textContent:"Les données de gestion et les réglages propriétaires sont centralisés dans Supabase. Les écoles retrouvent leur espace sur ordinateur, tablette et téléphone avec le même compte."})),
-      $("div",{className:"owner-notice"},$("strong",{textContent:"À finaliser ensuite"}),$("p",{textContent:"Le suivi réel des paiements, la facturation automatique, les sessions/appareils connectés et les alertes techniques nécessitent leurs propres événements et intégrations. Ils ne sont pas simulés ici."}))
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Rubriques d’administration"}),$("p",{textContent:"Chaque rubrique s’ouvre séparément. Utilisez le bouton de retour pour revenir à ce tableau de bord."})),
+      $("div",{className:"owner-section-grid"},...tiles),
+      $("div",{className:"owner-notice"},$("strong",{textContent:"Données centralisées"}),$("p",{textContent:"Les opérations continuent d’utiliser les services sécurisés Supabase existants. Cette organisation change la navigation, pas les données ni les autorisations."}))
     );
   };
   function renderTab(){
     const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["manual_mtn","Paiements MTN"],["messages","Messages aux établissements"],["maintenance","Maintenance"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
-    tabBar.replaceChildren(...tabs.map(([id,label])=>btn(label,()=>{activeTab=id;renderTab()})));
-    tabBar.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(tabs[i][0]===activeTab)));
+    const current=tabs.find(([id])=>id===activeTab)||tabs[0];
+    tabBar.hidden=activeTab!=="overview";
+    stats.hidden=activeTab!=="overview";
+    dashboardToolbar.hidden=activeTab!=="schools";
+    ownerPageHeader.hidden=activeTab==="overview";
+    if(activeTab!=="overview"){
+      ownerPageHeader.replaceChildren(
+        btn("← Retour à l’administration",()=>{activeTab="overview";renderTab()}),
+        $("div",{className:"owner-page-title"},$("span",{className:"admin-eyebrow",textContent:"ADMINISTRATION CENTRALE"}),$("h2",{textContent:current[1]}))
+      );
+    }
     if(activeTab==="schools")renderSchools();
     else if(activeTab==="manual_mtn")renderManualPayments();
     else if(activeTab==="plans")renderPlans();
@@ -4151,7 +4198,7 @@ function platformAdmin(container){
         }));
         const dashboardToolbar=$("div",{className:"admin-toolbar"});
         dashboardToolbar.append(field("Recherche",search));
-        adminPanel.replaceChildren(dashboardHeader,dashboardActions,stats,tabBar,dashboardToolbar,status,content);
+        adminPanel.replaceChildren(dashboardHeader,dashboardActions,stats,tabBar,ownerPageHeader,dashboardToolbar,status,content);
         renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
         document.title="Administration propriétaire · EduKongo";
       }catch(e){token="";status.textContent=e.message;pass.value=""}finally{busy=false}
