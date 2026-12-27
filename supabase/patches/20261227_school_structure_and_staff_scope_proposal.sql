@@ -464,12 +464,24 @@ BEGIN
       FROM jsonb_each(coalesce(d->'attendance','{}'::jsonb)) a
     ) scoped_attendance;
 
-    SELECT coalesce(jsonb_object_agg(sa.key,sa.value),'{}'::jsonb)
+    SELECT coalesce(jsonb_object_agg(scoped.key,scoped.value),'{}'::jsonb)
     INTO teacher_subject_attendance
-    FROM jsonb_each(coalesce(d->'subjectAttendance','{}'::jsonb)) sa
-    WHERE public.edukongo_staff_has_assignment(
-      p_school,split_part(sa.key,'|',2),split_part(sa.key,'|',3)
-    );
+    FROM (
+      SELECT sa.key,
+        coalesce((
+          SELECT jsonb_object_agg(entry.key,entry.value)
+          FROM jsonb_each(sa.value) entry
+          WHERE EXISTS (
+            SELECT 1 FROM jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+            WHERE st->>'id'=entry.key
+              AND st->>'cls'=split_part(sa.key,'|',2)
+          )
+        ),'{}'::jsonb) AS value
+      FROM jsonb_each(coalesce(d->'subjectAttendance','{}'::jsonb)) sa
+      WHERE public.edukongo_staff_has_assignment(
+        p_school,split_part(sa.key,'|',2),split_part(sa.key,'|',3)
+      )
+    ) scoped;
 
     SELECT coalesce(jsonb_agg(g),'[]'::jsonb)
     INTO teacher_grades
