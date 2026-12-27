@@ -212,6 +212,9 @@ BEGIN
     RAISE EXCEPTION 'Teacher must receive each assigned subject';
   END IF;
   IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,subjectAttendance}'))<>2 THEN RAISE EXCEPTION 'Teacher must see both assigned subject attendance keys'; END IF;
+  IF jsonb_array_length(snapshot#>'{data,subjects,CP1}')<>2 THEN
+    RAISE EXCEPTION 'Teacher must receive only both assigned subjects in the class catalogue';
+  END IF;
   IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,subjectAttendance,2026-12-27|CP1|Français}'))<>1 THEN
     RAISE EXCEPTION 'Teacher must not see a different-class student inside a subject-attendance key';
   END IF;
