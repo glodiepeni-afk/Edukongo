@@ -13,7 +13,7 @@ RETURNS uuid LANGUAGE sql STABLE AS $$
 $$;
 
 CREATE TABLE public.edukongo_schools (
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
   data jsonb NOT NULL DEFAULT '{}'::jsonb,
   version bigint NOT NULL DEFAULT 1
