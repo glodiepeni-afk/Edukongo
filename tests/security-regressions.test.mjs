@@ -77,3 +77,22 @@ test("la fonction d'invitation ne contient qu'un import createClient et un point
   assert.match(staffInviteEdge, /^Deno\.serve\(/m);
   assert.doesNotMatch(staffInviteEdge, /withSupabase/);
 });
+
+
+const studentEdge = readFileSync(new URL("../supabase/functions/edukongo-create-student/index.ts", import.meta.url), "utf8");
+const legacyToggleProposal = readFileSync(new URL("../supabase/patches/20261227_student_account_toggle_multischool_guard_proposal.sql", import.meta.url), "utf8");
+
+test("la gestion des comptes élèves vérifie l'appartenance à l'école demandée avant toute action", () => {
+  const membershipCheck = studentEdge.indexOf('.from("edukongo_school_admins")');
+  const firstPrivilegedSchoolRead = studentEdge.indexOf('.from("edukongo_platform_school_controls")');
+  assert.ok(membershipCheck >= 0 && firstPrivilegedSchoolRead > membershipCheck);
+  assert.match(studentEdge, /\.eq\("school_id", schoolId\)\.eq\("user_id", auth\.user\.id\)\.maybeSingle\(\)/);
+  assert.match(studentEdge, /\.eq\("school_id", schoolId\)\.eq\("student_id", studentId\)/);
+});
+
+test("la proposition pour l'ancienne RPC refuse les appartenances multi-écoles ambiguës", () => {
+  assert.match(legacyToggleProposal, /count\(\*\)/i);
+  assert.match(legacyToggleProposal, /membership_count > 1/);
+  assert.match(legacyToggleProposal, /Sélection explicite de l’établissement requise/);
+  assert.doesNotMatch(legacyToggleProposal, /limit\s+1/i);
+});
