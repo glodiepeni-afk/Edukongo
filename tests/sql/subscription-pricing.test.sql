@@ -163,8 +163,8 @@ $$;
 insert into public.edukongo_payment_orders
   (school_id,created_by,provider,phone,amount,status,openpay_reference)
 values
- ('10000000-0000-4000-8000-000000000001',auth.uid(),'MTN','242065060611',1600,'pending','OPEN-Q-1600'),
- ('10000000-0000-4000-8000-000000000002',auth.uid(),'AIRTEL','242056245909',2600,'pending','OPEN-Y-2600');
+ ('10000000-0000-4000-8000-000000000005',auth.uid(),'MTN','242065060611',1600,'pending','OPEN-Q-1600'),
+ ('10000000-0000-4000-8000-000000000006',auth.uid(),'AIRTEL','242056245909',2600,'pending','OPEN-Y-2600');
 
 select public.edukongo_payment_apply_callback('OPEN-Q-1600','success',1600,'MTN','{}'::jsonb);
 select public.edukongo_payment_apply_callback('OPEN-Y-2600','success',2600,'AIRTEL','{}'::jsonb);
@@ -172,14 +172,14 @@ select public.edukongo_payment_apply_callback('OPEN-Y-2600','success',2600,'AIRT
 do $$
 begin
   if not exists(select 1 from public.edukongo_school_subscriptions
-    where school_id='10000000-0000-4000-8000-000000000001'
+    where school_id='10000000-0000-4000-8000-000000000005'
       and plan_name='Abonnement trimestriel'
       and expires_at > started_at + interval '89 days'
       and expires_at < started_at + interval '92 days') then
     raise exception 'OpenPay quarterly subscription duration is incorrect';
   end if;
   if not exists(select 1 from public.edukongo_school_subscriptions
-    where school_id='10000000-0000-4000-8000-000000000002'
+    where school_id='10000000-0000-4000-8000-000000000006'
       and plan_name='Abonnement annuel'
       and expires_at > started_at + interval '364 days'
       and expires_at < started_at + interval '367 days') then
