@@ -921,7 +921,7 @@ BEGIN
     END IF;
 
     class_is_valid :=
-      (school_data->'subjects' ? cls)
+      coalesce((school_data->'subjects' ? cls),false)
       OR EXISTS (
         SELECT 1 FROM jsonb_array_elements(coalesce(school_data->'students','[]'::jsonb)) st
         WHERE st->>'cls'=cls
