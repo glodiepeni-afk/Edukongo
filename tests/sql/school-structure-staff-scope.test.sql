@@ -304,8 +304,26 @@ BEGIN
   IF jsonb_array_length(snapshot#>'{data,students}')<>0 THEN
     RAISE EXCEPTION 'Teacher without assignments must not see students';
   END IF;
+  BEGIN
+    PERFORM public.edukongo_staff_write(
+      '00000000-0000-0000-0000-000000000001',
+      (SELECT version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001'),
+      '{"grades":[{"sid":"s1","term":"1","subject":"Français","composition":12}]}'::jsonb
+    );
+    RAISE EXCEPTION 'Teacher without assignments unexpectedly wrote a grade';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.edukongo_staff_write(
+      '00000000-0000-0000-0000-000000000001',
+      (SELECT version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001'),
+      '{"attendance":{"2026-12-27":{"s1":false}}}'::jsonb
+    );
+    RAISE EXCEPTION 'Teacher without assignments unexpectedly wrote attendance';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END
-$$;
+$;
 
 -- Promoter can manage school staff; only the initial school administrator can
 -- appoint another promoter/director.
