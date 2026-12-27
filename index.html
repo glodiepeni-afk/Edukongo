@@ -1766,8 +1766,17 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const byId=id=>db.students.find(s=>s.id===id);
 const PRIMARY_LEVELS=["CP1","CP2","CE1","CE2","CM1","CM2"];
-const LEVELS=[...PRIMARY_LEVELS,"6e","5e","4e","3e","2nde","1re","Terminale"];
-const classes=()=>[...new Set([...LEVELS,...db.students.map(s=>s.cls)])];
+const COLLEGE_LEVELS=["6e","5e","4e","3e"],LYCEE_LEVELS=["2nde","1re","Terminale"];
+const LEVELS=[...PRIMARY_LEVELS,...COLLEGE_LEVELS,...LYCEE_LEVELS];
+const schoolLevels=()=>{
+  const type=String(db.schoolType??"complexe");
+  if(type==="primaire")return PRIMARY_LEVELS;
+  if(type==="college")return COLLEGE_LEVELS;
+  if(type==="lycee")return LYCEE_LEVELS;
+  if(type==="secondaire")return [...COLLEGE_LEVELS,...LYCEE_LEVELS];
+  return LEVELS;
+};
+const classes=()=>[...new Set([...schoolLevels(),...db.students.map(s=>s.cls)])];
 db.students.forEach(s=>{if(s.id.startsWith("demo")&&s.cls==="3e A")s.cls="3e"});
 const inClass=c=>db.students.filter(s=>s.cls===c).sort((a,b)=>a.name.localeCompare(b.name,"fr",{numeric:true,sensitivity:"base"}));
 let selectedClassFocus=null;
@@ -1881,7 +1890,7 @@ function openStudentDossier(id,back="Incidents"){
     $("p",{className:"student-potential "+(st.potential==="Très prometteur"?"positive":st.potential==="À accompagner"?"support":"neutral"),textContent:"Appréciation : "+(st.potential||"À suivre")}),
     $("p",{className:"student-remark",textContent:st.remark||"Aucune remarque pédagogique enregistrée."})];
   if(allowed(role).includes("Élèves")){
-    const editName=input({value:st.name||"",maxLength:140}),editClass=select(LEVELS.map(c=>[c,c])),
+    const editName=input({value:st.name||"",maxLength:140}),editClass=select(schoolLevels().map(c=>[c,c])),
       editBirth=input({type:"date",value:st.birthDate||""}),editGuardian=input({value:st.guardian||"",maxLength:120}),
       editPhone=input({type:"tel",value:st.guardianPhone||"",maxLength:30}),editAddress=input({value:st.address||"",maxLength:220});
     if(!LEVELS.includes(st.cls))editClass.append($("option",{value:st.cls,textContent:st.cls}));
@@ -1982,7 +1991,7 @@ function orderedClasses(){return classes().sort((a,b)=>{
   return a.localeCompare(b,"fr",{numeric:true,sensitivity:"base"});
 })}
 function students(){
-  const name=input(),cls=select(LEVELS.map(c=>[c,c])),
+  const name=input(),cls=select(schoolLevels().map(c=>[c,c])),
     birthDate=input({type:"date"}),guardian=input({maxLength:120,placeholder:"Nom du parent ou tuteur"}),
     guardianPhone=input({type:"tel",maxLength:30,placeholder:"Téléphone du parent ou tuteur"}),
     address=input({maxLength:220,placeholder:"Adresse de résidence"});
