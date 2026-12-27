@@ -35,3 +35,4 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d edukongo_test -v ON_ERROR_STOP=1 -f tests/sql/manual-payment-otp.test.sql
+          psql -h localhost -U postgres -d edukongo_test -v ON_ERROR_STOP=1 -f tests/sql/student-account-toggle-multischool.test.sql
