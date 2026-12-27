@@ -2269,7 +2269,7 @@ function calendar(){
     eventDate=input({type:"date",value:today()}),
     description=$("textarea",{rows:3,maxLength:1800,placeholder:"Sujet ou consignes à communiquer au directeur."}),
     subjectFile=input({type:"file",accept:".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png,.webp"});
-  const canSubmit=role==="Directeur"||role==="Enseignant";
+  const canSubmit=["Directeur","Promoteur","Proviseur","Directeur des études","Enseignant"].includes(role);
   const readSubjectFile=file=>new Promise((resolve,reject)=>{
     const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error("Lecture du fichier impossible."));reader.readAsDataURL(file);
   });
@@ -2287,7 +2287,7 @@ function calendar(){
     const [year,mm]=(month.value||today().slice(0,7)).split("-").map(Number),monthIndex=mm-1,
       first=new Date(year,monthIndex,1),days=new Date(year,monthIndex+1,0).getDate(),offset=(first.getDay()+6)%7,
       holidays=congoHolidays(year),all=Array.isArray(db.events)?db.events:[],
-      visible=all.filter(e=>e.status==="Validé"||role==="Directeur"||e.submittedBy===(current?.nom||current?.email||"").trim().toLowerCase());
+      visible=all.filter(e=>e.status==="Validé"||["Directeur","Promoteur","Proviseur"].includes(role)||e.submittedBy===(current?.nom||current?.email||"").trim().toLowerCase());
     heading.textContent=first.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
     const cells=[...["Lun.","Mar.","Mer.","Jeu.","Ven.","Sam.","Dim."].map(x=>$("div",{className:"calendar-weekday",textContent:x})),
       ...Array.from({length:offset},()=> $("div",{className:"calendar-empty"}))];
@@ -2311,10 +2311,10 @@ function calendar(){
         $("p",{textContent:e.cls+" · "+e.subject+" · "+(e.submittedBy||"Direction")}),
         e.description?$("p",{textContent:e.description}):$("span"),
         e.attachment?$("p",{className:"form-hint",textContent:"Fichier joint : "+e.attachment.name+" ("+Math.ceil(e.attachment.size/1024)+" Ko)"}):$("span"),
-        role==="Directeur"&&e.attachment?btn("Télécharger le sujet",()=>downloadSubject(e)):$("span"),
-        role==="Directeur"?btn("Imprimer avec références de l’école",()=>printSubject(e)):$("span"),
+        ["Directeur","Promoteur","Proviseur"].includes(role)&&e.attachment?btn("Télécharger le sujet",()=>downloadSubject(e)):$("span"),
+        ["Directeur","Promoteur","Proviseur"].includes(role)?btn("Imprimer avec références de l’école",()=>printSubject(e)):$("span"),
         e.status!=="Validé"?$("p",{className:"form-hint",textContent:"À valider par le directeur"}):$("span"),
-        role==="Directeur"&&e.status!=="Validé"?btn("Valider le sujet",async()=>{e.status="Validé";e.approvedBy=current?.prenom||"Direction";await save(false);draw();notify("Sujet validé et publié.")}):$("span"))):[$("p",{textContent:"Aucun devoir ou examen planifié."})]));
+        ["Directeur","Promoteur","Proviseur"].includes(role)&&e.status!=="Validé"?btn("Valider le sujet",async()=>{e.status="Validé";e.approvedBy=current?.prenom||"Direction";await save(false);draw();notify("Sujet validé et publié.")}):$("span"))):[$("p",{textContent:"Aucun devoir ou examen planifié."})]));
   };
   month.onchange=draw;draw();
   const formNode=canSubmit?form(async()=>{
@@ -2326,9 +2326,9 @@ function calendar(){
     let attachment=null;if(selected){try{attachment={name:selected.name,type:selected.type||"application/octet-stream",size:selected.size,data:await readSubjectFile(selected)}}catch{return notify("Impossible de lire le fichier.","error")}}
     const event={id:uid(),title:eventTitle.value.trim(),cls:eventClass.value,subject:eventSubject.value.trim(),type:eventType.value,date:eventDate.value,
       description:description.value.trim(),attachment,submittedBy:(current?.nom||current?.email||role).trim().toLowerCase(),
-      status:role==="Directeur"?"Validé":"À valider",createdAt:new Date().toISOString()};
-    (db.events??=[]).push(event);await save(false);eventTitle.value="";description.value="";subjectFile.value="";notify(role==="Directeur"?"Évaluation programmée.":"Sujet et fichier envoyés au directeur pour validation.");draw();
-  },role==="Directeur"?"Programmer une évaluation":"Envoyer le sujet au directeur",
+      status:["Directeur","Promoteur","Proviseur"].includes(role)?"Validé":"À valider",createdAt:new Date().toISOString()};
+    (db.events??=[]).push(event);await save(false);eventTitle.value="";description.value="";subjectFile.value="";notify(["Directeur","Promoteur","Proviseur"].includes(role)?"Évaluation programmée.":"Sujet et fichier envoyés à la direction pour validation.");draw();
+  },["Directeur","Promoteur","Proviseur"].includes(role)?"Programmer une évaluation":"Envoyer le sujet à la direction",
     field("Type",eventType),field("Titre",eventTitle),field("Classe",eventClass),field("Matière",eventSubject),field("Date",eventDate),field("Sujet / consignes",description),field("Joindre un fichier (PDF, Word, ODT ou image · 4 Mo max)",subjectFile)):
     $("p",{className:"form-hint",textContent:"Seuls les enseignants et la direction peuvent envoyer ou programmer un sujet."});
   show($("div",{className:"calendar-toolbar"},$("p",{textContent:"Jours fériés légaux de la République du Congo et calendrier de l’école."}),field("Mois affiché",month)),
@@ -2795,8 +2795,8 @@ const localTrialLocked=()=>{
   }catch{return false}
 };
 const allowed=r=>{
-  if(localTrialLocked())return r==="Directeur"?(RIGHTS[r]??[]).filter(n=>n==="Abonnement"):[];
-  return (RIGHTS[r]??[]).filter(n=>r==="Directeur"||!readBlocks()[r]?.includes(n));
+  if(localTrialLocked())return ["Directeur","Promoteur"].includes(r)?(RIGHTS[r]??[]).filter(n=>n==="Abonnement"):[];
+  return (RIGHTS[r]??[]).filter(n=>["Directeur","Promoteur"].includes(r)||!readBlocks()[r]?.includes(n));
 };
 views.Restrictions=()=>{
   const blocks=readBlocks();
@@ -3089,8 +3089,8 @@ function staffSync(){
     form(()=>sync(false),"Connecter et synchroniser",field("Mot de passe serveur",visibleSecret(pass))),status);
 }
 views["Personnel en ligne"]=()=>{
-  let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.cloud.v2"))??{}}catch{}
-  if(role!=="Directeur"||!cfg.id||!cfg.binding){show($("p",{textContent:"Configurez d’abord la synchronisation de votre école."}));return}
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem(role==="Directeur"?"edukongo.cloud.v2":"edukongo.staff.cloud"))??{}}catch{}
+  if(!["Directeur","Promoteur"].includes(role)||!cfg.id||!cfg.binding){show($("p",{textContent:"La gestion du personnel en ligne est réservée au promoteur ou au directeur autorisé. Configurez d’abord la synchronisation de l’école."}));return}
   const pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div");
   let token="",busy=false;
   const call=(path,body)=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+path,body);
