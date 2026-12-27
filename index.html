@@ -3529,7 +3529,7 @@ function platformAdmin(container){
     const name=input({type:"text",placeholder:"Nom de la formule",maxLength:100});
     const price=input({type:"number",min:"0",step:"1",value:"0"});
     const period=document.createElement("select");
-    [["monthly","Mensuelle"],["yearly","Annuelle"],["one_time","Paiement unique"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;period.append(o)});
+    [["monthly","Mensuelle"],["quarterly","Trimestrielle"],["yearly","Annuelle"],["one_time","Paiement unique"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;period.append(o)});
     const limit=input({type:"number",min:"0",step:"1",value:"0"});
     const active=document.createElement("input");active.type="checkbox";active.checked=true;
     const save=form(async()=>{
@@ -3542,7 +3542,7 @@ function platformAdmin(container){
       const head=$("div",{className:"admin-school-head"});
       const details=$("div",{});
       details.append($("h4",{textContent:p.name}));
-      details.append($("p",{textContent:p.price+" "+p.currency+" · "+({monthly:"mensuel",yearly:"annuel",one_time:"paiement unique"}[p.billing_period]??p.billing_period)}));
+      details.append($("p",{textContent:p.price+" "+p.currency+" · "+({monthly:"mensuel",quarterly:"trimestriel",yearly:"annuel",one_time:"paiement unique"}[p.billing_period]??p.billing_period)}));
       head.append(details);
       article.append(head);
       article.append($("span",{className:"admin-status-pill "+(p.active?"status-approved":"status-rejected"),textContent:p.active?"Active":"Inactive"}));
