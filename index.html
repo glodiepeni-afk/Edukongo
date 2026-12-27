@@ -881,6 +881,24 @@ body.workspace-open>header,body.workspace-open>nav,body.workspace-open>main>#app
 .secret-field .reveal-secret::before{content:"◉";font-size:1.05rem}
 .secret-field .reveal-secret[aria-pressed="true"]::before{content:"◎"}
 @media(max-width:650px){.route-page .auth-panel form .secret-field{width:100%;max-width:100%}.route-page .auth-panel form .secret-field input{width:100%;min-width:0}}
+
+/* Champs de code : saisie lisible et confortable, notamment sur mobile. */
+.admin-request-card input[maxlength="6"],
+.admin-request-card input[inputmode="numeric"]{
+  box-sizing:border-box!important;width:100%!important;min-height:64px!important;
+  padding:1rem 1.1rem!important;font-size:1.45rem!important;font-weight:750!important;
+  letter-spacing:.22em!important;text-align:center!important;border:2px solid var(--accent)!important;
+  border-radius:12px!important;background:var(--surface)!important;
+}
+.admin-request-card input[maxlength="6"]:focus,
+.admin-request-card input[inputmode="numeric"]:focus{
+  outline:3px solid color-mix(in srgb,var(--accent) 24%,transparent)!important;
+}
+@media(max-width:600px){
+  .admin-request-card input[maxlength="6"],.admin-request-card input[inputmode="numeric"]{
+    min-height:68px!important;font-size:1.6rem!important;letter-spacing:.25em!important;
+  }
+}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 
@@ -2293,7 +2311,7 @@ views.Synchronisation=()=>{
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
   const url=input({type:"url",value:centralCloud()?.url??cfg.url??"",placeholder:"https://projet.supabase.co"}),
     key=input({value:centralCloud()?.key??cfg.key??"",placeholder:"Clé publique du projet"}),
-    mail=input({type:"email",value:cfg.mail??"",autocomplete:"username"}),
+    mail=input({type:"email",autocomplete:"off",placeholder:"Saisissez l’e-mail du directeur"}),
     pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
   let busy=false,session=null;
   try{session=JSON.parse(localStorage.getItem("edukongo.cloud.session")||"null")}catch{session=null}
@@ -2808,7 +2826,7 @@ views["Emploi du temps"]=()=>{
 views["Abonnement"]=()=>{
   if(role!=="Directeur"){show($("p",{textContent:"La gestion de l’abonnement est réservée au directeur de l’établissement."}));return}
   let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.cloud.v2"))??{}}catch{}
-  const status=$("p",{role:"status"}),email=input({type:"email",value:cfg.mail??"",autocomplete:"username"}),
+  const status=$("p",{role:"status"}),email=input({type:"email",autocomplete:"off",placeholder:"Saisissez l’e-mail du directeur"}),
     password=input({type:"password",autocomplete:"current-password"}),
     phone=input({type:"tel",placeholder:"242061234567",inputMode:"numeric",pattern:"242[0-9]{9}"}),
     provider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]);
