@@ -26,6 +26,14 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Exécuter les tests et compiler
         run: npm run build
+      - name: Empêcher toute publication hors de main
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::error::Publication bloquée : cette action ne peut publier que depuis la branche main."
+            echo "Branche reçue : ${GITHUB_REF}. Aucun déploiement n'a été effectué." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: Vérifier la configuration Cloudflare
         shell: bash
         run: |
