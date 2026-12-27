@@ -52,7 +52,7 @@ CREATE TABLE auth.users (
   raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb
 );
 CREATE OR REPLACE FUNCTION public.edukongo_platform_owner_check()
-RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
+RETURNS boolean LANGUAGE sql STABLE AS $ SELECT true $;
 CREATE OR REPLACE FUNCTION public.edukongo_platform_owner_audit_write(text,text,text,jsonb)
 RETURNS void LANGUAGE sql AS $$ SELECT $$;
 CREATE OR REPLACE FUNCTION public.edukongo_school_access_check(p_school uuid)
@@ -103,7 +103,8 @@ INSERT INTO auth.users(id,email,email_confirmed_at) VALUES
 ('00000000-0000-0000-0000-000000000011','teacher@example.test',now()),
 ('00000000-0000-0000-0000-000000000012','teacher2@example.test',now()),
 ('00000000-0000-0000-0000-000000000013','promoter@example.test',now()),
-('00000000-0000-0000-0000-000000000014','proviseur@example.test',now());
+('00000000-0000-0000-0000-000000000014','proviseur@example.test',now()),
+('00000000-0000-0000-0000-000000000015','requester@example.test',now());
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000010',false);
 SELECT public.edukongo_request_school('École Primaire Démo','primaire','Promoteur');
 DO $$
@@ -115,7 +116,28 @@ BEGIN
     RAISE EXCEPTION 'School type and initial leader title were not persisted';
   END IF;
 END
-$$;
+$;
+
+-- Approval must carry the selected cycle and initial leader title into the new school.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000015',false);
+SELECT public.edukongo_request_school('Lycée Démo','lycee','Proviseur');
+DO $
+DECLARE request_id uuid; school_id uuid; school_data jsonb;
+BEGIN
+  SELECT id INTO request_id FROM public.edukongo_school_requests
+  WHERE requester='00000000-0000-0000-0000-000000000015' AND name='Lycée Démo';
+  school_id:=public.edukongo_review_school(request_id,true);
+  SELECT data INTO school_data FROM public.edukongo_schools WHERE id=school_id;
+  IF school_data->>'schoolType'<>'lycee'
+     OR school_data#>>'{schoolProfile,managerTitle}'<>'Proviseur' THEN
+    RAISE EXCEPTION 'School approval did not persist cycle and initial leader title';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.edukongo_school_admins
+    WHERE school_id=school_id AND user_id='00000000-0000-0000-0000-000000000015'
+  ) THEN RAISE EXCEPTION 'Approved school requester was not made initial administrator'; END IF;
+END
+$;
 
 INSERT INTO public.edukongo_school_admins VALUES
 ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010');
