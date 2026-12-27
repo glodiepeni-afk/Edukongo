@@ -239,7 +239,7 @@ BEGIN
 
   result := public.edukongo_staff_write(
     '00000000-0000-0000-0000-000000000001',current_version,
-    '{"grades":[{"sid":"s1","term":"1","subject":"Français","composition":16}]}'::jsonb
+    '{"grades":[{"sid":"s1","term":"1","subject":"Français","composition":16},{"sid":"s1","term":"1","subject":"Mathématiques","composition":18}]}'::jsonb
   );
   IF jsonb_array_length(result#>'{data,grades}')<>2 THEN RAISE EXCEPTION 'Valid assigned grade write did not return both assigned subjects'; END IF;
 
