@@ -2793,21 +2793,49 @@ async function refreshPlatformMaintenance(){
  return platformMaintenance;
 }
 async function refreshSchoolAnnouncements(){
- if(!role)return;
- const cfg=centralCloud();if(!cfg)return;
- try{const rows=await cloudRequest(cfg.url,cfg.key,"","/rest/v1/rpc/edukongo_platform_public_announcements",{p_audience:"all"});
- const messages=Array.isArray(rows)?rows:[],previous=home.querySelector("[data-platform-announcements]");
- if(!messages.length){previous?.remove();return}
- const box=document.createElement("section");box.className="ek-platform-announcements";box.dataset.platformAnnouncements="true";box.setAttribute("aria-label","Messages de l’administration EduKongo");
- box.append($("div",{className:"ek-platform-announcements-head"},$("span",{textContent:"INFORMATIONS DE LA PLATEFORME"}),$("strong",{textContent:"Messages et alertes"})));
- for(const message of messages){
-  const alert=message.is_update_alert===true,article=document.createElement("article");
-  article.className=alert?"ek-platform-update-alert":"";
-  article.append($("span",{className:"ek-platform-message-kind",textContent:alert?"ALERTE DE MISE À JOUR":"INFORMATION"}),$("h3",{textContent:message.title||"Information EduKongo"}),$("p",{textContent:message.body||""}),$("small",{textContent:(message.created_at?new Date(message.created_at).toLocaleString("fr-FR"):"")+(alert&&message.expires_at?" · Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR"):"")}));
-  box.append(article);
- }
- if(previous)previous.replaceWith(box);else home.insertBefore(box,home.firstChild);
- }catch(error){console.warn("Chargement des messages de la plateforme impossible :",error)}
+  if(!role)return;
+  const cfg=centralCloud();if(!cfg)return;
+  try{
+    const rows=await cloudRequest(cfg.url,cfg.key,"","/rest/v1/rpc/edukongo_platform_public_announcements",{p_audience:"all"});
+    const messages=Array.isArray(rows)?rows:[],previous=home.querySelector("[data-platform-announcements]");
+    if(!messages.length){previous?.remove();return}
+    const logoSource=document.querySelector("header .school-logo");
+    const box=document.createElement("section");box.className="ek-platform-announcements";box.dataset.platformAnnouncements="true";box.setAttribute("aria-label","Messages de l’administration EduKongo");
+    box.append($("div",{className:"ek-platform-announcements-head"},$("span",{textContent:"INFORMATIONS DE LA PLATEFORME"}),$("strong",{textContent:"Messages et alertes"})));
+    for(const message of messages){
+      const alert=message.is_update_alert===true,article=document.createElement("article");
+      article.className="ek-platform-message-card"+(alert?" ek-platform-update-alert":"");
+      const identity=document.createElement("div");identity.className="ek-platform-message-identity";
+      if(logoSource){const mark=logoSource.cloneNode(true);mark.classList.add("ek-platform-message-logo");mark.removeAttribute("id");mark.alt="Logo EduKongo";identity.append(mark)}
+      const copy=document.createElement("div");copy.className="ek-platform-message-copy";
+      copy.append($("span",{className:"ek-platform-message-kind",textContent:alert?"ALERTE DE MISE À JOUR":"INFORMATION"}),$("h3",{textContent:message.title||"Information EduKongo"}));
+      identity.append(copy);
+      const action=document.createElement("button");action.type="button";action.className="ek-platform-open-message";action.textContent="Ouvrir le message";
+      action.addEventListener("click",()=>{
+        const viewer=document.createElement("section");viewer.className="ek-message-viewer";viewer.setAttribute("role","dialog");viewer.setAttribute("aria-modal","true");viewer.setAttribute("aria-label",message.title||"Message EduKongo");
+        const panel=document.createElement("div");panel.className="ek-message-viewer-panel";
+        const brand=document.createElement("div");brand.className="ek-message-viewer-brand";
+        if(logoSource){const mark=logoSource.cloneNode(true);mark.classList.add("ek-message-viewer-logo");mark.removeAttribute("id");mark.alt="Logo EduKongo";brand.append(mark)}
+        brand.append($("span",{className:"ek-message-viewer-kicker",textContent:alert?"ALERTE DE MISE À JOUR":"MESSAGE DE LA PLATEFORME"}),$("h2",{textContent:"EduKongo"}),$("p",{textContent:"by Francis Glodi Compagnie"}));
+        const prompt=$("p",{className:"ek-message-viewer-prompt",textContent:"Un message important vous est destiné."});
+        const openButton=document.createElement("button");openButton.type="button";openButton.className="ek-message-viewer-open";openButton.textContent="Ouvrir le message";
+        const content=document.createElement("div");content.className="ek-message-viewer-content";content.hidden=true;
+        content.append($("span",{className:"ek-platform-message-kind",textContent:alert?"ALERTE DE MISE À JOUR":"INFORMATION"}),$("h2",{textContent:message.title||"Information EduKongo"}),$("p",{className:"ek-message-viewer-body",textContent:message.body||""}));
+        const metadata=(message.created_at?new Date(message.created_at).toLocaleString("fr-FR"):"")+(alert&&message.expires_at?" · Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR"):"");
+        if(metadata)content.append($("small",{textContent:metadata}));
+        const close=document.createElement("button");close.type="button";close.className="ek-message-viewer-close";close.textContent="Retour à EduKongo";close.hidden=true;
+        const dismiss=()=>{viewer.remove();action.focus()};
+        close.addEventListener("click",dismiss);
+        viewer.addEventListener("click",e=>{if(e.target===viewer)dismiss()});
+        openButton.addEventListener("click",()=>{viewer.classList.add("is-opened");prompt.hidden=true;openButton.hidden=true;content.hidden=false;close.hidden=false;close.focus()});
+        panel.append(brand,prompt,openButton,content,close);viewer.append(panel);document.body.append(viewer);openButton.focus();
+      });
+      const meta=(message.created_at?new Date(message.created_at).toLocaleString("fr-FR"):"")+(alert&&message.expires_at?" · Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR"):"");
+      article.append(identity,$("p",{className:"ek-platform-message-preview",textContent:message.body||""}),...(meta?[$("small",{textContent:meta})]:[]),action);
+      box.append(article);
+    }
+    if(previous)previous.replaceWith(box);else home.insertBefore(box,home.firstChild);
+  }catch(error){console.warn("Chargement des messages de la plateforme impossible :",error)}
 }
 const cloudAuth=async(h,k,email,password)=>{
   const session=await cloudRequest(h,k,"","/auth/v1/token?grant_type=password",{email,password});
@@ -5079,6 +5107,46 @@ body:has(.ek-maintenance-page){min-height:100vh;background:radial-gradient(ellip
 html.dark-theme .ek-platform-announcements{background:#142338;border-color:#30445d}
 html.dark-theme .ek-platform-announcements :is(strong,h3,p,small,span){color:#eaf1fa!important}
 html.dark-theme .ek-platform-announcements article{background:#0d1b2c;border-color:#40556e}
+</style>
+
+<style id="edukongo-message-announcement-screen-2026">
+.ek-platform-announcements{gap:14px;padding:clamp(14px,2.5vw,22px);border:1px solid #cbdcf0;background:linear-gradient(135deg,#eaf2ff,#fff 58%,#f7faff)}
+.ek-platform-announcements-head{color:#173d70}
+.ek-platform-message-card{position:relative;display:grid;gap:12px;padding:clamp(14px,2.5vw,20px)!important;border:1px solid #c7d8ed!important;border-radius:18px!important;background:radial-gradient(ellipse at 50% 0%,#f1f7ff 0,#fff 68%)!important;box-shadow:0 10px 28px rgba(14,43,80,.09);overflow:hidden}
+.ek-platform-message-card:before{content:"";position:absolute;top:-55px;right:-38px;width:150px;height:150px;border:16px solid #2457a610;border-radius:50%;animation:ek-message-orbit 4s ease-in-out infinite;pointer-events:none}
+.ek-platform-message-identity{position:relative;display:flex;align-items:center;gap:13px;min-width:0}
+.ek-platform-message-logo{width:54px!important;height:54px!important;object-fit:contain;flex:none;animation:ek-message-float 3s ease-in-out infinite}
+.ek-platform-message-copy{min-width:0}.ek-platform-message-copy h3{margin:4px 0 0!important;color:#173d70!important;font-size:1.08rem!important}
+.ek-platform-message-kind{display:inline-flex;color:#b47b1d!important;font-size:.68rem;font-weight:900;letter-spacing:.13em}
+.ek-platform-message-preview{position:relative;margin:0!important;color:#344d6b!important;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ek-platform-message-card small{color:#73849b!important}
+.ek-platform-open-message,.ek-message-viewer-open{justify-self:start;min-height:46px;padding:10px 20px;border:1px solid #d7ad52!important;border-radius:12px;background:linear-gradient(120deg,#f3cf78,#e7b74e)!important;color:#102c50!important;font-weight:850;box-shadow:0 7px 18px #142f501f}
+.ek-platform-open-message:hover,.ek-message-viewer-open:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.ek-platform-update-alert{border-color:#d6b45e!important}
+.ek-message-viewer{position:fixed;inset:0;z-index:100100;display:grid;place-items:center;padding:clamp(12px,3vw,32px);overflow:auto;background:radial-gradient(ellipse at 50% 35%,#326ca7 0,#173966 50%,#081b35 100%);color:#fff}
+.ek-message-viewer:before,.ek-message-viewer:after{content:"";position:fixed;width:min(65vw,560px);aspect-ratio:1;border:1px solid #ffffff20;border-radius:50%;pointer-events:none;animation:ek-message-orbit 5s ease-in-out infinite}
+.ek-message-viewer:after{width:min(78vw,680px);animation-delay:-2.5s}
+.ek-message-viewer-panel{position:relative;z-index:1;display:grid;justify-items:center;gap:18px;width:min(100%,720px);max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(24px,5vw,52px);border:1px solid #ffffff35;border-radius:28px;background:linear-gradient(145deg,#ffffff1c,#ffffff0a);box-shadow:0 25px 80px #020d2570;text-align:center;backdrop-filter:blur(12px)}
+.ek-message-viewer-brand{display:grid;justify-items:center;gap:8px}
+.ek-message-viewer-logo{width:clamp(90px,16vw,140px)!important;height:auto!important;object-fit:contain;filter:drop-shadow(0 14px 28px #06162fbb);animation:ek-message-float 2.8s ease-in-out infinite}
+.ek-message-viewer-kicker{color:#f5d58a;font-size:.72rem;font-weight:850;letter-spacing:.16em}
+.ek-message-viewer-brand h2{margin:0;color:#fff;font-size:clamp(2rem,6vw,3.4rem);letter-spacing:-.05em}
+.ek-message-viewer-brand p{margin:0;color:#f5d58a;font-weight:750}
+.ek-message-viewer-prompt{margin:8px 0 0;color:#e1edfb;font-size:1.08rem}
+.ek-message-viewer-content{width:100%;padding:clamp(16px,3vw,26px);border:1px solid #ffffff35;border-radius:18px;background:#071b35a8;text-align:left;animation:ek-message-open .45s ease both}
+.ek-message-viewer-content h2{margin:8px 0 12px;color:#fff;font-size:clamp(1.35rem,3vw,2rem)}
+.ek-message-viewer-body{margin:0;color:#f0f5fc;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.ek-message-viewer-content small{display:block;margin-top:16px;color:#d1def0}
+.ek-message-viewer-close{min-height:44px;padding:9px 18px;border:1px solid #ffffff55;border-radius:11px;background:#ffffff12;color:#fff;font-weight:750}
+.ek-message-viewer.is-opened:before,.ek-message-viewer.is-opened:after,.ek-message-viewer.is-opened .ek-message-viewer-logo{animation-play-state:paused}
+@keyframes ek-message-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes ek-message-orbit{0%,100%{transform:scale(.96);opacity:.55}50%{transform:scale(1.04);opacity:1}}
+@keyframes ek-message-open{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.ek-platform-message-logo{width:46px!important;height:46px!important}.ek-message-viewer-panel{border-radius:20px;padding:24px 16px}.ek-message-viewer{padding:10px}}
+@media(prefers-reduced-motion:reduce){.ek-platform-message-card:before,.ek-platform-message-logo,.ek-message-viewer:before,.ek-message-viewer:after,.ek-message-viewer-logo{animation:none!important}}
+html.dark-theme .ek-platform-announcements{background:linear-gradient(135deg,#142d4b,#102238)!important;border-color:#40556e!important}
+html.dark-theme .ek-platform-message-card{background:radial-gradient(ellipse at 50% 0%,#1d3858,#142338 70%)!important;border-color:#40556e!important}
+html.dark-theme .ek-platform-message-copy h3,html.dark-theme .ek-platform-message-preview,html.dark-theme .ek-platform-message-card small{color:#eaf1fa!important}
 </style>
 </body>
 </html>
