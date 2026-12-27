@@ -184,6 +184,9 @@ begin
 end
 $function$;
 
+revoke all on function public.edukongo_manual_payment_create(uuid,text,text,text,text,text,integer,integer) from public, anon;
+grant execute on function public.edukongo_manual_payment_create(uuid,text,text,text,text,text,integer,integer) to authenticated;
+
 -- Legacy 6-argument RPC: new default quarterly price.
 create or replace function public.edukongo_manual_payment_create(
   p_school_id uuid, p_email text, p_phone text, p_provider text,
