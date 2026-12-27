@@ -164,7 +164,7 @@ $;
 DO $
 DECLARE snapshot jsonb;
 BEGIN
-  SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000012',false) INTO snapshot;
+  PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000012',false);
   snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
   IF jsonb_array_length(snapshot#>'{data,students}')<>0 THEN
     RAISE EXCEPTION 'Teacher without assignments must not see students';
