@@ -3709,6 +3709,7 @@ function renderSidebar(accountRole){
 }
 function enter(account){
   closeAuth();document.body.classList.add("authenticated");current=account;role=account.role;
+  void refreshSchoolAnnouncements();
   document.getElementById("session").textContent=account.prenom+" "+account.nom+" · "+role+" · "+schoolName();
   renderSidebar(role);
   let pending=pendingWorkspace;try{pending=pending||sessionStorage.getItem(pendingKey)}catch{}
