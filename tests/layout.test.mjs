@@ -57,3 +57,42 @@ test("les formulaires et tableaux restent utilisables sur petit écran sans agra
   assert.match(mobile,/table\{min-width:560px\}/);
   assert.match(mobile,/@media\(prefers-reduced-motion:reduce\)/);
 });
+
+test("le formulaire d’assistance prépare un message et demande le consentement",()=>{
+  assert.match(html,/\["assistance","Assistance"/);
+  assert.match(html,/Nom et prénom/);
+  assert.match(html,/Description détaillée/);
+  assert.match(html,/Étapes pour reproduire/);
+  assert.match(html,/Photo ou capture d’écran/);
+  assert.match(html,/J’accepte de transmettre les coordonnées/);
+  assert.match(html,/wa\.me\/242065060611/);
+  assert.match(html,/mailto:glodiepeni@gmail\.com/);
+  assert.match(html,/N’indiquez jamais de mot de passe/);
+});
+test("le formulaire explique la limite de transmission des captures",()=>{
+  assert.match(html,/joignez la capture avant l’envoi/);
+  assert.match(html,/Ajoutez la capture en pièce jointe avant l’envoi/);
+});
+
+test("la page Entreprise présente le logo et les informations validées",()=>{
+  assert.match(html,/assets\/brand\/francis-glodi-compagnie\.webp/);
+  assert.match(html,/Logo de Francis Glodi compagnie/);
+  assert.match(html,/Francis Glodi compagnie/);
+  assert.match(html,/créée le 28 novembre 2026/);
+  assert.match(html,/Francis Cherel Glodi/);
+  assert.match(html,/33 rue des Chants, quartier Nkombo, Brazzaville, République du Congo/);
+  assert.match(html,/wa\.me\/242065060611/);
+  assert.match(html,/mailto:glodiepeni@gmail\.com/);
+});
+test("le logo de l’entreprise reste absent de l’écran de démarrage",()=>{
+  const intro=html.match(/<div id="app-intro"[\s\S]*?<\/div>/)?.[0]||"";
+  assert.doesNotMatch(intro,/francis-glodi-compagnie\.webp/);
+});
+
+test("la page Entreprise et les mentions À propos sont actualisées",()=>{
+  assert.match(html,/Version 1\.1 · Mise à jour : 28 décembre 2026/);
+  assert.match(html,/créée le 28 novembre 2026/);
+  assert.match(html,/Les informations d’immatriculation et le statut juridique ne sont pas renseignés/);
+  assert.match(html,/Comment contacter l’assistance EduKongo/);
+  assert.match(html,/Les captures d’écran sont-elles envoyées automatiquement/);
+});

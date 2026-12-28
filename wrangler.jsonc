@@ -4,6 +4,5 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "none"
-  },
-  "previews": {}
+  }
 }
