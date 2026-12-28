@@ -1605,6 +1605,72 @@ html.dark-theme .owner-section-tile :is(strong,.owner-section-description){color
 .platform-admin-dashboard .owner-page-title h2{color:#17243a!important}
 @media(prefers-color-scheme:dark){.platform-admin-dashboard{color-scheme:light;background:#fff!important;color:#17243a!important}}
 </style>
+
+<style id="edukongo-mobile-workspace-navigation-2026-12-28">
+/* Navigation mobile : menu vertical regroupé, fenêtres lisibles et commandes tactiles. */
+@media (max-width:850px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  header{position:sticky;top:0;z-index:40;min-height:64px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;gap:8px}
+  .brand{min-width:0;gap:8px}.brand h1{font-size:1.05rem;white-space:nowrap}
+  .header-tools{flex:none}
+  .sidebar-toggle{min-width:48px;min-height:48px;justify-content:center}
+  #nav:not([hidden]){
+    position:fixed;z-index:60;top:calc(64px + env(safe-area-inset-top));left:8px;right:8px;
+    width:auto;max-height:calc(100dvh - 76px - env(safe-area-inset-top));
+    overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+    display:flex;flex-direction:column;align-items:stretch;gap:9px;
+    padding:12px;background:#fff;border:1px solid #dce5ef;border-radius:16px;
+    box-shadow:0 18px 48px rgba(20,45,75,.2);white-space:normal
+  }
+  #nav .sidebar-home,#nav .sidebar-logout{width:100%;min-height:48px;justify-content:flex-start}
+  #nav .sidebar-group{width:100%;flex:none;border-radius:12px}
+  #nav .sidebar-group-title{min-height:52px;padding:11px 13px;font-size:.92rem}
+  #nav .sidebar-group-links{gap:5px;padding:4px 8px 9px}
+  #nav .sidebar-group-links a,#nav a,#nav button{min-height:48px;width:100%;padding:11px 12px;white-space:normal}
+  #nav .sidebar-logout{margin-top:4px!important;border-top:1px solid #e4ebf3!important;padding-top:10px!important}
+  main{width:100%;min-width:0;padding:12px}
+  #win{width:100%;min-width:0}
+  .workspace-open #win .workspace-bar{top:0;min-height:58px;gap:8px;padding:10px 12px}
+  .workspace-open #win .workspace-bar h2{font-size:1rem}
+  .workspace-open #win .workspace-close{min-height:44px;padding:8px 10px;white-space:nowrap}
+  .workspace-open #main{padding:0;min-width:0}
+  .workspace-open .module-page{min-width:0}
+  .workspace-open .module-content{min-width:0;padding:12px;margin-top:10px;border-radius:12px}
+  .workspace-category .workspace-launch-grid{grid-template-columns:minmax(0,1fr);padding:10px}
+  .workspace-category-summary{min-height:64px;padding:11px 12px}
+  .workspace-category .workspace-launch-card{min-height:68px;grid-template-columns:40px minmax(0,1fr) 16px;padding:10px}
+  form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px}
+  form>label,label{min-width:0;max-width:100%}
+  input,select,textarea{width:100%;min-width:0;min-height:48px;font-size:16px}
+  input[type=checkbox]{width:24px;min-height:24px}
+  button{min-height:48px}
+  .wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+  table{min-width:560px}
+  .official-document,.platform-admin-dashboard{max-width:100%;min-width:0}
+}
+@media(max-width:520px){
+  header{min-height:60px}
+  .brandmark{width:36px;height:36px}
+  .brand h1{font-size:.98rem}
+  .brand .sub{display:none}
+  .header-tools{gap:4px}
+  main{padding:9px}
+  .workspace-open main{padding:9px}
+  .workspace-open #win .workspace-bar{padding:9px}
+  .workspace-open #win .workspace-close{font-size:.76rem}
+  .module-hero{padding:13px!important}
+  .module-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .workspace-category .workspace-launch-card{grid-template-columns:36px minmax(0,1fr) 14px;gap:9px}
+  .workspace-category .tile-icon{width:36px;height:36px}
+  .official-document{padding:12px}
+  .document-info-grid{grid-template-columns:minmax(0,1fr)}
+  .admin-school-list,.admin-request-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  #nav,.sidebar-group-title,.workspace-category-chevron{scroll-behavior:auto!important;transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
