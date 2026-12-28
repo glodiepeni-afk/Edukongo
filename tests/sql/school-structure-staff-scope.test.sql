@@ -8,13 +8,13 @@ BEGIN
 END
 $$;
 CREATE OR REPLACE FUNCTION auth.uid()
-RETURNS uuid LANGUAGE sql STABLE AS $
+RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid
-$;
+$$;
 CREATE OR REPLACE FUNCTION auth.jwt()
-RETURNS jsonb LANGUAGE sql STABLE AS $
+RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
-$;
+$$;
 
 CREATE TABLE public.edukongo_schools (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
