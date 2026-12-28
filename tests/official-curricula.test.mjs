@@ -14,7 +14,7 @@ test("le catalogue distingue le Congo-Brazzaville, la RDC et le Cameroun", () =>
 test("le référentiel congolais ne présente pas trois matières comme une liste exhaustive", () => {
   assert.match(app, /Arrêté n°10161 MEPPSA-CAB du 22 août 2022/);
   assert.match(app, /Cette source ne constitue pas une liste exhaustive de toutes les matières du Congo/);
-  assert.match(app, /classes:\["CP1","CP2"\]/);
+  assert.match(app, /classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
   assert.match(app, /classes:\["6e","5e","4e","3e"\]/);
 });
 
