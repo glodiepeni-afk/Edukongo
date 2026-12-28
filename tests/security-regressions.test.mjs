@@ -105,6 +105,18 @@ test("la connexion propriétaire ne révèle aucun identifiant et exige le secon
   assert.ok(admin.includes("ownerEmailForRedaction=\"\""));
 });
 
+test("l’annulation de l’enrôlement TOTP supprime le facteur non vérifié et ferme la session", () => {
+  const adminStart = app.indexOf("function platformAdmin(container)");
+  const adminEnd = app.indexOf("const launcherArt=", adminStart);
+  const admin = app.slice(adminStart, adminEnd);
+  assert.match(app, /method=body===undefined\?"GET":"POST"/);
+  assert.match(admin, /authApi=\(accessToken,path,body,method\)=>cloudRequest/);
+  assert.match(admin, /Annuler la configuration/);
+  assert.match(admin, /\/factors\/"\+encodeURIComponent\(factorId\),undefined,"DELETE"/);
+  assert.match(admin, /await authApi\(activeToken,"\/logout",\{\}\)/);
+  assert.match(admin, /const failedToken=token;token="";ownerEmailForRedaction=""/);
+});
+
 const ownerMfaPatch = readFileSync(new URL("../supabase/patches/20261228_owner_mfa_enforcement_proposal.sql", import.meta.url), "utf8");
 test("les RPC propriétaire exigent un compte autorisé confirmé et une session AAL2", () => {
   assert.ok(ownerMfaPatch.includes("auth.jwt()->>'aal'"));
