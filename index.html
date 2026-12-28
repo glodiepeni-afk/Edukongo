@@ -2493,7 +2493,24 @@ function classesWorkspace(){
 const views={"Élèves":students,"Présences":attendance,"Notes":grades,"Bulletins":reports,"Frais":fees,"Incidents":incidents,"Calendrier et examens":calendar,"Identité de l’école":schoolIdentity,"Sauvegarde":backup,"Classes":classesWorkspace};
 const PRIMARY_SUBJECTS=["Français","Mathématiques","Éveil scientifique","Histoire-Géographie","Éducation civique et morale","EPS","Éducation artistique"];
 const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SVT","Sciences physiques","Éducation civique","EPS"];
-const subjectsOf=c=>db.subjects?.[c]??db.subjects?.[baseClassLevel(c)]??(PRIMARY_LEVELS.includes(baseClassLevel(c))?PRIMARY_SUBJECTS:(["6e","5e","4e","3e"].includes(baseClassLevel(c))?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]));
+// Référentiels nationaux documentés. Les listes sont volontairement limitées
+// aux disciplines et classes couvertes par les sources citées dans le dossier.
+const OFFICIAL_CURRICULA={
+  CG:{name:"République du Congo",version:"2026-12-28.1",source:"https://www.lesdepechesdebrazzaville.fr/_zbhfiles/download.php?doc=20220915_DBZ_DBZ_ALL.pdf#page=6",sourceLabel:"Arrêté n°10161 MEPPSA-CAB du 22 août 2022",scope:"Disciplines révisées explicitement approuvées : français, mathématiques et sciences (SVT). CP1-CP2 et 6e-5e ; extension annoncée aux classes 4e-3e en 2023-2024. Cette source ne constitue pas une liste exhaustive de toutes les matières du Congo.",tracks:{general:{primaire:{subjects:["Français","Mathématiques","Sciences de la vie et de la Terre (SVT)"],classes:["CP1","CP2"]},college:{subjects:["Français","Mathématiques","Sciences de la vie et de la Terre (SVT)"],classes:["6e","5e","4e","3e"]}}}},
+  CD:{name:"République démocratique du Congo",version:"2026-12-28.1",source:"https://edu-nc.gouv.cd/programmes-nationaux",sourceLabel:"Ministère de l’Éducation nationale et Nouvelle Citoyenneté — Programmes nationaux",scope:"Référentiel ministériel par niveau ; les humanités générales, options et humanités techniques ont des programmes propres. Vérifier l’option et le document de la classe avant validation.",tracks:{general:{primaire:{subjects:["Français","Mathématiques","Éveil (sciences, histoire et géographie)","Langues nationales","Éducation civique et morale","Éducation physique et sportive","Arts plastiques et musique"]},college:{subjects:["Français","Mathématiques","Sciences de la vie et de la Terre","Sciences physiques et technologie","Technologies de l’information et de la communication (TIC)","Histoire","Géographie","Éducation civique et morale","Anglais","Langues nationales"]},lycee:{subjects:["Français","Mathématiques","Physique","Chimie","Biologie","Histoire","Géographie","Éducation civique et morale","Anglais","Philosophie","Économie"]}}}},
+  CM:{name:"République du Cameroun",version:"2026-12-28.1",source:"https://files.minesec.gov.cm/2g/HISTOIRE_6e_5e_ESG.pdf",sourceLabel:"MINESEC — Programmes d’études du premier cycle secondaire général (6e-5e)",scope:"Référentiel officiel du premier cycle secondaire général. Le Cameroun a des sous-systèmes francophone et anglophone ; les matières et appellations du primaire ne doivent pas être fusionnées.",tracks:{general:{college:{subjects:["Français","Anglais","Langues vivantes II","Langues anciennes","Littérature (français et anglais)","Mathématiques","Sciences (physique, chimie, technologie, SVT)","Informatique","Histoire","Géographie","Éducation à la citoyenneté","Éducation physique et sportive","Travail manuel","Langues nationales","Cultures nationales","Arts"],classes:["6e","5e"]}}}}
+};
+const curriculumFor=(country,track,cycle)=>OFFICIAL_CURRICULA[country]?.tracks?.[track]?.[cycle]||null;
+const configuredCurriculumSubjects=(cls)=>{
+  const level=baseClassLevel(cls),setup=db.academic_setup||db.academicSetup||{},country=setup.country_code||db.country_code||"";
+  const track=setup.general?.[PRIMARY_LEVELS.includes(level)?"primaire":(["6e","5e","4e","3e"].includes(level)?"college":"lycee")];
+  const cycle=PRIMARY_LEVELS.includes(level)?"primaire":(["6e","5e","4e","3e"].includes(level)?"college":"lycee");
+  const entry=curriculumFor(country,"general",cycle);
+  if(!entry||!track||!String(track.subjects||"").trim())return null;
+  if(entry.classes&&!entry.classes.includes(level))return null;
+  return String(track.subjects).split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean);
+};
+const subjectsOf=c=>db.subjects?.[c]??db.subjects?.[baseClassLevel(c)]??configuredCurriculumSubjects(c)??(PRIMARY_LEVELS.includes(baseClassLevel(c))?PRIMARY_SUBJECTS:(["6e","5e","4e","3e"].includes(baseClassLevel(c))?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]));
 function subjectWindow(cls,subject){
    const term=termSelect(),date=input({type:"date",value:today()}),coef=input({type:"number",min:1,max:10,value:1}),body=$("div");
    const dlg=$("dialog",{className:"matiere"}),list=inClass(cls),key=()=>[date.value,cls,subject].join("|");
@@ -3970,8 +3987,10 @@ function schoolEnrollment(container){
   const rpc=(token,name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
   let busy=false,token="",mode="signup",requests=[],step=0;
   let schoolName="",managerTitle="Directeur",educationSector="general";
+  let educationCountry="CG";
   let generalCycles=["college"],technicalCycles=[];
   let academicSetup={general:{},technical:{}};
+  const countryOptions=[["CG","République du Congo"],["CD","République démocratique du Congo"],["CM","Cameroun"]];
   const sectorLabels={general:"Enseignement général",technical:"Technique et professionnel",mixed:"Établissement mixte"};
   const cycleLabels={primaire:"Primaire",college:"Collège",lycee:"Lycée"};
   const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
@@ -3980,7 +3999,21 @@ function schoolEnrollment(container){
     ...(educationSector!=="general"?technicalCycles.map(c=>({track:"technical",cycle:c})):[])
   ];
   const currentPageIndex=()=>step-3;
-  const ensureSetup=()=>{academicSetup.general=academicSetup.general||{};academicSetup.technical=academicSetup.technical||{};for(const p of selectedPages())academicSetup[p.track][p.cycle]=academicSetup[p.track][p.cycle]||{classes:"",subjects:"",streams:"",workshops:"",practicals:""}};
+  const ensureSetup=()=>{
+    academicSetup.general=academicSetup.general||{};academicSetup.technical=academicSetup.technical||{};
+    academicSetup.country_code=educationCountry;academicSetup.catalog_version="2026-12-28.1";
+    academicSetup.catalog_defaults=academicSetup.catalog_defaults||{};
+    for(const p of selectedPages()){
+      const config=academicSetup[p.track][p.cycle]=academicSetup[p.track][p.cycle]||{classes:"",subjects:"",streams:"",workshops:"",practicals:""};
+      if(p.track==="general"){
+        const entry=curriculumFor(educationCountry,"general",p.cycle);
+        const next=(entry?.subjects||[]).join(", ");
+        const previous=academicSetup.catalog_defaults[p.cycle]||"";
+        if(!String(config.subjects||"").trim()||config.subjects===previous)config.subjects=next;
+        academicSetup.catalog_defaults[p.cycle]=next;
+      }
+    }
+  };
   const renderRequests=()=>{
     const items=requests.map(r=>{
       const sector=sectorLabels[r.education_sector]||"Ancien dossier — secteur non renseigné";
@@ -4027,9 +4060,13 @@ function schoolEnrollment(container){
       const name=input({minLength:3,maxLength:120,autocomplete:"organization",defaultValue:schoolName,placeholder:"Ex. : Établissement Les Pionniers"});
       const title=select([["Promoteur","Promoteur"],["Directeur","Directeur"],["Proviseur","Proviseur"]]);
       title.value=managerTitle;
+      const country=select(countryOptions);
+      country.value=educationCountry;
+      country.addEventListener("change",()=>{educationCountry=country.value;ensureSetup();renderWizard()});
       name.addEventListener("input",()=>schoolName=name.value);
       title.addEventListener("change",()=>managerTitle=title.value);
-      const content=$("div",{className:"enrollment-wizard-fields"},field("Nom officiel de l’établissement",name),field("Fonction du responsable",title));
+      const content=$("div",{className:"enrollment-wizard-fields"},field("Pays / référentiel scolaire",country),field("Nom officiel de l’établissement",name),field("Fonction du responsable",title),
+        $("p",{className:"form-hint",textContent:"Les matières proposées proviennent des référentiels nationaux disponibles. Les listes partielles ou dépendantes de la classe sont signalées ; le responsable doit les vérifier et peut les adapter."}));
       area.replaceChildren(pageFrame("1. Identité de l’établissement","Indiquez le nom officiel et la fonction de la personne responsable.",content),nav(),renderRequests());
       return;
     }
@@ -4076,7 +4113,10 @@ function schoolEnrollment(container){
       const fields=$("div",{className:"enrollment-wizard-fields"});
       fields.append(textAreaField("Classes ou niveaux ouverts",config.classes,v=>config.classes=v,"Ex. : 6e, 5e, 4e, 3e"));
       if(page.track==="general"){
-        fields.append(textAreaField("Matières enseignées",config.subjects,v=>config.subjects=v,"Ex. : français, mathématiques, histoire-géographie"));
+        const curriculum=curriculumFor(educationCountry,"general",page.cycle);
+        fields.append(textAreaField("Matières enseignées",config.subjects,v=>config.subjects=v,"Séparez les matières par des virgules"));
+        if(curriculum)fields.append($("p",{className:"form-hint",textContent:"Référentiel : "+OFFICIAL_CURRICULA[educationCountry].sourceLabel+". "+OFFICIAL_CURRICULA[educationCountry].scope}));
+        else fields.append($("p",{className:"form-hint",textContent:"Aucune liste officielle suffisamment précise n’est intégrée pour ce cycle dans le référentiel sélectionné. Saisissez les matières selon le programme et les textes de votre pays."}));
       }else{
         fields.append(textAreaField("Filières, séries ou spécialités",config.streams,v=>config.streams=v,"Précisez les filières réellement enseignées"));
         fields.append(textAreaField("Ateliers et équipements pédagogiques",config.workshops,v=>config.workshops=v,"Ex. : atelier mécanique, laboratoire, informatique"));
