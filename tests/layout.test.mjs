@@ -37,6 +37,7 @@ test("les correctifs mobiles préservent les zones tactiles et les tableaux déf
   assert.match(css,/@media\(max-width:760px\)/);
   assert.match(css,/env\(safe-area-inset-bottom\)/);
   assert.match(css,/-webkit-overflow-scrolling:touch/);
+  assert.match(css,/#win \.wrap table\{min-width:600px\}/);
   assert.match(css,/font-size:16px!important/);
   assert.match(css,/prefers-reduced-motion:reduce/);
 });
