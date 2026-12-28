@@ -1,6 +1,6 @@
 // EduKongo PWA — cache versionné et mises à jour automatiques.
-const CACHE = "edukongo-pwa-v30";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/edukongo-icon.svg"];
+const CACHE = "edukongo-pwa-v31";
+const APP_SHELL = ["/", "/guide-utilisation.html", "/manifest.webmanifest", "/icons/edukongo-icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -52,9 +52,9 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => {
       try {
         const response = await fetch(request, { cache: "no-store" });
-        if (response.ok) await (await caches.open(CACHE)).put("/", response.clone());
+        if (response.ok) await (await caches.open(CACHE)).put(request, response.clone());
         return response;
-      } catch { return (await caches.match("/")) || Response.error(); }
+      } catch { return (await caches.match(request)) || (await caches.match("/")) || Response.error(); }
     })());
     return;
   }
