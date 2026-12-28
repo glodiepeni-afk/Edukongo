@@ -4882,12 +4882,22 @@ function studentPortal(){
   };
   const renderParentChooser=()=>{
     const chooser=$("section",{className:"notice"});
+    const available=parentChildren.filter(child=>child.access_allowed!==false&&!child.no_link);
     chooser.append($("h3",{textContent:"Choisir un enfant"}));
-    chooser.append($("p",{textContent:"Votre compte est associé à "+parentChildren.length+" enfant(s). Sélectionnez le dossier à consulter."}));
+    chooser.append($("p",{textContent:available.length
+      ?"Votre compte peut consulter "+available.length+" dossier(s) associé(s). Sélectionnez un enfant."
+      :"Votre compte parent est reconnu, mais aucun dossier n’est actuellement consultable."}));
     for(const child of parentChildren){
+      if(child.no_link||child.access_allowed===false){
+        chooser.append($("article",{className:"family-block"},
+          $("strong",{textContent:child.no_link?"Aucun enfant associé":"Accès à l’établissement indisponible"}),
+          $("p",{textContent:child.access_message||"Contactez l’établissement pour vérifier les droits d’accès."})
+        ));
+        continue;
+      }
       const pupil=child.student??{};
       chooser.append(btn(String(pupil.name??pupil.nom??"Élève")+" · "+String(pupil.cls??"Classe non précisée")+" · "+String(child.school??"Établissement"),
-        async()=>{selectedChild=child;await loadParentChild() },"parent-child-choice"));
+        async()=>{selectedChild=child;await loadParentChild()},"parent-child-choice"));
     }
     result.replaceChildren(chooser);
     status.textContent="Bienvenue dans votre espace parent.";
@@ -4902,7 +4912,7 @@ function studentPortal(){
     }
   };
   const loadParentChild=async()=>{
-    if(!session?.access_token||!selectedChild)throw Error("Sélectionnez un enfant.");
+    if(!session?.access_token||!selectedChild||selectedChild.access_allowed===false)throw Error("Sélectionnez un dossier accessible.");
     const data=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_parent_dossier",
       {p_school_id:selectedChild.school_id,p_student_id:selectedChild.student_id,p_term:term.value||null});
     renderBulletin(data);

@@ -4,6 +4,19 @@ on:
   push:
     branches:
       - "audit/**"
+      - "fix/**"
+      - "feature/**"
+    paths:
+      - "tests/sql/parent-dossier-fee-guard.test.sql"
+      - "supabase/patches/20261227_parent_dossier_fee_guard_proposal.sql"
+      - "supabase/patches/20261228_parent_portal_read_receipts_proposal.sql"
+      - ".github/workflows/audit-postgres-parent-dossier.yml"
+  pull_request:
+    paths:
+      - "tests/sql/parent-dossier-fee-guard.test.sql"
+      - "supabase/patches/20261227_parent_dossier_fee_guard_proposal.sql"
+      - "supabase/patches/20261228_parent_portal_read_receipts_proposal.sql"
+      - ".github/workflows/audit-postgres-parent-dossier.yml"
 
 permissions:
   contents: read
@@ -30,7 +43,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - name: Test parent dossier fee guard in disposable PostgreSQL
+      - name: Test parent dossier and per-recipient read receipts in disposable PostgreSQL
         env:
           PGPASSWORD: postgres
         run: |
