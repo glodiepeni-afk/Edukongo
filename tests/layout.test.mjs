@@ -37,7 +37,7 @@ test("les classes africaines peuvent inclure groupes, séries et options",()=>{
   assert.ok(html.includes('className=[cls.value.trim(),group.value.trim()].filter(Boolean).join(" ")'));
   assert.ok(html.includes('db.subjects?.[baseClassLevel(c)]'));
   assert.ok(html.includes('LEVELS.indexOf(baseClassLevel(a))'));
-  assert.ok(html.includes(String.raw`split(/\s+/)[0]`));
+  assert.ok(html.includes(String.raw`split(/\\s+/)[0]`));
 });
 
 test("la navigation mobile est compacte, fermée par défaut et se referme après ouverture d’un module",()=>{
@@ -95,4 +95,9 @@ test("la page Entreprise et les mentions À propos sont actualisées",()=>{
   assert.match(html,/Les informations d’immatriculation et le statut juridique ne sont pas renseignés/);
   assert.match(html,/Comment contacter l’assistance EduKongo/);
   assert.match(html,/Les captures d’écran sont-elles envoyées automatiquement/);
+});
+
+test("les informations de contact publiques ne révèlent pas d’adresse résidentielle précise",()=>{
+  assert.match(html,/Brazzaville, République du Congo/);
+  assert.doesNotMatch(html,/33 rue des chants Nkombo/i);
 });
