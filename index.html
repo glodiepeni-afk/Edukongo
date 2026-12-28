@@ -1768,6 +1768,10 @@ const byId=id=>db.students.find(s=>s.id===id);
 const PRIMARY_LEVELS=["CP1","CP2","CE1","CE2","CM1","CM2"];
 const COLLEGE_LEVELS=["6e","5e","4e","3e"],LYCEE_LEVELS=["2nde","1re","Terminale"];
 const LEVELS=[...PRIMARY_LEVELS,...COLLEGE_LEVELS,...LYCEE_LEVELS];
+const academicConfig=()=>{const c=db.schoolProfile?.academicConfig??{},type=["Trimestre","Semestre","Séquence","Période"].includes(c.periodType)?c.periodType:"Trimestre",defaults={Trimestre:3,Semestre:2,Séquence:6,Période:3},count=Math.max(1,Math.min(12,Number(c.periodCount)||defaults[type]));return{country:String(c.country||"République du Congo"),periodType:type,periodCount:count,schoolYearStartMonth:Math.max(1,Math.min(12,Number(c.schoolYearStartMonth)||9))}};
+const academicYear=()=>{const c=academicConfig(),now=new Date(),year=now.getFullYear()-(now.getMonth()+1<c.schoolYearStartMonth?1:0);return year+" – "+(year+1)};
+const termLabel=value=>academicConfig().periodType+" "+value;
+const termOptions=(includeAll=false)=>[...(includeAll?[["","Toutes les périodes"]]:[]),...Array.from({length:academicConfig().periodCount},(_,i)=>[String(i+1),termLabel(i+1)])];
 const schoolLevels=()=>{
   const type=String(db.schoolType??"complexe");
   if(type==="primaire")return PRIMARY_LEVELS;
@@ -1782,7 +1786,7 @@ const inClass=c=>db.students.filter(s=>s.cls===c).sort((a,b)=>a.name.localeCompa
 let selectedClassFocus=null;
 const consumeClassFocus=()=>{const value=selectedClassFocus;selectedClassFocus=null;return value};
 const classSelect=()=>{const available=classes(),el=select(available.map(c=>[c,c])),preferred=consumeClassFocus();el.value=available.includes(preferred)?preferred:(available.find(c=>inClass(c).length)??available[0]);return el};
-const termSelect=()=>select([["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]);
+const termSelect=()=>select(termOptions());
 const needStudents=()=>db.students.length?false:(show($("p",{textContent:"Inscrivez d’abord un élève dans l’onglet Élèves."})),true);
 const subjectResult=g=>{const marks=Array.isArray(g.devoirs)?g.devoirs.slice(0,3):null;const complete=marks&&marks.length===3&&marks.every(v=>v!==""&&v!==null&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=20)&&g.composition!==""&&g.composition!==null&&Number.isFinite(Number(g.composition))&&Number(g.composition)>=0&&Number(g.composition)<=20;return complete?(marks.reduce((a,v)=>a+Number(v),0)+Number(g.composition))/4:(g.note!==undefined&&Number.isFinite(Number(g.note))?Number(g.note):null)};
  const average=(sid,term)=>{const valid=db.grades.filter(x=>x.sid===sid&&x.term===term).map(x=>({result:subjectResult(x),coef:Number(x.coef)||1})).filter(x=>x.result!==null),w=valid.reduce((a,x)=>a+x.coef,0);return w?valid.reduce((a,x)=>a+x.result*x.coef,0)/w:null};
@@ -1963,16 +1967,24 @@ function openStudentDossier(id,back="Incidents"){
   parts.push(btn("Imprimer le dossier",()=>print(),"primary"));
   show(...parts);window.scrollTo(0,0);
 }function schoolIdentity(){
+  const cfg=academicConfig(),country=input({value:cfg.country,placeholder:"Ex. République du Congo"}),
+    periodType=select([["Trimestre","Trimestres"],["Semestre","Semestres"],["Séquence","Séquences"],["Période","Périodes personnalisées"]]),
+    periodCount=input({type:"number",min:1,max:12,value:cfg.periodCount}),
+    schoolYearStartMonth=select([["1","Janvier"],["2","Février"],["3","Mars"],["4","Avril"],["5","Mai"],["6","Juin"],["7","Juillet"],["8","Août"],["9","Septembre"],["10","Octobre"],["11","Novembre"],["12","Décembre"]]);
   const name=input({value:db.school??""}),slogan=input({value:db.schoolProfile?.slogan??""}),
     motto=input({value:db.schoolProfile?.motto??""}),managerTitle=select([["Directeur","Directeur"],["Proviseur","Proviseur"],["Promoteur","Promoteur"]]),address=input({value:db.schoolProfile?.address??""}),
     phone=input({value:db.schoolProfile?.phone??""}),email=input({type:"email",value:db.schoolProfile?.email??""}),
     color=input({type:"color",value:/^#[0-9a-f]{6}$/i.test(db.schoolProfile?.accentColor??"")?db.schoolProfile.accentColor:"#2254a5"}),
     logo=input({type:"file",accept:"image/png,image/jpeg,image/webp"}),preview=$("div");
   managerTitle.value=["Directeur","Proviseur","Promoteur"].includes(db.schoolProfile?.managerTitle)?db.schoolProfile.managerTitle:"Directeur";
+  periodType.value=cfg.periodType;schoolYearStartMonth.value=String(cfg.schoolYearStartMonth);
+  periodType.onchange=()=>{periodCount.value=String(({Trimestre:3,Semestre:2,Séquence:6,Période:3})[periodType.value]||3)};
   const draw=()=>preview.replaceChildren(schoolDocHeader());
   show(form(async()=>{
     if(!name.value.trim())return notify("Renseignez le nom de l’école.","error");
-    const profile={...db.schoolProfile,slogan:slogan.value.trim(),motto:motto.value.trim(),managerTitle:managerTitle.value,address:address.value.trim(),phone:phone.value.trim(),email:email.value.trim(),accentColor:color.value};
+    if(!country.value.trim())return notify("Précisez le pays du programme scolaire.","error");
+    const count=Number(periodCount.value);if(!Number.isInteger(count)||count<1||count>12)return notify("Le nombre de périodes doit être compris entre 1 et 12.","error");
+    const profile={...db.schoolProfile,slogan:slogan.value.trim(),motto:motto.value.trim(),managerTitle:managerTitle.value,address:address.value.trim(),phone:phone.value.trim(),email:email.value.trim(),accentColor:color.value,academicConfig:{country:country.value.trim(),periodType:periodType.value,periodCount:count,schoolYearStartMonth:Number(schoolYearStartMonth.value)}};
     const file=logo.files?.[0];
     if(file){
       if(file.size>700000)return notify("Le logo doit peser moins de 700 Ko.","error");
@@ -1980,7 +1992,8 @@ function openStudentDossier(id,back="Incidents"){
       catch{return notify("Impossible de lire ce logo.","error")}
     }
     db.school=name.value.trim();db.schoolProfile=profile;applySchoolTheme();await save(false);notify("Identité et personnalisation enregistrées.");draw();
-  },"Enregistrer l’identité",field("Nom de l’école",name),field("Titre du responsable",managerTitle),field("Slogan",slogan),field("Devise",motto),
+  },"Enregistrer l’identité",field("Nom de l’école",name),field("Titre du responsable",managerTitle),field("Pays du programme scolaire",country),
+    field("Organisation des évaluations",periodType),field("Nombre de périodes dans l’année",periodCount),field("Début de l’année scolaire",schoolYearStartMonth),field("Slogan",slogan),field("Devise",motto),
     field("Adresse",address),field("Téléphone",phone),field("E-mail",email),field("Couleur principale",color),field("Logo de l’école (PNG, JPEG ou WebP)",logo)),
     $("h3",{textContent:"Aperçu des documents"}),preview);draw();
 }
@@ -2063,7 +2076,7 @@ function grades(){
        db.grades.push({sid,term:term.value,subject:sub,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
      }
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
-   },"Enregistrer les notes",field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
+   },"Enregistrer les notes",field("Classe",cls),field("Période d’évaluation",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
  }
 function reports(){
   if(needStudents())return;
@@ -2079,14 +2092,14 @@ function reports(){
       rank=ranked.filter(x=>avg!==null&&x>avg).length+1,
       status=avg===null?"Résultats incomplets":avg>=10?"Admis(e) à l’étape suivante":"Doit poursuivre ses efforts";
     return $("article",{className:"official-document bulletin-document"},
-      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+new Date().getFullYear()})),
+      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+academicYear()})),
       schoolDocHeader(),
-      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:"BULLETIN SCOLAIRE"}),$("p",{textContent:"Trimestre "+term.value+" · Édité le "+today()})),
+      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:"BULLETIN SCOLAIRE"}),$("p",{textContent:termLabel(term.value)+" · Édité le "+today()})),
       $("div",{className:"document-info-grid"},
         $("div",{className:"document-info"},$("span",{textContent:"Nom et prénom"}),$("strong",{textContent:st.name})),
         $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:st.cls})),
         $("div",{className:"document-info"},$("span",{textContent:"Effectif"}),$("strong",{textContent:String(inClass(st.cls).length)+" élèves"})),
-        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:String(new Date().getFullYear())+" – "+String(new Date().getFullYear()+1)}))),
+        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:academicYear()}))),
       $("h3",{className:"bulletin-section-title",textContent:"01 · Résultats par matière"}),
       notes.length?table(["Matière","Enseignant","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20","Coef."],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":Number(v).toLocaleString("fr-FR")):["—","—","—"]),g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR"),subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
       $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
@@ -2113,7 +2126,7 @@ function reports(){
     const printClass=()=>detailPage(btn("Imprimer les bulletins de la classe "+activeClass,()=>window.print(),"noprint"),
       ...students.map(st=>$("div",{className:"bulletin class-bulletin"},bulletin(st))));
     const back=btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back");
-    const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Trimestre",term),
+    const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Période d’évaluation",term),
       btn("Imprimer le bulletin",()=>window.print(),"primary"),btn("Bulletins de toute la classe",printClass));
     who.onchange=drawBulletin;term.onchange=drawBulletin;edit();drawBulletin();
     root.replaceChildren(back,$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[settings]:[]),out);
@@ -2430,7 +2443,7 @@ function subjectWindow(cls,subject){
        for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
          db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject===subject));db.grades.push({sid,term:term.value,subject,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1});
        }
-       await save(false);notify("Présences et notes enregistrées. La moyenne est calculée avec les quatre notes.")},"Enregistrer",field("Trimestre",term),field("Date du cours",date),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Trois devoirs de classe et une composition, tous notés sur 20."}),body),
+       await save(false);notify("Présences et notes enregistrées. La moyenne est calculée avec les quatre notes.")},"Enregistrer",field("Période d’évaluation",term),field("Date du cours",date),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Trois devoirs de classe et une composition, tous notés sur 20."}),body),
      btn("Retour",()=>{dlg.close();dlg.remove()}));
    dlg.oncancel=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
  }
@@ -4517,7 +4530,7 @@ function studentPortal(){
     key=input({value:cfg.key??"",placeholder:"Clé publique Supabase"}),
     email=input({type:"email",autocomplete:"username",placeholder:"Adresse e-mail"}),
     password=input({type:"password",autocomplete:"current-password",placeholder:"Mot de passe"}),
-    term=select([["","Toutes les notes"],["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]),
+    term=select(termOptions(true)),
     status=$("p",{role:"status"}),result=$("div");
   let busy=false,session=null,accountKind=null,parentChildren=[],selectedChild=null;
   const host=()=>url.value.trim().replace(/\/$/,""),publicKey=()=>key.value.trim();
