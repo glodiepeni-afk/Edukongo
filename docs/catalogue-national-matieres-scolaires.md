@@ -35,6 +35,23 @@ Sources :
 - Portail ressources MEPPSA : https://www.meppsa.cg/ressources
 - ACI, relecture des programmes restants (janvier 2023) : https://www.aci.cg/congo-education-relecture-des-manuels-du-nouveau-programme-scolaire/
 
+### Gabon — enseignement secondaire général
+
+Le décret n°450/PR/MENESTFPRSCJS du 18 avril 2013, publié au Journal officiel n°155 BIS du 24 avril 2013, définit le baccalauréat général en trois séries : L (littéraire et artistique), ES (économique et sociale) et S (scientifique). Son article 4 définit trois options scientifiques :
+- Mathématiques et Sciences de la Vie et de la Terre ;
+- Informatique et Sciences du numérique ;
+- Mathématiques et Physique-Chimie.
+
+EduKongo propose ces trois séries/options au moment de la configuration du parcours général du lycée. Les matières proposées dans les fiches L, ES et S sont des bases modifiables pour aider l'établissement à préparer son catalogue ; elles ne remplacent pas les programmes détaillés, les décisions ministérielles d'épreuves, les horaires ou coefficients en vigueur. Les responsables doivent les vérifier selon la classe, l'option et la session d'examen. Les séries A1, A2, B, C et D rencontrées dans certaines ressources ou communications d'examens ne sont pas substituées silencieusement aux catégories du décret : toute équivalence doit être validée par un texte ministériel actualisé.
+
+Organisation du second cycle : seconde, première et terminale. Le premier cycle du secondaire général comprend la sixième, cinquième, quatrième et troisième ; les disciplines et progressions par classe doivent être importées à partir des programmes ministériels de collège, qui ne sont pas déduits des seules séries du baccalauréat.
+
+Source juridique :
+- Journal officiel du Gabon n°155 BIS du 24 avril 2013, décret n°450/PR/MENESTFPRSCJS du 18 avril 2013, articles 2 à 4 et 24 à 25 : https://journal-officiel.ga/6392-450-pr-menestfprscjs-/
+
+Référence complémentaire historique :
+- Ntsame Edjo, F. (2010), *Les filiations entre les programmes d'histoire, de géographie et d'éducation civique des lycées et collèges du Gabon*, Université Laval/CRIRES. Cette étude décrit des disciplines et horaires historiques ; elle ne doit pas être traitée comme un arrêté actuel : https://lel.crires.ulaval.ca/sites/lel/files/filiation_programmes_gabon.pdf
+
 ### Gabon (GA)
 
 Le parcours gabonais est ajouté séparément avec deux voies réglementaires : technologique et professionnelle. Le Journal officiel gabonais présente notamment les baccalauréats STI, STMG, STI2D, STT et le baccalauréat professionnel, avec des options définies par les textes. Le décret n°0275/PR/METFP du 2 février 2011 distingue la voie technologique (baccalauréat technologique et BTS) et la voie professionnelle (CAP, BEP et baccalauréat professionnel).
