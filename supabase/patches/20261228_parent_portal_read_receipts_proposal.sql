@@ -166,14 +166,26 @@ begin
 
   fee:=nullif(d->'schoolProfile'->'fees'->>(p->>'cls'),'')::numeric;
 
-  select coalesce(sum(nullif(x->>'amount','')::numeric),0) into paid
+  select coalesce(sum(
+    case
+      when lower(translate(
+        coalesce(x->>'motif',''),
+        'éèêëàâäîïôöùûüçÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ',
+        'eeeeaaaiioouuucEEEEAAAIIOOUUUC'
+      )) like '%scolarite%'
+      then greatest(coalesce(nullif(x->>'amount','')::numeric,0),0)
+      else 0
+    end
+  ),0) into paid
   from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) x
-  where x->>'sid'=p_student_id
-    and lower(translate(coalesce(x->>'motif',''),'éÉ','ee')) like '%scolarit%';
+  where x->>'sid'=p_student_id;
 
   due:=case when fee is null then null else greatest(fee-paid,0) end;
 
-  if coalesce(due,0)=0 then
+  if fee is null or fee<0 then
+    marks:=null;
+    avg:=null;
+  elsif due=0 then
     select
       coalesce(jsonb_agg(g order by g->>'subject'),'[]'::jsonb),
       sum(nullif(g->>'note','')::numeric*coalesce(nullif(g->>'coef','')::numeric,1))
@@ -183,6 +195,9 @@ begin
     from jsonb_array_elements(coalesce(d->'grades','[]'::jsonb)) g
     where g->>'sid'=p_student_id
       and (p_term is null or p_term='' or g->>'term'=p_term);
+  else
+    marks:=null;
+    avg:=null;
   end if;
 
   insert into public.edukongo_message_read_receipts(
