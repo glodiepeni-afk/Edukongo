@@ -70,7 +70,7 @@ test("le catalogue général gabonais respecte les séries et options scientifiq
   }
   assert.match(app, /Séries de l’enseignement général — Gabon/);
   assert.match(app, /general_subjects_by_series/);
-  assert.match(app, /Les matières ci-dessous sont des bases de saisie à vérifier/);
+  assert.match(app, /Les matières sont proposées comme base de configuration et doivent être vérifiées/);
   assert.match(app, /config\.general_series=check\.checked/);
   assert.match(app, /Array\.isArray\(c\.general_series\)/);
 });
