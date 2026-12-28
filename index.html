@@ -5574,12 +5574,10 @@ void boot().catch(error=>{
   const shade=document.createElement("div");shade.className="splash-school-shade";const copy=document.createElement("div");copy.className="splash-school-copy";
   const secondLogo=logo.cloneNode(true);secondLogo.classList.add("splash-second-logo");secondLogo.setAttribute("aria-hidden","true");
   const title=document.createElement("h2");title.textContent="EduKongo";
-  const bylineRow=document.createElement("div");bylineRow.className="splash-byline-row";
-  const companyLogo=document.createElement("img");companyLogo.className="splash-company-logo";companyLogo.src="assets/brand/francis-glodi-compagnie.webp";companyLogo.alt="Logo de Francis Glodi Compagnie";companyLogo.width=320;companyLogo.height=320;companyLogo.loading="eager";companyLogo.decoding="async";
-  const byline=document.createElement("p");byline.className="splash-byline";byline.textContent="by Francis Glodi Compagnie";bylineRow.append(companyLogo,byline);
+  const byline=document.createElement("p");byline.className="splash-byline";byline.textContent="by Francis Glodi Compagnie";
   const motto=document.createElement("p");motto.className="splash-school-motto";motto.textContent="Une nouvelle vision pour la gestion scolaire";
   const announcement=document.createElement("div");announcement.className="splash-announcement";announcement.hidden=true;
-  copy.append(secondLogo,title,bylineRow,motto,announcement);second.append(photo,shade,copy);splash.append(first,second);document.body.append(splash);
+  copy.append(secondLogo,title,byline,motto,announcement);second.append(photo,shade,copy);splash.append(first,second);document.body.append(splash);
   const showAnnouncements=messages=>{announcement.replaceChildren();if(!Array.isArray(messages)||!messages.length){announcement.hidden=true;return}announcement.hidden=false;messages.forEach(message=>{const item=document.createElement("article");item.className="splash-announcement-item"+(message.is_update_alert===true?" is-alert":"");const label=document.createElement("span");label.textContent=message.is_update_alert===true?"ALERTE DE MISE À JOUR":"MESSAGE DE LA PLATEFORME";const heading=document.createElement("h3");heading.textContent=message.title||"Information EduKongo";const body=document.createElement("p");body.textContent=message.body||"";item.append(label,heading,body);if(message.is_update_alert===true&&message.expires_at){const expiry=document.createElement("small");expiry.textContent="Fin prévue : "+new Date(message.expires_at).toLocaleString("fr-FR");item.append(expiry)}announcement.append(item)})};
   window.__edukongoShowAnnouncements=showAnnouncements;showAnnouncements(window.__edukongoPlatformMessages||[]);
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches,firstDelay=reduced?500:1800,secondDelay=reduced?3500:4500;
