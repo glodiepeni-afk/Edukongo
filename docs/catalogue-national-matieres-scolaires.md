@@ -119,11 +119,17 @@ Sources de travail (copies de documents portant les mentions du ministère/IPN) 
 
 ### République démocratique du Congo (RDC)
 
-Le portail du MINEDU-NC présente pour le primaire les domaines/disciplines suivants : français, mathématiques, éveil (sciences, histoire et géographie), langues nationales, éducation civique et morale, éducation physique et sportive, arts plastiques et musique. Le portail mentionne également des curricula et guides téléchargeables. Cette présentation de niveau national n’est pas une grille détaillée par année d’étude ; EduKongo ne la convertit donc pas en liste obligatoire identique pour chaque classe sans examen des programmes et sous-systèmes applicables.
+**Mise à jour majeure du 23 décembre 2026 :** le ministère annonce que le régime pédagogique du préscolaire et de l’éducation de base a été validé institutionnellement le 21 décembre 2026. Les huit années de l’éducation de base (six années du primaire et 7e-8e années) sont organisées en quatre cycles de deux ans autour de quatre domaines communs : **univers social, sciences, langues et développement personnel**. Les apprentissages fondamentaux (lecture, écriture, mathématiques et raisonnement) sont prioritaires ; les langues nationales, la nouvelle citoyenneté, le numérique, l’IA, l’entrepreneuriat, les arts et le sport sont également mentionnés.
+
+Le ministère précise toutefois que les programmes éducatifs détaillés restent à finaliser, avec préparation des manuels et adaptation de la formation des enseignants. En conséquence, EduKongo enregistre les quatre domaines comme structure de référence du nouveau régime, mais **ne préremplit pas de liste détaillée de matières par année** et n’applique pas automatiquement les anciennes matières du programme précédent. Les six classes du primaire restent identifiées comme 1re à 6e année ; les cycles et progressions exactes seront configurés lorsque les textes d’application et programmes détaillés seront publiés.
+
+Pour assurer la traçabilité, l’ancien programme national (2011, avec addendum 2014) est conservé comme référence historique : il présentait cinq domaines (langues ; mathématiques/sciences/technologie ; univers social/environnement ; arts ; développement personnel) et des branches telles que français, langues congolaises, mathématiques, sciences, technologie, géographie, histoire, éducation civique et morale, éducation pour la santé et l’environnement, éducation artistique, initiation aux travaux productifs, EPS/sports et religion. Cette ancienne organisation ne doit pas être confondue avec les quatre domaines du régime validé en décembre 2026.
 
 Sources :
-- MINEDU-NC, Programmes nationaux : https://edu-nc.gouv.cd/programmes-nationaux
-- IFADEM-RDC, livret 1 sur l’exploitation du programme primaire (2024) : https://www.ifadem.org/fr/ressources/livret1-rdc2024
+- MINEDU-NC, « Penser l’école pour nos enfants », 23 décembre 2026, validation du régime pédagogique le 21 décembre 2026 : https://edu-nc.gouv.cd/actualites/penser-l-ecole-pour-nos-enfants
+- MINEDU-NC, niveaux d’enseignement (primaire de six ans, 1re à 6e année) : https://edu-nc.gouv.cd/niveaux
+- Rapport national CIEAS 2021, publié en 2023, section 1.2.7.2, ancien programme primaire en cinq domaines : https://edu-nc.gouv.cd/wp-content/uploads/2023/06/Rapport_Evaluation-National_CIEAS2021_versiondu_08_06_2023.pdf#page=51
+- MINEDU-NC, page Programmes nationaux : https://edu-nc.gouv.cd/programmes-nationaux (les informations générales sont à distinguer des programmes détaillés encore en finalisation).
 
 ### Cameroun
 
