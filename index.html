@@ -2896,7 +2896,7 @@ const staffWritable={
   Promoteur:["school","schoolProfile","students","attendance","subjectAttendance","grades","payments","subjects","teachers","incidents","events","parentMessages"],
   Directeur:["school","schoolProfile","students","attendance","subjectAttendance","grades","payments","subjects","teachers","incidents","events","parentMessages"],
   Proviseur:["students","attendance","subjectAttendance","grades","subjects","teachers","incidents","events","schoolProfile"],
-  "Directeur des études":["students","attendance","subjectAttendance","grades","subjects","teachers","incidents","events"],
+  "Directeur des études":["students","attendance","subjectAttendance","grades","subjects","teachers","incidents","events","schoolProfile"],
   Censeur:["attendance","subjectAttendance","incidents"],
   Enseignant:["grades","attendance","subjectAttendance","events"],
   Surveillant:["attendance","subjectAttendance","incidents"],
@@ -3144,6 +3144,11 @@ function staffSync(){
       const merged=merge3(baseline,db,remote.data,policy);
       const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
       const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
+      if(["Proviseur","Directeur des études"].includes(role)){
+        // A stale local cache must never send hidden schoolProfile settings
+        // back to the server. Academic leaders synchronize timetable only.
+        patch.schoolProfile={timetable:merged.schoolProfile?.timetable??{}};
+      }
       if(role==="Enseignant"){
         const remoteEventIds=new Set((remote.data.events??[]).map(e=>e.id));
         const newEvents=(merged.events??[]).filter(e=>!remoteEventIds.has(e.id));

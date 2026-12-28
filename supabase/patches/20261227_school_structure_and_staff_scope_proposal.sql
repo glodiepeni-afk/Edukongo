@@ -426,7 +426,11 @@ BEGIN
       'subjects',coalesce(d->'subjects','{}'::jsonb),
       'teachers',coalesce(d->'teachers','{}'::jsonb),
       'events',coalesce(d->'events','[]'::jsonb),
-      'incidents',coalesce(d->'incidents','[]'::jsonb)
+      'incidents',coalesce(d->'incidents','[]'::jsonb),
+      -- Timetable is the only schoolProfile field exposed to academic leaders.
+      'schoolProfile',jsonb_build_object(
+        'timetable',coalesce(d#>'{schoolProfile,timetable}','{}'::jsonb)
+      )
     );
   ELSIF r='Censeur' THEN
     out_data := out_data || jsonb_build_object(
@@ -586,8 +590,8 @@ BEGIN
   allowed := CASE r
     WHEN 'Promoteur' THEN ARRAY['school','schoolProfile','students','attendance','subjectAttendance','grades','payments','subjects','teachers','incidents','events','parentMessages']
     WHEN 'Directeur' THEN ARRAY['school','schoolProfile','students','attendance','subjectAttendance','grades','payments','subjects','teachers','incidents','events','parentMessages']
-    WHEN 'Proviseur' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events']
-    WHEN 'Directeur des études' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events']
+    WHEN 'Proviseur' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events','schoolProfile']
+    WHEN 'Directeur des études' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events','schoolProfile']
     WHEN 'Censeur' THEN ARRAY['attendance','subjectAttendance','incidents']
     WHEN 'Enseignant' THEN ARRAY['grades','attendance','subjectAttendance','events']
     WHEN 'Surveillant' THEN ARRAY['attendance','subjectAttendance','incidents']
@@ -604,6 +608,34 @@ BEGIN
     END IF;
     IF jsonb_typeof(val)<>(CASE WHEN k='school' THEN 'string' WHEN k IN ('grades','students','payments','events','incidents','parentMessages') THEN 'array' ELSE 'object' END) THEN
       RAISE EXCEPTION 'Format de champ invalide';
+    END IF;
+
+    IF k='schoolProfile' AND r IN ('Proviseur','Directeur des études') THEN
+      -- These roles may edit only the timetable. Never replace the complete
+      -- schoolProfile JSON object or expose fees, identity, calendar, or policy.
+      IF (SELECT count(*) FROM jsonb_object_keys(val))<>1
+         OR NOT (val ? 'timetable')
+         OR jsonb_typeof(val->'timetable')<>'object' THEN
+        RAISE EXCEPTION 'Seul l’emploi du temps peut être modifié' USING errcode='42501';
+      END IF;
+      IF EXISTS (
+        SELECT 1
+        FROM jsonb_each(val->'timetable') item
+        WHERE char_length(trim(item.key)) NOT BETWEEN 1 AND 80
+           OR jsonb_typeof(item.value)<>'array'
+           OR EXISTS (
+             SELECT 1 FROM jsonb_array_elements(item.value) entry
+             WHERE jsonb_typeof(entry)<>'object'
+           )
+      ) THEN
+        RAISE EXCEPTION 'Emploi du temps invalide';
+      END IF;
+      write_patch := jsonb_set(
+        write_patch,'{schoolProfile}',
+        coalesce(current_data->'schoolProfile','{}'::jsonb)
+          || jsonb_build_object('timetable',val->'timetable'),
+        true
+      );
     END IF;
 
     IF r='Enseignant' AND k='grades' THEN
