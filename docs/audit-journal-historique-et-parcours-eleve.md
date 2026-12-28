@@ -35,7 +35,7 @@ La table `edukongo_student_accounts` utilise une clé composée établissement/i
 
 ## 3. Observation de sécurité sur le journal de versions
 
-L'inventaire des politiques RLS de `public` ne retourne aucune politique pour `edukongo_history`, alors que plusieurs tables de compte disposent de politiques de lecture limitées. Cela ne prouve pas à lui seul que la table est exposée : il faut également contrôler RLS activée, privilèges SQL effectifs, fonctions SECURITY DEFINER qui l'alimentent et accès service-role.
+L'audit ciblé confirme que RLS est activée sur `edukongo_history`, sans FORCE ROW LEVEL SECURITY. Aucune politique n'est définie sur cette table et les privilèges directs SELECT/INSERT/UPDATE/DELETE sont absents pour `anon` et `authenticated`. C'est une protection importante : les clients ordinaires ne disposent pas d'accès direct. Cela ne remplace pas la revue des rôles propriétaires, du service-role et des fonctions SECURITY DEFINER qui pourraient lire ou écrire le journal.
 
 Avant toute nouvelle utilisation, vérifier en staging :
 - RLS activée et FORCE ROW LEVEL SECURITY si compatible avec le modèle d'accès ;
