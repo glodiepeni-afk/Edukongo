@@ -80,7 +80,7 @@ test("la page Entreprise présente le logo et les informations validées",()=>{
   assert.match(html,/Francis Glodi compagnie/);
   assert.match(html,/créée le 28 novembre 2026/);
   assert.match(html,/Francis Cherel Glodi/);
-  assert.match(html,/33 rue des Chants, quartier Nkombo, Brazzaville, République du Congo/);
+  assert.match(html,/Adresse de contact : Brazzaville, République du Congo/);
   assert.match(html,/wa\.me\/242065060611/);
   assert.match(html,/mailto:glodiepeni@gmail\.com/);
 });
