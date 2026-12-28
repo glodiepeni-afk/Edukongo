@@ -196,7 +196,7 @@ INSERT INTO public.edukongo_parent_student_links VALUES
 -- Use the same linked accounts for this second school and its student.
 INSERT INTO public.edukongo_schools(id,data,version) VALUES
  ('11111111-1111-4111-8111-111111111111',
-  '{"school":"École test","students":[{"id":"STU-1","cls":"6e","name":"Élève"}],"schoolProfile":{"fees":{"6e":0},"timetable":{"6e":[]}},"payments":[],"grades":[],"parentMessages":[{"id":"MSG-1","sid":"STU-1","type":"Information","message":"Message un","createdAt":"2026-12-01T10:00:00Z","readAt":null},{"id":"MSG-2","sid":"STU-1","type":"Information","message":"Message deux","createdAt":"2026-12-02T10:00:00Z","readAt":"2026-12-02T12:00:00Z"}],"attendance":{},"incidents":[]}',
+  '{"school":"École test","students":[{"id":"STU-1","cls":"6e","name":"Élève"}],"schoolProfile":{"fees":{"6e":0},"timetable":{"6e":[]}},"payments":[],"grades":[],"parentMessages":[{"id":"MSG-1","sid":"STU-1","type":"Information","message":"Message parent un","createdAt":"2026-12-01T10:00:00Z","readAt":null},{"id":"MSG-2","sid":"STU-1","type":"Information","message":"Message parent deux","createdAt":"2026-12-02T10:00:00Z","readAt":"2026-12-02T12:00:00Z"}],"studentMessages":[{"id":"STU-MSG-1","sid":"STU-1","type":"Information","message":"Message élève","createdAt":"2026-12-03T10:00:00Z","readAt":null}],"attendance":{},"incidents":[]}',
   7)
 ON CONFLICT (id) DO UPDATE SET data=excluded.data,version=excluded.version;
 
@@ -256,12 +256,13 @@ BEGIN
   -- The student has a separate recipient type and separate read state.
   PERFORM set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-cccccccccccc',false);
   result:=public.edukongo_student_messages();
-  IF jsonb_array_length(result)<>2
+  IF jsonb_array_length(result)<>1
+     OR result->0->>'message'<>'Message élève'
      OR (SELECT count(*) FROM public.edukongo_message_read_receipts
          WHERE school_id='11111111-1111-4111-8111-111111111111'
            AND recipient_user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc'
-           AND recipient_type='student')<>2 THEN
-    RAISE EXCEPTION 'Student messages must have independent read receipts';
+           AND recipient_type='student')<>1 THEN
+    RAISE EXCEPTION 'Student messages must be separate from parent remarks and have independent read receipts';
   END IF;
 END
 $$;
@@ -293,8 +294,8 @@ WHERE school_id='11111111-1111-4111-8111-111111111111';
 
 DO $$
 BEGIN
-  IF NOT has_function_privilege('authenticated','public.edukongo_student_messages()','EXECUTE') THEN
-    RAISE EXCEPTION 'Authenticated students must be able to call the secured messages RPC';
+  IF has_function_privilege('authenticated','public.edukongo_student_messages()','EXECUTE') THEN
+    RAISE EXCEPTION 'Student message RPC must remain server-only until a separate publication workflow exists';
   END IF;
   IF has_function_privilege('anon','public.edukongo_student_messages()','EXECUTE') THEN
     RAISE EXCEPTION 'Anonymous users must not execute the student messages RPC';
