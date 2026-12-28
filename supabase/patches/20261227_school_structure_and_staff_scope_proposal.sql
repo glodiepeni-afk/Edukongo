@@ -613,7 +613,7 @@ BEGIN
     IF k='schoolProfile' AND r IN ('Proviseur','Directeur des études') THEN
       -- These roles may edit only the timetable. Never replace the complete
       -- schoolProfile JSON object or expose fees, identity, calendar, or policy.
-      IF jsonb_object_length(val)<>1
+      IF (SELECT count(*) FROM jsonb_object_keys(val))<>1
          OR NOT (val ? 'timetable')
          OR jsonb_typeof(val->'timetable')<>'object' THEN
         RAISE EXCEPTION 'Seul l’emploi du temps peut être modifié' USING errcode='42501';
