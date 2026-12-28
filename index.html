@@ -4014,11 +4014,10 @@ function schoolEnrollment(container){
     accountBox,status,area);
   showSignup();
 }
-const ownerEmail="glodiepeni@gmail.com";
 function platformAdmin(container){
   const cfg=centralCloud();
   if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
-  const email=input({type:"email",autocomplete:"off",placeholder:"Adresse e-mail administrateur"}),
+  const email=input({type:"email",autocomplete:"off",placeholder:"Adresse de connexion"}),
     pass=input({type:"password",autocomplete:"current-password"}),
     status=$("p",{role:"status",className:"admin-status"}),
     loginCard=$("section",{className:"admin-login-card"}),
@@ -4294,7 +4293,7 @@ function platformAdmin(container){
       return button;
     });
     content.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage propriétaire · "+ownerEmail+" · Choisissez une rubrique pour l’ouvrir dans sa propre page."})),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage propriétaire · Choisissez une rubrique pour l’ouvrir dans sa propre page."})),
       $("div",{className:"owner-overview-grid"},
         card("Écoles actives",String(active)),card("Écoles suspendues",String(suspended)),
         card("Messages",String(announcements.length)),card("Formules",String(plans.length)),
@@ -4334,7 +4333,6 @@ function platformAdmin(container){
     $("p",{textContent:"Saisissez les identifiants du compte propriétaire autorisé. La validation des droits d’accès est effectuée par Supabase."}),
     form(async()=>{
       if(busy)return;
-      if(email.value.trim().toLowerCase()!==ownerEmail){status.textContent="Cette console est réservée au compte propriétaire "+ownerEmail+".";return}
       busy=true;status.textContent="Vérification de l’identité et des droits…";
       try{
         token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);
@@ -4345,7 +4343,7 @@ function platformAdmin(container){
         const dashboardIdentity=$("div",{});
         dashboardIdentity.append($("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE PROPRIÉTAIRE"}));
         dashboardIdentity.append($("h2",{textContent:"EduKongo · Administration centrale"}));
-        dashboardIdentity.append($("p",{textContent:"Connecté en tant que "+ownerEmail+" · Données centralisées Supabase"}));
+        dashboardIdentity.append($("p",{textContent:"Session propriétaire vérifiée · Données centralisées Supabase"}));
         dashboardHeader.append(dashboardIdentity);
         const dashboardActions=$("div",{className:"admin-header-actions"});
         dashboardActions.append(refreshButton);
@@ -4746,7 +4744,7 @@ function renderCompany(){
         ["Comment sauvegarder les données ?","Ouvrez Sauvegarde et choisissez l’export chiffré. Gardez le fichier et le code de l’école en lieu sûr."],
         ["Comment changer d’appareil ?","Exportez une sauvegarde depuis l’ancien appareil, puis restaurez-la sur le nouvel appareil avec le code de l’école. Si la synchronisation est configurée, reconnectez également l’espace."],
         ["Comment personnaliser les drapeaux ?","Ouvrez Paramètres, puis choisissez un drapeau. Il s’affiche seul en fond de votre tableau de bord."],
-        ["Qui contacter en cas de difficulté ?","Contactez Francis Glodi compagnie par WhatsApp au 065060611 ou par e-mail à glodiepeni@gmail.com."]
+        ["Qui contacter en cas de difficulté ?","Contactez l’assistance EduKongo par WhatsApp au 065060611."]
       ].map(([q,v])=>$("details",{className:"faq-item"},$("summary",{textContent:q}),$("p",{textContent:v})))
     ]]
   ];
