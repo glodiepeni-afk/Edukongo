@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "supabase/patches/20261227_school_structure_and_staff_scope_proposal.sql"
+      - "index.html"
+      - "guide-utilisation.html"
+      - "tests/layout.test.mjs"
       - "tests/sql/school-structure-staff-scope.test.sql"
       - ".github/workflows/school-structure-tests.yml"
   workflow_dispatch:
