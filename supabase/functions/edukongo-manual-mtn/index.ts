@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       const phone = String(body.phone ?? "").replace(/[\s+()-]/g, "");
       const reference = String(body.transaction_reference ?? "").trim();
       if (!/^242[0-9]{9}$/.test(phone)) return json({ error: "Numéro invalide. Format : 242XXXXXXXXX" }, 400);
-      if (reference.length < 4 || reference.length > 120) return json({ error: "Saisissez la référence exacte de la transaction MTN." }, 400);
+      if (reference.length < 4 || reference.length > 120) return json({ error: "Saisissez la référence exacte de la transaction Mobile Money." }, 400);
       const otp = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
       const created = await rpc("edukongo_manual_payment_create", {
         p_school_id: schoolId, p_email: email, p_phone: phone, p_provider: provider,
