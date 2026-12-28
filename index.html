@@ -4024,6 +4024,14 @@ function platformAdmin(container){
     loginCard=$("section",{className:"admin-login-card"}),
     adminPanel=$("section",{className:"platform-admin-dashboard"});
   let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],deviceRows=[],deviceTrackingAvailable=true,query="",activeTab="overview",maintenanceState={enabled:false,message:"EduKongo est temporairement indisponible pour maintenance. Merci de revenir un peu plus tard."};
+  let ownerEmailForRedaction="";
+  const safeOwnerLabel=value=>typeof value==="string"&&ownerEmailForRedaction&&value.trim().toLowerCase()===ownerEmailForRedaction.toLowerCase()?"Administrateur propriétaire":value;
+  const safeOwnerValue=value=>{
+    if(typeof value==="string")return safeOwnerLabel(value);
+    if(Array.isArray(value))return value.map(safeOwnerValue);
+    if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,safeOwnerValue(v)]));
+    return value;
+  };
   const rpc=(name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
   const stats=$("div",{className:"admin-metrics"});
   const search=input({type:"search",placeholder:"Rechercher une école ou une demande…","aria-label":"Rechercher dans l’administration"});
@@ -4075,7 +4083,7 @@ function platformAdmin(container){
     const rows=schoolRows.filter(x=>plain(x.name+" "+(x.admin_emails??[]).join(" ")+" "+(x.status??"")).includes(q));
     const cards=rows.map(s=>{
       const mail=input({type:"email",placeholder:"directeur@ecole.cg"});
-      const admins=Array.isArray(s.admin_emails)?s.admin_emails:[];
+      const admins=Array.isArray(s.admin_emails)?s.admin_emails.map(safeOwnerLabel):[];
       return $("article",{className:"admin-school"},
         $("div",{className:"admin-school-head"},
           $("div",{},$("h4",{textContent:s.name}),$("p",{textContent:String(s.admins??0)+" directeur(s) · "+String(s.students??0)+" élève(s)"})),
@@ -4088,7 +4096,7 @@ function platformAdmin(container){
     });
     const requests=requestRows.filter(r=>plain(r.name+" "+r.email+" "+r.status).includes(q)).map(r=>$("article",{className:"admin-request-card"},
       $("div",{className:"admin-request-meta"},$("strong",{textContent:r.name}),$("span",{className:"admin-status-pill status-"+r.status,textContent:({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)})),
-      $("p",{textContent:r.email}),
+      $("p",{textContent:safeOwnerLabel(r.email)}),
       ...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[])
     ));
     content.replaceChildren(
@@ -4213,7 +4221,7 @@ function platformAdmin(container){
       const requests=Array.isArray(rows)?rows:[];
       const cards=requests.map(r=>$("article",{className:"admin-request-card"},
         $("div",{className:"admin-request-meta"},
-          $("strong",{textContent:r.requester_email||"Directeur"}),
+          $("strong",{textContent:safeOwnerLabel(r.requester_email||"Directeur")}),
           $("span",{className:"admin-status-pill "+(r.status==="approved"?"status-approved":r.status==="rejected"?"status-rejected":"status-pending"),
             textContent:({pending_owner_review:"À vérifier",approved:"Approuvé",rejected:"Refusé"}[r.status]??r.status)})),
         $("p",{textContent:"Établissement : identifiant confidentiel"}),
@@ -4245,7 +4253,7 @@ function platformAdmin(container){
     const rows=auditRows.map(a=>$("article",{className:"admin-request-card"},
       $("div",{className:"admin-request-meta"},$("strong",{textContent:a.action}),$("span",{className:"sub",textContent:new Date(a.created_at).toLocaleString("fr-FR")})),
       $("p",{textContent:(a.target_type??"")+(a.target_id?" · "+a.target_id:"")}),
-      $("p",{className:"sub",textContent:"Compte : "+(a.actor_email??"inconnu")+" · "+JSON.stringify(a.details??{})})
+      $("p",{className:"sub",textContent:"Compte : "+safeOwnerLabel(a.actor_email??"inconnu")+" · "+JSON.stringify(safeOwnerValue(a.details??{}))})
     ));
     content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Journal de sécurité"}),$("p",{textContent:"Historique des opérations enregistrées par le centre propriétaire."})),
       $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucune opération enregistrée."})])));
@@ -4259,7 +4267,7 @@ function platformAdmin(container){
           $("strong",{textContent:d.device_label||"Appareil"}),
           $("span",{className:"admin-status-pill "+(active?"status-approved":"status-rejected"),textContent:active?"Actif récemment":"Inactif"}),
         ),
-        $("p",{textContent:(d.school_name||"École")+" · "+(d.email||"Compte")+" · "+(d.role||"")}),
+        $("p",{textContent:(d.school_name||"École")+" · "+safeOwnerLabel(d.email||"Compte")+" · "+(d.role||"")}),
         $("p",{className:"sub",textContent:"Réseau : "+(d.network_state==="offline"?"Hors ligne":"En ligne")+" · Dernier signal : "+(Number.isFinite(seen.getTime())?seen.toLocaleString("fr-FR"):"inconnu")}),
         $("p",{className:"sub",textContent:"Dernière synchronisation : "+(d.last_sync?new Date(d.last_sync).toLocaleString("fr-FR"):"inconnue")+" · Identifiant appareil : "+d.device_id})
       );
@@ -4343,7 +4351,7 @@ function platformAdmin(container){
     dashboardActions.append(refreshButton);
     dashboardActions.append(btn("Se déconnecter",async()=>{
       const activeToken=token;
-      token="";query="";search.value="";
+      token="";ownerEmailForRedaction="";query="";search.value="";
       try{if(activeToken)await authApi(activeToken,"/logout",{});}catch{}
       container.replaceChildren(loginCard);
       loginCard.append(status);
@@ -4392,6 +4400,7 @@ function platformAdmin(container){
     busy=true;status.textContent="Vérification de l’identité…";
     try{
       const session=await cloudAuth(cfg.url,cfg.key,email.value.trim(),pass.value);
+      ownerEmailForRedaction=session.user?.email??email.value.trim();
       token=session.access_token;pass.value="";
       const factors=await authApi(token,"/factors");
       const verifiedTotp=(Array.isArray(factors?.totp)?factors.totp:[]).filter(x=>x.status==="verified");
@@ -4406,7 +4415,7 @@ function platformAdmin(container){
         await showOwnerMfa(enrollment.id,enrollment);
       }
       status.textContent="Configurez ou validez votre second facteur pour ouvrir l’administration.";
-    }catch(e){token="";status.textContent=e.message||"Connexion impossible.";pass.value=""}
+    }catch(e){token="";ownerEmailForRedaction="";status.textContent=e.message||"Connexion impossible.";pass.value=""}
     finally{busy=false}
   };
   loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
