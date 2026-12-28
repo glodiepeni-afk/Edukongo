@@ -42,16 +42,22 @@ test("les deux forfaits EduKongo affichent les tarifs demandés sans ambiguïté
 });
 
 test("OpenPay utilise le montant sélectionné et refuse tout autre forfait", () => {
-  assert.match(openpayStartEdge, /const amount = Number\(body\.amount \?\? 1600\)/);
-  assert.match(openpayStartEdge, /\[1600, 2600\]\.includes\(amount\)/);
-  assert.match(openpayStartEdge, /p_amount: amount, p_plan_months: amount === 2600 \? 12 : 3/);
+  assert.match(openpayStartEdge, /const amount = Number\(body\.amount\)/);
+  assert.match(openpayStartEdge, /const planMonths = Number\(body\.plan_months\)/);
+  assert.match(openpayStartEdge, /amount === 1600 && planMonths === 3/);
+  assert.match(openpayStartEdge, /amount === 2600 && planMonths === 12/);
+  assert.match(openpayStartEdge, /p_amount: amount, p_plan_months: planMonths/);
+  assert.match(app, /amount:Number\(plan\.value\),plan_months:Number\(plan\.value\)===2600\?12:3/);
   assert.match(openpayStartEdge, /amount: order\.amount, payment_phone_number: phone/);
   assert.match(openpayStartEdge, /amount: order\.amount, currency: "XAF"/);
   assert.doesNotMatch(openpayStartEdge, /amount: 5200/);
 });
 
 test("la proposition SQL applique les nouveaux montants et conserve les anciennes transactions", () => {
-  assert.match(subscriptionPricePatch, /alter column amount set default 1600/);
+  assert.match(subscriptionPricePatch, /Keep legacy table defaults at 2 600 XAF/);
+  assert.doesNotMatch(subscriptionPricePatch, /alter column amount set default 1600/);
+  assert.match(subscriptionPricePatch, /return public\.edukongo_payment_create_order\(p_school_id,p_provider,p_phone,2600\)/);
+  assert.match(subscriptionPricePatch, /return public\.edukongo_manual_payment_create\([\s\S]*?p_otp_hash,2600/);
   assert.match(subscriptionPricePatch, /p_amount=1600 and p_plan_months=3/);
   assert.match(subscriptionPricePatch, /p_amount=2600 and p_plan_months=12/);
   assert.match(subscriptionPricePatch, /add column if not exists plan_months integer/i);
@@ -77,9 +83,12 @@ const manualPaymentEdge = readFileSync(new URL("../supabase/functions/edukongo-m
 const otpPatch = readFileSync(new URL("../supabase/patches/20261227_manual_payment_otp_persistence_proposal.sql", import.meta.url), "utf8");
 const emailFailurePatch = readFileSync(new URL("../supabase/patches/20261227_manual_payment_email_failure_proposal.sql", import.meta.url), "utf8");
 
-test("la demande de paiement manuel transmet le montant choisi au RPC", () => {
-  assert.match(manualPaymentEdge, /p_amount: amount, p_plan_months: amount === 2600 \? 12 : 3/);
-  assert.match(manualPaymentEdge, /\[1600, 2600\]\.includes\(amount\)/);
+test("la demande de paiement manuel transmet le forfait et sa durée explicite au RPC", () => {
+  assert.match(manualPaymentEdge, /const planMonths = Number\(body\.plan_months\)/);
+  assert.match(manualPaymentEdge, /amount === 1600 && planMonths === 3/);
+  assert.match(manualPaymentEdge, /amount === 2600 && planMonths === 12/);
+  assert.match(manualPaymentEdge, /p_amount: amount, p_plan_months: planMonths/);
+  assert.match(app, /transaction_reference:manualReference\.value\.trim\(\),amount:Number\(manualPlan\.value\),plan_months:Number\(manualPlan\.value\)===2600\?12:3/);
 });
 
 test("un échec Resend clôture uniquement la demande OTP du compte connecté", () => {
