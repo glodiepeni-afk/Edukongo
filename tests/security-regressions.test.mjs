@@ -79,11 +79,53 @@ test("la proposition SQL applique les nouveaux montants et conserve les ancienne
   assert.match(subscriptionPricePatch, /select id,school_id,created_by,requester_email,customer_phone,transaction_reference,\s*amount,plan_months,currency/i);
 });
 
-test("la description de connexion propriétaire ne révèle pas l'adresse e-mail", () => {
-  assert.match(app, /Saisissez les identifiants du compte propriétaire autorisé/);
-  assert.doesNotMatch(app, /L’adresse "\+ownerEmail\+" est préremplie/);
-  assert.match(app, /email\.value\.trim\(\)\.toLowerCase\(\)!==ownerEmail/);
-  assert.match(app, /edukongo_platform_owner_check/);
+test("la connexion propriétaire ne révèle aucun identifiant et exige le second facteur", () => {
+  const start = app.indexOf("function platformAdmin(container)");
+  const end = app.indexOf("const launcherArt=", start);
+  assert.ok(start >= 0 && end > start);
+  const admin = app.slice(start, end);
+  assert.ok(admin.includes("Saisissez les identifiants du compte propriétaire autorisé"));
+  assert.ok(!admin.includes("glodiepeni@gmail.com"));
+  assert.ok(admin.includes("ownerEmailForRedaction"));
+  assert.ok(admin.includes("safeOwnerLabel"));
+  assert.ok(!admin.includes("Connecté en tant que"));
+  assert.ok(admin.includes("edukongo_platform_owner_check"));
+  assert.ok(admin.includes('authApi(token,"/factors")'));
+  assert.ok(admin.includes('factor_type:"totp"'));
+  assert.ok(admin.includes('"/factors/"+encodeURIComponent(factorId)+"/challenge"'));
+  assert.ok(admin.includes('"/factors/"+encodeURIComponent(factorId)+"/verify"'));
+  assert.ok(admin.includes("challenge_id:challenge.id,code:digits"));
+  assert.ok(admin.includes("if(!verified?.access_token)"));
+  assert.ok(admin.includes("token=verified.access_token"));
+  assert.ok(admin.includes("ownerEmailForRedaction=session.user?.email??email.value.trim()"));
+  assert.ok(admin.includes("const safeOwnerLabel=value=>"));
+  assert.ok(admin.includes("admin_emails)?s.admin_emails.map(safeOwnerLabel)"));
+  assert.ok(admin.includes("safeOwnerValue(a.details??{})"));
+  assert.ok(admin.includes("safeOwnerLabel(d.email||\"Compte\")"));
+  assert.ok(admin.includes("ownerEmailForRedaction=\"\""));
+});
+
+test("l’annulation de l’enrôlement TOTP supprime le facteur non vérifié et ferme la session", () => {
+  const adminStart = app.indexOf("function platformAdmin(container)");
+  const adminEnd = app.indexOf("const launcherArt=", adminStart);
+  const admin = app.slice(adminStart, adminEnd);
+  assert.match(app, /method=body===undefined\?"GET":"POST"/);
+  assert.match(admin, /authApi=\(accessToken,path,body,method\)=>cloudRequest/);
+  assert.match(admin, /Annuler la configuration/);
+  assert.match(admin, /\/factors\/"\+encodeURIComponent\(factorId\),undefined,"DELETE"/);
+  assert.match(admin, /await authApi\(activeToken,"\/logout",\{\}\)/);
+  assert.match(admin, /const failedToken=token;token="";ownerEmailForRedaction=""/);
+});
+
+const ownerMfaPatch = readFileSync(new URL("../supabase/patches/20261228_owner_mfa_enforcement_proposal.sql", import.meta.url), "utf8");
+test("les RPC propriétaire exigent un compte autorisé confirmé et une session AAL2", () => {
+  assert.ok(ownerMfaPatch.includes("auth.jwt()->>'aal'"));
+  assert.ok(ownerMfaPatch.includes("= 'aal2'"));
+  assert.ok(ownerMfaPatch.includes("edukongo_platform_owners"));
+  assert.ok(ownerMfaPatch.includes("email_confirmed_at is not null"));
+  assert.ok(!ownerMfaPatch.includes("glodiepeni@gmail.com"));
+  assert.ok(ownerMfaPatch.includes("Administrateur propriétaire"));
+  assert.ok(ownerMfaPatch.includes("actor_id = (select auth.uid())"));
 });
 
 const manualPaymentEdge = readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts", import.meta.url), "utf8");
@@ -165,4 +207,26 @@ test("la proposition pour l'ancienne RPC refuse les appartenances multi-écoles 
   assert.match(legacyToggleProposal, /Sélection explicite de l’établissement requise/);
   const executableSql = legacyToggleProposal.replace(/--.*$/gm, "");
   assert.doesNotMatch(executableSql, /limit\s+1/i);
+});
+
+
+test("la connexion propriétaire ne révèle aucun indice sur son identifiant", () => {
+  const adminStart = app.indexOf("function platformAdmin(container)");
+  const adminEnd = app.indexOf("const launcherArt=", adminStart);
+  assert.ok(adminStart >= 0 && adminEnd > adminStart);
+  const admin = app.slice(adminStart, adminEnd);
+  assert.doesNotMatch(admin, /glodiepeni@gmail\.com/i);
+  assert.match(admin, /let ownerEmailForRedaction=""/);
+  assert.match(admin, /const safeOwnerLabel=value=>/);
+  assert.match(admin, /const safeOwnerValue=value=>/);
+  assert.match(admin, /value\.replace\(new RegExp\(escaped,"gi"\)/);
+  assert.match(admin, /notify\("Accès directeur accordé à "\+safeOwnerLabel\(target\)/);
+  assert.match(admin, /Retirer "\+safeOwnerLabel\(mail\)/);
+  assert.match(admin, /safeOwnerLabel\(e\.message\)/);
+  assert.match(admin, /email\.value="";token=session\.access_token/);
+  assert.doesNotMatch(admin, /Connecté en tant que/);
+  assert.match(admin, /edukongo_platform_owner_check/);
+  assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
+  assert.ok(app.includes('placeholder:"Adresse de connexion"'));
+  assert.doesNotMatch(admin, /(?:value|defaultValue):\s*["'][^"']+@[^"']+["']/i);
 });
