@@ -19,7 +19,7 @@ test("le référentiel congolais ne présente pas trois matières comme une list
 });
 
 test("les listes de matières sont versionnées, sourcées et modifiables par l'établissement", () => {
-  assert.match(app, /catalog_version="2026-12-28\.2"/);
+  assert.match(app, /catalog_version="2026-12-28\.3"/);
   assert.match(app, /academicSetup\.catalog_defaults/);
   assert.match(app, /textAreaField\("Matières enseignées",config\.subjects/);
   assert.match(app, /Référentiel : /);
@@ -81,4 +81,13 @@ test("le primaire congolais couvre les six classes sans présenter les trois dom
   assert.match(app, /Français","Mathématiques","Sciences de la vie et de la Terre \(SVT\)/);
   assert.match(app, /autres matières doivent être confirmées par les programmes complets de l’INRAP/);
   assert.match(app, /catalog_version="2026-12-28\.2"/);
+});
+
+
+test("le primaire RDC respecte le régime pédagogique validé en décembre 2026 sans préremplir des matières historiques", () => {
+  assert.match(app, /version:"2026-12-28\.2"/);
+  assert.match(app, /domains:\["Univers social","Sciences","Langues","Développement personnel"\]/);
+  assert.match(app, /Primaire : le nouveau régime pédagogique de l’éducation de base a été validé institutionnellement le 21 décembre 2026/);
+  assert.match(app, /programmes éducatifs détaillés restent à finaliser/);
+  assert.match(app, /primaire:\{subjects:\[\],domains:/);
 });
