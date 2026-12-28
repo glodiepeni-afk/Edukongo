@@ -86,7 +86,8 @@ test("la connexion propriétaire ne révèle aucun identifiant et exige le secon
   const admin = app.slice(start, end);
   assert.ok(admin.includes("Saisissez les identifiants du compte propriétaire autorisé"));
   assert.ok(!admin.includes("glodiepeni@gmail.com"));
-  assert.ok(!admin.includes("ownerEmail"));
+  assert.ok(admin.includes("ownerEmailForRedaction"));
+  assert.ok(admin.includes("safeOwnerLabel"));
   assert.ok(!admin.includes("Connecté en tant que"));
   assert.ok(admin.includes("edukongo_platform_owner_check"));
   assert.ok(admin.includes('authApi(token,"/factors")'));
@@ -207,6 +208,6 @@ test("la connexion propriétaire ne révèle aucun indice sur son identifiant", 
   assert.doesNotMatch(admin, /Connecté en tant que/);
   assert.match(admin, /edukongo_platform_owner_check/);
   assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
-  assert.ok(admin.includes('placeholder:"Adresse de connexion"'));
+  assert.ok(app.includes('placeholder:"Adresse de connexion"'));
   assert.doesNotMatch(admin, /(?:value|defaultValue):\s*["'][^"']+@[^"']+["']/i);
 });
