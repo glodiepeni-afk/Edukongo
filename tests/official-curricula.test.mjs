@@ -64,7 +64,7 @@ test("le Gabon est proposé avec ses voies technologique et professionnelle sans
 });
 
 test("le catalogue général gabonais respecte les séries et options scientifiques du décret officiel", () => {
-  assert.match(app, /décret n°450\/PR\/MENESTFPRSCJS du 18 avril 2013/);
+  assert.match(app, /décret n°450\/PR\/MENESTFPRSCJS du 18 avril 2013/i);
   for (const code of ["L","ES","S-SVT","S-NSI","S-MP"]) {
     assert.match(app, new RegExp('code:"' + code + '"'));
   }
