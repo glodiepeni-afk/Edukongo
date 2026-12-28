@@ -100,7 +100,11 @@ INSERT INTO public.edukongo_schools(id,name,data,version) VALUES
      jsonb_build_object('id','e1','cls','CP1','subject','Français','title','Événement classe CP1'),
      jsonb_build_object('id','e2','cls','CP2','subject','Mathématiques','title','Événement classe CP2')
    ),
-   'schoolProfile',jsonb_build_object('managerTitle','Proviseur'),
+   'schoolProfile',jsonb_build_object(
+     'managerTitle','Proviseur',
+     'fees',jsonb_build_object('CP1',125000),
+     'timetable',jsonb_build_object('CP1','[]'::jsonb)
+   ),
    'payments',jsonb_build_array()
  ),1);
 
@@ -396,9 +400,46 @@ BEGIN
     RAISE EXCEPTION 'Ordinary Proviseur should retain school-wide academic scope';
   END IF;
   IF snapshot#>'{data,payments}' IS DISTINCT FROM '[]'::jsonb
-     OR snapshot ? 'schoolProfile' THEN
-    RAISE EXCEPTION 'Ordinary Proviseur must not receive finance or administrative settings';
+     OR snapshot#>'{data,schoolProfile,timetable}' IS DISTINCT FROM '{"CP1":[]}'::jsonb
+     OR snapshot#>'{data,schoolProfile,fees}' IS NOT NULL
+     OR snapshot#>'{data,schoolProfile,managerTitle}' IS NOT NULL THEN
+    RAISE EXCEPTION 'Ordinary Proviseur must receive timetable only, never finance or administrative settings';
   END IF;
+
+  -- The academic leader can update the timetable without replacing hidden
+  -- administrative settings stored beside it in schoolProfile.
+  PERFORM public.edukongo_staff_write(
+    '00000000-0000-0000-0000-000000000001',
+    (SELECT version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001'),
+    '{"schoolProfile":{"timetable":{"CP1":[{"day":"Lundi","start":"08:00","end":"09:00","subject":"Français"}]}}}'::jsonb
+  );
+  IF (SELECT data#>>'{schoolProfile,managerTitle}' FROM public.edukongo_schools
+      WHERE id='00000000-0000-0000-0000-000000000001') IS DISTINCT FROM 'Proviseur'
+     OR (SELECT data#>>'{schoolProfile,fees,CP1}' FROM public.edukongo_schools
+         WHERE id='00000000-0000-0000-0000-000000000001') IS DISTINCT FROM '125000'
+     OR (SELECT jsonb_array_length(data#>'{schoolProfile,timetable,CP1}')
+         FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001')<>1 THEN
+    RAISE EXCEPTION 'Timetable update must preserve hidden school settings';
+  END IF;
+
+  BEGIN
+    PERFORM public.edukongo_staff_write(
+      '00000000-0000-0000-0000-000000000001',
+      (SELECT version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001'),
+      '{"schoolProfile":{"managerTitle":"Directeur"}}'::jsonb
+    );
+    RAISE EXCEPTION 'Ordinary Proviseur unexpectedly changed administrative school settings';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.edukongo_staff_write(
+      '00000000-0000-0000-0000-000000000001',
+      (SELECT version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001'),
+      '{"schoolProfile":{"timetable":{},"fees":{"CP1":1}}}'::jsonb
+    );
+    RAISE EXCEPTION 'Ordinary Proviseur unexpectedly changed school fees';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 
   IF jsonb_array_length(public.edukongo_staff_list('00000000-0000-0000-0000-000000000001'))<2 THEN
     RAISE EXCEPTION 'Proviseur should be able to manage ordinary school staff';
