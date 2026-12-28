@@ -4013,7 +4013,7 @@ function schoolEnrollment(container){
     return $("div",{className:"enrollment-wizard-actions"},...controls);
   };
   const textAreaField=(label,value,onchange,placeholder)=>{
-    const el=textarea({rows:3,autoResize:true,placeholder:placeholder||"Séparez les éléments par des virgules",defaultValue:value||""});
+    const el=$("textarea",{rows:3,placeholder:placeholder||"Séparez les éléments par des virgules",value:value||""});
     el.addEventListener("input",()=>onchange(el.value));
     return field(label,el);
   };
@@ -4028,7 +4028,7 @@ function schoolEnrollment(container){
       name.addEventListener("input",()=>schoolName=name.value);
       title.addEventListener("change",()=>managerTitle=title.value);
       const content=$("div",{className:"enrollment-wizard-fields"},field("Nom officiel de l’établissement",name),field("Fonction du responsable",title));
-      area.replaceChildren(pageFrame("1. Identité de l’établissement","Indiquez le nom officiel et la fonction de la personne responsable.",content),nav());
+      area.replaceChildren(pageFrame("1. Identité de l’établissement","Indiquez le nom officiel et la fonction de la personne responsable.",content),nav(),renderRequests());
       return;
     }
     if(step===1){
@@ -4040,7 +4040,7 @@ function schoolEnrollment(container){
         if(educationSector==="technical")generalCycles=[];
         renderWizard();
       });
-      area.replaceChildren(pageFrame("2. Secteur d’enseignement","L’établissement peut être général, technique/professionnel ou proposer les deux parcours séparément.",field("Secteur",sector)),nav());
+      area.replaceChildren(pageFrame("2. Secteur d’enseignement","L’établissement peut être général, technique/professionnel ou proposer les deux parcours séparément.",field("Secteur",sector)),nav(),renderRequests());
       return;
     }
     if(step===2){
@@ -4065,7 +4065,7 @@ function schoolEnrollment(container){
             status.textContent="Sélectionnez au moins un cycle dans chaque parcours proposé.";return;
           }
           step++;renderWizard();
-        }));
+        }),renderRequests());
       return;
     }
     if(step>=3&&step<3+pages.length){
@@ -4081,7 +4081,7 @@ function schoolEnrollment(container){
         fields.append(textAreaField("Pratiques, stages et périodes en entreprise",config.practicals,v=>config.practicals=v,"Décrivez brièvement l’organisation pratique"));
       }
       const title=trackName+" — "+(cycleLabels[page.cycle]||page.cycle);
-      area.replaceChildren(pageFrame(title,"Configurez ce cycle séparément. Les parcours général et technique ne seront jamais fusionnés, même lorsqu’ils partagent le même niveau.",fields),nav());
+      area.replaceChildren(pageFrame(title,"Configurez ce cycle séparément. Les parcours général et technique ne seront jamais fusionnés, même lorsqu’ils partagent le même niveau.",fields),nav(),renderRequests());
       return;
     }
     const summary=$("div",{className:"enrollment-summary"});
@@ -4114,7 +4114,7 @@ function schoolEnrollment(container){
           }catch(e){status.textContent=e.message||"Impossible d’envoyer la demande."}
           finally{busy=false}
         })
-      ));
+      ),renderRequests());
   };
   const showSignup=()=>{
     mode="signup";
