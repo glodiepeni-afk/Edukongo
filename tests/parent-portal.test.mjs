@@ -64,7 +64,7 @@ test("le sélecteur parent ne révèle pas les détails d’un établissement bl
   const chooser = section("const renderParentChooser=()=>{", "\n  const loadStudent=", "Sélecteur parent");
   assert.ok(chooser.indexOf("child.no_link||child.access_allowed===false") < chooser.indexOf("const pupil=child.student"));
   assert.match(chooser, /Accès à l’établissement indisponible/);
-  assert.match(chooser, /Aucun dossier n’est actuellement consultable/);
+  assert.match(chooser, /aucun dossier n’est actuellement consultable/);
 });
 
 test("les messages distinguent les lectures du compte connecté", () => {
