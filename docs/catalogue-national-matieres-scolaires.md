@@ -132,6 +132,14 @@ La collection pédagogique « Super Efficace » publie des curricula portant la 
 | 5e année | Même organisation générale annoncée ; la page affiche encore la mention « sortie à la rentrée » malgré les liens de téléchargement |
 | 6e année | Aucun document primaire de 6e année suffisamment vérifié dans cette collecte |
 
+**Mise à jour documentaire — rentrée 2026-2027 :** l’Agence gabonaise de presse rapporte, sur source ministérielle, que l’anglais est introduit dès la 1re année du primaire à partir de la rentrée 2026-2027. Elle indique que les nouveaux manuels sont contextualisés et que des enseignants affectés à l’IPN ont contribué à leur élaboration. Cela confirme l’importance de conserver l’anglais dans la base de matières de 1re année, mais ne permet pas de déduire les contenus, horaires ou modalités d’évaluation des années suivantes.
+
+L’AGP rapporte aussi que la liste des manuels homologués pour 2026-2028 couvre le pré-primaire, le primaire, le secondaire et l’enseignement technique/professionnel, après travaux de l’IPN et de l’Inspection générale des services. Cette liste homologue des supports didactiques ; elle ne remplace pas les curricula et ne permet pas, à elle seule, de créer des matières obligatoires par classe.
+
+Sources officielles / institutionnelles complémentaires :
+- AGP, 21 août 2026, anglais introduit en 1re année dès 2026-2027, source ministérielle : https://agpgabon.ga/gabon-education-langlais-desormais-au-programme-des-la-1re-annee-du-primaire/
+- AGP, 5 septembre 2026, liste des manuels homologués 2026-2028 (IPN et IGS) : https://agpgabon.ga/gabon-education-la-liste-des-manuels-scolaires-homologues-pour-2026%E2%80%912028-desormais-disponible/
+
 Les contenus ne sont pas préremplis automatiquement par année dans EduKongo : les pages de collection décrivent les ressources disponibles, mais il faut encore contrôler chaque curriculum complet, ses dates d’édition, la progression par classe et la validation officielle avant de transformer les titres de guides en matières obligatoires. Le cycle de six années et la correspondance exacte entre les appellations de ces documents et les classes gabonaises doivent aussi être confirmés avec le ministère.
 
 Sources documentaires :
@@ -160,6 +168,8 @@ Sources :
 ### Cameroun
 
 Le primaire dure six ans dans les deux sous-systèmes et est organisé en trois niveaux : SIL/CP (francophone) et Class One/Class Two (anglophone) au niveau 1 ; CE1/CE2 et Class Three/Class Four au niveau 2 ; CM1/CM2 et Class Five/Class Six au niveau 3. Le MINEDUB distingue explicitement les deux sous-systèmes. Les curricula officiels de 2018 existent en documents distincts pour le primaire francophone et anglophone.
+
+Le rapport d’analyse MINEDUB 2022/2023 (publié en mars 2024) précise que le primaire dure six ans dans les deux sous-systèmes et est organisé en trois niveaux de deux classes. Il décrit une promotion collective à l’intérieur de chaque niveau et indique qu’un redoublement peut être autorisé exceptionnellement à la demande du parent, selon l’arrêté 315/B1/1464/MINEDUB du 21 février 2006. Cette règle est propre au cadre camerounais décrit par le rapport : elle ne doit pas devenir une règle automatique pour tous les pays ni remplacer la décision documentée du conseil d’établissement dans EduKongo. Les décisions de passage/redoublement doivent rester traçables, avec validation humaine et respect des textes nationaux applicables.
 
 EduKongo ne fusionne pas ces classes, appellations ou programmes. Le catalogue primaire camerounais doit attendre une sélection explicite du sous-système (francophone ou anglophone) dans la configuration de l’établissement, puis l’extraction et la vérification des disciplines et volumes horaires par niveau. Les horaires ne sont pas déduits de sources secondaires.
 
