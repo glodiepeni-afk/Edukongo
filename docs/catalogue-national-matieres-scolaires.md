@@ -35,6 +35,20 @@ Sources :
 - Portail ressources MEPPSA : https://www.meppsa.cg/ressources
 - ACI, relecture des programmes restants (janvier 2023) : https://www.aci.cg/congo-education-relecture-des-manuels-du-nouveau-programme-scolaire/
 
+### Gabon (GA)
+
+Le parcours gabonais est ajouté séparément avec deux voies réglementaires : technologique et professionnelle. Le Journal officiel gabonais présente notamment les baccalauréats STI, STMG, STI2D, STT et le baccalauréat professionnel, avec des options définies par les textes. Le décret n°0275/PR/METFP du 2 février 2011 distingue la voie technologique (baccalauréat technologique et BTS) et la voie professionnelle (CAP, BEP et baccalauréat professionnel).
+
+Le catalogue EduKongo reprend les options techniques identifiées dans le prospectus CGBT de la session 2018 : SI, F1, F1D, F2, F3, F4, MI, PM, ER, AC, CLPI, BGB, BIO, SPCL, ACA, ACC, CG, VP, SD, MenI, MEI et CBH. Ce document de 2018 est utilisé uniquement pour identifier les options ; il ne prouve pas qu'elles sont toutes ouvertes ou inchangées en 2026.
+
+**Matières détaillées :** elles ne sont pas préremplies pour le Gabon à ce stade. La Banque africaine de développement indiquait en 2022 un chantier de diagnostic et de révision des curricula pour les diplômes CAP, BEP, Bac Pro, Bac technologique et BTS, avec production de référentiels métiers, compétences, formation et évaluation. En conséquence, EduKongo demande à l'établissement de saisir ou valider les matières à partir des référentiels ministériels actualisés, au lieu de reprendre des matières supposées ou des programmes historiques.
+
+Sources :
+- Journal officiel du Gabon, textes relatifs aux baccalauréats technologiques et professionnels : https://journal-officiel.ga/6392-450-pr-menestfprscjs-/
+- Décret n°0275/PR/METFP du 2 février 2011 : https://journal-officiel.ga/2833-0275-pr-metfp-/
+- Prospectus CGBT, session 2018 (liste d'options, référence historique) : https://www.bactechgabon.com/media/3/Prospectus_Inscription_Bactech2018.pdf
+- Banque africaine de développement, révision des curricula de l'enseignement technique et professionnel, 3 mai 2022 : https://www.afdb.org/fr/documents/ami-gabon-elaboration-et-revision-des-curricula-de-lenseignement-technique-et-professionnel-rcejps
+
 ### République démocratique du Congo (CD / RDC)
 
 Source : portail officiel du Ministère de l'Éducation nationale et Nouvelle Citoyenneté, page Programmes nationaux. Le catalogue distingue les enseignements primaire, secondaire général et technique. La page ministérielle présente notamment :
@@ -62,6 +76,38 @@ Ce référentiel n'est préchargé que pour le collège 6e-5e. Le Cameroun poss�
 Sources :
 - Programmes MINESEC 6e-5e : https://files.minesec.gov.cm/2g/HISTOIRE_6e_5e_ESG.pdf
 - Liste officielle des manuels MINEDUB 2025-2026 (primaire et maternelle, document de manuels et non programme complet) : https://www.minedub.cm/wp-content/uploads/2025/04/MANUELS-SCOLAIRE-2025-2026.pdf
+
+## Enseignement technique et professionnel — référentiels par spécialité
+
+### République du Congo (CG)
+
+Le catalogue technique précharge, pour le cycle lycée uniquement, des séries et matières de référence du baccalauréat technique figurant dans les annexes du décret n°2021-392 du 2 août 2021, publié au Journal officiel de la République du Congo n°32 du 12 août 2021. Le document consultable utilisé pour la transcription est une copie hébergée par un tiers du Journal officiel ; l'identification du texte et de son numéro de publication est indiquée pour permettre un contrôle documentaire.
+
+Séries intégrées :
+- Industrielles : E (génie industriel), F1 (construction mécanique), F2 (électronique), F3 (électrotechnique), F4 (génie civil), F5 (architecture et construction), F6 (énergie et environnement).
+- Informatique et télécommunications : H3 (programmation informatique), H4 (maintenance des systèmes informatiques), H5 (télécommunications et réseaux).
+- Commerciales et gestion : G1 (sciences et techniques administratives), G2 (sciences et techniques quantitatives de gestion), G3 (sciences et techniques commerciales), BG (sciences économiques), H1 (système d'information et de gestion administrative), H2 (système d'information et de gestion des organisations).
+- Agricoles : R1 (production végétale), R3 (production et santé animales), R4 (machinisme agricole), R6 (génie rural), R7 (technologie agro-alimentaire).
+
+Pour chaque série, EduKongo propose une liste de matières tirée de l'annexe du baccalauréat. Le responsable coche uniquement les séries réellement ouvertes et peut corriger les matières. Chaque série conserve sa propre liste : les matières de F1 ne sont pas fusionnées avec celles de F2, G1, H3 ou R1.
+
+**Limite importante :** le décret cité fixe des épreuves de fin de cycle et leurs coefficients/durées. Le catalogue d'EduKongo n'importe pas les coefficients ni les durées à ce stade et ne prétend pas que cette annexe constitue le programme pédagogique complet de toutes les classes du lycée. Le référentiel de matières du collège technique/BET n'est pas prérempli faute de grille détaillée par classe et option vérifiée dans les sources consultées.
+
+Source consultée : https://fr.scribd.com/document/1099219856/congo-jo-2021-32-pdf (copie du Journal officiel n°32-2021 ; décret n°2021-392 et annexes, pages imprimées 983 à 991).
+
+### République démocratique du Congo (CD / RDC)
+
+Le portail officiel MINEDU-NC met à disposition des curricula de plusieurs humanités techniques, notamment commerciales, secrétariat-administration, électricité-électronique, pétrochimie, ainsi qu'un curriculum commercial et gestion. EduKongo conserve ces familles comme pistes de référentiels à importer par option, mais ne transforme pas les seuls intitulés de documents en listes de matières par année. L'import détaillé doit être fait à partir du document correspondant à l'option et à la classe.
+
+Source : https://edu-nc.gouv.cd/programmes-nationaux
+
+### République du Cameroun (CM)
+
+Le MINESEC précise que les programmes techniques sont définis par matière, série et option, et que les contenus techniques sont portés par les annexes de l'arrêté n°90/22/MINESEC du 17 mars 2022. Le MINESEC décrit également les filières STT (sciences et technologie du tertiaire) et IND (sciences et techniques industrielles), avec des parcours et certifications propres. EduKongo ne mélange pas ces sous-systèmes ni les séries/options et n'injecte pas encore de matières par option tant que les annexes détaillées correspondantes ne sont pas intégralement vérifiées.
+
+Sources :
+- Arrêté n°90/22/MINESEC du 17 mars 2022 : https://www.minesec.gov.cm/web/images/ARRETE_N_90-22_portant_definition_des_programmes_de_TLES_ESG-EST.pdf
+- Présentation MINESEC de l'enseignement secondaire technique et professionnel : https://minesec.gov.cm/web/index.php/fr/46-pages-en
 
 ## Fonctionnement dans EduKongo
 
