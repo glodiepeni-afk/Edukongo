@@ -9,7 +9,7 @@ const registrationPatch = readFileSync(
 );
 
 const start = app.indexOf("function schoolEnrollment(container)");
-const end = app.indexOf("\nconst ownerEmail=", start);
+const end = app.indexOf("\nfunction platformAdmin(container)", start);
 assert.ok(start >= 0 && end > start, "le parcours d'inscription doit être présent");
 const enrollment = app.slice(start, end);
 
