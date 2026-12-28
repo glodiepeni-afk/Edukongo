@@ -4124,7 +4124,7 @@ function schoolEnrollment(container){
         if(busy)return;
         if(!email.reportValidity())return;
         if(pass.value.length<8){status.textContent="Choisissez un mot de passe d’au moins 8 caractères.";return}
-        if(pass.value!==confirm.value){status.textContent:"Les deux mots de passe ne correspondent pas.";return}
+        if(pass.value!==confirm.value){status.textContent="Les deux mots de passe ne correspondent pas.";return}
         busy=true;status.textContent="Création de votre compte…";
         try{
           const result=await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
