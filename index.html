@@ -4182,7 +4182,7 @@ function schoolEnrollment(container){
         if(generalOptions?.length){
           config.general_series=Array.isArray(config.general_series)?config.general_series:[];
           config.general_subjects_by_series=config.general_subjects_by_series||{};
-          fields.append($("p",{className:"form-hint",textContent:"Référentiel : Journal officiel du Gabon (décret n°450/PR/MENESTFPRSCJS du 						    ). Le décret n°450/PR/MENESTFPRSCJS du 18 avril 2013 définit les séries L, ES et S ; l’article 4 précise trois options scientifiques. Sélectionnez les parcours réellement ouverts. Les matières ci-dessous sont des bases de saisie à vérifier avec les programmes et décisions ministériels applicables à la session."}));
+          fields.append($("p",{className:"form-hint",textContent:"Référentiel : Journal officiel du Gabon. Décret n°450/PR/MENESTFPRSCJS du 18 avril 2013 : séries L, ES et S ; l’article 4 précise trois options scientifiques. Sélectionnez les parcours réellement ouverts. Les matières sont proposées comme base de configuration et doivent être vérifiées avec les programmes et décisions ministériels applicables à la session."}));
           const seriesBox=$("fieldset",{className:"technical-series-catalog"},$("legend",{textContent:"Séries de l’enseignement général — Gabon"}));
           for(const item of generalOptions){
             const check=$("input",{type:"checkbox",checked:config.general_series.includes(item.code)});
