@@ -4025,7 +4025,7 @@ function schoolEnrollment(container){
     const pages=selectedPages();
     if(step===0){
       const name=input({minLength:3,maxLength:120,autocomplete:"organization",defaultValue:schoolName,placeholder:"Ex. : Établissement Les Pionniers"});
-      const title=select([["Promoteur","Promoteur"],["Directeur","Directeur"],["Proviseur","Proviseur"],["Directeur des études","Directeur des études"],["Censeur","Censeur"],["Autre","Autre"]]);
+      const title=select([["Promoteur","Promoteur"],["Directeur","Directeur"],["Proviseur","Proviseur"]]);
       title.value=managerTitle;
       name.addEventListener("input",()=>schoolName=name.value);
       title.addEventListener("change",()=>managerTitle=title.value);
