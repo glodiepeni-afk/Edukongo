@@ -16,7 +16,9 @@ Après l’audit initial, cette branche contient maintenant un premier lot de co
 - Une proposition SQL séparée impose AAL2 au contrôle central propriétaire et masque côté serveur son adresse dans le journal d’audit.
 - Deux suites de tests statiques ont été ajoutées à `npm test`.
 
-**Limite importante :** les deux fichiers SQL dans `supabase/patches/` sont des propositions et ne sont pas des migrations appliquées. Aucun RPC, schéma, droit, facteur MFA, compte ou donnée de production n’a été modifié. Le parcours navigateur réel, le test PostgreSQL isolé et l’enrôlement/récupération MFA en préproduction restent à effectuer.
+**Validation ajoutée :** les deux propositions SQL ont maintenant été exécutées dans le test PostgreSQL 16 isolé de GitHub Actions. Les scénarios couvrent les demandes général/technique/mixte, le même cycle dans deux parcours, la configuration des classes/matières/filières, l’approbation, la compatibilité `schoolType`, le maintien de l’ancien parcours, les combinaisons invalides, les droits du nouveau RPC, l’exigence AAL2 et le masquage serveur de l’adresse dans le journal.
+
+**Limite importante :** les deux fichiers SQL restent des propositions et ne sont pas des migrations appliquées en production. Aucun RPC, schéma, droit, facteur MFA, compte ou donnée de production n’a été modifié. Le parcours navigateur réel, l’enrôlement TOTP via Supabase Auth et la récupération du compte propriétaire en préproduction restent à effectuer.
 
 ## 1. Résumé
 
