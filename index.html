@@ -1999,12 +1999,13 @@ function openStudentDossier(id,back="Incidents"){
 }
 
 function orderedClasses(){return classes().sort((a,b)=>{
-  const ai=LEVELS.indexOf(a),bi=LEVELS.indexOf(b);
-  if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return-1;if(bi>=0)return 1;
+  const ai=LEVELS.indexOf(String(a).trim().split(/\\s+/)[0]),bi=LEVELS.indexOf(String(b).trim().split(/\\s+/)[0]);
+  if(ai>=0&&bi>=0)return ai-bi||a.localeCompare(b,"fr",{numeric:true,sensitivity:"base"});if(ai>=0)return-1;if(bi>=0)return 1;
   return a.localeCompare(b,"fr",{numeric:true,sensitivity:"base"});
 })}
 function students(){
   const name=input(),cls=select(schoolLevels().map(c=>[c,c])),
+    group=input({maxLength:30,placeholder:"Ex. A, B, C, D, A1, A2, G2 ou technique"}),
     birthDate=input({type:"date"}),guardian=input({maxLength:120,placeholder:"Nom du parent ou tuteur"}),
     guardianPhone=input({type:"tel",maxLength:30,placeholder:"Téléphone du parent ou tuteur"}),
     address=input({maxLength:220,placeholder:"Adresse de résidence"});
@@ -2027,12 +2028,13 @@ function students(){
   search.oninput=classFilter.onchange=filter;
   show(form(async()=>{
     if(!name.value.trim()||!cls.value.trim())return;
-    const id=uid(),sequence=String(db.students.length+1).padStart(4,"0");
-    db.students.push({id,name:name.value.trim(),cls:cls.value.trim(),matricule:"EK-"+new Date().getFullYear()+"-"+sequence+"-"+id.slice(-4).toUpperCase(),
+    const id=uid(),sequence=String(db.students.length+1).padStart(4,"0"),
+      className=[cls.value.trim(),group.value.trim()].filter(Boolean).join(" ");
+    db.students.push({id,name:name.value.trim(),cls:className,matricule:"EK-"+new Date().getFullYear()+"-"+sequence+"-"+id.slice(-4).toUpperCase(),
       birthDate:birthDate.value||"",guardian:guardian.value.trim(),guardianPhone:guardianPhone.value.trim(),
       address:address.value.trim(),potential:"À suivre",remark:""});
     await save(false);notify("Élève inscrit et dossier créé.");students();
-  },"Inscrire l’élève",field("Nom complet",name),field("Classe",cls),field("Date de naissance",birthDate),
+  },"Inscrire l’élève",field("Nom complet",name),field("Niveau",cls),field("Série / groupe / option (facultatif)",group),field("Date de naissance",birthDate),
     field("Parent ou tuteur",guardian),field("Téléphone du parent",guardianPhone),field("Adresse",address)),
     $("div",{className:"student-search-tools"},field("Rechercher",search),field("Filtrer par classe",classFilter)),status,
     ...orderedClasses().filter(c=>inClass(c).length).map(c=>{
