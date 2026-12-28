@@ -211,6 +211,7 @@ test("la connexion propriétaire ne révèle aucun indice sur son identifiant", 
   assert.match(admin, /notify\("Accès directeur accordé à "\+safeOwnerLabel\(target\)/);
   assert.match(admin, /Retirer "\+safeOwnerLabel\(mail\)/);
   assert.match(admin, /safeOwnerLabel\(e\.message\)/);
+  assert.match(admin, /email\.value="";token=session\.access_token/);
   assert.doesNotMatch(admin, /Connecté en tant que/);
   assert.match(admin, /edukongo_platform_owner_check/);
   assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
