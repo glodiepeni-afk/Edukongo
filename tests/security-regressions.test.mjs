@@ -207,6 +207,7 @@ test("la connexion propriétaire ne révèle aucun indice sur son identifiant", 
   assert.match(admin, /let ownerEmailForRedaction=""/);
   assert.match(admin, /const safeOwnerLabel=value=>/);
   assert.match(admin, /const safeOwnerValue=value=>/);
+  assert.match(admin, /value\.replace\(new RegExp\(escaped,"gi"\)/);
   assert.doesNotMatch(admin, /Connecté en tant que/);
   assert.match(admin, /edukongo_platform_owner_check/);
   assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
