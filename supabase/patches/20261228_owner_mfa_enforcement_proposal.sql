@@ -10,7 +10,7 @@ security definer
 set search_path to ''
 as $function$
   select
-    coalesce((select auth.jwt()->>'aal'), 'aal1') = 'aal2'
+    (select auth.jwt()->>'aal') = 'aal2'
     and exists (
       select 1
       from public.edukongo_platform_owners o
