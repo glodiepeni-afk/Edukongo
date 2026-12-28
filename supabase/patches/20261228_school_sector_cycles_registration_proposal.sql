@@ -3,7 +3,8 @@
 -- Les demandes historiques restent sans classification (education_sector NULL).
 
 alter table public.edukongo_school_requests
-  add column if not exists manager_title text,
+  add column if not exists school_type text not null default 'complexe',
+  add column if not exists manager_title text not null default 'Directeur',
   add column if not exists education_sector text,
   add column if not exists general_cycles text[] not null default '{}'::text[],
   add column if not exists technical_cycles text[] not null default '{}'::text[],
@@ -11,6 +12,16 @@ alter table public.edukongo_school_requests
 
 do $constraints$
 begin
+  if not exists (select 1 from pg_constraint where conrelid='public.edukongo_school_requests'::regclass and conname='edukongo_school_requests_school_type_check') then
+    alter table public.edukongo_school_requests
+      add constraint edukongo_school_requests_school_type_check
+      check (school_type in ('primaire','secondaire','college','lycee','complexe')) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid='public.edukongo_school_requests'::regclass and conname='edukongo_school_requests_manager_title_check') then
+    alter table public.edukongo_school_requests
+      add constraint edukongo_school_requests_manager_title_check
+      check (manager_title in ('Promoteur','Directeur','Proviseur')) not valid;
+  end if;
   if not exists (select 1 from pg_constraint where conrelid='public.edukongo_school_requests'::regclass and conname='edukongo_school_requests_sector_check') then
     alter table public.edukongo_school_requests
       add constraint edukongo_school_requests_sector_check
@@ -65,6 +76,8 @@ declare
   v_technical text[] := coalesce(p_technical_cycles, array[]::text[]);
   rid uuid;
   c text;
+  legacy_school_type text;
+  distinct_cycle_count integer;
 begin
   if uid is null or not exists (
     select 1 from auth.users u
@@ -76,7 +89,7 @@ begin
   if n is null or pg_catalog.char_length(n) not between 3 and 120 then
     raise exception 'Nom invalide';
   end if;
-  if p_manager_title is null or p_manager_title not in ('Promoteur','Directeur','Proviseur','Directeur des études','Censeur','Autre') then
+  if p_manager_title is null or p_manager_title not in ('Promoteur','Directeur','Proviseur') then
     raise exception 'Fonction du responsable invalide';
   end if;
   if p_education_sector is null or p_education_sector not in ('general','technical','mixed') then
@@ -105,6 +118,20 @@ begin
   ) then
     raise exception 'Les cycles ne correspondent pas au secteur sélectionné';
   end if;
+  select pg_catalog.count(distinct cycle_name)::integer
+    into distinct_cycle_count
+  from pg_catalog.unnest(v_general||v_technical) as cycles(cycle_name);
+  if distinct_cycle_count=1 then
+    if 'primaire'=any(v_general) then legacy_school_type:='primaire';
+    elsif 'college'=any(v_general||v_technical) then legacy_school_type:='college';
+    else legacy_school_type:='lycee';
+    end if;
+  elsif 'primaire'=any(v_general) then
+    legacy_school_type:='complexe';
+  else
+    legacy_school_type:='secondaire';
+  end if;
+
   if p_academic_setup is null or pg_catalog.jsonb_typeof(p_academic_setup)<>'object' then
     raise exception 'Configuration des parcours invalide';
   end if;
@@ -143,7 +170,8 @@ begin
   -- Une demande en attente du même responsable et du même nom est actualisée,
   -- au lieu de créer un doublon ou de perdre le nouveau parcours sélectionné.
   update public.edukongo_school_requests
-  set manager_title=p_manager_title,
+  set school_type=legacy_school_type,
+      manager_title=p_manager_title,
       education_sector=p_education_sector,
       general_cycles=v_general,
       technical_cycles=v_technical,
@@ -155,9 +183,9 @@ begin
 
   if rid is null then
     insert into public.edukongo_school_requests(
-      name,requester,manager_title,education_sector,general_cycles,technical_cycles,academic_setup
+      name,requester,school_type,manager_title,education_sector,general_cycles,technical_cycles,academic_setup
     )
-    values(n,uid,p_manager_title,p_education_sector,v_general,v_technical,p_academic_setup)
+    values(n,uid,legacy_school_type,p_manager_title,p_education_sector,v_general,v_technical,p_academic_setup)
     on conflict do nothing
     returning id into rid;
   end if;
@@ -182,7 +210,7 @@ as $function$
   select coalesce(
     jsonb_agg(jsonb_build_object(
       'id',r.id,'name',r.name,'status',r.status,'school_id',r.school_id,
-      'manager_title',r.manager_title,'education_sector',r.education_sector,
+      'school_type',r.school_type,'manager_title',r.manager_title,'education_sector',r.education_sector,
       'general_cycles',r.general_cycles,'technical_cycles',r.technical_cycles,
       'academic_setup',r.academic_setup
     ) order by r.created_at desc),
@@ -210,7 +238,7 @@ begin
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'id',r.id,'name',r.name,'status',r.status,'email',u.email,
-    'created_at',r.created_at,'manager_title',r.manager_title,
+    'created_at',r.created_at,'school_type',r.school_type,'manager_title',r.manager_title,
     'education_sector',r.education_sector,'general_cycles',r.general_cycles,
     'technical_cycles',r.technical_cycles,'academic_setup',r.academic_setup
   ) order by r.created_at desc),'[]'::jsonb)
@@ -258,7 +286,9 @@ begin
     end if;
 
     initial_data:=pg_catalog.jsonb_build_object(
-      'school',r.name,'students','[]'::jsonb,'attendance','{}'::jsonb,
+      'school',r.name,'schoolType',r.school_type,
+      'schoolProfile',pg_catalog.jsonb_build_object('managerTitle',r.manager_title),
+      'students','[]'::jsonb,'attendance','{}'::jsonb,
       'grades','[]'::jsonb,'payments','[]'::jsonb
     );
     if r.education_sector is not null then
