@@ -4025,7 +4025,11 @@ function platformAdmin(container){
     adminPanel=$("section",{className:"platform-admin-dashboard"});
   let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],deviceRows=[],deviceTrackingAvailable=true,query="",activeTab="overview",maintenanceState={enabled:false,message:"EduKongo est temporairement indisponible pour maintenance. Merci de revenir un peu plus tard."};
   let ownerEmailForRedaction="";
-  const safeOwnerLabel=value=>typeof value==="string"&&ownerEmailForRedaction&&value.trim().toLowerCase()===ownerEmailForRedaction.toLowerCase()?"Administrateur propriétaire":value;
+  const safeOwnerLabel=value=>{
+    if(typeof value!=="string"||!ownerEmailForRedaction)return value;
+    const escaped=ownerEmailForRedaction.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\  const safeOwnerLabel=value=>typeof value==="string"&&ownerEmailForRedaction&&value.trim().toLowerCase()===ownerEmailForRedaction.toLowerCase()?"Administrateur propriétaire":value;");
+    return value.replace(new RegExp(escaped,"gi"),"Administrateur propriétaire");
+  };
   const safeOwnerValue=value=>{
     if(typeof value==="string")return safeOwnerLabel(value);
     if(Array.isArray(value))return value.map(safeOwnerValue);
