@@ -1594,6 +1594,50 @@ html.dark-theme .owner-section-tile :is(strong,.owner-section-description){color
 .platform-admin-dashboard .owner-page-title h2{color:#17243a!important}
 @media(prefers-color-scheme:dark){.platform-admin-dashboard{color-scheme:light;background:#fff!important;color:#17243a!important}}
 </style>
+<style id="edukongo-guide-responsive-mobile-2026">
+/* Accès permanent au manuel et confort tactile Android/iOS. */
+.help-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 14px;border:1px solid #d5e0ec;border-radius:999px;background:#f7faff;color:#214f87;text-decoration:none;font-size:.9rem;font-weight:750;white-space:nowrap}
+.help-link:hover{background:#eaf2ff;border-color:#9eb9dc}
+.workspace-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(76px + env(safe-area-inset-top))}
+body{min-width:320px;overflow-x:hidden}
+button,a,input,select,textarea{touch-action:manipulation}
+#win.workspace-page:not([hidden]),#win.workspace-page:not([hidden]) #main,#win .module-page,#win .module-content{min-width:0;max-width:100%;box-sizing:border-box}
+#win .module-content{overscroll-behavior-x:contain}
+#win .table-wrap,.wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#win img,#home img{max-width:100%;height:auto}
+#win :is(input,select,textarea){max-width:100%;min-width:0}
+@supports(padding:max(0px)){body.workspace-open #win .workspace-bar{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}body.workspace-open #win #main{padding-bottom:max(14px,env(safe-area-inset-bottom))!important}}
+@media(max-width:760px){
+ .header-tools{flex-wrap:wrap;justify-content:flex-end;min-width:0}
+ .header-tools .help-link{min-height:42px;padding:8px 12px}
+ #win.workspace-page:not([hidden]) .workspace-bar{align-items:flex-start!important;flex-wrap:wrap!important;gap:10px!important}
+ #win .workspace-actions{width:100%;justify-content:space-between}
+ #win .workspace-actions .help-link,#win .workspace-actions .workspace-close{min-height:44px}
+ #win .module-content{padding:14px!important}
+ #win :is(.form-grid,.fields-grid,.cards,.tiles){grid-template-columns:minmax(0,1fr)!important}
+ #win .table-wrap table{min-width:600px}
+ #win :is(input,select,textarea){width:100%;font-size:16px!important}
+ #win label{min-width:0;max-width:100%}
+}
+@media(max-width:480px){
+ header{gap:8px}
+ .brand{min-width:0}.brand h1{font-size:1.05rem}
+ .header-tools{gap:5px}.header-tools button,.header-tools .help-link{min-height:42px;padding:7px 9px;font-size:.78rem}
+ .header-tools .session{display:none}
+ #win.workspace-page:not([hidden]) .workspace-bar{padding-top:calc(9px + env(safe-area-inset-top))!important}
+ #win .workspace-actions{display:grid;grid-template-columns:1fr 1fr}
+ #win .workspace-actions>*{width:100%;justify-content:center;text-align:center}
+ #win .module-hero{padding:14px!important}
+ #win .module-content{padding:11px!important;border-radius:12px!important}
+ #win .table-wrap{margin-inline:-2px}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:900px){
+ #win.workspace-page:not([hidden]) .workspace-bar{position:sticky!important}
+ #win.workspace-page:not([hidden]) #main{padding:10px!important}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#win *{scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -1625,10 +1669,10 @@ html.dark-theme .owner-section-tile :is(strong,.owner-section-description){color
 <circle cx="101" cy="57" r="4" fill="url(#ek-gold)" stroke="#fff0bd" stroke-width="1"/>
 <path d="m26 19 2.2-5.5 2.2 5.5 5.5 2.2-5.5 2.2-2.2 5.5-2.2-5.5-5.5-2.2z" fill="#fff" opacity=".9"/>
 <circle cx="91" cy="17" r="2" fill="#fff" opacity=".8"/>
-</svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button><div class="session" id="session"></div><button type="button" id="notifications-toggle" class="notifications-toggle" aria-label="Activer les notifications" title="Activer les notifications"><span>Notifications</span></button><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>À propos</span></button></div></header>
+</svg><div><h1>EduKongo</h1><div class="sub">Gestion scolaire · <span class="congo-flag" role="img" aria-label="République du Congo"></span></div></div></div><div class="header-tools"><button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="nav" aria-expanded="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button><div class="session" id="session"></div><button type="button" id="notifications-toggle" class="notifications-toggle" aria-label="Activer les notifications" title="Activer les notifications"><span>Notifications</span></button><a class="help-link" href="/guide-utilisation.html" aria-label="Ouvrir le guide d’utilisation">Guide</a><button type="button" id="about-open" aria-label="À propos de Francis Glodi compagnie"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>À propos</span></button></div></header>
 <nav id="nav"></nav>
 <main><section id="app-intro" aria-labelledby="intro-title"><div class="intro-icon" aria-hidden="true">✦</div><div><h2 id="intro-title">Bienvenue sur EduKongo</h2><p>EduKongo est une application de gestion scolaire qui aide les équipes à inscrire les élèves, suivre les présences, saisir les notes, éditer les bulletins et enregistrer les paiements. Les données sont conservées sur cet appareil et peuvent être sauvegardées ou synchronisées.</p></div></section>
-<div id="home"></div><section id="win" class="workspace-page" aria-labelledby="workspace-title-0" hidden><div class="workspace-bar"><div><h2 id="workspace-title-0" tabindex="-1"></h2><p class="workspace-sub"></p></div><button type="button" class="workspace-close">← Tableau de bord</button></div><div id="main"></div></section></main>
+<div id="home"></div><section id="win" class="workspace-page" aria-labelledby="workspace-title-0" hidden><div class="workspace-bar"><div><h2 id="workspace-title-0" tabindex="-1"></h2><p class="workspace-sub"></p></div><div class="workspace-actions"><a class="help-link" href="/guide-utilisation.html">Guide d’utilisation</a><button type="button" class="workspace-close">← Tableau de bord</button></div></div><div id="main"></div></section></main>
 <div id="toast-region" class="toast-region" hidden role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="supabase-config.js"></script>
 <script>
