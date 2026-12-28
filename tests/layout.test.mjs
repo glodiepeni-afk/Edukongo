@@ -44,3 +44,9 @@ test("la compilation publie aussi le manuel utilisateur autonome",()=>{
   const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
   assert.match(build,/cp\(join\(root, "guide-utilisation\.html"\), join\(root, "dist", "guide-utilisation\.html"\)\)/);
 });
+test("le manuel est préchargé et reste consultable hors ligne après sa première visite",()=>{
+  const sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+  assert.match(sw,/edukongo-pwa-v31/);
+  assert.match(sw,/APP_SHELL = \[[^\]]*"\/guide-utilisation\.html"/);
+  assert.match(sw,/caches\.match\(request\)\) \|\| \(await caches\.match\("\/"\)\)/);
+});
