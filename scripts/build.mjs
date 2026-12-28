@@ -55,6 +55,8 @@ try {
   // Fichiers de l’application installable (manifeste et icônes).
   await cp(join(root, "manifest.webmanifest"), join(root, "dist", "manifest.webmanifest"));
   await cp(join(root, "icons"), join(root, "dist", "icons"), { recursive: true });
+  // Ressources de marque utilisées par les écrans et pages de l’application.
+  await cp(join(root, "assets", "brand"), join(root, "dist", "assets", "brand"), { recursive: true });
 } finally {
   await rm(stage, { recursive: true, force: true });
 }
