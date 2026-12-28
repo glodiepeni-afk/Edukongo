@@ -1768,6 +1768,7 @@ const byId=id=>db.students.find(s=>s.id===id);
 const PRIMARY_LEVELS=["CP1","CP2","CE1","CE2","CM1","CM2"];
 const COLLEGE_LEVELS=["6e","5e","4e","3e"],LYCEE_LEVELS=["2nde","1re","Terminale"];
 const LEVELS=[...PRIMARY_LEVELS,...COLLEGE_LEVELS,...LYCEE_LEVELS];
+const baseClassLevel=c=>String(c??"").trim().split(/\s+/)[0];
 const academicConfig=()=>{const c=db.schoolProfile?.academicConfig??{},type=["Trimestre","Semestre","Séquence","Période"].includes(c.periodType)?c.periodType:"Trimestre",defaults={Trimestre:3,Semestre:2,Séquence:6,Période:3},count=Math.max(1,Math.min(12,Number(c.periodCount)||defaults[type]));return{country:String(c.country||"République du Congo"),periodType:type,periodCount:count,schoolYearStartMonth:Math.max(1,Math.min(12,Number(c.schoolYearStartMonth)||9))}};
 const academicYear=()=>{const c=academicConfig(),now=new Date(),year=now.getFullYear()-(now.getMonth()+1<c.schoolYearStartMonth?1:0);return year+" – "+(year+1)};
 const termLabel=value=>academicConfig().periodType+" "+value;
@@ -1999,7 +2000,7 @@ function openStudentDossier(id,back="Incidents"){
 }
 
 function orderedClasses(){return classes().sort((a,b)=>{
-  const ai=LEVELS.indexOf(String(a).trim().split(/\\s+/)[0]),bi=LEVELS.indexOf(String(b).trim().split(/\\s+/)[0]);
+  const ai=LEVELS.indexOf(baseClassLevel(a)),bi=LEVELS.indexOf(baseClassLevel(b));
   if(ai>=0&&bi>=0)return ai-bi||a.localeCompare(b,"fr",{numeric:true,sensitivity:"base"});if(ai>=0)return-1;if(bi>=0)return 1;
   return a.localeCompare(b,"fr",{numeric:true,sensitivity:"base"});
 })}
@@ -2427,7 +2428,7 @@ function classesWorkspace(){
 const views={"Élèves":students,"Présences":attendance,"Notes":grades,"Bulletins":reports,"Frais":fees,"Incidents":incidents,"Calendrier et examens":calendar,"Identité de l’école":schoolIdentity,"Sauvegarde":backup,"Classes":classesWorkspace};
 const PRIMARY_SUBJECTS=["Français","Mathématiques","Éveil scientifique","Histoire-Géographie","Éducation civique et morale","EPS","Éducation artistique"];
 const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SVT","Sciences physiques","Éducation civique","EPS"];
-const subjectsOf=c=>db.subjects?.[c]??(PRIMARY_LEVELS.includes(c)?PRIMARY_SUBJECTS:(["6e","5e","4e","3e"].includes(c)?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]));
+const subjectsOf=c=>db.subjects?.[c]??db.subjects?.[baseClassLevel(c)]??(PRIMARY_LEVELS.includes(baseClassLevel(c))?PRIMARY_SUBJECTS:(["6e","5e","4e","3e"].includes(baseClassLevel(c))?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]));
 function subjectWindow(cls,subject){
    const term=termSelect(),date=input({type:"date",value:today()}),coef=input({type:"number",min:1,max:10,value:1}),body=$("div");
    const dlg=$("dialog",{className:"matiere"}),list=inClass(cls),key=()=>[date.value,cls,subject].join("|");
