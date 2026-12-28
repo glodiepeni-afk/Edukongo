@@ -947,6 +947,17 @@ label:has(> .secret-field){
 /* Le menu latéral est réservé aux espaces authentifiés. */
 body:not(.authenticated) #sidebar-toggle{display:none!important}
 body.authenticated #sidebar-toggle{display:inline-flex!important}
+
+.enrollment-wizard{display:grid;gap:1rem;padding:clamp(1rem,2.5vw,1.5rem);margin:.8rem 0;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.enrollment-progress{display:grid;gap:.45rem}.enrollment-progress-label{display:flex;justify-content:space-between;gap:.75rem;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.enrollment-progress-track{height:7px;overflow:hidden;border-radius:999px;background:var(--line)}.enrollment-progress-value{height:100%;border-radius:999px;background:var(--board);transition:width .2s ease}
+.enrollment-wizard-fields,.enrollment-cycle-groups{display:grid;gap:1rem}.enrollment-cycle-group{display:grid;gap:.7rem;margin:0;padding:1rem;border:1px solid var(--line);border-radius:12px}
+.enrollment-cycle-group legend{padding:0 .35rem;font-weight:750}.enrollment-cycle-option{display:flex;align-items:center;gap:.75rem;padding:.65rem;border-radius:9px;background:var(--bg);cursor:pointer}.enrollment-cycle-option input{width:20px;height:20px;accent-color:var(--board)}
+.enrollment-wizard-actions{display:flex;justify-content:space-between;gap:.7rem;flex-wrap:wrap;margin-top:.5rem}.enrollment-summary{display:grid;gap:.65rem}.enrollment-summary-cycle{padding:.85rem;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.enrollment-summary-cycle p{margin:.3rem 0}
+@media(max-width:520px){.enrollment-wizard-actions>*{flex:1 1 100%}.enrollment-cycle-option{min-height:48px}}
+
+.enrollment-request-details{margin:.6rem 0;padding:.7rem;border:1px solid var(--line);border-radius:10px}.enrollment-request-details>summary{font-weight:700;cursor:pointer}
+.owner-mfa-setup{display:grid;gap:.8rem;margin:1rem 0}.owner-mfa-qr{display:block;width:min(100%,230px);height:auto;margin:.4rem auto;padding:.65rem;background:#fff;border:1px solid var(--line);border-radius:12px}.owner-mfa-secret{display:block;overflow-wrap:anywhere;padding:.75rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;text-align:center;font-size:.95rem}.owner-mfa-setup p{margin:0}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 
@@ -2904,8 +2915,8 @@ const staffWritable={
   Caissier:["payments"]
 };
 const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Adresse Supabase non valide.");return h};
-const cloudRequest=async(host,key,token,path,body)=>{
-  const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+const cloudRequest=async(host,key,token,path,body,method=body===undefined?"GET":"POST")=>{
+  const res=await fetch(host+path,{method,headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   const result=await res.json().catch(()=>null);
   if(!res.ok){const message=result?.message??result?.error_description??result?.error??"Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et les droits.";const diagnostic=[result?.diagnostic,result?.detail].filter(Boolean).join(" — ");throw Error(diagnostic?message+" ("+diagnostic+")":message);}
   return result;
@@ -3952,46 +3963,170 @@ function closeAuth(){
 function schoolEnrollment(container){
   const cfg=centralCloud();
   if(!cfg){container.append($("p",{textContent:"La configuration Supabase doit être renseignée par l’administrateur."}));return}
-  const email=input({type:"email",autocomplete:"email",placeholder:"exemple@ecole.com"}),
+  const email=input({type:"email",autocomplete:"email",placeholder:"Adresse e-mail"}),
     pass=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"8 caractères minimum"}),
     confirm=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"Répétez le mot de passe"}),
     status=$("p",{role:"status",className:"auth-status"}),area=$("div"),accountBox=$("section",{className:"enrollment-account"});
   const rpc=(token,name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
-  let busy=false,token="",mode="signup";
+  let busy=false,token="",mode="signup",requests=[],step=0;
+  let schoolName="",managerTitle="Directeur",educationSector="general";
+  let generalCycles=["college"],technicalCycles=[];
+  let academicSetup={general:{},technical:{}};
+  const sectorLabels={general:"Enseignement général",technical:"Technique et professionnel",mixed:"Établissement mixte"};
+  const cycleLabels={primaire:"Primaire",college:"Collège",lycee:"Lycée"};
+  const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
+  const selectedPages=()=>[
+    ...(educationSector!=="technical"?generalCycles.map(c=>({track:"general",cycle:c})):[]),
+    ...(educationSector!=="general"?technicalCycles.map(c=>({track:"technical",cycle:c})):[])
+  ];
+  const currentPageIndex=()=>step-3;
+  const ensureSetup=()=>{academicSetup.general=academicSetup.general||{};academicSetup.technical=academicSetup.technical||{};for(const p of selectedPages())academicSetup[p.track][p.cycle]=academicSetup[p.track][p.cycle]||{classes:"",subjects:"",streams:"",workshops:"",practicals:""}};
+  const renderRequests=()=>{
+    const items=requests.map(r=>{
+      const sector=sectorLabels[r.education_sector]||"Ancien dossier — secteur non renseigné";
+      const cycles=[...(r.general_cycles||[]).map(c=>"Général · "+(cycleLabels[c]||c)),...(r.technical_cycles||[]).map(c=>"Technique · "+(cycleLabels[c]||c))];
+      return $("article",{className:"request-status"},
+        $("strong",{textContent:r.name}),
+        $("p",{textContent:[sector,cycles.join(" / "),r.manager_title||"Responsable"].filter(Boolean).join(" · ")}),
+        $("p",{textContent:labels[r.status]||r.status}),
+        ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[])
+      );
+    });
+    return $("section",{className:"enrollment-requests"},$("h3",{textContent:"Suivi de mes demandes"}),...(items.length?items:[$("p",{className:"sub",textContent:"Aucune demande envoyée pour le moment."})]));
+  };
   const refresh=async()=>{
-    const requests=await rpc(token,"edukongo_my_school_requests");
-    const name=input({minLength:3,maxLength:120,autocomplete:"organization",placeholder:"Ex. : École Les Pionniers"});
-    const schoolType=select([
-      ["primaire","École primaire uniquement"],
-      ["secondaire","Établissement secondaire"],
-      ["college","Collège uniquement"],
-      ["lycee","Lycée uniquement"],
-      ["complexe","Complexe scolaire"]
-    ]);
-    const managerTitle=select([
-      ["Promoteur","Promoteur"],
-      ["Directeur","Directeur"],
-      ["Proviseur","Proviseur"],
-    ]);
-    const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
-    const schoolTypeLabels={primaire:"École primaire",secondaire:"Établissement secondaire",college:"Collège",lycee:"Lycée",complexe:"Complexe scolaire"};
-    area.replaceChildren($("section",{className:"enrollment-next-step"},
-      $("h3",{textContent:"2. Inscrire votre établissement"}),
-      $("p",{textContent:"Indiquez le nom officiel de votre école. Votre demande sera transmise à l’administration EduKongo."}),
-      form(async()=>{
-        if(busy||name.value.trim().length<3){status.textContent="Saisissez le nom de l’école (3 caractères minimum).";return}
-        busy=true;status.textContent="Envoi de votre demande…";
-        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim(),p_school_type:schoolType.value,p_manager_title:managerTitle.value});await refresh();status.textContent="Votre demande a bien été enregistrée."}
-        catch(e){status.textContent=e.message||"Impossible d’envoyer la demande."}finally{busy=false}
-      },"Envoyer ma demande",field("Nom officiel de l’école",name),field("Type d’établissement",schoolType),field("Fonction principale du responsable",managerTitle))),
-      $("section",{className:"enrollment-requests"},$("h3",{textContent:"Suivi de mes demandes"}),
-      ...(requests.length?requests.map(r=>$("p",{className:"request-status"},$("strong",{textContent:r.name})," · "+(schoolTypeLabels[r.school_type]??"Type non précisé")," · "+(r.manager_title??"Directeur")," · "+(labels[r.status]??r.status),
-        ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[]))):[$("p",{className:"sub",textContent:"Aucune demande envoyée pour le moment."})])));
+    const rows=await rpc(token,"edukongo_my_school_requests");
+    requests=Array.isArray(rows)?rows:[];
+    renderWizard();
+  };
+  const pageFrame=(title,description,content)=>{
+    const pages=selectedPages();
+    const total=3+pages.length+1;
+    const progress=Math.min(100,Math.round(((step+1)/total)*100));
+    return $("section",{className:"enrollment-wizard"},
+      $("div",{className:"enrollment-progress"},$("div",{className:"enrollment-progress-label"},$("strong",{textContent:"Inscription de l’établissement"}),$("span",{textContent:"Étape "+(step+1)+" / "+total})),
+        $("div",{className:"enrollment-progress-track"},$("div",{className:"enrollment-progress-value",style:"width:"+progress+"%"}))),
+      $("h3",{textContent:title}),$("p",{className:"sub",textContent:description}),content);
+  };
+  const nav=(nextLabel="Continuer",nextAction=()=>{step++;renderWizard()})=>{
+    const controls=[];
+    if(step>0)controls.push(btn("← Précédent",()=>{step--;renderWizard()}));
+    controls.push(btn(nextLabel,nextAction));
+    return $("div",{className:"enrollment-wizard-actions"},...controls);
+  };
+  const textAreaField=(label,value,onchange,placeholder)=>{
+    const el=$("textarea",{rows:3,placeholder:placeholder||"Séparez les éléments par des virgules",value:value||""});
+    el.addEventListener("input",()=>onchange(el.value));
+    return field(label,el);
+  };
+  const renderWizard=()=>{
+    if(!token){area.replaceChildren(renderRequests());return}
+    ensureSetup();
+    const pages=selectedPages();
+    if(step===0){
+      const name=input({minLength:3,maxLength:120,autocomplete:"organization",defaultValue:schoolName,placeholder:"Ex. : Établissement Les Pionniers"});
+      const title=select([["Promoteur","Promoteur"],["Directeur","Directeur"],["Proviseur","Proviseur"]]);
+      title.value=managerTitle;
+      name.addEventListener("input",()=>schoolName=name.value);
+      title.addEventListener("change",()=>managerTitle=title.value);
+      const content=$("div",{className:"enrollment-wizard-fields"},field("Nom officiel de l’établissement",name),field("Fonction du responsable",title));
+      area.replaceChildren(pageFrame("1. Identité de l’établissement","Indiquez le nom officiel et la fonction de la personne responsable.",content),nav(),renderRequests());
+      return;
+    }
+    if(step===1){
+      const sector=select([["general","Enseignement général"],["technical","Technique et professionnel"],["mixed","Mixte — général et technique"]]);
+      sector.value=educationSector;
+      sector.addEventListener("change",()=>{
+        educationSector=sector.value;
+        if(educationSector==="general")technicalCycles=[];
+        if(educationSector==="technical")generalCycles=[];
+        renderWizard();
+      });
+      area.replaceChildren(pageFrame("2. Secteur d’enseignement","L’établissement peut être général, technique/professionnel ou proposer les deux parcours séparément.",field("Secteur",sector)),nav(),renderRequests());
+      return;
+    }
+    if(step===2){
+      const content=$("div",{className:"enrollment-cycle-groups"});
+      const addTrack=(track,label,options,selected)=>{
+        const group=$("fieldset",{className:"enrollment-cycle-group"},$("legend",{textContent:label}));
+        for(const [value,name] of options){
+          const control=$("input",{type:"checkbox",checked:selected.includes(value)});
+          control.addEventListener("change",()=>{
+            const next=control.checked?[...selected,value]:selected.filter(x=>x!==value);
+            if(track==="general")generalCycles=next;else technicalCycles=next;
+          });
+          group.append($("label",{className:"enrollment-cycle-option"},control,$("span",{textContent:name})));
+        }
+        content.append(group);
+      };
+      if(educationSector!=="technical")addTrack("general","Cycles généraux",[["primaire","Primaire"],["college","Collège"],["lycee","Lycée"]],generalCycles);
+      if(educationSector!=="general")addTrack("technical","Cycles techniques et professionnels",[["college","Collège technique"],["lycee","Lycée technique"]],technicalCycles);
+      area.replaceChildren(pageFrame("3. Cycles réellement proposés","Sélectionnez uniquement les cycles effectivement ouverts dans votre établissement. Un collège seul ou un lycée seul est accepté.",content),
+        nav("Valider les cycles",()=>{
+          if((educationSector!=="technical"&&!generalCycles.length)||(educationSector!=="general"&&!technicalCycles.length)){
+            status.textContent="Sélectionnez au moins un cycle dans chaque parcours proposé.";return;
+          }
+          step++;renderWizard();
+        }),renderRequests());
+      return;
+    }
+    if(step>=3&&step<3+pages.length){
+      const page=pages[step-3],trackName=page.track==="general"?"Parcours général":"Parcours technique et professionnel";
+      const config=academicSetup[page.track][page.cycle]||{};
+      const fields=$("div",{className:"enrollment-wizard-fields"});
+      fields.append(textAreaField("Classes ou niveaux ouverts",config.classes,v=>config.classes=v,"Ex. : 6e, 5e, 4e, 3e"));
+      if(page.track==="general"){
+        fields.append(textAreaField("Matières enseignées",config.subjects,v=>config.subjects=v,"Ex. : français, mathématiques, histoire-géographie"));
+      }else{
+        fields.append(textAreaField("Filières, séries ou spécialités",config.streams,v=>config.streams=v,"Précisez les filières réellement enseignées"));
+        fields.append(textAreaField("Ateliers et équipements pédagogiques",config.workshops,v=>config.workshops=v,"Ex. : atelier mécanique, laboratoire, informatique"));
+        fields.append(textAreaField("Pratiques, stages et périodes en entreprise",config.practicals,v=>config.practicals=v,"Décrivez brièvement l’organisation pratique"));
+      }
+      const title=trackName+" — "+(cycleLabels[page.cycle]||page.cycle);
+      area.replaceChildren(pageFrame(title,"Configurez ce cycle séparément. Les parcours général et technique ne seront jamais fusionnés, même lorsqu’ils partagent le même niveau.",fields),nav(),renderRequests());
+      return;
+    }
+    const summary=$("div",{className:"enrollment-summary"});
+    summary.append($("p",{textContent:"Établissement : "+schoolName}));
+    summary.append($("p",{textContent:"Responsable : "+managerTitle}));
+    summary.append($("p",{textContent:"Secteur : "+sectorLabels[educationSector]}));
+    if(generalCycles.length)summary.append($("p",{textContent:"Parcours général : "+generalCycles.map(c=>cycleLabels[c]).join(", ")}));
+    if(technicalCycles.length)summary.append($("p",{textContent:"Parcours technique : "+technicalCycles.map(c=>cycleLabels[c]).join(", ")}));
+    for(const p of pages){
+      const c=academicSetup[p.track][p.cycle]||{};
+      summary.append($("article",{className:"enrollment-summary-cycle"},
+        $("strong",{textContent:(p.track==="general"?"Général":"Technique")+" · "+cycleLabels[p.cycle]}),
+        $("p",{textContent:"Classes : "+(c.classes||"Non renseignées")}),
+        $("p",{textContent:p.track==="general"?"Matières : "+(c.subjects||"Non renseignées"):"Filières : "+(c.streams||"Non renseignées")+" · Ateliers : "+(c.workshops||"Non renseignés")+" · Pratiques : "+(c.practicals||"Non renseignées")})
+      ));
+    }
+    const confirm=$("p",{className:"sub",textContent:"Vérifiez les informations. Elles seront transmises à l’administration EduKongo et reprises dans la configuration initiale si la demande est approuvée."});
+    area.replaceChildren(pageFrame("Récapitulatif et confirmation","Cette synthèse sera visible dans l’espace de validation propriétaire.",summary),confirm,
+      $("div",{className:"enrollment-wizard-actions"},btn("← Retour à la dernière étape",()=>{step=Math.max(3,2+pages.length);renderWizard()}),
+        btn("Envoyer la demande",async()=>{
+          if(busy)return;
+          if(schoolName.trim().length<3){status.textContent="Le nom officiel doit contenir au moins 3 caractères.";step=0;renderWizard();return}
+          const missingIndex=pages.findIndex(p=>{
+            const c=academicSetup[p.track]?.[p.cycle]||{};
+            return !String(c.classes||"").trim()||(p.track==="general"?!String(c.subjects||"").trim():!String(c.streams||"").trim());
+          });
+          if(missingIndex>=0){step=3+missingIndex;renderWizard();status.textContent="Pour chaque cycle, renseignez les classes et les matières ou filières principales avant l’envoi.";return}
+          busy=true;status.textContent="Transmission sécurisée de la demande…";
+          try{
+            await rpc(token,"edukongo_request_school",{
+              p_name:schoolName.trim(),p_manager_title:managerTitle,p_education_sector:educationSector,
+              p_general_cycles:generalCycles,p_technical_cycles:technicalCycles,p_academic_setup:academicSetup
+            });
+            step=0;await refresh();status.textContent="Votre demande complète a été enregistrée. Vous pourrez suivre sa validation ci-dessous.";
+          }catch(e){status.textContent=e.message||"Impossible d’envoyer la demande."}
+          finally{busy=false}
+        })
+      ),renderRequests());
   };
   const showSignup=()=>{
     mode="signup";
     accountBox.replaceChildren($("h3",{textContent:"1. Créer votre compte responsable"}),
-      $("p",{className:"sub",textContent:"Une seule adresse e-mail et un mot de passe suffisent pour commencer."}),
+      $("p",{className:"sub",textContent:"Une adresse e-mail confirmée et un mot de passe sécurisé sont nécessaires pour envoyer une demande."}),
       form(async()=>{
         if(busy)return;
         if(!email.reportValidity())return;
@@ -4002,8 +4137,8 @@ function schoolEnrollment(container){
           const result=await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
           pass.value="";confirm.value="";
           token=result?.access_token??result?.session?.access_token??"";
-          if(token){await refresh();status.textContent="Compte créé. Vous pouvez maintenant inscrire votre école."}
-          else{mode="signin";confirm.value="";status.textContent="Compte créé. Consultez votre e-mail pour confirmer l’adresse, puis connectez-vous." ;showSignin()}
+          if(token){await refresh();status.textContent="Compte créé. Vous pouvez commencer l’inscription de votre établissement."}
+          else{mode="signin";status.textContent="Compte créé. Consultez votre e-mail pour confirmer l’adresse, puis connectez-vous.";showSignin()}
         }catch(e){status.textContent=e.message||"La création du compte a échoué."}
         finally{busy=false}
       },"Créer mon compte",field("Adresse e-mail",email),field("Mot de passe (8 caractères minimum)",visibleSecret(pass)),field("Confirmer le mot de passe",visibleSecret(confirm))),
@@ -4016,28 +4151,39 @@ function schoolEnrollment(container){
       form(async()=>{
         if(busy||!email.reportValidity())return;
         busy=true;status.textContent="Connexion…";
-        try{token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);pass.value="";await refresh();status.textContent="Connexion réussie. Vous pouvez poursuivre l’inscription de votre école."}
+        try{token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);pass.value="";await refresh();status.textContent="Connexion réussie. Reprenez ou envoyez votre demande d’établissement."}
         catch(e){token="";status.textContent=e.message||"Connexion impossible. Vérifiez vos identifiants."}
         finally{busy=false}
       },"Me connecter",field("Adresse e-mail",email),field("Mot de passe",visibleSecret(pass))),
       btn("Créer un nouveau compte",showSignup));
   };
   container.replaceChildren($("section",{className:"enrollment-intro"},
-    $("h2",{textContent:"Inscription d’une école"}),
-    $("p",{textContent:"Suivez deux étapes simples : créez votre compte directeur, puis envoyez la demande d’inscription de votre établissement. L’administration EduKongo validera votre demande."})),
+    $("h2",{textContent:"Inscription d’un établissement"}),
+    $("p",{textContent:"Un parcours guidé distingue l’enseignement général, technique et mixte, puis configure uniquement les cycles réellement proposés."})),
     accountBox,status,area);
   showSignup();
 }
-const ownerEmail="glodiepeni@gmail.com";
 function platformAdmin(container){
   const cfg=centralCloud();
   if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
-  const email=input({type:"email",autocomplete:"off",placeholder:"Adresse e-mail administrateur"}),
+  const email=input({type:"email",autocomplete:"off",placeholder:"Adresse de connexion"}),
     pass=input({type:"password",autocomplete:"current-password"}),
     status=$("p",{role:"status",className:"admin-status"}),
     loginCard=$("section",{className:"admin-login-card"}),
     adminPanel=$("section",{className:"platform-admin-dashboard"});
   let token="",busy=false,schoolRows=[],requestRows=[],announcements=[],plans=[],auditRows=[],deviceRows=[],deviceTrackingAvailable=true,query="",activeTab="overview",maintenanceState={enabled:false,message:"EduKongo est temporairement indisponible pour maintenance. Merci de revenir un peu plus tard."};
+  let ownerEmailForRedaction="";
+  const safeOwnerLabel=value=>{
+    if(typeof value!=="string"||!ownerEmailForRedaction)return value;
+    const escaped=Array.from(ownerEmailForRedaction).map(character=>"\\^$.*+?()[]{}|".includes(character)?"\\"+character:character).join("");
+    return value.replace(new RegExp(escaped,"gi"),"Administrateur propriétaire");
+  };
+  const safeOwnerValue=value=>{
+    if(typeof value==="string")return safeOwnerLabel(value);
+    if(Array.isArray(value))return value.map(safeOwnerValue);
+    if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,safeOwnerValue(v)]));
+    return value;
+  };
   const rpc=(name,body={})=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,body);
   const stats=$("div",{className:"admin-metrics"});
   const search=input({type:"search",placeholder:"Rechercher une école ou une demande…","aria-label":"Rechercher dans l’administration"});
@@ -4075,21 +4221,21 @@ function platformAdmin(container){
   async function assign(s,mail){
     if(busy)return;const target=mail.value.trim();if(!target)return notify("Saisissez l’e-mail confirmé du directeur.","error");
     busy=true;status.textContent="Attribution de l’accès…";
-    try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_assigned",p_target_type:"school",p_target_id:s.id,p_details:{email:target}});await refresh();renderTab();notify("Accès directeur accordé à "+target+".")}
-    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_assigned",p_target_type:"school",p_target_id:s.id,p_details:{email:target}});await refresh();renderTab();notify("Accès directeur accordé à "+safeOwnerLabel(target)+".")}
+    catch(e){status.textContent=safeOwnerLabel(e.message);notify(safeOwnerLabel(e.message),"error")}finally{busy=false}
   }
   async function remove(s,mail){
-    if(busy||!confirm("Retirer "+mail+" des administrateurs de "+s.name+" ?"))return;
+    if(busy||!confirm("Retirer "+safeOwnerLabel(mail)+" des administrateurs de "+s.name+" ?"))return;
     busy=true;status.textContent="Retrait de l’accès…";
-    try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_removed",p_target_type:"school",p_target_id:s.id,p_details:{email:mail}});await refresh();renderTab();notify("Accès retiré pour "+mail+".")}
-    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_removed",p_target_type:"school",p_target_id:s.id,p_details:{email:mail}});await refresh();renderTab();notify("Accès retiré pour "+safeOwnerLabel(mail)+".")}
+    catch(e){status.textContent=safeOwnerLabel(e.message);notify(safeOwnerLabel(e.message),"error")}finally{busy=false}
   }
   const renderSchools=()=>{
     const q=plain(query.trim());
     const rows=schoolRows.filter(x=>plain(x.name+" "+(x.admin_emails??[]).join(" ")+" "+(x.status??"")).includes(q));
     const cards=rows.map(s=>{
       const mail=input({type:"email",placeholder:"directeur@ecole.cg"});
-      const admins=Array.isArray(s.admin_emails)?s.admin_emails:[];
+      const admins=Array.isArray(s.admin_emails)?s.admin_emails.map(safeOwnerLabel):[];
       return $("article",{className:"admin-school"},
         $("div",{className:"admin-school-head"},
           $("div",{},$("h4",{textContent:s.name}),$("p",{textContent:String(s.admins??0)+" directeur(s) · "+String(s.students??0)+" élève(s)"})),
@@ -4100,11 +4246,37 @@ function platformAdmin(container){
         btn(s.status==="suspended"?"Réactiver l’école":"Suspendre l’école",()=>setSchoolStatus(s,s.status==="suspended"?"active":"suspended"))
       );
     });
-    const requests=requestRows.filter(r=>plain(r.name+" "+r.email+" "+r.status).includes(q)).map(r=>$("article",{className:"admin-request-card"},
-      $("div",{className:"admin-request-meta"},$("strong",{textContent:r.name}),$("span",{className:"admin-status-pill status-"+r.status,textContent:({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)})),
-      $("p",{textContent:r.email}),
-      ...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[])
-    ));
+    const requests=requestRows.filter(r=>plain(r.name+" "+r.email+" "+r.status+" "+(r.education_sector||"")+" "+(r.manager_title||"")).includes(q)).map(r=>{
+      const sectorNames={general:"Général",technical:"Technique et professionnel",mixed:"Mixte"};
+      const cycleNames={primaire:"Primaire",college:"Collège",lycee:"Lycée"};
+      const general=(r.general_cycles||[]).map(c=>cycleNames[c]||c);
+      const technical=(r.technical_cycles||[]).map(c=>cycleNames[c]||c);
+      const setup=[];
+      for(const [track,cycles] of [["general",general],["technical",technical]]){
+        const raw=track==="general"?(r.general_cycles||[]):(r.technical_cycles||[]);
+        for(const cycle of raw){
+          const c=r.academic_setup?.[track]?.[cycle]||{};
+          setup.push($("article",{className:"enrollment-summary-cycle"},
+            $("strong",{textContent:(track==="general"?"Général":"Technique")+" · "+(cycleNames[cycle]||cycle)}),
+            $("p",{textContent:"Classes : "+(c.classes||"Non renseignées")}),
+            $("p",{textContent:track==="general"?"Matières : "+(c.subjects||"Non renseignées"):"Filières : "+(c.streams||"Non renseignées")+" · Ateliers : "+(c.workshops||"Non renseignés")+" · Pratiques : "+(c.practicals||"Non renseignées")})
+          ));
+        }
+      }
+      const trackSummary=[
+        general.length?"Général : "+general.join(", "):"",
+        technical.length?"Technique : "+technical.join(", "):""
+      ].filter(Boolean).join(" · ");
+      return $("article",{className:"admin-request-card"},
+        $("div",{className:"admin-request-meta"},$("strong",{textContent:r.name}),$("span",{className:"admin-status-pill status-"+r.status,textContent:({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)})),
+        $("p",{textContent:safeOwnerLabel(r.email||"Responsable")}),
+        $("p",{textContent:"Secteur : "+(sectorNames[r.education_sector]||"Ancienne demande — secteur non renseigné")}),
+        $("p",{textContent:"Cycles : "+(trackSummary||"Non renseignés")}),
+        $("p",{textContent:"Fonction : "+(r.manager_title||"Non précisée")}),
+        ...(setup.length?[$("details",{className:"enrollment-request-details"},$("summary",{textContent:"Voir les classes, matières et filières déclarées"}),...setup)]:[]),
+        ...(r.status==="pending"?[btn("Approuver",()=>review(r.id,true,r.name)),btn("Refuser",()=>review(r.id,false,r.name))]:[])
+      );
+    });
     content.replaceChildren(
       $("div",{className:"admin-section-heading"},$("h3",{textContent:"Établissements et accès"}),$("p",{textContent:"Surveillez les écoles, attribuez ou retirez les accès directeurs, et suspendez ou réactivez un établissement."})),
       $("div",{className:"admin-school-list"},...(cards.length?cards:[$("p",{textContent:"Aucun établissement trouvé."})])),
@@ -4227,11 +4399,11 @@ function platformAdmin(container){
       const requests=Array.isArray(rows)?rows:[];
       const cards=requests.map(r=>$("article",{className:"admin-request-card"},
         $("div",{className:"admin-request-meta"},
-          $("strong",{textContent:r.requester_email||"Directeur"}),
+          $("strong",{textContent:safeOwnerLabel(r.requester_email||"Directeur")}),
           $("span",{className:"admin-status-pill "+(r.status==="approved"?"status-approved":r.status==="rejected"?"status-rejected":"status-pending"),
             textContent:({pending_owner_review:"À vérifier",approved:"Approuvé",rejected:"Refusé"}[r.status]??r.status)})),
         $("p",{textContent:"Établissement : identifiant confidentiel"}),
-        $("p",{textContent:"Montant : "+r.amount+" FCFA · Forfait : "+(Number(r.plan_months)===12?"Annuel · 12 mois":"Trimestriel · 3 mois")+" · Opérateur : "+(r.provider==="AIRTEL"?"Airtel Money":"MTN Mobile Money")}),
+        $("p",{textContent:"Montant : "+r.amount+" FCFA · Forfait : "+(Number(r.plan_months)===12?"Annuel · 12 mois":Number(r.plan_months)===1?"Mensuel historique · 1 mois":"Trimestriel · 3 mois")+" · Opérateur : "+(r.provider==="AIRTEL"?"Airtel Money":"MTN Mobile Money")}),
         $("p",{textContent:"Téléphone payeur : "+r.customer_phone}),
         $("p",{textContent:"Référence de transaction : "+r.transaction_reference}),
         $("p",{className:"sub",textContent:"Demande : "+new Date(r.created_at).toLocaleString("fr-FR")}),
@@ -4240,7 +4412,7 @@ function platformAdmin(container){
             if(busy)return;
             if(!confirm("Confirmer que le paiement de "+Number(r.amount).toLocaleString("fr-FR")+" FCFA est visible et réussi dans le compte marchand correspondant ?"))return;
             busy=true;status.textContent="Approbation du paiement…";
-            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de "+(Number(r.plan_months)===12?"12":"3")+" mois.")}
+            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de "+(Number(r.plan_months)===12?"12":Number(r.plan_months)===1?"1":"3")+" mois.")}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
           },"Approuver après vérification"),
           form(async(note)=>{
@@ -4259,7 +4431,7 @@ function platformAdmin(container){
     const rows=auditRows.map(a=>$("article",{className:"admin-request-card"},
       $("div",{className:"admin-request-meta"},$("strong",{textContent:a.action}),$("span",{className:"sub",textContent:new Date(a.created_at).toLocaleString("fr-FR")})),
       $("p",{textContent:(a.target_type??"")+(a.target_id?" · "+a.target_id:"")}),
-      $("p",{className:"sub",textContent:"Compte : "+(a.actor_email??"inconnu")+" · "+JSON.stringify(a.details??{})})
+      $("p",{className:"sub",textContent:"Compte : "+safeOwnerLabel(a.actor_email??"inconnu")+" · "+JSON.stringify(safeOwnerValue(a.details??{}))})
     ));
     content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Journal de sécurité"}),$("p",{textContent:"Historique des opérations enregistrées par le centre propriétaire."})),
       $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucune opération enregistrée."})])));
@@ -4273,7 +4445,7 @@ function platformAdmin(container){
           $("strong",{textContent:d.device_label||"Appareil"}),
           $("span",{className:"admin-status-pill "+(active?"status-approved":"status-rejected"),textContent:active?"Actif récemment":"Inactif"}),
         ),
-        $("p",{textContent:(d.school_name||"École")+" · "+(d.email||"Compte")+" · "+(d.role||"")}),
+        $("p",{textContent:(d.school_name||"École")+" · "+safeOwnerLabel(d.email||"Compte")+" · "+(d.role||"")}),
         $("p",{className:"sub",textContent:"Réseau : "+(d.network_state==="offline"?"Hors ligne":"En ligne")+" · Dernier signal : "+(Number.isFinite(seen.getTime())?seen.toLocaleString("fr-FR"):"inconnu")}),
         $("p",{className:"sub",textContent:"Dernière synchronisation : "+(d.last_sync?new Date(d.last_sync).toLocaleString("fr-FR"):"inconnue")+" · Identifiant appareil : "+d.device_id})
       );
@@ -4308,7 +4480,7 @@ function platformAdmin(container){
       return button;
     });
     content.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage propriétaire · "+ownerEmail+" · Choisissez une rubrique pour l’ouvrir dans sa propre page."})),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage propriétaire · Choisissez une rubrique pour l’ouvrir dans sa propre page."})),
       $("div",{className:"owner-overview-grid"},
         card("Écoles actives",String(active)),card("Écoles suspendues",String(suspended)),
         card("Messages",String(announcements.length)),card("Formules",String(plans.length)),
@@ -4342,40 +4514,113 @@ function platformAdmin(container){
     else renderOverview();
   }
   search.addEventListener("input",()=>{query=search.value;if(activeTab==="schools")renderSchools()});
+  const authApi=(accessToken,path,body,method)=>cloudRequest(cfg.url,cfg.key,accessToken,"/auth/v1"+path,body,method);
+  const showOwnerDashboard=async()=>{
+    const allowedOwner=await rpc("edukongo_platform_owner_check");
+    if(allowedOwner!==true)throw Error("Accès propriétaire refusé. Vérifiez les droits du compte.");
+    await refresh();
+    const dashboardHeader=$("div",{className:"admin-dashboard-header"});
+    const dashboardIdentity=$("div",{});
+    dashboardIdentity.append($("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE PROPRIÉTAIRE"}));
+    dashboardIdentity.append($("h2",{textContent:"EduKongo · Administration centrale"}));
+    dashboardIdentity.append($("p",{textContent:"Identité et second facteur vérifiés · Session sécurisée"}));
+    dashboardHeader.append(dashboardIdentity);
+    const dashboardActions=$("div",{className:"admin-header-actions"});
+    dashboardActions.append(refreshButton);
+    dashboardActions.append(btn("Se déconnecter",async()=>{
+      const activeToken=token;
+      token="";ownerEmailForRedaction="";query="";search.value="";
+      try{if(activeToken)await authApi(activeToken,"/logout",{});}catch{}
+      container.replaceChildren(loginCard);
+      loginCard.append(status);
+      status.textContent="Session fermée.";
+      document.title="Administration EduKongo · Connexion";
+    }));
+    dashboardToolbar.append(field("Recherche",search));
+    adminPanel.replaceChildren(dashboardHeader,dashboardActions,stats,tabBar,ownerPageHeader,dashboardToolbar,status,content);
+    renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
+    document.title="Administration propriétaire · EduKongo";
+  };
+  const showOwnerMfa=async(factorId,setupData=null)=>{
+    const code=input({type:"text",inputmode:"numeric",autocomplete:"one-time-code",pattern:"[0-9]{6}",minLength:6,maxLength:6,placeholder:"Code à 6 chiffres"});
+    const intro=setupData
+      ?$("div",{className:"owner-mfa-setup"},
+        $("h3",{textContent:"Activer la double authentification"}),
+        $("p",{textContent:"Scannez ce QR code avec une application d’authentification (Aegis, Google Authenticator, Microsoft Authenticator ou équivalent), puis saisissez le code généré."}),
+        $("img",{src:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(setupData.totp.qr_code),alt:"QR code de configuration MFA",className:"owner-mfa-qr"}),
+        $("p",{textContent:"Clé de secours manuelle à conserver dans un endroit sûr :"}),
+        $("code",{className:"owner-mfa-secret",textContent:setupData.totp.secret}),
+        $("p",{className:"sub",textContent:"Cette clé n’est affichée que pendant cette configuration. Ne la partagez avec personne."}))
+      :$("div",{className:"owner-mfa-setup"},
+        $("h3",{textContent:"Vérification en deux étapes"}),
+        $("p",{textContent:"Ouvrez votre application d’authentification et saisissez le code temporaire à 6 chiffres."}));
+    const verifyForm=form(async()=>{
+      if(busy)return;
+      const digits=code.value.trim();
+      if(!/^\d{6}$/.test(digits)){status.textContent="Saisissez le code à 6 chiffres.";return}
+      busy=true;status.textContent="Vérification du second facteur…";
+      try{
+        const challenge=await authApi(token,"/factors/"+encodeURIComponent(factorId)+"/challenge",{});
+        const verified=await authApi(token,"/factors/"+encodeURIComponent(factorId)+"/verify",{challenge_id:challenge.id,code:digits});
+        if(!verified?.access_token)throw Error("La vérification n’a pas fourni de session sécurisée. Recommencez la connexion.");
+        token=verified.access_token;
+        await showOwnerDashboard();
+      }catch(e){status.textContent=e.message||"Code invalide. Réessayez."}
+      finally{busy=false}
+    },"Vérifier et continuer",field("Code de l’application d’authentification",code));
+    if(setupData){
+      verifyForm.append(btn("Annuler la configuration",async()=>{
+        if(busy)return;
+        busy=true;status.textContent="Annulation de la configuration…";
+        try{
+          await authApi(token,"/factors/"+encodeURIComponent(factorId),undefined,"DELETE");
+          const activeToken=token;token="";ownerEmailForRedaction="";
+          try{if(activeToken)await authApi(activeToken,"/logout",{});}catch{}
+          loginCard.replaceChildren(
+            $("div",{className:"admin-login-icon",textContent:"⌘"}),
+            $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · SÉCURISÉ"}),
+            $("h2",{textContent:"Administration centrale EduKongo"}),
+            form(startOwnerLogin,"Continuer",field("Identifiant de connexion",email),field("Mot de passe",visibleSecret(pass))),
+            status
+          );
+          status.textContent="Configuration annulée. Vous pouvez recommencer la connexion.";
+        }catch(e){status.textContent="Impossible d’annuler la configuration pour le moment. Votre session reste limitée à cette étape."}
+        finally{busy=false}
+      }));
+    }
+    loginCard.replaceChildren($("div",{className:"admin-login-icon",textContent:"⌘"}),
+      $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · DOUBLE AUTHENTIFICATION"}),
+      intro,verifyForm,status);
+  };
+  const startOwnerLogin=async()=>{
+    if(busy)return;
+    if(!email.reportValidity()||!pass.value)return;
+    busy=true;status.textContent="Vérification de l’identité…";
+    try{
+      const session=await cloudAuth(cfg.url,cfg.key,email.value.trim(),pass.value);
+      ownerEmailForRedaction=session.user?.email??email.value.trim();
+      email.value="";token=session.access_token;pass.value="";
+      const factors=await authApi(token,"/factors");
+      const verifiedTotp=(Array.isArray(factors?.totp)?factors.totp:[]).filter(x=>x.status==="verified");
+      if(verifiedTotp.length){
+        await showOwnerMfa(verifiedTotp[0].id);
+      }else{
+        const enrollment=await authApi(token,"/factors",{
+          factor_type:"totp",friendly_name:"EduKongo · Propriétaire"
+        });
+        if(!enrollment?.id||!enrollment?.totp?.qr_code||!enrollment?.totp?.secret)
+          throw Error("La configuration du second facteur n’a pas pu être préparée.");
+        await showOwnerMfa(enrollment.id,enrollment);
+      }
+      status.textContent="Configurez ou validez votre second facteur pour ouvrir l’administration.";
+    }catch(e){const failedToken=token;token="";ownerEmailForRedaction="";email.value="";status.textContent=e.message||"Connexion impossible.";pass.value="";try{if(failedToken)await authApi(failedToken,"/logout",{});}catch{}}
+    finally{busy=false}
+  };
   loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
     $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · SÉCURISÉ"}),
     $("h2",{textContent:"Administration centrale EduKongo"}),
     $("p",{textContent:"Saisissez les identifiants du compte propriétaire autorisé. La validation des droits d’accès est effectuée par Supabase."}),
-    form(async()=>{
-      if(busy)return;
-      if(email.value.trim().toLowerCase()!==ownerEmail){status.textContent="Cette console est réservée au compte propriétaire "+ownerEmail+".";return}
-      busy=true;status.textContent="Vérification de l’identité et des droits…";
-      try{
-        token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);
-        const allowedOwner=await rpc("edukongo_platform_owner_check");
-        if(allowedOwner!==true)throw Error("Ce compte n’est pas enregistré comme propriétaire dans Supabase. Exécutez le script EduKongo-Platform-Owner.sql après avoir créé ce compte Auth.");
-        await refresh();pass.value="";
-        const dashboardHeader=$("div",{className:"admin-dashboard-header"});
-        const dashboardIdentity=$("div",{});
-        dashboardIdentity.append($("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE PROPRIÉTAIRE"}));
-        dashboardIdentity.append($("h2",{textContent:"EduKongo · Administration centrale"}));
-        dashboardIdentity.append($("p",{textContent:"Connecté en tant que "+ownerEmail+" · Données centralisées Supabase"}));
-        dashboardHeader.append(dashboardIdentity);
-        const dashboardActions=$("div",{className:"admin-header-actions"});
-        dashboardActions.append(refreshButton);
-        dashboardActions.append(btn("Se déconnecter",()=>{
-          token="";query="";search.value="";
-          container.replaceChildren(loginCard);
-          loginCard.append(status);
-          status.textContent="Session fermée.";
-          document.title="Administration EduKongo · Connexion";
-        }));
-        dashboardToolbar.append(field("Recherche",search));
-        adminPanel.replaceChildren(dashboardHeader,dashboardActions,stats,tabBar,ownerPageHeader,dashboardToolbar,status,content);
-        renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
-        document.title="Administration propriétaire · EduKongo";
-      }catch(e){token="";status.textContent=e.message;pass.value=""}finally{busy=false}
-    },"Ouvrir le centre propriétaire",field("Compte propriétaire",email),field("Mot de passe Supabase",visibleSecret(pass))),
+    form(startOwnerLogin,"Continuer",field("Identifiant de connexion",email),field("Mot de passe",visibleSecret(pass))),
     status
   );
   container.replaceChildren(loginCard);
