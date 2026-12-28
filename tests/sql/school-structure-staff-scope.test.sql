@@ -400,6 +400,20 @@ BEGIN
     RAISE EXCEPTION 'Ordinary Proviseur must not receive finance or administrative settings';
   END IF;
 
+  IF jsonb_array_length(public.edukongo_staff_list('00000000-0000-0000-0000-000000000001'))<2 THEN
+    RAISE EXCEPTION 'Proviseur should be able to manage ordinary school staff';
+  END IF;
+  PERFORM public.edukongo_staff_manage(
+    '00000000-0000-0000-0000-000000000001','teacher2@example.test','Surveillant'
+  );
+  BEGIN
+    PERFORM public.edukongo_staff_manage(
+      '00000000-0000-0000-0000-000000000001','teacher2@example.test','Directeur'
+    );
+    RAISE EXCEPTION 'Proviseur unexpectedly appointed a director';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
   BEGIN
     PERFORM public.edukongo_staff_write(
       '00000000-0000-0000-0000-000000000001',
