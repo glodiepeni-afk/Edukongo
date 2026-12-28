@@ -25,7 +25,7 @@ Périmètre : fonctions Supabase et interface du portail parent/élève.
 
 ## 3. Tests PostgreSQL isolés ajoutés
 
-La suite `tests/sql/parent-dossier-fee-guard.test.sql` applique les propositions dans un PostgreSQL jetable et vérifie :
+La suite `tests/sql/parent-dossier-fee-guard.test.sql` applique les propositions dans un PostgreSQL 16 jetable. Le job GitHub Actions correspondant a réussi après vérification du maintien du garde-fou annuel sur les frais de scolarité. Les scénarios vérifient :
 
 1. un parent ne voit que le dossier enfant associé et autorisé ;
 2. un établissement bloqué ne révèle aucun détail d'enfant dans le sélecteur parent ;
@@ -40,6 +40,6 @@ La suite `tests/sql/parent-dossier-fee-guard.test.sql` applique les propositions
 
 - Le SQL est une proposition dans `supabase/patches/20261228_parent_portal_read_receipts_proposal.sql`, non une migration appliquée.
 - Aucune table, RPC, politique, donnée, compte ou abonnement de production n'a été modifié.
-- Les tests isolés ne remplacent pas une recette avec de vrais comptes parents/élèves et des sessions Auth de préproduction. Le portail élève ne présente pas encore de messagerie propre : celle-ci devra avoir son propre modèle de publication et ses propres destinataires.
+- Les tests isolés ne remplacent pas une recette avec de vrais comptes parents/élèves et des sessions Auth de préproduction. Les tests JavaScript et la compilation de l'application ont également réussi dans la CI. Le portail élève ne présente pas encore de messagerie propre : celle-ci devra avoir son propre modèle de publication et ses propres destinataires.
 - La publication des remarques pédagogiques et alertes disciplinaires reste un chantier distinct : le statut de notification ne doit pas être confondu avec un accusé de lecture.
 - Les notifications push, e-mail ou SMS ne sont pas déclarées actives par ces changements.
