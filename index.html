@@ -4101,7 +4101,7 @@ function schoolEnrollment(container){
     }
     const confirm=$("p",{className:"sub",textContent:"Vérifiez les informations. Elles seront transmises à l’administration EduKongo et reprises dans la configuration initiale si la demande est approuvée."});
     area.replaceChildren(pageFrame("Récapitulatif et confirmation","Cette synthèse sera visible dans l’espace de validation propriétaire.",summary),confirm,
-      $("div",{className:"enrollment-wizard-actions"},btn("← Modifier",()=>{step=0;renderWizard()}),
+      $("div",{className:"enrollment-wizard-actions"},btn("← Retour à la dernière étape",()=>{step=Math.max(3,2+pages.length);renderWizard()}),
         btn("Envoyer la demande",async()=>{
           if(busy)return;
           if(schoolName.trim().length<3){status.textContent="Le nom officiel doit contenir au moins 3 caractères.";step=0;renderWizard();return}
@@ -4252,7 +4252,7 @@ function platformAdmin(container){
       ].filter(Boolean).join(" · ");
       return $("article",{className:"admin-request-card"},
         $("div",{className:"admin-request-meta"},$("strong",{textContent:r.name}),$("span",{className:"admin-status-pill status-"+r.status,textContent:({pending:"En attente",approved:"Approuvée",rejected:"Refusée"}[r.status]??r.status)})),
-        $("p",{textContent:safeOwnerLabel(r.email||"Responsable")}),
+        $("p",{textContent:r.email||"Responsable"}),
         $("p",{textContent:"Secteur : "+(sectorNames[r.education_sector]||"Ancienne demande — secteur non renseigné")}),
         $("p",{textContent:"Cycles : "+(trackSummary||"Non renseignés")}),
         $("p",{textContent:"Fonction : "+(r.manager_title||"Non précisée")}),
