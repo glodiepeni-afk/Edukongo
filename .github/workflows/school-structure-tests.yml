@@ -8,6 +8,7 @@ on:
       - "guide-utilisation.html"
       - "tests/layout.test.mjs"
       - "scripts/build.mjs"
+      - "sw.js"
       - "tests/sql/school-structure-staff-scope.test.sql"
       - ".github/workflows/school-structure-tests.yml"
   workflow_dispatch:
