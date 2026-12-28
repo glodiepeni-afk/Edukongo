@@ -2976,7 +2976,7 @@ async function installStaff(container){
     rawStore.setItem(prefix+"edukongo.staff.cloud",JSON.stringify({url:host,key:publicKey,id:m.id,mail,role:m.role,binding}));
     if(cloudSession?.refresh_token)rawStore.setItem(prefix+"edukongo.staff.cloud.session",JSON.stringify(cloudSession));
     rawStore.setItem("edukongo.staff.connection",JSON.stringify({url:host,key:publicKey}));
-    if(!previous)writeRegistry([...schools,{id,name:m.name,label:m.name+" · "+m.role+" · "+mail}]);
+    if(!previous)writeRegistry([...schools,{id,name:m.name,label:m.name+" · "+(m.title||m.role)+" · "+mail}]);
     pass.value="";await saveSessionVaultKey(localKey);sessionStorage.setItem("edukongo.staff.ready",id);await finish(id);
   };
   const connect=async()=>{
@@ -2988,7 +2988,7 @@ async function installStaff(container){
       const memberships=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_my_staff",{});
       if(!memberships.length)throw Error("Aucune école ne vous a attribué de rôle. Contactez le directeur.");
       if(memberships.length===1){await open(host,publicKey,mail,password,memberships[0],token,vaultCode.value);return}
-      const pick=select(memberships.map(m=>[m.id,m.name+" · "+m.role]));
+      const pick=select(memberships.map(m=>[m.id,m.name+" · "+(m.title||m.role)]));
       step.replaceChildren(form(async()=>{
         if(busy)return;busy=true;
         try{await open(host,publicKey,mail,password,memberships.find(m=>m.id===pick.value),token,vaultCode.value)}
