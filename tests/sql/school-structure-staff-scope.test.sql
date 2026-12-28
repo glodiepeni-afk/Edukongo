@@ -185,8 +185,8 @@ BEGIN
 END
 $$;
 
-DO $$
-DECLARE memberships jsonb; snapshot jsonb;
+DO $
+DECLARE memberships jsonb; snapshot jsonb; title_value text;
 BEGIN
   memberships := public.edukongo_my_staff();
   IF memberships->0->>'role'<>'Directeur'
