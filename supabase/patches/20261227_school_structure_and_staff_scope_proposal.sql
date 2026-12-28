@@ -390,12 +390,10 @@ DECLARE
   teacher_grades jsonb;
   teacher_subjects jsonb;
 BEGIN
-  SELECT coalesce(
-    m.staff_role,
-    CASE WHEN a.user_id IS NOT NULL
-      THEN coalesce(s.data#>>'{schoolProfile,managerTitle}','Directeur')
-    END
-  ) INTO r
+  SELECT CASE
+    WHEN a.user_id IS NOT NULL THEN 'Directeur'
+    ELSE m.staff_role
+  END INTO r
   FROM public.edukongo_schools s
   LEFT JOIN public.edukongo_staff m
     ON m.school_id=s.id AND m.user_id=(SELECT auth.uid())
@@ -565,12 +563,10 @@ DECLARE
   merged_attendance jsonb;
   merged_subject_attendance jsonb;
 BEGIN
-  SELECT coalesce(
-    m.staff_role,
-    CASE WHEN a.user_id IS NOT NULL
-      THEN coalesce(s.data#>>'{schoolProfile,managerTitle}','Directeur')
-    END
-  ) INTO r
+  SELECT CASE
+    WHEN a.user_id IS NOT NULL THEN 'Directeur'
+    ELSE m.staff_role
+  END INTO r
   FROM public.edukongo_schools s
   LEFT JOIN public.edukongo_staff m
     ON m.school_id=s.id AND m.user_id=(SELECT auth.uid())
@@ -1100,7 +1096,8 @@ AS $function$
   SELECT coalesce(jsonb_agg(jsonb_build_object(
     'id',s.id,
     'name',s.name,
-    'role',coalesce(m.staff_role,s.data#>>'{schoolProfile,managerTitle}','Directeur')
+    'role',CASE WHEN a.user_id IS NOT NULL THEN 'Directeur' ELSE m.staff_role END,
+    'title',CASE WHEN a.user_id IS NOT NULL THEN coalesce(s.data#>>'{schoolProfile,managerTitle}','Directeur') ELSE m.staff_role END
   ) ORDER BY s.name),'[]'::jsonb)
   FROM public.edukongo_schools s
   LEFT JOIN public.edukongo_staff m
