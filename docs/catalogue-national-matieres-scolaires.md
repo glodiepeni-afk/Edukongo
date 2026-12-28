@@ -99,14 +99,25 @@ Sources :
 
 ### République du Congo (Congo-Brazzaville)
 
-Le primaire est structuré en six classes : CP1, CP2, CE1, CE2, CM1 et CM2. L’arrêté n°10161 MEPPSA-CAB du 22 août 2022 approuve les programmes éducatifs révisés de français, mathématiques et sciences (SVT) pour CP1-CP2 ; son article 3 prévoit leur généralisation aux classes restantes CE1, CE2, CM1 et CM2 à partir de l’année scolaire 2023-2024. L’ACI confirme que les manuels de ces trois domaines pour CE1-CM2 ont été relus en janvier 2023 pour une utilisation à partir de 2024.
+**Structure de transition 2026-2027 :** l’enseignement primaire était structuré en six classes (CP1, CP2, CE1, CE2, CM1, CM2). Une réforme législative a cependant été adoptée à l’Assemblée nationale le 9 décembre 2026, puis au Sénat le 19 décembre 2026. Le texte prévoit un primaire de cinq années, un cours préparatoire unique (CP) à la place de CP1 et CP2, le CEP à la place du CEPE, et un contrôle continu en CM2. Des sources parlementaires et de presse indiquent que le texte est encore en attente de promulgation ; EduKongo traite donc cette structure comme **transition annoncée / en attente de promulgation**, et non comme un texte définitivement entré en vigueur.
 
-EduKongo utilise donc ces trois domaines comme **socle révisé documenté** pour les six classes, mais ne les présente pas comme la liste exhaustive de toutes les disciplines. Les matières complémentaires doivent être confirmées à partir des programmes complets et guides pédagogiques INRAP applicables à la classe, puis ajoutées par l’établissement. Les anciennes listes archivées du primaire (éducation civique, EPS, arts, musique, éveil, etc.) sont utiles comme repères de recherche, mais ne sont pas déclarées automatiquement obligatoires ou actuelles.
+Le ministre a par ailleurs annoncé en octobre 2026 la suppression du CEPE à compter de l’année scolaire 2026-2027 et le passage des élèves de CM2 en 6e à l’issue de l’année. Il faut donc distinguer le changement d’examen déjà annoncé pour 2027 de la nouvelle architecture législative du primaire qui attend sa promulgation et ses modalités d’application.
+
+Pour les nouvelles configurations d’établissement, EduKongo propose provisoirement les classes **CP, CE1, CE2, CM1 et CM2**, avec un statut explicite de transition. Les anciennes classes CP1 et CP2 restent reconnues dans l’historique. **Aucune école, classe, inscription ou trajectoire d’élève existante n’est automatiquement renommée, fusionnée ou déplacée.** Les responsables devront appliquer les textes d’application et consignes ministérielles dès leur publication.
+
+Référentiel pédagogique : l’arrêté n°10161 MEPPSA-CAB du 22 août 2022 approuve les programmes éducatifs révisés de français, mathématiques et sciences (SVT) pour CP1-CP2 et 6e-5e ; son article 3 prévoit la généralisation aux classes restantes CE1, CE2, CM1 et CM2 à partir de 2023-2024. L’ACI confirme que les manuels de ces trois domaines pour CE1-CM2 ont été relus en janvier 2023 pour une utilisation à partir de 2024. Ces trois domaines sont documentés, mais ne constituent pas une liste exhaustive de toutes les disciplines.
+
+Les anciens programmes INRAP consultables sur des copies tierces mentionnent également activités d’observation et d’éveil, éducation pour la santé, EPS, éducation civique/morale/pour la paix, arts plastiques, éducation musicale et, pour le cycle de fixation, histoire, géographie, SVT, sciences physiques, technologie et initiation à la production. Ils restent des repères historiques : ils ne sont pas injectés comme matières obligatoires actuelles sans vérification de leur compatibilité avec les nouveaux programmes.
 
 Sources :
-- Arrêté n°10161 MEPPSA-CAB du 22 août 2022, articles 1 à 3 : https://www.lesdepechesdebrazzaville.fr/_zbhfiles/download.php?doc=20220915_DBZ_DBZ_ALL.pdf#page=6
-- ACI, relecture des manuels CE1-CM2, janvier 2023 : https://www.aci.cg/congo-education-relecture-des-manuels-du-nouveau-programme-scolaire/
-- Portail officiel MEPPSA, ressources : https://www.meppsa.cg/ressources (la page consultée n’exposait pas de fichier téléchargeable au moment du contrôle).
+- ACI, adoption du projet de loi par le Sénat, 19 décembre 2026 : https://www.aci.cg/?a=show&c=index&catid=29&id=56&m=content
+- Les Dépêches de Brazzaville, adoption à l’Assemblée nationale le 9 décembre 2026 : https://www.lesdepechesdebrazzaville.fr/_zbhfiles/download.php?doc=20261214_DBZ_DBZ_ALL.pdf#page=4
+- ADI/Les Dépêches, texte en attente de promulgation et structure CP unique : https://www.adiac-congo.com/content/reforme-du-systeme-educatif-lintegration-lecole-du-lingala-et-du-kituba-adoptee-par-les
+- ACI, suppression du CEPE annoncée pour l’année scolaire 2026-2027 : https://www.aci.cg/congo-education-retrait-definitif-du-cepe-parmi-les-examens-detat/
+- Arrêté n°10161, 22 août 2022 : https://www.sgg.cg/JO/2022/congo-jo-2022-36.pdf#page=5
+- ACI, relecture des programmes et manuels CE1-CM2, janvier 2023 : https://www.aci.cg/congo-education-relecture-des-manuels-du-nouveau-programme-scolaire/
+- Portail ressources MEPPSA : https://www.meppsa.cg/ressources (la page consultée affiche actuellement « Aucun programme disponible » ; les fichiers complets 2025 ne sont donc pas considérés comme téléchargés ou vérifiés).
+
 
 ### Gabon
 
