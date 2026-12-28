@@ -35,6 +35,20 @@ Sources :
 - Portail ressources MEPPSA : https://www.meppsa.cg/ressources
 - ACI, relecture des programmes restants (janvier 2023) : https://www.aci.cg/congo-education-relecture-des-manuels-du-nouveau-programme-scolaire/
 
+### Gabon (GA)
+
+Le parcours gabonais est ajouté séparément avec deux voies réglementaires : technologique et professionnelle. Le Journal officiel gabonais présente notamment les baccalauréats STI, STMG, STI2D, STT et le baccalauréat professionnel, avec des options définies par les textes. Le décret n°0275/PR/METFP du 2 février 2011 distingue la voie technologique (baccalauréat technologique et BTS) et la voie professionnelle (CAP, BEP et baccalauréat professionnel).
+
+Le catalogue EduKongo reprend les options techniques identifiées dans le prospectus CGBT de la session 2018 : SI, F1, F1D, F2, F3, F4, MI, PM, ER, AC, CLPI, BGB, BIO, SPCL, ACA, ACC, CG, VP, SD, MenI, MEI et CBH. Ce document de 2018 est utilisé uniquement pour identifier les options ; il ne prouve pas qu'elles sont toutes ouvertes ou inchangées en 2026.
+
+**Matières détaillées :** elles ne sont pas préremplies pour le Gabon à ce stade. La Banque africaine de développement indiquait en 2022 un chantier de diagnostic et de révision des curricula pour les diplômes CAP, BEP, Bac Pro, Bac technologique et BTS, avec production de référentiels métiers, compétences, formation et évaluation. En conséquence, EduKongo demande à l'établissement de saisir ou valider les matières à partir des référentiels ministériels actualisés, au lieu de reprendre des matières supposées ou des programmes historiques.
+
+Sources :
+- Journal officiel du Gabon, textes relatifs aux baccalauréats technologiques et professionnels : https://journal-officiel.ga/6392-450-pr-menestfprscjs-/
+- Décret n°0275/PR/METFP du 2 février 2011 : https://journal-officiel.ga/2833-0275-pr-metfp-/
+- Prospectus CGBT, session 2018 (liste d'options, référence historique) : https://www.bactechgabon.com/media/3/Prospectus_Inscription_Bactech2018.pdf
+- Banque africaine de développement, révision des curricula de l'enseignement technique et professionnel, 3 mai 2022 : https://www.afdb.org/fr/documents/ami-gabon-elaboration-et-revision-des-curricula-de-lenseignement-technique-et-professionnel-rcejps
+
 ### République démocratique du Congo (CD / RDC)
 
 Source : portail officiel du Ministère de l'Éducation nationale et Nouvelle Citoyenneté, page Programmes nationaux. Le catalogue distingue les enseignements primaire, secondaire général et technique. La page ministérielle présente notamment :
