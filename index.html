@@ -4106,6 +4106,11 @@ function schoolEnrollment(container){
         btn("Envoyer la demande",async()=>{
           if(busy)return;
           if(schoolName.trim().length<3){status.textContent="Le nom officiel doit contenir au moins 3 caractères.";step=0;renderWizard();return}
+          const missingIndex=pages.findIndex(p=>{
+            const c=academicSetup[p.track]?.[p.cycle]||{};
+            return !String(c.classes||"").trim()||(p.track==="general"?!String(c.subjects||"").trim():!String(c.streams||"").trim());
+          });
+          if(missingIndex>=0){step=3+missingIndex;renderWizard();status.textContent="Pour chaque cycle, renseignez les classes et les matières ou filières principales avant l’envoi.";return}
           busy=true;status.textContent="Transmission sécurisée de la demande…";
           try{
             await rpc(token,"edukongo_request_school",{
