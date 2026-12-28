@@ -2128,7 +2128,7 @@ function grades(){
      const grouped=new Map();list.querySelectorAll("[data-grade-part]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.gradePart]=n.value;grouped.set(n.dataset.sid,row)});
      for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
        const old=db.grades.find(g=>g.sid===sid&&(g.academicYear||"Année non renseignée")===year.value&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase());
-       db.grades=db.grades.filter(g=>!(g.sid===sid&&(g.academicYear||"Année non renseignée")===academicYear()&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
+       db.grades=db.grades.filter(g=>!(g.sid===sid&&(g.academicYear||"Année non renseignée")===year.value&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
        db.grades.push({sid,term:term.value,subject:sub,academicYear:year.value,className:byId(sid)?.cls||"",devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
      }
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
