@@ -18,7 +18,14 @@ test("le portail parent charge la liste avec le jeton de la session authentifié
   assert.match(detect, /accountKind="parent";parentChildren=children;selectedChild=null;renderParentChooser\(\)/);
 });
 
-test("un compte sans enfant parent associé suit le parcours élève normal", () => {
+test("un compte parent sans lien reste dans l’espace parent avec un état explicite", () => {
+  const chooser = section("const renderParentChooser=()=>{", "\n  const loadStudent=", "Sélecteur parent");
+  assert.match(chooser, /child\.no_link\|\|child\.access_allowed===false/);
+  assert.match(chooser, /Aucun enfant associé/);
+  assert.match(chooser, /child\.access_message/);
+});
+
+test("un compte qui n’est pas parent suit le parcours élève normal", () => {
   const detect = section("const detectAccount=async()=>{", "\n  home.replaceChildren", "Détection du compte");
   assert.ok(detect.indexOf("accountKind=\"student\"") > detect.indexOf("catch{}"));
   assert.match(detect, /await loadStudent\(\)/);
@@ -40,4 +47,30 @@ test("le parent peut revenir au choix d'enfant sans perdre la liste de sa sessio
   const chooser = section("const renderParentChooser=()=>{", "\n  const loadStudent=", "Sélecteur parent");
   assert.match(chooser, /for\(const child of parentChildren\)/);
   assert.match(chooser, /child\.student\?\?/);
+});
+
+test("le portail élève charge ses messages avec la session et affiche les accusés individuels", () => {
+  const load = section("const loadStudent=async()=>{", "\n  const loadParentChild=", "Chargement du portail élève");
+  assert.match(load, /edukongo_student_bulletin/);
+  assert.match(load, /edukongo_student_messages/);
+  assert.match(load, /session\.access_token/);
+  assert.match(load, /renderMessages\(messages\)/);
+});
+
+test("un parent ne peut pas ouvrir un dossier marqué comme inaccessible", () => {
+  const load = section("const loadParentChild=async()=>{", "\n  const loadCurrent=", "Chargement du dossier parent");
+  assert.match(load, /selectedChild\.access_allowed===false/);
+});
+
+test("le sélecteur parent ne révèle pas les détails d’un établissement bloqué", () => {
+  const chooser = section("const renderParentChooser=()=>{", "\n  const loadStudent=", "Sélecteur parent");
+  assert.ok(chooser.indexOf("child.no_link||child.access_allowed===false") < chooser.indexOf("const pupil=child.student"));
+  assert.match(chooser, /Accès à l’établissement indisponible/);
+  assert.match(chooser, /Aucun dossier n’est actuellement consultable/);
+});
+
+test("les messages distinguent les lectures du compte connecté", () => {
+  const messages = section("const renderMessages=messages=>{", "\n  const renderBulletin=", "Affichage des messages");
+  assert.match(messages, /filter\(m=>!m\.readAt\)/);
+  assert.match(messages, /m\.readAt\?\"Lu\":\"Nouveau\"/);
 });
