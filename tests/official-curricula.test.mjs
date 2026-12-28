@@ -19,7 +19,7 @@ test("le référentiel congolais ne présente pas trois matières comme une list
 });
 
 test("les listes de matières sont versionnées, sourcées et modifiables par l'établissement", () => {
-  assert.match(app, /catalog_version="2026-12-28\.3"/);
+  assert.match(app, /catalog_version="2026-12-28\.4"/);
   assert.match(app, /academicSetup\.catalog_defaults/);
   assert.match(app, /textAreaField\("Matières enseignées",config\.subjects/);
   assert.match(app, /Référentiel : /);
@@ -90,4 +90,13 @@ test("le primaire RDC respecte le régime pédagogique validé en décembre 2026
   assert.match(app, /Primaire : le nouveau régime pédagogique de l’éducation de base a été validé institutionnellement le 21 décembre 2026/);
   assert.match(app, /programmes éducatifs détaillés restent à finaliser/);
   assert.match(app, /primaire:\{subjects:\[\],domains:/);
+});
+
+
+test("le primaire Congo prévoit le CP unique en transition sans reclasser les anciennes classes", () => {
+  assert.match(app, /version:"2026-12-28\.3"/);
+  assert.match(app, /classes:\["CP","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /legacy_classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /structure_status:"transition_2026_2027_pending_promulgation"/);
+  assert.match(app, /ne jamais reclasser automatiquement les écoles ou élèves existants/);
 });
