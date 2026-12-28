@@ -3880,6 +3880,11 @@ function workspacePageStats(name){
 }
 function renderWorkspace(name){
   if(!role||!allowed(role).includes(name)||typeof views[name]!=="function"){navigate("#/accueil");return}
+  if(window.matchMedia?.("(max-width:850px)").matches){
+    nav.hidden=true;document.body.classList.add("sidebar-collapsed");
+    sidebarButton?.setAttribute("aria-expanded","false");
+    sidebarButton?.setAttribute("aria-label","Ouvrir le menu de navigation");
+  }
   document.body.classList.add("workspace-open");
   document.getElementById("app-intro").hidden=true;
   home.hidden=true;
@@ -4012,6 +4017,10 @@ function enter(account){
   void refreshSchoolAnnouncements();
   document.getElementById("session").textContent=account.prenom+" "+account.nom+" · "+role+" · "+schoolName();
   renderSidebar(role);
+  if(window.matchMedia?.("(max-width:850px)").matches){
+    nav.hidden=true;document.body.classList.add("sidebar-collapsed");
+    sidebarButton?.setAttribute("aria-expanded","false");
+  }
   let pending=pendingWorkspace;try{pending=pending||sessionStorage.getItem(pendingKey)}catch{}
   rememberWorkspace(null);
   const direct=decodeRoute(location.hash);
