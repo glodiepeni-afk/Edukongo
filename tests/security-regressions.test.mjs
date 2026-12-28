@@ -79,11 +79,28 @@ test("la proposition SQL applique les nouveaux montants et conserve les ancienne
   assert.match(subscriptionPricePatch, /select id,school_id,created_by,requester_email,customer_phone,transaction_reference,\s*amount,plan_months,currency/i);
 });
 
-test("la description de connexion propriétaire ne révèle pas l'adresse e-mail", () => {
-  assert.match(app, /Saisissez les identifiants du compte propriétaire autorisé/);
-  assert.doesNotMatch(app, /L’adresse "\+ownerEmail\+" est préremplie/);
-  assert.match(app, /email\.value\.trim\(\)\.toLowerCase\(\)!==ownerEmail/);
-  assert.match(app, /edukongo_platform_owner_check/);
+test("la connexion propriétaire ne révèle aucun identifiant et exige le second facteur", () => {
+  const start = app.indexOf("function platformAdmin(container)");
+  const end = app.indexOf("const launcherArt=", start);
+  assert.ok(start >= 0 && end > start);
+  const admin = app.slice(start, end);
+  assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
+  assert.doesNotMatch(admin, /glodiepeni@gmail\\.com/i);
+  assert.doesNotMatch(admin, /ownerEmail/);
+  assert.doesNotMatch(admin, /Connecté en tant que/);
+  assert.match(admin, /edukongo_platform_owner_check/);
+  assert.match(admin, /authApi\(token,"\\/factors"\)/);
+  assert.match(admin, /factor_type:"totp"/);
+  assert.match(admin, /challenge_id:challenge\.id,code:digits/);
+  assert.match(admin, /Session propriétaire vérifiée/);
+});
+
+const ownerMfaPatch = readFileSync(new URL("../supabase/patches/20261228_owner_mfa_enforcement_proposal.sql", import.meta.url), "utf8");
+test("les RPC propriétaire exigent un compte autorisé confirmé et une session AAL2", () => {
+  assert.match(ownerMfaPatch, /auth\.jwt\(\)->>'aal'\s*=\s*'aal2'/);
+  assert.match(ownerMfaPatch, /edukongo_platform_owners/);
+  assert.match(ownerMfaPatch, /email_confirmed_at is not null/);
+  assert.doesNotMatch(ownerMfaPatch, /glodiepeni@gmail\\.com/i);
 });
 
 const manualPaymentEdge = readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts", import.meta.url), "utf8");
