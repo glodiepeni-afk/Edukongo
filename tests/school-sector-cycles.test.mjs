@@ -75,6 +75,8 @@ test("l'approbation copie le parcours validé dans le dossier initial de l'écol
   assert.match(registrationPatch, /'education_sector',r\.education_sector/);
   assert.match(registrationPatch, /'general_cycles',r\.general_cycles/);
   assert.match(registrationPatch, /'technical_cycles',r\.technical_cycles/);
+  assert.match(registrationPatch, /'schoolType',legacy_school_type/);
+  assert.match(registrationPatch, /schoolProfile.*managerTitle/s);
   assert.match(registrationPatch, /'academic_setup',r\.academic_setup/);
   assert.match(registrationPatch, /for update/i);
 });
