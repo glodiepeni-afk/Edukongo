@@ -2112,10 +2112,10 @@ function students(){
 }
 function grades(){
    if(needStudents())return;
-   const cls=classSelect(),term=termSelect(),subject=$("select"),coef=input({type:"number",min:1,max:10,value:1}),list=$("div");
+   const cls=classSelect(),year=select([...new Set([academicYear(),...db.grades.map(g=>String(g.academicYear||"Année non renseignée"))])].sort((a,b)=>b.localeCompare(a,"fr",{numeric:true})).map(y=>[y,y])),term=termSelect(),subject=$("select"),coef=input({type:"number",min:1,max:10,value:1}),list=$("div");
    const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(m=>$("option",{value:m,textContent:m})));
    const draw=()=>list.replaceChildren(table(["Élève","Devoir 1 /20","Devoir 2 /20","Devoir 3 /20","Composition /20","Moyenne matière"],inClass(cls.value).map(st=>{
-     const old=db.grades.find(g=>g.sid===st.id&&(g.academicYear||"Année non renseignée")===academicYear()&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase());
+     const old=db.grades.find(g=>g.sid===st.id&&(g.academicYear||"Année non renseignée")===year.value&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase());
      if(old)coef.value=old.coef??1;
      const values=[...(Array.isArray(old?.devoirs)?old.devoirs:[]),null,null,null].slice(0,3);
      const inputs=["d1","d2","d3","composition"].map((part,i)=>{const n=$("input",{type:"number",min:0,max:20,step:"0.25",placeholder:"—",value:part==="composition"?(old?.composition??""):(values[i]??"")});n.dataset.gradePart=part;n.dataset.sid=st.id;return n});
@@ -2123,13 +2123,13 @@ function grades(){
      inputs.forEach(n=>n.addEventListener("input",()=>{const v=inputs.map(x=>x.value);averageCell.textContent=v.every(x=>x!==""&&Number(x)>=0&&Number(x)<=20)?(v.reduce((a,x)=>a+Number(x),0)/4).toFixed(2)+" / 20":"En attente des 4 notes"}));
      return[st.name,...inputs,averageCell];
    })));
-   cls.onchange=()=>{fill();draw()};term.onchange=subject.onchange=draw;fill();draw();
+   cls.onchange=()=>{fill();draw()};year.onchange=term.onchange=subject.onchange=draw;fill();draw();
    show(form(async()=>{const sub=subject.value.trim();if(!sub)return;
      const grouped=new Map();list.querySelectorAll("[data-grade-part]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.gradePart]=n.value;grouped.set(n.dataset.sid,row)});
      for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
-       const old=db.grades.find(g=>g.sid===sid&&(g.academicYear||"Année non renseignée")===academicYear()&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase());
+       const old=db.grades.find(g=>g.sid===sid&&(g.academicYear||"Année non renseignée")===year.value&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase());
        db.grades=db.grades.filter(g=>!(g.sid===sid&&(g.academicYear||"Année non renseignée")===academicYear()&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
-       db.grades.push({sid,term:term.value,subject:sub,academicYear:academicYear(),className:byId(sid)?.cls||"",devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
+       db.grades.push({sid,term:term.value,subject:sub,academicYear:year.value,className:byId(sid)?.cls||"",devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
      }
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
    },"Enregistrer les notes",field("Classe",cls),field("Année scolaire",year),field("Période d’évaluation",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
