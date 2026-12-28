@@ -4,6 +4,20 @@ Date de l’audit : 28 décembre 2026
 Projet : EduKongo  
 Méthode : lecture du code du dépôt et inventaire SQL Supabase en lecture seule. Aucune donnée métier n’a été modifiée.
 
+## Travail d’implémentation ajouté sur la branche PR #19
+
+Après l’audit initial, cette branche contient maintenant un premier lot de code, toujours non déployé :
+
+- Le formulaire d’inscription est devenu un parcours à étapes : identité, secteur, cycles, configuration distincte de chaque cycle, récapitulatif et confirmation.
+- Les choix général, technique et mixte sont séparés. Collège seul et lycée seul sont possibles ; un même niveau général et technique conserve deux configurations séparées.
+- La console propriétaire affiche les secteurs, cycles et informations de configuration déclarés avant l’approbation.
+- Le client appelle un nouveau contrat RPC à six paramètres. La proposition SQL correspondante ajoute les colonnes de demande et conserve l’ancien RPC à un paramètre pour les anciens clients.
+- Le formulaire de connexion propriétaire est générique ; le flux TOTP d’enrôlement, challenge, vérification et annulation est intégré à cette branche. Les sorties visibles de la console masquent l’adresse du propriétaire.
+- Une proposition SQL séparée impose AAL2 au contrôle central propriétaire et masque côté serveur son adresse dans le journal d’audit.
+- Deux suites de tests statiques ont été ajoutées à `npm test`.
+
+**Limite importante :** les deux fichiers SQL dans `supabase/patches/` sont des propositions et ne sont pas des migrations appliquées. Aucun RPC, schéma, droit, facteur MFA, compte ou donnée de production n’a été modifié. Le parcours navigateur réel, le test PostgreSQL isolé et l’enrôlement/récupération MFA en préproduction restent à effectuer.
+
 ## 1. Résumé
 
 Les fondations existent déjà : comptes parents, liens parent-élève, comptes élèves, RPC de consultation, console propriétaire, annonces publiques, maintenance, appareils et journal d’audit. En revanche, l’existence des tables ou des fonctions ne signifie pas que tous les parcours sont terminés ni que leur sécurité fonctionnelle est homogène.
@@ -14,13 +28,13 @@ Les écarts prioritaires observés sont :
 3. les accusés de lecture sont inscrits dans le champ partagé `readAt` du document scolaire, et non dans un suivi par destinataire ;
 4. les remarques pédagogiques et les avertissements disciplinaires sont encore stockés dans la même collection de messages ;
 5. la console propriétaire ne possède pas encore de rubrique dédiée à un registre des versions/releases et à leur déploiement progressif ;
-6. le code actuellement présent sur la branche par défaut contient encore une vérification/présentation de l’adresse propriétaire dans l’interface de connexion. La PR #6 contient une correction de confidentialité et un parcours MFA, mais elle reste une branche/PR distincte et n’est pas intégrée à la pile de la PR #18.
+6. le code actuellement présent sur la branche par défaut contient encore une vérification/présentation de l’adresse propriétaire dans l’interface de connexion. La PR #19 intègre maintenant la correction de confidentialité et le parcours TOTP de la PR #6 dans son propre code. La proposition SQL d’enforcement AAL2 reste non appliquée ; les RPC de production ne sont donc pas encore renforcées par ce nouveau contrôle.
 
 ## 2. Demande d’établissement : parcours cloud et validation
 
 ### État vérifié
 
-- La page d’inscription actuelle présente la création du compte directeur puis un formulaire qui demande uniquement le nom officiel de l’école.
+- Avant les changements de la PR #19, le formulaire ne demandait que le nom et envoyait des paramètres supplémentaires non pris en charge par le RPC en production. La branche PR #19 remplace ce formulaire par le parcours guidé décrit ci-dessus ; il ne sera pleinement opérationnel qu’après validation et application contrôlée de la proposition SQL.
 - Le navigateur appelle `edukongo_request_school(p_name text)`.
 - Le RPC valide le compte e-mail confirmé et le nom, puis insère seulement `name` et `requester` dans `edukongo_school_requests`.
 - La table `edukongo_school_requests` contient actuellement : `id`, `name`, `requester`, `status`, `school_id`, `created_at`, `reviewed_at`.
