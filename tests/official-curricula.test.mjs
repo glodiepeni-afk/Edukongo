@@ -19,7 +19,7 @@ test("le référentiel congolais ne présente pas trois matières comme une list
 });
 
 test("les listes de matières sont versionnées, sourcées et modifiables par l'établissement", () => {
-  assert.match(app, /catalog_version="2026-12-28\.1"/);
+  assert.match(app, /catalog_version="2026-12-28\.2"/);
   assert.match(app, /academicSetup\.catalog_defaults/);
   assert.match(app, /textAreaField\("Matières enseignées",config\.subjects/);
   assert.match(app, /Référentiel : /);
@@ -72,4 +72,13 @@ test("le catalogue général gabonais respecte les séries et options scientifiq
   assert.match(app, /Les matières sont proposées comme base de configuration/);
   assert.match(app, /config\.general_series=check\.checked/);
   assert.match(app, /Array\.isArray\(c\.general_series\)/);
+});
+
+
+test("le primaire congolais couvre les six classes sans présenter les trois domaines révisés comme exhaustifs", () => {
+  assert.match(app, /version:"2026-12-28\.2"/);
+  assert.match(app, /classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /Français","Mathématiques","Sciences de la vie et de la Terre \(SVT\)/);
+  assert.match(app, /autres matières doivent être confirmées par les programmes complets de l’INRAP/);
+  assert.match(app, /catalog_version="2026-12-28\.2"/);
 });
