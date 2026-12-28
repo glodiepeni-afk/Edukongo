@@ -11,21 +11,37 @@ alter table public.edukongo_payment_orders add column if not exists plan_months 
 alter table public.edukongo_manual_payment_requests add column if not exists plan_months integer;
 alter table public.edukongo_school_subscriptions add column if not exists plan_months integer;
 
--- Backfill historique : l'ancien tarif de 2 600 FCFA reste trimestriel.
+-- Backfill historique : avant les nouveaux forfaits, 1 600 FCFA correspondait
+-- au parcours mensuel historique (30 jours), 2 600/4 800 au trimestre,
+-- et 5 200 à l'année. Ne jamais requalifier un ancien 1 600 en trimestre.
 update public.edukongo_payment_orders
-set plan_months = case when amount = 5200 then 12 else 3 end
+set plan_months = case when amount = 5200 then 12 when amount = 1600 then 1 when amount in (2600,4800) then 3 else null end
 where plan_months is null;
 update public.edukongo_manual_payment_requests
-set plan_months = case when amount = 5200 then 12 else 3 end
+set plan_months = case when amount = 5200 then 12 when amount = 1600 then 1 when amount in (2600,4800) then 3 else null end
 where plan_months is null;
 update public.edukongo_school_subscriptions
 set plan_months = case
   when plan_name ilike '%annuel%' then 12
   when plan_name ilike '%trimestriel%' then 3
+  when plan_name ilike '%mensuel%' then 1
   when amount = 5200 then 12
-  else 3
+  when amount = 1600 then 1
+  when amount in (2600,4800) then 3
+  else null
 end
 where plan_months is null;
+
+-- Fail closed rather than silently assigning an unknown historical duration.
+do $guard$
+begin
+  if exists(select 1 from public.edukongo_payment_orders where plan_months not in (1,3,12) or plan_months is null)
+    or exists(select 1 from public.edukongo_manual_payment_requests where plan_months not in (1,3,12) or plan_months is null)
+    or exists(select 1 from public.edukongo_school_subscriptions where plan_months not in (1,3,12) or plan_months is null) then
+    raise exception 'Migration tarif interrompue : durée historique inconnue ou invalide. Examiner les lignes avant reprise.';
+  end if;
+end
+$guard$;
 
 alter table public.edukongo_payment_orders alter column plan_months set default 3;
 alter table public.edukongo_payment_orders alter column plan_months set not null;
@@ -34,9 +50,25 @@ alter table public.edukongo_manual_payment_requests alter column plan_months set
 alter table public.edukongo_school_subscriptions alter column plan_months set default 3;
 alter table public.edukongo_school_subscriptions alter column plan_months set not null;
 
-alter table public.edukongo_payment_orders alter column amount set default 1600;
-alter table public.edukongo_manual_payment_requests alter column amount set default 1600;
-alter table public.edukongo_school_subscriptions alter column amount set default 1600;
+-- Constrain persisted durations, while retaining the historical one-month plan.
+do $constraints$
+begin
+  if not exists(select 1 from pg_constraint where conname='edukongo_payment_orders_plan_months_check') then
+    alter table public.edukongo_payment_orders
+      add constraint edukongo_payment_orders_plan_months_check check (plan_months in (1,3,12));
+  end if;
+  if not exists(select 1 from pg_constraint where conname='edukongo_manual_payment_requests_plan_months_check') then
+    alter table public.edukongo_manual_payment_requests
+      add constraint edukongo_manual_payment_requests_plan_months_check check (plan_months in (1,3,12));
+  end if;
+  if not exists(select 1 from pg_constraint where conname='edukongo_school_subscriptions_plan_months_check') then
+    alter table public.edukongo_school_subscriptions
+      add constraint edukongo_school_subscriptions_plan_months_check check (plan_months in (1,3,12));
+  end if;
+end
+$constraints$;
+
+-- Keep legacy table defaults at 2 600 XAF. New clients must send amount and duration explicitly.
 
 -- New RPC signature: explicit duration disambiguates new 2 600 annual payments.
 create or replace function public.edukongo_payment_create_order(
@@ -82,14 +114,14 @@ begin
   if auth.uid() is null then raise exception 'Connexion requise' using errcode='42501'; end if;
   if p_provider not in ('MTN','AIRTEL') then raise exception 'Opérateur invalide'; end if;
   if p_phone !~ '^242[0-9]{9}$' then raise exception 'Numéro invalide : utilisez le format 242XXXXXXXXX'; end if;
-  if p_amount not in (1600,2600,4800,5200) then raise exception 'Forfait invalide'; end if;
+  if p_amount not in (1600,2600,4800,5200) then raise exception 'Forfait historique invalide'; end if;
   if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school_id and a.user_id=auth.uid()) then
     raise exception 'Vous ne gérez pas cette école' using errcode='42501';
   end if;
   if exists(select 1 from public.edukongo_platform_school_controls c where c.school_id=p_school_id and c.status='suspended') then
     raise exception 'Cet établissement est suspendu';
   end if;
-  v_months := case when p_amount=5200 then 12 else 3 end;
+  v_months := case when p_amount=5200 then 12 when p_amount=1600 then 1 else 3 end;
   insert into public.edukongo_payment_orders(school_id,created_by,provider,phone,amount,plan_months)
   values(p_school_id,auth.uid(),p_provider,p_phone,p_amount,v_months)
   returning * into v_order;
@@ -107,7 +139,8 @@ create or replace function public.edukongo_payment_create_order(
 language plpgsql security definer set search_path to ''
 as $function$
 begin
-  return public.edukongo_payment_create_order(p_school_id,p_provider,p_phone,1600);
+  -- Preserve the historical three-argument contract: 2 600 XAF / 3 months.
+  return public.edukongo_payment_create_order(p_school_id,p_provider,p_phone,2600);
 end
 $function$;
 
@@ -175,7 +208,7 @@ begin
     and created_at>now()-interval '15 minutes') then
     raise exception 'Une demande est déjà en cours. Réessayez dans quelques minutes.';
   end if;
-  v_months := case when p_amount=5200 then 12 else 3 end;
+  v_months := case when p_amount=5200 then 12 when p_amount=1600 then 1 else 3 end;
   insert into public.edukongo_manual_payment_requests(
     school_id,created_by,requester_email,customer_phone,provider,
     transaction_reference,otp_hash,otp_expires_at,amount,plan_months
@@ -198,8 +231,9 @@ create or replace function public.edukongo_manual_payment_create(
 language plpgsql security definer set search_path to ''
 as $function$
 begin
+  -- Preserve the historical six-argument contract: 2 600 XAF / 3 months.
   return public.edukongo_manual_payment_create(
-    p_school_id,p_email,p_phone,p_provider,p_reference,p_otp_hash,1600
+    p_school_id,p_email,p_phone,p_provider,p_reference,p_otp_hash,2600
   );
 end
 $function$;
@@ -236,9 +270,10 @@ begin
   select * into v from public.edukongo_manual_payment_requests where id=p_request_id for update;
   if not found then raise exception 'Demande introuvable'; end if;
   if v.status<>'pending_owner_review' then raise exception 'Cette demande n’est plus en attente'; end if;
-  if v.plan_months not in (3,12) then raise exception 'Durée du forfait invalide'; end if;
+  if v.plan_months not in (1,3,12) then raise exception 'Durée du forfait invalide'; end if;
   v_period := make_interval(months => v.plan_months);
-  v_plan := case when v.plan_months=12 then 'Abonnement annuel' else 'Abonnement trimestriel' end;
+  v_plan := case when v.plan_months=12 then 'Abonnement annuel'
+    when v.plan_months=1 then 'Abonnement mensuel' else 'Abonnement trimestriel' end;
   if p_approve then
     insert into public.edukongo_school_subscriptions(
       school_id,status,plan_name,amount,plan_months,currency,started_at,expires_at,last_payment_reference,updated_at
@@ -282,9 +317,10 @@ begin
   select * into v_order from public.edukongo_payment_orders where openpay_reference=p_reference for update;
   if not found then raise exception 'Référence de paiement inconnue'; end if;
   if p_amount<>v_order.amount or p_provider<>v_order.provider then raise exception 'Montant ou opérateur non conforme'; end if;
-  if v_order.plan_months not in (3,12) then raise exception 'Durée du forfait invalide'; end if;
+  if v_order.plan_months not in (1,3,12) then raise exception 'Durée du forfait invalide'; end if;
   v_period := make_interval(months => v_order.plan_months);
-  v_plan := case when v_order.plan_months=12 then 'Abonnement annuel' else 'Abonnement trimestriel' end;
+  v_plan := case when v_order.plan_months=12 then 'Abonnement annuel'
+    when v_order.plan_months=1 then 'Abonnement mensuel' else 'Abonnement trimestriel' end;
   if p_status='success' then
     if v_order.status<>'success' then
       update public.edukongo_payment_orders
@@ -314,5 +350,12 @@ begin
   return jsonb_build_object('received',true,'order_id',v_order.id,'status',p_status,'plan_months',v_order.plan_months);
 end
 $function$;
+
+-- This RPC is the privileged endpoint called only by the verified callback Edge Function.
+-- Never expose it to browser roles: it can activate a subscription.
+revoke all on function public.edukongo_payment_apply_callback(text,text,integer,text,jsonb)
+  from public, anon, authenticated;
+grant execute on function public.edukongo_payment_apply_callback(text,text,integer,text,jsonb)
+  to service_role;
 
 commit;

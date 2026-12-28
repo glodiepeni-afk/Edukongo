@@ -37,29 +37,42 @@ test("les deux forfaits EduKongo affichent les tarifs demandés sans ambiguïté
   assert.match(app, /\["1600","Trimestriel · 1 600 FCFA \/ 90 jours"\]/);
   assert.match(app, /\["2600","Annuel · 2 600 FCFA \/ 12 mois"\]/);
   assert.match(app, /forfait trimestriel à 1 600 FCFA pour 90 jours ou le forfait annuel à 2 600 FCFA pour 12 mois/);
-  assert.match(app, /Number\(r\.plan_months\)===12\?"12":"3"/);
-  assert.match(app, /Forfait : "\+\(Number\(r\.plan_months\)===12\?"Annuel · 12 mois":"Trimestriel · 3 mois"\)/);
+  assert.match(app, /Number\(r\.plan_months\)===12\?"12":Number\(r\.plan_months\)===1\?"1":"3"/);
+  assert.match(app, /Forfait : "\+\(Number\(r\.plan_months\)===12\?"Annuel · 12 mois":Number\(r\.plan_months\)===1\?"Mensuel historique · 1 mois":"Trimestriel · 3 mois"\)/);
 });
 
 test("OpenPay utilise le montant sélectionné et refuse tout autre forfait", () => {
-  assert.match(openpayStartEdge, /const amount = Number\(body\.amount \?\? 1600\)/);
-  assert.match(openpayStartEdge, /\[1600, 2600\]\.includes\(amount\)/);
-  assert.match(openpayStartEdge, /p_amount: amount, p_plan_months: amount === 2600 \? 12 : 3/);
+  assert.match(openpayStartEdge, /const amount = Number\(body\.amount\)/);
+  assert.match(openpayStartEdge, /const planMonths = hasExplicitPlan \? Number\(body\.plan_months\) : null/);
+  assert.match(openpayStartEdge, /amount === 1600 && planMonths === 3/);
+  assert.match(openpayStartEdge, /amount === 2600 && planMonths === 12/);
+  assert.match(openpayStartEdge, /p_amount: amount, p_plan_months: planMonths/);
+  assert.match(openpayStartEdge, /hasExplicitPlan/);
+  assert.match(openpayStartEdge, /\[1600, 2600, 4800, 5200\]\.includes\(amount\)/);
+  assert.match(openpayStartEdge, /p_phone: phone, p_amount: amount \}, auth\)/);
+  assert.match(app, /amount:Number\(plan\.value\),plan_months:Number\(plan\.value\)===2600\?12:3/);
   assert.match(openpayStartEdge, /amount: order\.amount, payment_phone_number: phone/);
   assert.match(openpayStartEdge, /amount: order\.amount, currency: "XAF"/);
   assert.doesNotMatch(openpayStartEdge, /amount: 5200/);
 });
 
 test("la proposition SQL applique les nouveaux montants et conserve les anciennes transactions", () => {
-  assert.match(subscriptionPricePatch, /alter column amount set default 1600/);
+  assert.match(subscriptionPricePatch, /Keep legacy table defaults at 2 600 XAF/);
+  assert.doesNotMatch(subscriptionPricePatch, /alter column amount set default 1600/);
+  assert.match(subscriptionPricePatch, /return public\.edukongo_payment_create_order\(p_school_id,p_provider,p_phone,2600\)/);
+  assert.match(subscriptionPricePatch, /return public\.edukongo_manual_payment_create\([\s\S]*?p_otp_hash,2600/);
   assert.match(subscriptionPricePatch, /p_amount=1600 and p_plan_months=3/);
   assert.match(subscriptionPricePatch, /p_amount=2600 and p_plan_months=12/);
   assert.match(subscriptionPricePatch, /add column if not exists plan_months integer/i);
-  assert.match(subscriptionPricePatch, /set plan_months = case when amount = 5200 then 12 else 3 end/i);
+  assert.ok(subscriptionPricePatch.includes("when amount = 1600 then 1\n  when amount in (2600,4800) then 3\n  else null"));
+  assert.ok(subscriptionPricePatch.includes("plan_months in (1,3,12)"));
+  assert.match(subscriptionPricePatch, /Abonnement mensuel/);
+  assert.match(subscriptionPricePatch, /Migration tarif interrompue/);
+  assert.ok(subscriptionPricePatch.includes("set plan_months = case when amount = 5200 then 12 when amount = 1600 then 1 when amount in (2600,4800) then 3 else null end"));
   assert.match(subscriptionPricePatch, /p_amount=2600 and p_plan_months=12/);
-  assert.match(subscriptionPricePatch, /v_months := case when p_amount=5200 then 12 else 3 end/);
-  assert.match(subscriptionPricePatch, /v\.plan_months not in \(3,12\)/);
-  assert.match(subscriptionPricePatch, /v_order\.plan_months not in \(3,12\)/);
+  assert.match(subscriptionPricePatch, /v_months := case when p_amount=5200 then 12 when p_amount=1600 then 1 else 3 end/);
+  assert.match(subscriptionPricePatch, /v\.plan_months not in \(1,3,12\)/);
+  assert.match(subscriptionPricePatch, /v_order\.plan_months not in \(1,3,12\)/);
   assert.match(subscriptionPricePatch, /amount,plan_months,currency/);
   assert.match(subscriptionPricePatch, /Legacy 4-argument RPC: 2 600 FCFA garde son ancienne signification/);
   assert.match(subscriptionPricePatch, /Legacy 7-argument RPC: preserve 2 600 FCFA as quarterly/);
@@ -77,9 +90,15 @@ const manualPaymentEdge = readFileSync(new URL("../supabase/functions/edukongo-m
 const otpPatch = readFileSync(new URL("../supabase/patches/20261227_manual_payment_otp_persistence_proposal.sql", import.meta.url), "utf8");
 const emailFailurePatch = readFileSync(new URL("../supabase/patches/20261227_manual_payment_email_failure_proposal.sql", import.meta.url), "utf8");
 
-test("la demande de paiement manuel transmet le montant choisi au RPC", () => {
-  assert.match(manualPaymentEdge, /p_amount: amount, p_plan_months: amount === 2600 \? 12 : 3/);
-  assert.match(manualPaymentEdge, /\[1600, 2600\]\.includes\(amount\)/);
+test("la demande de paiement manuel transmet le forfait et sa durée explicite au RPC", () => {
+  assert.match(manualPaymentEdge, /const planMonths = hasExplicitPlan \? Number\(body\.plan_months\) : null/);
+  assert.match(manualPaymentEdge, /amount === 1600 && planMonths === 3/);
+  assert.match(manualPaymentEdge, /amount === 2600 && planMonths === 12/);
+  assert.match(manualPaymentEdge, /p_amount: amount,/);
+  assert.match(manualPaymentEdge, /hasExplicitPlan/);
+  assert.match(manualPaymentEdge, /\[1600, 2600, 4800, 5200\]\.includes\(amount\)/);
+  assert.match(manualPaymentEdge, /hasExplicitPlan \? \{ \.\.\.paymentArgs, p_plan_months: planMonths \} : paymentArgs/);
+  assert.match(app, /transaction_reference:manualReference\.value\.trim\(\),amount:Number\(manualPlan\.value\),plan_months:Number\(manualPlan\.value\)===2600\?12:3/);
 });
 
 test("un échec Resend clôture uniquement la demande OTP du compte connecté", () => {

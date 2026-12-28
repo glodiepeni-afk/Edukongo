@@ -47,18 +47,27 @@ Deno.serve(async (req) => {
         return json({ error: "Confirmez d’abord l’adresse e-mail de votre compte directeur." }, 400);
       const schoolId = String(body.school_id ?? "");
       const provider = String(body.provider ?? "MTN").toUpperCase();
-      const amount = Number(body.amount ?? 1600);
-      if (![1600, 2600].includes(amount)) return json({ error: "Forfait invalide. Choisissez 1 600 FCFA par trimestre ou 2 600 FCFA par an." }, 400);
+      const amount = Number(body.amount);
+      const hasExplicitPlan = Object.prototype.hasOwnProperty.call(body, "plan_months");
+      const planMonths = hasExplicitPlan ? Number(body.plan_months) : null;
+      // Les anciennes versions transmettaient le montant historique sans durée.
+      // La surcharge RPC historique conserve 2 600/4 800 trimestriel et 5 200 annuel.
+      if (hasExplicitPlan
+        ? !((amount === 1600 && planMonths === 3) || (amount === 2600 && planMonths === 12))
+        : ![1600, 2600, 4800, 5200].includes(amount))
+        return json({ error: "Forfait invalide. Utilisez 1 600 FCFA / 3 mois ou 2 600 FCFA / 12 mois. Les anciennes versions restent limitées à leurs forfaits historiques." }, 400);
       if (!["MTN", "AIRTEL"].includes(provider)) return json({ error: "Opérateur de paiement invalide" }, 400);
       const phone = String(body.phone ?? "").replace(/[\s+()-]/g, "");
       const reference = String(body.transaction_reference ?? "").trim();
       if (!/^242[0-9]{9}$/.test(phone)) return json({ error: "Numéro invalide. Format : 242XXXXXXXXX" }, 400);
-      if (reference.length < 4 || reference.length > 120) return json({ error: "Saisissez la référence exacte de la transaction MTN." }, 400);
+      if (reference.length < 4 || reference.length > 120) return json({ error: "Saisissez la référence exacte de la transaction Mobile Money." }, 400);
       const otp = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
-      const created = await rpc("edukongo_manual_payment_create", {
+      const paymentArgs = {
         p_school_id: schoolId, p_email: email, p_phone: phone, p_provider: provider,
-        p_reference: reference, p_otp_hash: await sha256(otp), p_amount: amount, p_plan_months: amount === 2600 ? 12 : 3,
-      });
+        p_reference: reference, p_otp_hash: await sha256(otp), p_amount: amount,
+      };
+      const created = await rpc("edukongo_manual_payment_create",
+        hasExplicitPlan ? { ...paymentArgs, p_plan_months: planMonths } : paymentArgs);
       let sent: Response | null = null;
       let sendFailure = "Impossible d'envoyer le code. Vérifiez la configuration Resend.";
       try {
