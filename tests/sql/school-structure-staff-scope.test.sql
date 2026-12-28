@@ -185,7 +185,7 @@ BEGIN
 END
 $$;
 
-DO $
+DO $$
 DECLARE memberships jsonb; snapshot jsonb; title_value text;
 BEGIN
   memberships := public.edukongo_my_staff();
