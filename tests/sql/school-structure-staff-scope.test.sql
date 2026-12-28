@@ -681,16 +681,16 @@ INSERT INTO public.edukongo_platform_audit(actor_id,actor_email,action,target_ty
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000010',false);
 SELECT set_config('request.jwt.claims','{"aal":"aal1"}',false);
-DO $
+DO $$
 BEGIN
   IF public.edukongo_platform_owner_check() IS NOT FALSE THEN
     RAISE EXCEPTION 'Owner access must be denied at AAL1';
   END IF;
 END
-$;
+$$;
 
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',false);
-DO $
+DO $$
 DECLARE audit_rows jsonb;
 BEGIN
   IF public.edukongo_platform_owner_check() IS NOT TRUE THEN
@@ -713,15 +713,15 @@ BEGIN
     RAISE EXCEPTION 'Audit output must preserve other actors';
   END IF;
 END
-$;
+$$;
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000015',false);
-DO $
+DO $$
 BEGIN
   IF public.edukongo_platform_owner_check() IS NOT FALSE THEN
     RAISE EXCEPTION 'A non-owner with AAL2 must not enter the owner console';
   END IF;
 END
-$;
+$$;
 
 SELECT 'School structure, teacher scope and leadership role checks passed' AS result;
