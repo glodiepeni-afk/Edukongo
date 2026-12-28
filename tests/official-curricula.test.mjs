@@ -11,15 +11,16 @@ test("le catalogue distingue le Congo-Brazzaville, la RDC et le Cameroun", () =>
   assert.match(app, /countryOptions=\[\["CG"/);
 });
 
-test("le référentiel congolais ne présente pas trois matières comme une liste exhaustive", () => {
+test("le référentiel congolais distingue le CP transitoire des anciennes classes", () => {
   assert.match(app, /Arrêté n°10161 MEPPSA-CAB du 22 août 2022/);
-  assert.match(app, /Cette source ne constitue pas une liste exhaustive de toutes les matières du Congo/);
-  assert.match(app, /classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /classes:\["CP","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /legacy_classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /structure_status:"transition_2026_2027_pending_promulgation"/);
   assert.match(app, /classes:\["6e","5e","4e","3e"\]/);
 });
 
 test("les listes de matières sont versionnées, sourcées et modifiables par l'établissement", () => {
-  assert.match(app, /catalog_version="2026-12-28\.1"/);
+  assert.match(app, /catalog_version="2026-12-28\.4"/);
   assert.match(app, /academicSetup\.catalog_defaults/);
   assert.match(app, /textAreaField\("Matières enseignées",config\.subjects/);
   assert.match(app, /Référentiel : /);
@@ -63,13 +64,40 @@ test("le Gabon est proposé avec ses voies technologique et professionnelle sans
 });
 
 test("le catalogue général gabonais respecte les séries et options scientifiques du décret officiel", () => {
-  assert.match(app, /Décret n°450\/PR\/MENESTFPRSCJS du 18 avril 2013/);
+  assert.match(app, /décret n°450\/PR\/MENESTFPRSCJS du 18 avril 2013/i);
   for (const code of ["L","ES","S-SVT","S-NSI","S-MP"]) {
     assert.match(app, new RegExp('code:"' + code + '"'));
   }
   assert.match(app, /Séries de l’enseignement général — Gabon/);
   assert.match(app, /general_subjects_by_series/);
-  assert.match(app, /Les matières sont proposées comme base de configuration/);
+  assert.match(app, /Les matières sont proposées comme base de configuration et doivent être vérifiées/);
   assert.match(app, /config\.general_series=check\.checked/);
   assert.match(app, /Array\.isArray\(c\.general_series\)/);
+});
+
+
+test("le primaire congolais conserve les anciennes classes et propose le CP unique en transition", () => {
+  assert.match(app, /version:"2026-12-28\.3"/);
+  assert.match(app, /classes:\["CP","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /legacy_classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /structure_status:"transition_2026_2027_pending_promulgation"/);
+  assert.match(app, /catalog_version="2026-12-28\.4"/);
+});
+
+
+test("le primaire RDC respecte le régime pédagogique validé en décembre 2026 sans préremplir des matières historiques", () => {
+  assert.match(app, /version:"2026-12-28\.2"/);
+  assert.match(app, /domains:\["Univers social","Sciences","Langues","Développement personnel"\]/);
+  assert.match(app, /Primaire : le nouveau régime pédagogique de l’éducation de base a été validé institutionnellement le 21 décembre 2026/);
+  assert.match(app, /programmes éducatifs détaillés restent à finaliser/);
+  assert.match(app, /primaire:\{subjects:\[\],domains:/);
+});
+
+
+test("le primaire Congo prévoit le CP unique en transition sans reclasser les anciennes classes", () => {
+  assert.match(app, /version:"2026-12-28\.3"/);
+  assert.match(app, /classes:\["CP","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /legacy_classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /structure_status:"transition_2026_2027_pending_promulgation"/);
+  assert.match(app, /ne jamais reclasser automatiquement les écoles ou élèves existants/);
 });
