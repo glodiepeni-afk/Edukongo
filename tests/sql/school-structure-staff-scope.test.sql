@@ -189,13 +189,24 @@ DO $$
 DECLARE memberships jsonb; snapshot jsonb;
 BEGIN
   memberships := public.edukongo_my_staff();
-  IF memberships->0->>'role'<>'Proviseur' THEN
-    RAISE EXCEPTION 'Initial school administrator must inherit the selected Proviseur title';
+  IF memberships->0->>'role'<>'Directeur'
+     OR memberships->0->>'title'<>'Proviseur' THEN
+    RAISE EXCEPTION 'Initial administrator must retain a separate permission role and displayed professional title';
   END IF;
-  snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
-  IF snapshot->>'role'<>'Proviseur' OR snapshot#>'{data,payments}'<>'[]'::jsonb THEN
-    RAISE EXCEPTION 'Initial Proviseur session must use Proviseur permissions';
-  END IF;
+  FOR title_value IN SELECT unnest(ARRAY['Promoteur','Directeur','Proviseur']) LOOP
+    UPDATE public.edukongo_schools
+    SET data=jsonb_set(data,'{schoolProfile,managerTitle}',to_jsonb(title_value),true)
+    WHERE id='00000000-0000-0000-0000-000000000001';
+    snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
+    IF snapshot->>'role'<>'Directeur'
+       OR NOT (snapshot->'data' ? 'payments')
+       OR NOT (snapshot->'data' ? 'schoolProfile') THEN
+      RAISE EXCEPTION 'Initial administrator lost full administrative scope for title %',title_value;
+    END IF;
+  END LOOP;
+  UPDATE public.edukongo_schools
+  SET data=jsonb_set(data,'{schoolProfile,managerTitle}','"Proviseur"'::jsonb,true)
+  WHERE id='00000000-0000-0000-0000-000000000001';
 END
 $$;
 
@@ -380,11 +391,13 @@ DO $$
 DECLARE snapshot jsonb;
 BEGIN
   snapshot := public.edukongo_staff_read('00000000-0000-0000-0000-000000000001');
-  IF jsonb_array_length(snapshot#>'{data,students}')<>2 THEN
-    RAISE EXCEPTION 'Proviseur should read school-wide academic students';
+  IF snapshot->>'role'<>'Proviseur'
+     OR jsonb_array_length(snapshot#>'{data,students}')<>2 THEN
+    RAISE EXCEPTION 'Ordinary Proviseur should retain school-wide academic scope';
   END IF;
-  IF snapshot#>'{data,payments}' IS DISTINCT FROM '[]'::jsonb THEN
-    RAISE EXCEPTION 'Proviseur must not receive finance data';
+  IF snapshot#>'{data,payments}' IS DISTINCT FROM '[]'::jsonb
+     OR snapshot#>'{data,schoolProfile}' IS DISTINCT FROM '{}'::jsonb THEN
+    RAISE EXCEPTION 'Ordinary Proviseur must not receive finance or administrative settings';
   END IF;
 END
 $$;
