@@ -97,7 +97,7 @@ test("la connexion propriétaire ne révèle aucun identifiant et exige le secon
 
 const ownerMfaPatch = readFileSync(new URL("../supabase/patches/20261228_owner_mfa_enforcement_proposal.sql", import.meta.url), "utf8");
 test("les RPC propriétaire exigent un compte autorisé confirmé et une session AAL2", () => {
-  assert.match(ownerMfaPatch, /auth\\.jwt\\(\\)->>'aal'\\)\\s*=\\s*'aal2'/);
+  assert.match(ownerMfaPatch, /auth\.jwt\(\)->>'aal'\)\s*=\s*'aal2'/);
   assert.match(ownerMfaPatch, /edukongo_platform_owners/);
   assert.match(ownerMfaPatch, /email_confirmed_at is not null/);
   assert.doesNotMatch(ownerMfaPatch, /glodiepeni@gmail\\.com/i);
