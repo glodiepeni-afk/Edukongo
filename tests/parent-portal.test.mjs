@@ -49,12 +49,10 @@ test("le parent peut revenir au choix d'enfant sans perdre la liste de sa sessio
   assert.match(chooser, /child\.student\?\?/);
 });
 
-test("le portail élève charge ses messages avec la session et affiche les accusés individuels", () => {
+test("le portail élève ne charge pas les remarques réservées aux parents", () => {
   const load = section("const loadStudent=async()=>{", "\n  const loadParentChild=", "Chargement du portail élève");
   assert.match(load, /edukongo_student_bulletin/);
-  assert.match(load, /edukongo_student_messages/);
-  assert.match(load, /session\.access_token/);
-  assert.match(load, /renderMessages\(messages\)/);
+  assert.doesNotMatch(load, /edukongo_student_messages/);
 });
 
 test("un parent ne peut pas ouvrir un dossier marqué comme inaccessible", () => {
@@ -73,4 +71,12 @@ test("les messages distinguent les lectures du compte connecté", () => {
   const messages = section("const renderMessages=messages=>{", "\n  const renderBulletin=", "Affichage des messages");
   assert.match(messages, /filter\(m=>!m\.readAt\)/);
   assert.match(messages, /m\.readAt\?\"Lu\":\"Nouveau\"/);
+});
+
+
+test("le sélecteur parent affiche un état neutre si l’établissement est bloqué", () => {
+  const chooser = section("const renderParentChooser=()=>{", "\n  const loadStudent=", "Sélecteur parent");
+  assert.match(chooser, /access_allowed===false/);
+  assert.match(chooser, /access_message/);
+  assert.ok(chooser.indexOf("child.access_allowed===false") < chooser.indexOf("const pupil=child.student"));
 });
