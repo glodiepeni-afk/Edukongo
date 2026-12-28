@@ -3385,7 +3385,7 @@ views["Abonnement"]=()=>{
   show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Choisissez le forfait trimestriel à 1 600 FCFA pour 90 jours ou le forfait annuel à 2 600 FCFA pour 12 mois. OpenPay et le paiement manuel MTN/Airtel restent disponibles."})),
     $("div",{className:"admin-request-card"},field("E-mail Supabase du directeur",email),field("Mot de passe Supabase",visibleSecret(password)),connect),
     $("h3",{textContent:"Paiement automatique OpenPay"}),pay,status,panel,btn("Actualiser l’abonnement et les reçus",load),
-    $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
+    $("h3",{textContent:"Paiement manuel MTN / Airtel"}),manualPanel);
   if(!host||!key||!schoolId||!cfg.binding)status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";
 };
 const RIGHTS={
