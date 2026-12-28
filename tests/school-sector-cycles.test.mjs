@@ -48,6 +48,8 @@ test("le client transmet le nouveau contrat RPC sans les anciens paramètres non
   assert.match(enrollment, /p_general_cycles:generalCycles/);
   assert.match(enrollment, /p_technical_cycles:technicalCycles/);
   assert.match(enrollment, /p_academic_setup:academicSetup/);
+  assert.match(enrollment, /missingIndex=pages\.findIndex/);
+  assert.match(enrollment, /classes et les matières ou filières principales/);
   assert.doesNotMatch(enrollment, /p_school_type/);
 });
 
@@ -65,6 +67,8 @@ test("le serveur refuse les combinaisons incohérentes et les cycles non reconnu
   assert.match(registrationPatch, /Compte e-mail confirmé requis/);
   assert.match(registrationPatch, /Cycle général non reconnu/);
   assert.match(registrationPatch, /Cycle technique non reconnu/);
+  assert.match(registrationPatch, /Classes et matières principales requises/);
+  assert.match(registrationPatch, /Classes et filières principales requises/);
   assert.match(registrationPatch, /Les cycles ne correspondent pas au secteur sélectionné/);
   assert.match(registrationPatch, /is distinct from 'object'/);
   assert.match(registrationPatch, /education_sector='mixed'.*cardinality\(v_technical\)>0/s);
