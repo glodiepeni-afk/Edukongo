@@ -1605,7 +1605,7 @@ body{min-width:320px;overflow-x:hidden}
 button,a,input,select,textarea{touch-action:manipulation}
 #win.workspace-page:not([hidden]),#win.workspace-page:not([hidden]) #main,#win .module-page,#win .module-content{min-width:0;max-width:100%;box-sizing:border-box}
 #win .module-content{overscroll-behavior-x:contain}
-#win .table-wrap,.wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#win .wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 #win img,#home img{max-width:100%;height:auto}
 #win :is(input,select,textarea){max-width:100%;min-width:0}
 @supports(padding:max(0px)){body.workspace-open #win .workspace-bar{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}body.workspace-open #win #main{padding-bottom:max(14px,env(safe-area-inset-bottom))!important}}
@@ -1617,7 +1617,7 @@ button,a,input,select,textarea{touch-action:manipulation}
  #win .workspace-actions .help-link,#win .workspace-actions .workspace-close{min-height:44px}
  #win .module-content{padding:14px!important}
  #win :is(.form-grid,.fields-grid,.cards,.tiles){grid-template-columns:minmax(0,1fr)!important}
- #win .table-wrap table{min-width:600px}
+ #win .wrap table{min-width:600px}
  #win :is(input,select,textarea){width:100%;font-size:16px!important}
  #win label{min-width:0;max-width:100%}
 }
@@ -1631,7 +1631,7 @@ button,a,input,select,textarea{touch-action:manipulation}
  #win .workspace-actions>*{width:100%;justify-content:center;text-align:center}
  #win .module-hero{padding:14px!important}
  #win .module-content{padding:11px!important;border-radius:12px!important}
- #win .table-wrap{margin-inline:-2px}
+ #win .wrap{margin-inline:-2px}
 }
 @media(orientation:landscape) and (max-height:520px) and (max-width:900px){
  #win.workspace-page:not([hidden]) .workspace-bar{position:sticky!important}
