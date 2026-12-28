@@ -4027,7 +4027,7 @@ function platformAdmin(container){
   let ownerEmailForRedaction="";
   const safeOwnerLabel=value=>{
     if(typeof value!=="string"||!ownerEmailForRedaction)return value;
-    const escaped=ownerEmailForRedaction.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\  const safeOwnerLabel=value=>typeof value==="string"&&ownerEmailForRedaction&&value.trim().toLowerCase()===ownerEmailForRedaction.toLowerCase()?"Administrateur propriétaire":value;");
+    const escaped=Array.from(ownerEmailForRedaction).map(character=>"\\^$.*+?()[]{}|".includes(character)?"\\"+character:character).join("");
     return value.replace(new RegExp(escaped,"gi"),"Administrateur propriétaire");
   };
   const safeOwnerValue=value=>{
