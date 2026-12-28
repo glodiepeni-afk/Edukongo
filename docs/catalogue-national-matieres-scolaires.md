@@ -94,6 +94,82 @@ Sources :
 - Programmes MINESEC 6e-5e : https://files.minesec.gov.cm/2g/HISTOIRE_6e_5e_ESG.pdf
 - Liste officielle des manuels MINEDUB 2025-2026 (primaire et maternelle, document de manuels et non programme complet) : https://www.minedub.cm/wp-content/uploads/2025/04/MANUELS-SCOLAIRE-2025-2026.pdf
 
+
+## Programmes de l’enseignement primaire — état de collecte et intégration prudente
+
+### République du Congo (Congo-Brazzaville)
+
+**Structure de transition 2026-2027 :** l’enseignement primaire était structuré en six classes (CP1, CP2, CE1, CE2, CM1, CM2). Une réforme législative a cependant été adoptée à l’Assemblée nationale le 9 décembre 2026, puis au Sénat le 19 décembre 2026. Le texte prévoit un primaire de cinq années, un cours préparatoire unique (CP) à la place de CP1 et CP2, le CEP à la place du CEPE, et un contrôle continu en CM2. Des sources parlementaires et de presse indiquent que le texte est encore en attente de promulgation ; EduKongo traite donc cette structure comme **transition annoncée / en attente de promulgation**, et non comme un texte définitivement entré en vigueur.
+
+Le ministre a par ailleurs annoncé en octobre 2026 la suppression du CEPE à compter de l’année scolaire 2026-2027 et le passage des élèves de CM2 en 6e à l’issue de l’année. Il faut donc distinguer le changement d’examen déjà annoncé pour 2027 de la nouvelle architecture législative du primaire qui attend sa promulgation et ses modalités d’application.
+
+Pour les nouvelles configurations d’établissement, EduKongo propose provisoirement les classes **CP, CE1, CE2, CM1 et CM2**, avec un statut explicite de transition. Les anciennes classes CP1 et CP2 restent reconnues dans l’historique. **Aucune école, classe, inscription ou trajectoire d’élève existante n’est automatiquement renommée, fusionnée ou déplacée.** Les responsables devront appliquer les textes d’application et consignes ministérielles dès leur publication.
+
+Référentiel pédagogique : l’arrêté n°10161 MEPPSA-CAB du 22 août 2022 approuve les programmes éducatifs révisés de français, mathématiques et sciences (SVT) pour CP1-CP2 et 6e-5e ; son article 3 prévoit la généralisation aux classes restantes CE1, CE2, CM1 et CM2 à partir de 2023-2024. L’ACI confirme que les manuels de ces trois domaines pour CE1-CM2 ont été relus en janvier 2023 pour une utilisation à partir de 2024. Ces trois domaines sont documentés, mais ne constituent pas une liste exhaustive de toutes les disciplines.
+
+Les anciens programmes INRAP consultables sur des copies tierces mentionnent également activités d’observation et d’éveil, éducation pour la santé, EPS, éducation civique/morale/pour la paix, arts plastiques, éducation musicale et, pour le cycle de fixation, histoire, géographie, SVT, sciences physiques, technologie et initiation à la production. Ils restent des repères historiques : ils ne sont pas injectés comme matières obligatoires actuelles sans vérification de leur compatibilité avec les nouveaux programmes.
+
+Sources :
+- ACI, adoption du projet de loi par le Sénat, 19 décembre 2026 : https://www.aci.cg/?a=show&c=index&catid=29&id=56&m=content
+- Les Dépêches de Brazzaville, adoption à l’Assemblée nationale le 9 décembre 2026 : https://www.lesdepechesdebrazzaville.fr/_zbhfiles/download.php?doc=20261214_DBZ_DBZ_ALL.pdf#page=4
+- ADI/Les Dépêches, texte en attente de promulgation et structure CP unique : https://www.adiac-congo.com/content/reforme-du-systeme-educatif-lintegration-lecole-du-lingala-et-du-kituba-adoptee-par-les
+- ACI, suppression du CEPE annoncée pour l’année scolaire 2026-2027 : https://www.aci.cg/congo-education-retrait-definitif-du-cepe-parmi-les-examens-detat/
+- Arrêté n°10161, 22 août 2022 : https://www.sgg.cg/JO/2022/congo-jo-2022-36.pdf#page=5
+- ACI, relecture des programmes et manuels CE1-CM2, janvier 2023 : https://www.aci.cg/congo-education-relecture-des-manuels-du-nouveau-programme-scolaire/
+- Portail ressources MEPPSA : https://www.meppsa.cg/ressources (la page consultée affiche actuellement « Aucun programme disponible » ; les fichiers complets 2025 ne sont donc pas considérés comme téléchargés ou vérifiés).
+
+
+### Gabon
+
+La collection pédagogique « Super Efficace » publie des curricula portant la mention de l’Institut pédagogique national (IPN) et du ministère gabonais. Elle permet désormais de documenter plusieurs années, mais l’hébergement est assuré par un site tiers éditorial et non par le domaine officiel du ministère. Les documents sont donc des **copies pédagogiques portant les mentions IPN**, à vérifier avec les consignes et textes ministériels en vigueur avant d’en faire une grille nationale obligatoire.
+
+| Année | Matières / documents annoncés |
+|---|---|
+| 1re année | Français, mathématiques, étude du milieu, anglais |
+| 2e année | Français, mathématiques, étude du milieu |
+| 3e année | Français, mathématiques, étude du milieu ; guides de sciences et d’histoire-géographie/citoyenneté |
+| 4e année | Français, mathématiques, étude du milieu ; guides d’histoire-géographie/citoyenneté et de biologie/sciences physiques/technologie/TIC |
+| 5e année | Même organisation générale annoncée ; la page affiche encore la mention « sortie à la rentrée » malgré les liens de téléchargement |
+| 6e année | Aucun document primaire de 6e année suffisamment vérifié dans cette collecte |
+
+Les contenus ne sont pas préremplis automatiquement par année dans EduKongo : les pages de collection décrivent les ressources disponibles, mais il faut encore contrôler chaque curriculum complet, ses dates d’édition, la progression par classe et la validation officielle avant de transformer les titres de guides en matières obligatoires. Le cycle de six années et la correspondance exacte entre les appellations de ces documents et les classes gabonaises doivent aussi être confirmés avec le ministère.
+
+Sources documentaires :
+- Collection 1re année (français, mathématiques, étude du milieu, anglais) : https://super-efficace.com/premiere-annee.html
+- Collection 2e année (français, mathématiques, étude du milieu) : https://super-efficace.com/deuxieme-annee.html
+- Collection 3e année (français, mathématiques, étude du milieu ; guides histoire-géographie/citoyenneté et sciences) : https://super-efficace.com/troisieme-annee.html
+- Collection 4e année : https://super-efficace.com/quatrieme-annee.html
+- Collection 5e année (page portant la mention « sortie à la rentrée ») : https://super-efficace.com/cinquieme-annee.html
+- Exemple de document portant la mention IPN, curriculum de français 2e année, septembre 2022 : https://super-efficace.com/fichiers/Curriculum-FRANCAIS-2e-annee.pdf
+
+
+### République démocratique du Congo (RDC)
+
+**Mise à jour majeure du 23 décembre 2026 :** le ministère annonce que le régime pédagogique du préscolaire et de l’éducation de base a été validé institutionnellement le 21 décembre 2026. Les huit années de l’éducation de base (six années du primaire et 7e-8e années) sont organisées en quatre cycles de deux ans autour de quatre domaines communs : **univers social, sciences, langues et développement personnel**. Les apprentissages fondamentaux (lecture, écriture, mathématiques et raisonnement) sont prioritaires ; les langues nationales, la nouvelle citoyenneté, le numérique, l’IA, l’entrepreneuriat, les arts et le sport sont également mentionnés.
+
+Le ministère précise toutefois que les programmes éducatifs détaillés restent à finaliser, avec préparation des manuels et adaptation de la formation des enseignants. En conséquence, EduKongo enregistre les quatre domaines comme structure de référence du nouveau régime, mais **ne préremplit pas de liste détaillée de matières par année** et n’applique pas automatiquement les anciennes matières du programme précédent. Les six classes du primaire restent identifiées comme 1re à 6e année ; les cycles et progressions exactes seront configurés lorsque les textes d’application et programmes détaillés seront publiés.
+
+Pour assurer la traçabilité, l’ancien programme national (2011, avec addendum 2014) est conservé comme référence historique : il présentait cinq domaines (langues ; mathématiques/sciences/technologie ; univers social/environnement ; arts ; développement personnel) et des branches telles que français, langues congolaises, mathématiques, sciences, technologie, géographie, histoire, éducation civique et morale, éducation pour la santé et l’environnement, éducation artistique, initiation aux travaux productifs, EPS/sports et religion. Cette ancienne organisation ne doit pas être confondue avec les quatre domaines du régime validé en décembre 2026.
+
+Sources :
+- MINEDU-NC, « Penser l’école pour nos enfants », 23 décembre 2026, validation du régime pédagogique le 21 décembre 2026 : https://edu-nc.gouv.cd/actualites/penser-l-ecole-pour-nos-enfants
+- MINEDU-NC, niveaux d’enseignement (primaire de six ans, 1re à 6e année) : https://edu-nc.gouv.cd/niveaux
+- Rapport national CIEAS 2021, publié en 2023, section 1.2.7.2, ancien programme primaire en cinq domaines : https://edu-nc.gouv.cd/wp-content/uploads/2023/06/Rapport_Evaluation-National_CIEAS2021_versiondu_08_06_2023.pdf#page=51
+- MINEDU-NC, page Programmes nationaux : https://edu-nc.gouv.cd/programmes-nationaux (les informations générales sont à distinguer des programmes détaillés encore en finalisation).
+
+### Cameroun
+
+Le primaire dure six ans dans les deux sous-systèmes et est organisé en trois niveaux : SIL/CP (francophone) et Class One/Class Two (anglophone) au niveau 1 ; CE1/CE2 et Class Three/Class Four au niveau 2 ; CM1/CM2 et Class Five/Class Six au niveau 3. Le MINEDUB distingue explicitement les deux sous-systèmes. Les curricula officiels de 2018 existent en documents distincts pour le primaire francophone et anglophone.
+
+EduKongo ne fusionne pas ces classes, appellations ou programmes. Le catalogue primaire camerounais doit attendre une sélection explicite du sous-système (francophone ou anglophone) dans la configuration de l’établissement, puis l’extraction et la vérification des disciplines et volumes horaires par niveau. Les horaires ne sont pas déduits de sources secondaires.
+
+Sources :
+- MINEDUB, Rapport d’analyse des données du recensement scolaire 2022/2023, mars 2024, section 1.2.2.2 : https://www.minedub.cm/download/411/rapport-analyse/7403/rapport_analyse_minedub_2022-2023_fr-2.pdf
+- Curriculum de l’enseignement primaire francophone camerounais, niveau 2 (CE1-CE2), 2018 : https://s3.eu-west-2.amazonaws.com/ebase-bucket/branding/pages/Curriculum_CE1-CE2_Niveau_06.pdf
+- MINEDUB, liste officielle des manuels scolaires 2025-2026 (référence de manuels, non substitut au curriculum) : https://www.minedub.cm/wp-content/uploads/2025/04/MANUELS-SCOLAIRE-2025-2026.pdf
+
+**Règle d’intégration :** ne pas appliquer un même modèle de matières à tous les pays. Le pays, le sous-système, la classe, la version du programme et la source doivent être identifiés avant l’import. Les établissements existants et leurs matières historiques restent inchangés.
+
 ## Enseignement technique et professionnel — référentiels par spécialité
 
 ### République du Congo (CG)
