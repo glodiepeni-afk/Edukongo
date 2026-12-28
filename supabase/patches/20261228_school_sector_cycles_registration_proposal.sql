@@ -118,10 +118,18 @@ begin
     if pg_catalog.jsonb_typeof(p_academic_setup->'general'->c) is distinct from 'object' then
       raise exception 'Configuration manquante pour le cycle général %', c;
     end if;
+    if pg_catalog.btrim(coalesce(p_academic_setup->'general'->c->>'classes',''))=''
+       or pg_catalog.btrim(coalesce(p_academic_setup->'general'->c->>'subjects',''))='' then
+      raise exception 'Classes et matières principales requises pour le cycle général %', c;
+    end if;
   end loop;
   foreach c in array v_technical loop
     if pg_catalog.jsonb_typeof(p_academic_setup->'technical'->c) is distinct from 'object' then
       raise exception 'Configuration manquante pour le cycle technique %', c;
+    end if;
+    if pg_catalog.btrim(coalesce(p_academic_setup->'technical'->c->>'classes',''))=''
+       or pg_catalog.btrim(coalesce(p_academic_setup->'technical'->c->>'streams',''))='' then
+      raise exception 'Classes et filières principales requises pour le cycle technique %', c;
     end if;
   end loop;
 
