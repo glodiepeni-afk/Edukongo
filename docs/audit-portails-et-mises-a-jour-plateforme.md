@@ -25,7 +25,7 @@ Après l’audit initial, cette branche contient maintenant un premier lot de co
 Les fondations existent déjà : comptes parents, liens parent-élève, comptes élèves, RPC de consultation, console propriétaire, annonces publiques, maintenance, appareils et journal d’audit. En revanche, l’existence des tables ou des fonctions ne signifie pas que tous les parcours sont terminés ni que leur sécurité fonctionnelle est homogène.
 
 Les écarts prioritaires observés sont :
-1. le formulaire actuel de demande d’établissement ne recueille que le nom de l’école ; les choix secteur/cycles ne sont pas encore transmis ni enregistrés ;
+1. en production, le formulaire de demande ne recueille encore que le nom ; la PR #19 apporte le parcours guidé et les propositions SQL testées en PostgreSQL isolé, mais celles-ci ne sont pas encore appliquées en production ;
 2. la liste des enfants du portail parent et la lecture des messages élève n’appliquent pas la même vérification d’abonnement que le dossier parent et le bulletin élève ;
 3. les accusés de lecture sont inscrits dans le champ partagé `readAt` du document scolaire, et non dans un suivi par destinataire ;
 4. les remarques pédagogiques et les avertissements disciplinaires sont encore stockés dans la même collection de messages ;
