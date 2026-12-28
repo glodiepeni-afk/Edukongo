@@ -2503,7 +2503,7 @@ const OFFICIAL_CURRICULA={
 const curriculumFor=(country,track,cycle)=>OFFICIAL_CURRICULA[country]?.tracks?.[track]?.[cycle]||null;
 const configuredCurriculumSubjects=(cls)=>{
   const level=baseClassLevel(cls),setup=db.academic_setup||db.academicSetup||{},country=setup.country_code||db.country_code||"";
-  const normalize=value=>String(value||"").trim().normalize("NFD").replace(/\\p{Diacritic}/gu,"").toLowerCase();
+  const normalize=value=>String(value||"").trim().normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
   for(const cycle of ["primaire","college","lycee"]){
     const config=setup.general?.[cycle],entry=curriculumFor(country,"general",cycle);
     if(!entry||!config||!String(config.subjects||"").trim())continue;
