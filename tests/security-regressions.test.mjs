@@ -196,10 +196,11 @@ test("la connexion propriétaire ne révèle aucun indice sur son identifiant", 
   const adminEnd = app.indexOf("const launcherArt=", adminStart);
   assert.ok(adminStart >= 0 && adminEnd > adminStart);
   const admin = app.slice(adminStart, adminEnd);
-  assert.doesNotMatch(admin, /glodiepeni@gmail\\.com/i);
+  assert.doesNotMatch(admin, /glodiepeni@gmail\.com/i);
   assert.doesNotMatch(admin, /ownerEmail/);
   assert.doesNotMatch(admin, /Connecté en tant que/);
   assert.match(admin, /edukongo_platform_owner_check/);
   assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
-  assert.match(admin, /placeholder:"Adresse de connexion"/);
+  assert.ok(admin.includes('placeholder:"Adresse de connexion"'));
+  assert.doesNotMatch(admin, /(?:value|defaultValue):\s*["'][^"']+@[^"']+["']/i);
 });
