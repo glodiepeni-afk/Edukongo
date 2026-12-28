@@ -4527,7 +4527,91 @@ function platformAdmin(container){
       token="";ownerEmailForRedaction="";query="";search.value="";
       try{if(activeToken)await authApi(activeToken,"/logout",{});}catch{}
       container.replaceChildren(loginCard);
-      loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
+      loginCard.append(status);
+      status.textContent="Session fermée.";
+      document.title="Administration EduKongo · Connexion";
+    }));
+    dashboardToolbar.append(field("Recherche",search));
+    adminPanel.replaceChildren(dashboardHeader,dashboardActions,stats,tabBar,ownerPageHeader,dashboardToolbar,status,content);
+    renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
+    document.title="Administration propriétaire · EduKongo";
+  };
+  const showOwnerMfa=async(factorId,setupData=null)=>{
+    const code=input({type:"text",inputmode:"numeric",autocomplete:"one-time-code",pattern:"[0-9]{6}",minLength:6,maxLength:6,placeholder:"Code à 6 chiffres"});
+    const intro=setupData
+      ?$("div",{className:"owner-mfa-setup"},
+        $("h3",{textContent:"Activer la double authentification"}),
+        $("p",{textContent:"Scannez ce QR code avec une application d’authentification (Aegis, Google Authenticator, Microsoft Authenticator ou équivalent), puis saisissez le code généré."}),
+        $("img",{src:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(setupData.totp.qr_code),alt:"QR code de configuration MFA",className:"owner-mfa-qr"}),
+        $("p",{textContent:"Clé de secours manuelle à conserver dans un endroit sûr :"}),
+        $("code",{className:"owner-mfa-secret",textContent:setupData.totp.secret}),
+        $("p",{className:"sub",textContent:"Cette clé n’est affichée que pendant cette configuration. Ne la partagez avec personne."}))
+      :$("div",{className:"owner-mfa-setup"},
+        $("h3",{textContent:"Vérification en deux étapes"}),
+        $("p",{textContent:"Ouvrez votre application d’authentification et saisissez le code temporaire à 6 chiffres."}));
+    const verifyForm=form(async()=>{
+      if(busy)return;
+      const digits=code.value.trim();
+      if(!/^\d{6}$/.test(digits)){status.textContent="Saisissez le code à 6 chiffres.";return}
+      busy=true;status.textContent="Vérification du second facteur…";
+      try{
+        const challenge=await authApi(token,"/factors/"+encodeURIComponent(factorId)+"/challenge",{});
+        const verified=await authApi(token,"/factors/"+encodeURIComponent(factorId)+"/verify",{challenge_id:challenge.id,code:digits});
+        if(!verified?.access_token)throw Error("La vérification n’a pas fourni de session sécurisée. Recommencez la connexion.");
+        token=verified.access_token;
+        await showOwnerDashboard();
+      }catch(e){status.textContent=e.message||"Code invalide. Réessayez."}
+      finally{busy=false}
+    },"Vérifier et continuer",field("Code de l’application d’authentification",code));
+    if(setupData){
+      verifyForm.append(btn("Annuler la configuration",async()=>{
+        if(busy)return;
+        busy=true;status.textContent="Annulation de la configuration…";
+        try{
+          await authApi(token,"/factors/"+encodeURIComponent(factorId),undefined,"DELETE");
+          const activeToken=token;token="";ownerEmailForRedaction="";
+          try{if(activeToken)await authApi(activeToken,"/logout",{});}catch{}
+          loginCard.replaceChildren(
+            $("div",{className:"admin-login-icon",textContent:"⌘"}),
+            $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · SÉCURISÉ"}),
+            $("h2",{textContent:"Administration centrale EduKongo"}),
+            form(startOwnerLogin,"Continuer",field("Identifiant de connexion",email),field("Mot de passe",visibleSecret(pass))),
+            status
+          );
+          status.textContent="Configuration annulée. Vous pouvez recommencer la connexion.";
+        }catch(e){status.textContent="Impossible d’annuler la configuration pour le moment. Votre session reste limitée à cette étape."}
+        finally{busy=false}
+      }));
+    }
+    loginCard.replaceChildren($("div",{className:"admin-login-icon",textContent:"⌘"}),
+      $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · DOUBLE AUTHENTIFICATION"}),
+      intro,verifyForm,status);
+  };
+  const startOwnerLogin=async()=>{
+    if(busy)return;
+    if(!email.reportValidity()||!pass.value)return;
+    busy=true;status.textContent="Vérification de l’identité…";
+    try{
+      const session=await cloudAuth(cfg.url,cfg.key,email.value.trim(),pass.value);
+      ownerEmailForRedaction=session.user?.email??email.value.trim();
+      email.value="";token=session.access_token;pass.value="";
+      const factors=await authApi(token,"/factors");
+      const verifiedTotp=(Array.isArray(factors?.totp)?factors.totp:[]).filter(x=>x.status==="verified");
+      if(verifiedTotp.length){
+        await showOwnerMfa(verifiedTotp[0].id);
+      }else{
+        const enrollment=await authApi(token,"/factors",{
+          factor_type:"totp",friendly_name:"EduKongo · Propriétaire"
+        });
+        if(!enrollment?.id||!enrollment?.totp?.qr_code||!enrollment?.totp?.secret)
+          throw Error("La configuration du second facteur n’a pas pu être préparée.");
+        await showOwnerMfa(enrollment.id,enrollment);
+      }
+      status.textContent="Configurez ou validez votre second facteur pour ouvrir l’administration.";
+    }catch(e){const failedToken=token;token="";ownerEmailForRedaction="";email.value="";status.textContent=e.message||"Connexion impossible.";pass.value="";try{if(failedToken)await authApi(failedToken,"/logout",{});}catch{}}
+    finally{busy=false}
+  };
+  loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
     $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · SÉCURISÉ"}),
     $("h2",{textContent:"Administration centrale EduKongo"}),
     $("p",{textContent:"Saisissez les identifiants du compte propriétaire autorisé. La validation des droits d’accès est effectuée par Supabase."}),
