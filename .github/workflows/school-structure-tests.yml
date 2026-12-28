@@ -8,6 +8,8 @@ on:
       - "guide-utilisation.html"
       - "tests/layout.test.mjs"
       - "tests/sql/school-structure-staff-scope.test.sql"
+      - "supabase/patches/20261227_student_account_toggle_multischool_guard_proposal.sql"
+      - "tests/sql/student-account-toggle-multischool.test.sql"
       - ".github/workflows/school-structure-tests.yml"
   workflow_dispatch:
 
@@ -43,6 +45,10 @@ jobs:
           psql -h 127.0.0.1 -U edukongo -d edukongo_test \
             -v ON_ERROR_STOP=1 \
             -f tests/sql/school-structure-staff-scope.test.sql
+          createdb -h 127.0.0.1 -U edukongo edukongo_multischool_test
+          psql -h 127.0.0.1 -U edukongo -d edukongo_multischool_test \
+            -v ON_ERROR_STOP=1 \
+            -f tests/sql/student-account-toggle-multischool.test.sql
 
   verify-build:
     runs-on: ubuntu-latest
