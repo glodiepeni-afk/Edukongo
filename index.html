@@ -1790,7 +1790,7 @@ const classSelect=()=>{const available=classes(),el=select(available.map(c=>[c,c
 const termSelect=()=>select(termOptions());
 const needStudents=()=>db.students.length?false:(show($("p",{textContent:"Inscrivez d’abord un élève dans l’onglet Élèves."})),true);
 const subjectResult=g=>{const marks=Array.isArray(g.devoirs)?g.devoirs.slice(0,3):null;const complete=marks&&marks.length===3&&marks.every(v=>v!==""&&v!==null&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=20)&&g.composition!==""&&g.composition!==null&&Number.isFinite(Number(g.composition))&&Number(g.composition)>=0&&Number(g.composition)<=20;return complete?(marks.reduce((a,v)=>a+Number(v),0)+Number(g.composition))/4:(g.note!==undefined&&Number.isFinite(Number(g.note))?Number(g.note):null)};
- const average=(sid,term)=>{const valid=db.grades.filter(x=>x.sid===sid&&x.term===term).map(x=>({result:subjectResult(x),coef:Number(x.coef)||1})).filter(x=>x.result!==null),w=valid.reduce((a,x)=>a+x.coef,0);return w?valid.reduce((a,x)=>a+x.result*x.coef,0)/w:null};
+ const average=(sid,term,year=academicYear())=>{const valid=db.grades.filter(x=>x.sid===sid&&x.term===term&&(x.academicYear||"Année non renseignée")===year).map(x=>({result:subjectResult(x),coef:Number(x.coef)||1})).filter(x=>x.result!==null),w=valid.reduce((a,x)=>a+x.coef,0);return w?valid.reduce((a,x)=>a+x.result*x.coef,0)/w:null};
 function applySchoolTheme(){
   const color=db.schoolProfile?.accentColor;
   if(/^#[0-9a-f]{6}$/i.test(color??""))document.documentElement.style.setProperty("--board",color);
@@ -2115,7 +2115,7 @@ function grades(){
    const cls=classSelect(),term=termSelect(),subject=$("select"),coef=input({type:"number",min:1,max:10,value:1}),list=$("div");
    const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(m=>$("option",{value:m,textContent:m})));
    const draw=()=>list.replaceChildren(table(["Élève","Devoir 1 /20","Devoir 2 /20","Devoir 3 /20","Composition /20","Moyenne matière"],inClass(cls.value).map(st=>{
-     const old=db.grades.find(g=>g.sid===st.id&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase());
+     const old=db.grades.find(g=>g.sid===st.id&&(g.academicYear||"Année non renseignée")===academicYear()&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase());
      if(old)coef.value=old.coef??1;
      const values=[...(Array.isArray(old?.devoirs)?old.devoirs:[]),null,null,null].slice(0,3);
      const inputs=["d1","d2","d3","composition"].map((part,i)=>{const n=$("input",{type:"number",min:0,max:20,step:"0.25",placeholder:"—",value:part==="composition"?(old?.composition??""):(values[i]??"")});n.dataset.gradePart=part;n.dataset.sid=st.id;return n});
@@ -2127,12 +2127,12 @@ function grades(){
    show(form(async()=>{const sub=subject.value.trim();if(!sub)return;
      const grouped=new Map();list.querySelectorAll("[data-grade-part]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.gradePart]=n.value;grouped.set(n.dataset.sid,row)});
      for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
-       const old=db.grades.find(g=>g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase());
-       db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
+       const old=db.grades.find(g=>g.sid===sid&&(g.academicYear||"Année non renseignée")===academicYear()&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase());
+       db.grades=db.grades.filter(g=>!(g.sid===sid&&(g.academicYear||"Année non renseignée")===academicYear()&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
        db.grades.push({sid,term:term.value,subject:sub,academicYear:academicYear(),devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
      }
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
-   },"Enregistrer les notes",field("Classe",cls),field("Période d’évaluation",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
+   },"Enregistrer les notes",field("Classe",cls),field("Année scolaire",year),field("Période d’évaluation",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
  }
 function reports(){
   if(needStudents())return;
@@ -2140,22 +2140,22 @@ function reports(){
   const teacher=(c,m)=>db.teachers?.[c+"|"+m]??"";
   const cell=(label,value)=>$("div",{className:"bulletin-cell"},$("span",{textContent:label}),$("strong",{textContent:value||"—"}));
   const mention=a=>a>=16?"Très bien":a>=14?"Bien":a>=12?"Assez bien":a>=10?"Passable":"Insuffisant";
-  const term=termSelect(),root=$("div",{className:"class-hub"});
+  const term=termSelect(),year=select([...new Set([academicYear(),...db.grades.map(g=>String(g.academicYear||"Année non renseignée"))])].sort((a,b)=>b.localeCompare(a,"fr",{numeric:true})).map(y=>[y,y])),root=$("div",{className:"class-hub"});
   let activeClass="";
   const bulletin=st=>{
-    const avg=average(st.id,term.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value)).filter(x=>x!==null),
-      notes=db.grades.filter(g=>g.sid===st.id&&g.term===term.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
+    const avg=average(st.id,term.value,year.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value,year.value)).filter(x=>x!==null),
+      notes=db.grades.filter(g=>g.sid===st.id&&(g.academicYear||"Année non renseignée")===year.value&&g.term===term.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
       rank=ranked.filter(x=>avg!==null&&x>avg).length+1,
       status=avg===null?"Résultats incomplets":avg>=10?"Admis(e) à l’étape suivante":"Doit poursuivre ses efforts";
     return $("article",{className:"official-document bulletin-document"},
-      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+academicYear()})),
+      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+year.value})),
       schoolDocHeader(),
       $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:"BULLETIN SCOLAIRE"}),$("p",{textContent:termLabel(term.value)+" · Édité le "+today()})),
       $("div",{className:"document-info-grid"},
         $("div",{className:"document-info"},$("span",{textContent:"Nom et prénom"}),$("strong",{textContent:st.name})),
         $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:st.cls})),
         $("div",{className:"document-info"},$("span",{textContent:"Effectif"}),$("strong",{textContent:String(inClass(st.cls).length)+" élèves"})),
-        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:academicYear()}))),
+        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:year.value}))),
       $("h3",{className:"bulletin-section-title",textContent:"01 · Résultats par matière"}),
       notes.length?table(["Matière","Enseignant","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20","Coef."],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":Number(v).toLocaleString("fr-FR")):["—","—","—"]),g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR"),subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
       $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
@@ -2184,7 +2184,7 @@ function reports(){
     const back=btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back");
     const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Période d’évaluation",term),
       btn("Imprimer le bulletin",()=>window.print(),"primary"),btn("Bulletins de toute la classe",printClass));
-    who.onchange=drawBulletin;term.onchange=drawBulletin;edit();drawBulletin();
+    who.onchange=drawBulletin;term.onchange=drawBulletin;year.onchange=drawBulletin;edit();drawBulletin();
     root.replaceChildren(back,$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[settings]:[]),out);
   };
   show(root);draw();
