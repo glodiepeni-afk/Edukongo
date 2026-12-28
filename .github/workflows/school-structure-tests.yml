@@ -1,0 +1,71 @@
+name: EduKongo - tests de structure scolaire
+
+on:
+  pull_request:
+    paths:
+      - "supabase/patches/20261227_school_structure_and_staff_scope_proposal.sql"
+      - "index.html"
+      - "guide-utilisation.html"
+      - "tests/layout.test.mjs"
+      - "tests/sql/school-structure-staff-scope.test.sql"
+      - ".github/workflows/school-structure-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-isolated:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: edukongo
+          POSTGRES_PASSWORD: edukongo_test
+          POSTGRES_DB: edukongo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U edukongo -d edukongo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer le client PostgreSQL
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Exécuter les contrôles isolés
+        env:
+          PGPASSWORD: edukongo_test
+        run: |
+          psql -h 127.0.0.1 -U edukongo -d edukongo_test \
+            -v ON_ERROR_STOP=1 \
+            -f tests/sql/school-structure-staff-scope.test.sql
+
+  verify-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Exécuter les tests et compiler sans publier
+        run: npm run build
+
+  verify-invite-function:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier le typage de la fonction d’invitation
+        run: deno check supabase/functions/edukongo-invite-staff/index.ts

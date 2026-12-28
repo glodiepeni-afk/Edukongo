@@ -24,3 +24,18 @@ test("les pages sont adaptées aux petits écrans et au mouvement réduit",()=>{
   assert.match(css,/@media\(max-width:650px\)/);
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 });
+
+test("le calendrier scolaire est configurable sans supprimer les anciennes périodes",()=>{
+  assert.ok(html.includes('const termSelect=()=>select(termOptions())'));
+  assert.ok(html.includes('term=select(termOptions(true))'));
+  assert.ok(html.includes('periodType:"Trimestre"'));
+  assert.ok(html.includes('academicConfig:{country:country.value.trim()'));
+  assert.ok(html.includes('const academicYear=()=>'));
+});
+test("les classes africaines peuvent inclure groupes, séries et options",()=>{
+  assert.ok(html.includes('group=input({maxLength:30'));
+  assert.ok(html.includes('className=[cls.value.trim(),group.value.trim()].filter(Boolean).join(" ")'));
+  assert.ok(html.includes('db.subjects?.[baseClassLevel(c)]'));
+  assert.ok(html.includes('LEVELS.indexOf(baseClassLevel(a))'));
+  assert.ok(html.includes(String.raw`split(/\s+/)[0]`));
+});

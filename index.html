@@ -1766,14 +1766,28 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const byId=id=>db.students.find(s=>s.id===id);
 const PRIMARY_LEVELS=["CP1","CP2","CE1","CE2","CM1","CM2"];
-const LEVELS=[...PRIMARY_LEVELS,"6e","5e","4e","3e","2nde","1re","Terminale"];
-const classes=()=>[...new Set([...LEVELS,...db.students.map(s=>s.cls)])];
+const COLLEGE_LEVELS=["6e","5e","4e","3e"],LYCEE_LEVELS=["2nde","1re","Terminale"];
+const LEVELS=[...PRIMARY_LEVELS,...COLLEGE_LEVELS,...LYCEE_LEVELS];
+const baseClassLevel=c=>String(c??"").trim().split(/\s+/)[0];
+const academicConfig=()=>{const c=db.schoolProfile?.academicConfig??{},type=["Trimestre","Semestre","Séquence","Période"].includes(c.periodType)?c.periodType:"Trimestre",defaults={Trimestre:3,Semestre:2,Séquence:6,Période:3},count=Math.max(1,Math.min(12,Number(c.periodCount)||defaults[type]));return{country:String(c.country||"République du Congo"),periodType:type,periodCount:count,schoolYearStartMonth:Math.max(1,Math.min(12,Number(c.schoolYearStartMonth)||9))}};
+const academicYear=()=>{const c=academicConfig(),now=new Date(),year=now.getFullYear()-(now.getMonth()+1<c.schoolYearStartMonth?1:0);return year+" – "+(year+1)};
+const termLabel=value=>academicConfig().periodType+" "+value;
+const termOptions=(includeAll=false)=>[...(includeAll?[["","Toutes les périodes"]]:[]),...Array.from({length:academicConfig().periodCount},(_,i)=>[String(i+1),termLabel(i+1)])];
+const schoolLevels=()=>{
+  const type=String(db.schoolType??"complexe");
+  if(type==="primaire")return PRIMARY_LEVELS;
+  if(type==="college")return COLLEGE_LEVELS;
+  if(type==="lycee")return LYCEE_LEVELS;
+  if(type==="secondaire")return [...COLLEGE_LEVELS,...LYCEE_LEVELS];
+  return LEVELS;
+};
+const classes=()=>[...new Set([...schoolLevels(),...db.students.map(s=>s.cls)])];
 db.students.forEach(s=>{if(s.id.startsWith("demo")&&s.cls==="3e A")s.cls="3e"});
 const inClass=c=>db.students.filter(s=>s.cls===c).sort((a,b)=>a.name.localeCompare(b.name,"fr",{numeric:true,sensitivity:"base"}));
 let selectedClassFocus=null;
 const consumeClassFocus=()=>{const value=selectedClassFocus;selectedClassFocus=null;return value};
 const classSelect=()=>{const available=classes(),el=select(available.map(c=>[c,c])),preferred=consumeClassFocus();el.value=available.includes(preferred)?preferred:(available.find(c=>inClass(c).length)??available[0]);return el};
-const termSelect=()=>select([["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]);
+const termSelect=()=>select(termOptions());
 const needStudents=()=>db.students.length?false:(show($("p",{textContent:"Inscrivez d’abord un élève dans l’onglet Élèves."})),true);
 const subjectResult=g=>{const marks=Array.isArray(g.devoirs)?g.devoirs.slice(0,3):null;const complete=marks&&marks.length===3&&marks.every(v=>v!==""&&v!==null&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=20)&&g.composition!==""&&g.composition!==null&&Number.isFinite(Number(g.composition))&&Number(g.composition)>=0&&Number(g.composition)<=20;return complete?(marks.reduce((a,v)=>a+Number(v),0)+Number(g.composition))/4:(g.note!==undefined&&Number.isFinite(Number(g.note))?Number(g.note):null)};
  const average=(sid,term)=>{const valid=db.grades.filter(x=>x.sid===sid&&x.term===term).map(x=>({result:subjectResult(x),coef:Number(x.coef)||1})).filter(x=>x.result!==null),w=valid.reduce((a,x)=>a+x.coef,0);return w?valid.reduce((a,x)=>a+x.result*x.coef,0)/w:null};
@@ -1783,7 +1797,7 @@ function applySchoolTheme(){
 }
 function schoolDocHeader(){
   const p=db.schoolProfile??{},name=db.school||"Établissement scolaire";
-  const lines=[p.slogan,p.motto,p.managerTitle?`${p.managerTitle} · Responsable de l’établissement`:null,p.address,[p.phone,p.email].filter(Boolean).join(" · ")].filter(Boolean);
+  const lines=[p.academicConfig?.country,p.slogan,p.motto,p.managerTitle?`${p.managerTitle} · Responsable de l’établissement`:null,p.address,[p.phone,p.email].filter(Boolean).join(" · ")].filter(Boolean);
   const identity=$("div",{className:"school-document-identity"},$("strong",{textContent:name}),...lines.map(x=>$("p",{textContent:x})));
   return $("div",{className:"school-document-heading"},...(p.logo?[$("img",{src:p.logo,alt:"Logo de "+name})]:[]),identity);
 }
@@ -1881,10 +1895,10 @@ function openStudentDossier(id,back="Incidents"){
     $("p",{className:"student-potential "+(st.potential==="Très prometteur"?"positive":st.potential==="À accompagner"?"support":"neutral"),textContent:"Appréciation : "+(st.potential||"À suivre")}),
     $("p",{className:"student-remark",textContent:st.remark||"Aucune remarque pédagogique enregistrée."})];
   if(allowed(role).includes("Élèves")){
-    const editName=input({value:st.name||"",maxLength:140}),editClass=select(LEVELS.map(c=>[c,c])),
+    const editName=input({value:st.name||"",maxLength:140}),editClass=select(schoolLevels().map(c=>[c,c])),
       editBirth=input({type:"date",value:st.birthDate||""}),editGuardian=input({value:st.guardian||"",maxLength:120}),
       editPhone=input({type:"tel",value:st.guardianPhone||"",maxLength:30}),editAddress=input({value:st.address||"",maxLength:220});
-    if(!LEVELS.includes(st.cls))editClass.append($("option",{value:st.cls,textContent:st.cls}));
+    if(!schoolLevels().includes(st.cls))editClass.append($("option",{value:st.cls,textContent:st.cls}));
     editClass.value=st.cls;
     parts.push($("details",{},$("summary",{textContent:"Modifier les informations personnelles"}),
       form(async()=>{
@@ -1954,16 +1968,24 @@ function openStudentDossier(id,back="Incidents"){
   parts.push(btn("Imprimer le dossier",()=>print(),"primary"));
   show(...parts);window.scrollTo(0,0);
 }function schoolIdentity(){
+  const cfg=academicConfig(),country=input({value:cfg.country,placeholder:"Ex. République du Congo"}),
+    periodType=select([["Trimestre","Trimestres"],["Semestre","Semestres"],["Séquence","Séquences"],["Période","Périodes personnalisées"]]),
+    periodCount=input({type:"number",min:1,max:12,value:cfg.periodCount}),
+    schoolYearStartMonth=select([["1","Janvier"],["2","Février"],["3","Mars"],["4","Avril"],["5","Mai"],["6","Juin"],["7","Juillet"],["8","Août"],["9","Septembre"],["10","Octobre"],["11","Novembre"],["12","Décembre"]]);
   const name=input({value:db.school??""}),slogan=input({value:db.schoolProfile?.slogan??""}),
     motto=input({value:db.schoolProfile?.motto??""}),managerTitle=select([["Directeur","Directeur"],["Proviseur","Proviseur"],["Promoteur","Promoteur"]]),address=input({value:db.schoolProfile?.address??""}),
     phone=input({value:db.schoolProfile?.phone??""}),email=input({type:"email",value:db.schoolProfile?.email??""}),
     color=input({type:"color",value:/^#[0-9a-f]{6}$/i.test(db.schoolProfile?.accentColor??"")?db.schoolProfile.accentColor:"#2254a5"}),
     logo=input({type:"file",accept:"image/png,image/jpeg,image/webp"}),preview=$("div");
   managerTitle.value=["Directeur","Proviseur","Promoteur"].includes(db.schoolProfile?.managerTitle)?db.schoolProfile.managerTitle:"Directeur";
+  periodType.value=cfg.periodType;schoolYearStartMonth.value=String(cfg.schoolYearStartMonth);
+  periodType.onchange=()=>{periodCount.value=String(({Trimestre:3,Semestre:2,Séquence:6,Période:3})[periodType.value]||3)};
   const draw=()=>preview.replaceChildren(schoolDocHeader());
   show(form(async()=>{
     if(!name.value.trim())return notify("Renseignez le nom de l’école.","error");
-    const profile={...db.schoolProfile,slogan:slogan.value.trim(),motto:motto.value.trim(),managerTitle:managerTitle.value,address:address.value.trim(),phone:phone.value.trim(),email:email.value.trim(),accentColor:color.value};
+    if(!country.value.trim())return notify("Précisez le pays du programme scolaire.","error");
+    const count=Number(periodCount.value);if(!Number.isInteger(count)||count<1||count>12)return notify("Le nombre de périodes doit être compris entre 1 et 12.","error");
+    const profile={...db.schoolProfile,slogan:slogan.value.trim(),motto:motto.value.trim(),managerTitle:managerTitle.value,address:address.value.trim(),phone:phone.value.trim(),email:email.value.trim(),accentColor:color.value,academicConfig:{country:country.value.trim(),periodType:periodType.value,periodCount:count,schoolYearStartMonth:Number(schoolYearStartMonth.value)}};
     const file=logo.files?.[0];
     if(file){
       if(file.size>700000)return notify("Le logo doit peser moins de 700 Ko.","error");
@@ -1971,18 +1993,20 @@ function openStudentDossier(id,back="Incidents"){
       catch{return notify("Impossible de lire ce logo.","error")}
     }
     db.school=name.value.trim();db.schoolProfile=profile;applySchoolTheme();await save(false);notify("Identité et personnalisation enregistrées.");draw();
-  },"Enregistrer l’identité",field("Nom de l’école",name),field("Titre du responsable",managerTitle),field("Slogan",slogan),field("Devise",motto),
+  },"Enregistrer l’identité",field("Nom de l’école",name),field("Titre du responsable",managerTitle),field("Pays du programme scolaire",country),
+    field("Organisation des évaluations",periodType),field("Nombre de périodes dans l’année",periodCount),field("Début de l’année scolaire",schoolYearStartMonth),field("Slogan",slogan),field("Devise",motto),
     field("Adresse",address),field("Téléphone",phone),field("E-mail",email),field("Couleur principale",color),field("Logo de l’école (PNG, JPEG ou WebP)",logo)),
     $("h3",{textContent:"Aperçu des documents"}),preview);draw();
 }
 
 function orderedClasses(){return classes().sort((a,b)=>{
-  const ai=LEVELS.indexOf(a),bi=LEVELS.indexOf(b);
-  if(ai>=0&&bi>=0)return ai-bi;if(ai>=0)return-1;if(bi>=0)return 1;
+  const ai=LEVELS.indexOf(baseClassLevel(a)),bi=LEVELS.indexOf(baseClassLevel(b));
+  if(ai>=0&&bi>=0)return ai-bi||a.localeCompare(b,"fr",{numeric:true,sensitivity:"base"});if(ai>=0)return-1;if(bi>=0)return 1;
   return a.localeCompare(b,"fr",{numeric:true,sensitivity:"base"});
 })}
 function students(){
-  const name=input(),cls=select(LEVELS.map(c=>[c,c])),
+  const name=input(),cls=select(schoolLevels().map(c=>[c,c])),
+    group=input({maxLength:30,placeholder:"Ex. A, B, C, D, A1, A2, G2 ou technique"}),
     birthDate=input({type:"date"}),guardian=input({maxLength:120,placeholder:"Nom du parent ou tuteur"}),
     guardianPhone=input({type:"tel",maxLength:30,placeholder:"Téléphone du parent ou tuteur"}),
     address=input({maxLength:220,placeholder:"Adresse de résidence"});
@@ -2005,12 +2029,13 @@ function students(){
   search.oninput=classFilter.onchange=filter;
   show(form(async()=>{
     if(!name.value.trim()||!cls.value.trim())return;
-    const id=uid(),sequence=String(db.students.length+1).padStart(4,"0");
-    db.students.push({id,name:name.value.trim(),cls:cls.value.trim(),matricule:"EK-"+new Date().getFullYear()+"-"+sequence+"-"+id.slice(-4).toUpperCase(),
+    const id=uid(),sequence=String(db.students.length+1).padStart(4,"0"),
+      className=[cls.value.trim(),group.value.trim()].filter(Boolean).join(" ");
+    db.students.push({id,name:name.value.trim(),cls:className,matricule:"EK-"+new Date().getFullYear()+"-"+sequence+"-"+id.slice(-4).toUpperCase(),
       birthDate:birthDate.value||"",guardian:guardian.value.trim(),guardianPhone:guardianPhone.value.trim(),
       address:address.value.trim(),potential:"À suivre",remark:""});
     await save(false);notify("Élève inscrit et dossier créé.");students();
-  },"Inscrire l’élève",field("Nom complet",name),field("Classe",cls),field("Date de naissance",birthDate),
+  },"Inscrire l’élève",field("Nom complet",name),field("Niveau",cls),field("Série / groupe / option (facultatif)",group),field("Date de naissance",birthDate),
     field("Parent ou tuteur",guardian),field("Téléphone du parent",guardianPhone),field("Adresse",address)),
     $("div",{className:"student-search-tools"},field("Rechercher",search),field("Filtrer par classe",classFilter)),status,
     ...orderedClasses().filter(c=>inClass(c).length).map(c=>{
@@ -2054,7 +2079,7 @@ function grades(){
        db.grades.push({sid,term:term.value,subject:sub,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
      }
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
-   },"Enregistrer les notes",field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
+   },"Enregistrer les notes",field("Classe",cls),field("Période d’évaluation",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
  }
 function reports(){
   if(needStudents())return;
@@ -2070,14 +2095,14 @@ function reports(){
       rank=ranked.filter(x=>avg!==null&&x>avg).length+1,
       status=avg===null?"Résultats incomplets":avg>=10?"Admis(e) à l’étape suivante":"Doit poursuivre ses efforts";
     return $("article",{className:"official-document bulletin-document"},
-      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+new Date().getFullYear()})),
+      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+academicYear()})),
       schoolDocHeader(),
-      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:"BULLETIN SCOLAIRE"}),$("p",{textContent:"Trimestre "+term.value+" · Édité le "+today()})),
+      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:"BULLETIN SCOLAIRE"}),$("p",{textContent:termLabel(term.value)+" · Édité le "+today()})),
       $("div",{className:"document-info-grid"},
         $("div",{className:"document-info"},$("span",{textContent:"Nom et prénom"}),$("strong",{textContent:st.name})),
         $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:st.cls})),
         $("div",{className:"document-info"},$("span",{textContent:"Effectif"}),$("strong",{textContent:String(inClass(st.cls).length)+" élèves"})),
-        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:String(new Date().getFullYear())+" – "+String(new Date().getFullYear()+1)}))),
+        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:academicYear()}))),
       $("h3",{className:"bulletin-section-title",textContent:"01 · Résultats par matière"}),
       notes.length?table(["Matière","Enseignant","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20","Coef."],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":Number(v).toLocaleString("fr-FR")):["—","—","—"]),g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR"),subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
       $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
@@ -2104,7 +2129,7 @@ function reports(){
     const printClass=()=>detailPage(btn("Imprimer les bulletins de la classe "+activeClass,()=>window.print(),"noprint"),
       ...students.map(st=>$("div",{className:"bulletin class-bulletin"},bulletin(st))));
     const back=btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back");
-    const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Trimestre",term),
+    const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Période d’évaluation",term),
       btn("Imprimer le bulletin",()=>window.print(),"primary"),btn("Bulletins de toute la classe",printClass));
     who.onchange=drawBulletin;term.onchange=drawBulletin;edit();drawBulletin();
     root.replaceChildren(back,$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[settings]:[]),out);
@@ -2112,7 +2137,7 @@ function reports(){
   show(root);draw();
 }// Reste à payer : montant annuel fixé par classe, comparé aux paiements de scolarité.
 function balances(){
-  const boss=role==="Directeur",due=()=>db.schoolProfile?.fees??{},money=n=>Number(n||0).toLocaleString("fr-FR")+" FCFA";
+  const boss=["Directeur","Promoteur"].includes(role),due=()=>db.schoolProfile?.fees??{},money=n=>Number(n||0).toLocaleString("fr-FR")+" FCFA";
   const classes=[...new Set(db.students.map(x=>x.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
   const pick=select([["","Toutes les classes"],...classes.map(c=>[c,c])]),only=$("input",{type:"checkbox",checked:false}),out=$("div");
   const draw=()=>{
@@ -2269,7 +2294,7 @@ function calendar(){
     eventDate=input({type:"date",value:today()}),
     description=$("textarea",{rows:3,maxLength:1800,placeholder:"Sujet ou consignes à communiquer au directeur."}),
     subjectFile=input({type:"file",accept:".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png,.webp"});
-  const canSubmit=role==="Directeur"||role==="Enseignant";
+  const canSubmit=["Directeur","Promoteur","Proviseur","Directeur des études","Enseignant"].includes(role);
   const readSubjectFile=file=>new Promise((resolve,reject)=>{
     const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error("Lecture du fichier impossible."));reader.readAsDataURL(file);
   });
@@ -2287,7 +2312,7 @@ function calendar(){
     const [year,mm]=(month.value||today().slice(0,7)).split("-").map(Number),monthIndex=mm-1,
       first=new Date(year,monthIndex,1),days=new Date(year,monthIndex+1,0).getDate(),offset=(first.getDay()+6)%7,
       holidays=congoHolidays(year),all=Array.isArray(db.events)?db.events:[],
-      visible=all.filter(e=>e.status==="Validé"||role==="Directeur"||e.submittedBy===(current?.nom||current?.email||"").trim().toLowerCase());
+      visible=all.filter(e=>e.status==="Validé"||["Directeur","Promoteur","Proviseur"].includes(role)||e.submittedBy===(current?.nom||current?.email||"").trim().toLowerCase());
     heading.textContent=first.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
     const cells=[...["Lun.","Mar.","Mer.","Jeu.","Ven.","Sam.","Dim."].map(x=>$("div",{className:"calendar-weekday",textContent:x})),
       ...Array.from({length:offset},()=> $("div",{className:"calendar-empty"}))];
@@ -2311,10 +2336,10 @@ function calendar(){
         $("p",{textContent:e.cls+" · "+e.subject+" · "+(e.submittedBy||"Direction")}),
         e.description?$("p",{textContent:e.description}):$("span"),
         e.attachment?$("p",{className:"form-hint",textContent:"Fichier joint : "+e.attachment.name+" ("+Math.ceil(e.attachment.size/1024)+" Ko)"}):$("span"),
-        role==="Directeur"&&e.attachment?btn("Télécharger le sujet",()=>downloadSubject(e)):$("span"),
-        role==="Directeur"?btn("Imprimer avec références de l’école",()=>printSubject(e)):$("span"),
+        ["Directeur","Promoteur","Proviseur"].includes(role)&&e.attachment?btn("Télécharger le sujet",()=>downloadSubject(e)):$("span"),
+        ["Directeur","Promoteur","Proviseur"].includes(role)?btn("Imprimer avec références de l’école",()=>printSubject(e)):$("span"),
         e.status!=="Validé"?$("p",{className:"form-hint",textContent:"À valider par le directeur"}):$("span"),
-        role==="Directeur"&&e.status!=="Validé"?btn("Valider le sujet",async()=>{e.status="Validé";e.approvedBy=current?.prenom||"Direction";await save(false);draw();notify("Sujet validé et publié.")}):$("span"))):[$("p",{textContent:"Aucun devoir ou examen planifié."})]));
+        ["Directeur","Promoteur","Proviseur"].includes(role)&&e.status!=="Validé"?btn("Valider le sujet",async()=>{e.status="Validé";e.approvedBy=current?.prenom||"Direction";await save(false);draw();notify("Sujet validé et publié.")}):$("span"))):[$("p",{textContent:"Aucun devoir ou examen planifié."})]));
   };
   month.onchange=draw;draw();
   const formNode=canSubmit?form(async()=>{
@@ -2326,9 +2351,9 @@ function calendar(){
     let attachment=null;if(selected){try{attachment={name:selected.name,type:selected.type||"application/octet-stream",size:selected.size,data:await readSubjectFile(selected)}}catch{return notify("Impossible de lire le fichier.","error")}}
     const event={id:uid(),title:eventTitle.value.trim(),cls:eventClass.value,subject:eventSubject.value.trim(),type:eventType.value,date:eventDate.value,
       description:description.value.trim(),attachment,submittedBy:(current?.nom||current?.email||role).trim().toLowerCase(),
-      status:role==="Directeur"?"Validé":"À valider",createdAt:new Date().toISOString()};
-    (db.events??=[]).push(event);await save(false);eventTitle.value="";description.value="";subjectFile.value="";notify(role==="Directeur"?"Évaluation programmée.":"Sujet et fichier envoyés au directeur pour validation.");draw();
-  },role==="Directeur"?"Programmer une évaluation":"Envoyer le sujet au directeur",
+      status:["Directeur","Promoteur","Proviseur"].includes(role)?"Validé":"À valider",createdAt:new Date().toISOString()};
+    (db.events??=[]).push(event);await save(false);eventTitle.value="";description.value="";subjectFile.value="";notify(["Directeur","Promoteur","Proviseur"].includes(role)?"Évaluation programmée.":"Sujet et fichier envoyés à la direction pour validation.");draw();
+  },["Directeur","Promoteur","Proviseur"].includes(role)?"Programmer une évaluation":"Envoyer le sujet à la direction",
     field("Type",eventType),field("Titre",eventTitle),field("Classe",eventClass),field("Matière",eventSubject),field("Date",eventDate),field("Sujet / consignes",description),field("Joindre un fichier (PDF, Word, ODT ou image · 4 Mo max)",subjectFile)):
     $("p",{className:"form-hint",textContent:"Seuls les enseignants et la direction peuvent envoyer ou programmer un sujet."});
   show($("div",{className:"calendar-toolbar"},$("p",{textContent:"Jours fériés légaux de la République du Congo et calendrier de l’école."}),field("Mois affiché",month)),
@@ -2403,7 +2428,7 @@ function classesWorkspace(){
 const views={"Élèves":students,"Présences":attendance,"Notes":grades,"Bulletins":reports,"Frais":fees,"Incidents":incidents,"Calendrier et examens":calendar,"Identité de l’école":schoolIdentity,"Sauvegarde":backup,"Classes":classesWorkspace};
 const PRIMARY_SUBJECTS=["Français","Mathématiques","Éveil scientifique","Histoire-Géographie","Éducation civique et morale","EPS","Éducation artistique"];
 const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SVT","Sciences physiques","Éducation civique","EPS"];
-const subjectsOf=c=>db.subjects?.[c]??(PRIMARY_LEVELS.includes(c)?PRIMARY_SUBJECTS:(["6e","5e","4e","3e"].includes(c)?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]));
+const subjectsOf=c=>db.subjects?.[c]??db.subjects?.[baseClassLevel(c)]??(PRIMARY_LEVELS.includes(baseClassLevel(c))?PRIMARY_SUBJECTS:(["6e","5e","4e","3e"].includes(baseClassLevel(c))?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]));
 function subjectWindow(cls,subject){
    const term=termSelect(),date=input({type:"date",value:today()}),coef=input({type:"number",min:1,max:10,value:1}),body=$("div");
    const dlg=$("dialog",{className:"matiere"}),list=inClass(cls),key=()=>[date.value,cls,subject].join("|");
@@ -2421,7 +2446,7 @@ function subjectWindow(cls,subject){
        for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
          db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject===subject));db.grades.push({sid,term:term.value,subject,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1});
        }
-       await save(false);notify("Présences et notes enregistrées. La moyenne est calculée avec les quatre notes.")},"Enregistrer",field("Trimestre",term),field("Date du cours",date),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Trois devoirs de classe et une composition, tous notés sur 20."}),body),
+       await save(false);notify("Présences et notes enregistrées. La moyenne est calculée avec les quatre notes.")},"Enregistrer",field("Période d’évaluation",term),field("Date du cours",date),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Trois devoirs de classe et une composition, tous notés sur 20."}),body),
      btn("Retour",()=>{dlg.close();dlg.remove()}));
    dlg.oncancel=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
  }
@@ -2795,8 +2820,8 @@ const localTrialLocked=()=>{
   }catch{return false}
 };
 const allowed=r=>{
-  if(localTrialLocked())return r==="Directeur"?(RIGHTS[r]??[]).filter(n=>n==="Abonnement"):[];
-  return (RIGHTS[r]??[]).filter(n=>r==="Directeur"||!readBlocks()[r]?.includes(n));
+  if(localTrialLocked())return ["Directeur","Promoteur"].includes(r)?(RIGHTS[r]??[]).filter(n=>n==="Abonnement"):[];
+  return (RIGHTS[r]??[]).filter(n=>["Directeur","Promoteur"].includes(r)||!readBlocks()[r]?.includes(n));
 };
 views.Restrictions=()=>{
   const blocks=readBlocks();
@@ -2813,7 +2838,17 @@ views.Restrictions=()=>{
         try{localStorage.setItem(BLOCKS,JSON.stringify(blocks))}catch{alert("Restriction non enregistrée.")}};
       return $("label",{},box," "+n)}))));
 };
-const staffWritable={Enseignant:["grades","attendance","subjectAttendance","subjects","events"],Surveillant:["attendance","subjectAttendance","incidents"],"Secrétaire":["students"],Caissier:["payments"]};
+const staffWritable={
+  Promoteur:["school","schoolProfile","students","attendance","subjectAttendance","grades","payments","subjects","teachers","incidents","events","parentMessages"],
+  Directeur:["school","schoolProfile","students","attendance","subjectAttendance","grades","payments","subjects","teachers","incidents","events","parentMessages"],
+  Proviseur:["students","attendance","subjectAttendance","grades","subjects","teachers","incidents","events","schoolProfile"],
+  "Directeur des études":["students","attendance","subjectAttendance","grades","subjects","teachers","incidents","events"],
+  Censeur:["attendance","subjectAttendance","incidents"],
+  Enseignant:["grades","attendance","subjectAttendance","events"],
+  Surveillant:["attendance","subjectAttendance","incidents"],
+  "Secrétaire":["students"],
+  Caissier:["payments"]
+};
 const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Adresse Supabase non valide.");return h};
 const cloudRequest=async(host,key,token,path,body)=>{
   const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
@@ -2957,7 +2992,7 @@ async function installStaff(container){
     rawStore.setItem(prefix+"edukongo.staff.cloud",JSON.stringify({url:host,key:publicKey,id:m.id,mail,role:m.role,binding}));
     if(cloudSession?.refresh_token)rawStore.setItem(prefix+"edukongo.staff.cloud.session",JSON.stringify(cloudSession));
     rawStore.setItem("edukongo.staff.connection",JSON.stringify({url:host,key:publicKey}));
-    if(!previous)writeRegistry([...schools,{id,name:m.name,label:m.name+" · "+m.role+" · "+mail}]);
+    if(!previous)writeRegistry([...schools,{id,name:m.name,label:m.name+" · "+(m.title||m.role)+" · "+mail}]);
     pass.value="";await saveSessionVaultKey(localKey);sessionStorage.setItem("edukongo.staff.ready",id);await finish(id);
   };
   const connect=async()=>{
@@ -2969,7 +3004,7 @@ async function installStaff(container){
       const memberships=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_my_staff",{});
       if(!memberships.length)throw Error("Aucune école ne vous a attribué de rôle. Contactez le directeur.");
       if(memberships.length===1){await open(host,publicKey,mail,password,memberships[0],token,vaultCode.value);return}
-      const pick=select(memberships.map(m=>[m.id,m.name+" · "+m.role]));
+      const pick=select(memberships.map(m=>[m.id,m.name+" · "+(m.title||m.role)]));
       step.replaceChildren(form(async()=>{
         if(busy)return;busy=true;
         try{await open(host,publicKey,mail,password,memberships.find(m=>m.id===pick.value),token,vaultCode.value)}
@@ -3079,8 +3114,8 @@ function staffSync(){
     form(()=>sync(false),"Connecter et synchroniser",field("Mot de passe serveur",visibleSecret(pass))),status);
 }
 views["Personnel en ligne"]=()=>{
-  let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.cloud.v2"))??{}}catch{}
-  if(role!=="Directeur"||!cfg.id||!cfg.binding){show($("p",{textContent:"Configurez d’abord la synchronisation de votre école."}));return}
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem(role==="Directeur"?"edukongo.cloud.v2":"edukongo.staff.cloud"))??{}}catch{}
+  if(!["Directeur","Promoteur","Proviseur"].includes(role)||!cfg.id||!cfg.binding){show($("p",{textContent:"La gestion du personnel en ligne est réservée au promoteur ou au directeur autorisé. Configurez d’abord la synchronisation de l’école."}));return}
   const pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div");
   let token="",busy=false;
   const call=(path,body)=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+path,body);
@@ -3088,13 +3123,14 @@ views["Personnel en ligne"]=()=>{
     const list=await call("edukongo_staff_list",{p_school:cfg.id});
     const pending=await call("edukongo_staff_pending",{p_school:cfg.id});
     const devices=await call("edukongo_school_devices_list",{p_school:cfg.id});
+    const assignments=await call("edukongo_staff_assignments_list",{p_school:cfg.id});
     const reject=async mail=>{
       if(busy||!confirm("Refuser la demande de "+mail+" ?"))return;busy=true;
       try{await call("edukongo_staff_reject",{p_school:cfg.id,p_email:mail});await refresh();status.textContent="Demande refusée."}
       catch(e){status.textContent=e.message}finally{busy=false}
     };
     const email=input({type:"email",autocomplete:"email"}),kind=select(Object.keys(staffWritable).map(r=>[r,r]));
-    const inviteEmail=input({type:"email",autocomplete:"email"}),inviteRole=select(Object.keys(staffWritable).map(r=>[r,r]));
+    const inviteEmail=input({type:"email",autocomplete:"email"}),inviteRole=select(["Enseignant","Surveillant","Secrétaire","Caissier"].map(r=>[r,r]));
     const change=async(mail,roleName)=>{
       if(busy)return;busy=true;
       try{await call("edukongo_staff_manage",{p_school:cfg.id,p_email:mail,p_role:roleName});await refresh();status.textContent="Accès mis à jour."}
@@ -3109,7 +3145,44 @@ views["Personnel en ligne"]=()=>{
         await refresh();
       }catch(e){status.textContent=e.message}finally{busy=false}
     };
+    const assignmentTeacher=select(list.filter(x=>x.role==="Enseignant").map(x=>[x.email,x.email]));
+    const assignmentArea=$("div");
+    const drawAssignments=()=>{
+      const mail=assignmentTeacher.value;
+      const existing=assignments.filter(x=>x.email===mail);
+      const classOptions=[...new Set([...classes(),...Object.keys(db.subjects??{})])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+      const blocks=classOptions.map(cls=>{
+        const assigned=existing.filter(x=>x.class===cls).map(x=>x.subject);
+        const classCheck=$("input",{type:"checkbox",checked:assigned.length>0});
+        const subjects=$("div",{className:"assignment-subjects"});
+        subjects.replaceChildren(...subjectsOf(cls).map(subject=>{
+          const box=$("input",{type:"checkbox",checked:assigned.includes(subject),disabled:!classCheck.checked});
+          box.dataset.assignmentClass=cls;box.dataset.assignmentSubject=subject;
+          return $("label",{className:"assignment-subject-option"},box,$("span",{textContent:subject}));
+        }));
+        classCheck.onchange=()=>subjects.querySelectorAll("input").forEach(x=>x.disabled=!classCheck.checked);
+        return $("section",{className:"assignment-class"},$("label",{className:"assignment-class-title"},classCheck,$("strong",{textContent:"Classe "+cls})),subjects);
+      });
+      assignmentArea.replaceChildren(...(classOptions.length?blocks:[$("p",{textContent:"Ajoutez d’abord des classes et des matières à l’établissement."})]));
+    };
+    assignmentTeacher.onchange=drawAssignments;
+    drawAssignments();
+    const saveAssignments=async()=>{
+      if(busy||!assignmentTeacher.value)return;
+      const chosen=[...assignmentArea.querySelectorAll("[data-assignment-subject]:checked:not(:disabled)")].map(x=>({cls:x.dataset.assignmentClass,subject:x.dataset.assignmentSubject}));
+      if(!chosen.length&&!confirm("Aucune matière sélectionnée. Cela retirera tous les accès pédagogiques de cet enseignant. Continuer ?"))return;
+      busy=true;status.textContent="Enregistrement des affectations…";
+      try{
+        await call("edukongo_staff_assignments_set",{p_school:cfg.id,p_email:assignmentTeacher.value,p_assignments:chosen});
+        status.textContent="Classes et matières autorisées enregistrées.";
+        await refresh();
+      }catch(e){status.textContent=e.message||"Impossible d’enregistrer les affectations."}
+      finally{busy=false}
+    };
     area.replaceChildren(
+      $("h3",{textContent:"Affecter les classes et matières des enseignants"}),
+      $("p",{textContent:"Un enseignant ne pourra consulter et modifier que les matières attribuées dans les classes sélectionnées. Une affectation vide signifie aucun accès pédagogique."}),
+      ...(list.some(x=>x.role==="Enseignant")?[field("Enseignant",assignmentTeacher),assignmentArea,btn("Enregistrer les affectations",saveAssignments)]:[$("p",{textContent:"Aucun compte enseignant autorisé pour le moment."})]),
       $("h3",{textContent:"Demandes en attente ("+pending.length+")"}),
       table(["E-mail","Rôle","",""],pending.map(x=>{const r=select(Object.keys(staffWritable).map(n=>[n,n]));
         return[x.email,r,btn("Approuver",()=>change(x.email,r.value)),btn("Refuser",()=>reject(x.email))]})),
@@ -3135,7 +3208,7 @@ views["Personnel en ligne"]=()=>{
     },"Gérer le personnel",field("Mot de passe serveur du directeur",visibleSecret(pass))),status,area);
 };
 views["Emploi du temps"]=()=>{
-  const DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],boss=role==="Directeur";
+  const DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],boss=["Directeur","Promoteur","Proviseur","Directeur des études"].includes(role);
   const all=()=>db.schoolProfile?.timetable??{};
   const classes=[...new Set([...db.students.map(x=>x.cls),...Object.keys(all())])].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
   if(!classes.length){show($("p",{textContent:"Inscrivez d’abord des élèves pour créer les classes."}));return}
@@ -3286,7 +3359,17 @@ views["Abonnement"]=()=>{
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
   if(!host||!key||!schoolId||!cfg.binding)status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";
 };
-const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]};
+const RIGHTS={
+  Promoteur:Object.keys(views).filter(v=>!["Restrictions","Abonnement","Comptes élèves"].includes(v)),
+  Directeur:Object.keys(views),
+  Proviseur:["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Matières","Présences","Notes","Bulletins","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications","Personnel en ligne"],
+  "Directeur des études":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Matières","Présences","Notes","Bulletins","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
+  Censeur:["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
+  Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
+  Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
+  "Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],
+  Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]
+};
 const home=document.getElementById("home"),PINS="edukongo.pins";let win=document.getElementById("win");
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const paths={Classes:'<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/>',Menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',Notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
@@ -3515,8 +3598,8 @@ function dashboard(){
     ...(()=>{const warnings=allowed(role).includes("Présences")?monthlyAbsenceWarnings():[];return warnings.length?[$("section",{className:"attendance-alert",role:"alert"},$("strong",{textContent:"Alerte d’absences"}),$("p",{textContent:"Plus de "+absenceLimit()+" absences : "+warnings.map(x=>x.student.name+" ("+x.student.cls+") · "+x.count+" en "+new Date(x.month+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"})).join(" ; ")}),btn("Consulter les présences",()=>go("Présences")))]:[]})(),
     ...(allowed(role).includes("Synchronisation")?[syncOverview()]:[]),
     $("h2",{className:"section-title",textContent:"Indicateurs de votre espace"}),$("div",{className:"cards"},...stats),
-    ...(classSummary.length?[$("h2",{className:"section-title",textContent:"Performance par classe · Trimestre 1"}),$("div",{className:"dashboard-class-grid"},...classSummary)]:[]),
-    ...(topStudents.length?[$("h2",{className:"section-title",textContent:"Meilleurs résultats · Trimestre 1"}),table(["Rang","Élève","Classe","Moyenne / 20"],topStudents.map((x,i)=>[String(i+1),x.st.name,x.st.cls,x.avg.toFixed(2)]))]:[]),
+    ...(classSummary.length?[$("h2",{className:"section-title",textContent:"Performance par classe · "+termLabel("1")}),$("div",{className:"dashboard-class-grid"},...classSummary)]:[]),
+    ...(topStudents.length?[$("h2",{className:"section-title",textContent:"Meilleurs résultats · "+termLabel("1")}),table(["Rang","Élève","Classe","Moyenne / 20"],topStudents.map((x,i)=>[String(i+1),x.st.name,x.st.cls,x.avg.toFixed(2)]))]:[]),
     $("h2",{className:"section-title",textContent:"Rubriques de votre espace"}),tiles);
 }
 const workspaceDescriptions={"Classes":"Espaces dédiés par classe : effectifs, présences, résultats, paiements et suivi.", "Élèves":"Inscriptions et listes des classes","Présences":"Appel et suivi des absences","Incidents":"Signalement des faits et suivi par élève","Identité de l’école":"Logo, devise et informations imprimées sur les documents","Calendrier et examens":"Jours fériés, devoirs, compositions et sujets à valider","Notes":"Saisie des notes par matière","Matières":"Cours et suivi des matières","Bulletins":"Consultation et impression des bulletins","Frais":"Encaissements et reçus","Recherche":"Recherche dans les dossiers autorisés","Synchronisation":"Échange des données avec le serveur","Sauvegarde":"Export et import des données locales","Restrictions":"Gestion des droits locaux","Personnel en ligne":"Attribution des rôles sur le serveur","Paramètres":"Préférences et compte","Aide":"Conseils d’utilisation","Abonnement":"Offres, période d’essai et suivi de l’abonnement de l’établissement","Notifications":"Informations officielles, alertes et historique des communications EduKongo"};
@@ -3819,23 +3902,36 @@ function schoolEnrollment(container){
   const refresh=async()=>{
     const requests=await rpc(token,"edukongo_my_school_requests");
     const name=input({minLength:3,maxLength:120,autocomplete:"organization",placeholder:"Ex. : École Les Pionniers"});
+    const schoolType=select([
+      ["primaire","École primaire uniquement"],
+      ["secondaire","Établissement secondaire"],
+      ["college","Collège uniquement"],
+      ["lycee","Lycée uniquement"],
+      ["complexe","Complexe scolaire"]
+    ]);
+    const managerTitle=select([
+      ["Promoteur","Promoteur"],
+      ["Directeur","Directeur"],
+      ["Proviseur","Proviseur"],
+    ]);
     const labels={pending:"En attente de validation",approved:"Approuvée",rejected:"Refusée"};
+    const schoolTypeLabels={primaire:"École primaire",secondaire:"Établissement secondaire",college:"Collège",lycee:"Lycée",complexe:"Complexe scolaire"};
     area.replaceChildren($("section",{className:"enrollment-next-step"},
       $("h3",{textContent:"2. Inscrire votre établissement"}),
       $("p",{textContent:"Indiquez le nom officiel de votre école. Votre demande sera transmise à l’administration EduKongo."}),
       form(async()=>{
         if(busy||name.value.trim().length<3){status.textContent="Saisissez le nom de l’école (3 caractères minimum).";return}
         busy=true;status.textContent="Envoi de votre demande…";
-        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim()});await refresh();status.textContent="Votre demande a bien été enregistrée."}
+        try{await rpc(token,"edukongo_request_school",{p_name:name.value.trim(),p_school_type:schoolType.value,p_manager_title:managerTitle.value});await refresh();status.textContent="Votre demande a bien été enregistrée."}
         catch(e){status.textContent=e.message||"Impossible d’envoyer la demande."}finally{busy=false}
-      },"Envoyer ma demande",field("Nom officiel de l’école",name))),
+      },"Envoyer ma demande",field("Nom officiel de l’école",name),field("Type d’établissement",schoolType),field("Fonction principale du responsable",managerTitle))),
       $("section",{className:"enrollment-requests"},$("h3",{textContent:"Suivi de mes demandes"}),
-      ...(requests.length?requests.map(r=>$("p",{className:"request-status"},$("strong",{textContent:r.name})," · "+(labels[r.status]??r.status),
+      ...(requests.length?requests.map(r=>$("p",{className:"request-status"},$("strong",{textContent:r.name})," · "+(schoolTypeLabels[r.school_type]??"Type non précisé")," · "+(r.manager_title??"Directeur")," · "+(labels[r.status]??r.status),
         ...(r.status==="approved"?[btn("Ouvrir mon école",()=>login("join"))]:[]))):[$("p",{className:"sub",textContent:"Aucune demande envoyée pour le moment."})])));
   };
   const showSignup=()=>{
     mode="signup";
-    accountBox.replaceChildren($("h3",{textContent:"1. Créer votre compte directeur"}),
+    accountBox.replaceChildren($("h3",{textContent:"1. Créer votre compte responsable"}),
       $("p",{className:"sub",textContent:"Une seule adresse e-mail et un mot de passe suffisent pour commencer."}),
       form(async()=>{
         if(busy)return;
@@ -4340,7 +4436,19 @@ function renderAuth(mode="signin"){
       pass=input({name:"edukongo-local-secret",type:"password",minLength:6,autocomplete:"current-password",autocapitalize:"off",spellcheck:false}),
       code=input({name:"edukongo-school-unlock-code",type:"password",minLength:6,autocomplete:"new-password",autocapitalize:"off",spellcheck:false}),
       name=input({placeholder:"Nom de l’école",maxLength:100}),
-      kind=select(Object.keys(RIGHTS).filter(r=>r!=="Directeur").map(r=>[r,r])),
+      schoolTypeLocal=select([
+        ["primaire","École primaire uniquement"],
+        ["secondaire","Établissement secondaire"],
+        ["college","Collège uniquement"],
+        ["lycee","Lycée uniquement"],
+        ["complexe","Complexe scolaire"]
+      ]),
+      managerTitleLocal=select([
+        ["Promoteur","Promoteur"],
+        ["Directeur","Directeur"],
+        ["Proviseur","Proviseur"],
+      ]),
+      kind=select(["Enseignant","Surveillant","Secrétaire","Caissier"].map(r=>[r,r])),
       status=$("p",{role:"status",className:"auth-status"});
     let busy=false;
     const submit=async()=>{
@@ -4355,7 +4463,7 @@ function renderAuth(mode="signin"){
           const account={nom:n,prenom:pn,role:"Directeur",salt,hash:await derive(pass.value,salt)};
           const schoolCode={salt:cs,hash:await derive(code.value,cs)};
           const prefix="edukongo.tenant."+id+".";
-          rawStore.setItem(prefix+"edukongo.gestion.v1",JSON.stringify({school,students:[],attendance:{},grades:[],payments:[]}));
+          rawStore.setItem(prefix+"edukongo.gestion.v1",JSON.stringify({school,schoolType:schoolTypeLocal.value,students:[],attendance:{},grades:[],payments:[],schoolProfile:{managerTitle:managerTitleLocal.value}}));
           rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
           rawStore.setItem(prefix+"edukongo.code",JSON.stringify(schoolCode));
           writeRegistry([...schools,{id,name:school}]);selectSchool(id);return;
@@ -4385,7 +4493,7 @@ function renderAuth(mode="signin"){
       }catch(e){status.textContent=e?.message||"Impossible d’enregistrer ou de lire les données sur cet appareil."}
       finally{busy=false}
     };
-    const fields=[...(mode==="school"?[field("Nom de la nouvelle école",name)]:[]),
+    const fields=[...(mode==="school"?[field("Nom de la nouvelle école",name),field("Type d’établissement",schoolTypeLocal),field("Fonction principale du responsable",managerTitleLocal)]:[]),
       field("Nom",nom),field("Prénom",prenom),field("Mot de passe (6 caractères minimum)",visibleSecret(pass)),
       ...(mode==="staff"?[field("Rôle",kind),field("Code donné par le directeur",visibleSecret(code))]:[]),
       ...(mode==="signin"?[field("Code de l’établissement",visibleSecret(code))]:[]),
@@ -4425,7 +4533,7 @@ function studentPortal(){
     key=input({value:cfg.key??"",placeholder:"Clé publique Supabase"}),
     email=input({type:"email",autocomplete:"username",placeholder:"Adresse e-mail"}),
     password=input({type:"password",autocomplete:"current-password",placeholder:"Mot de passe"}),
-    term=select([["","Toutes les notes"],["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]),
+    term=select(termOptions(true)),
     status=$("p",{role:"status"}),result=$("div");
   let busy=false,session=null,accountKind=null,parentChildren=[],selectedChild=null;
   const host=()=>url.value.trim().replace(/\/$/,""),publicKey=()=>key.value.trim();
