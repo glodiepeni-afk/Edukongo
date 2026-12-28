@@ -4405,7 +4405,7 @@ function platformAdmin(container){
     try{
       const session=await cloudAuth(cfg.url,cfg.key,email.value.trim(),pass.value);
       ownerEmailForRedaction=session.user?.email??email.value.trim();
-      token=session.access_token;pass.value="";
+      email.value="";token=session.access_token;pass.value="";
       const factors=await authApi(token,"/factors");
       const verifiedTotp=(Array.isArray(factors?.totp)?factors.totp:[]).filter(x=>x.status==="verified");
       if(verifiedTotp.length){
@@ -4419,7 +4419,7 @@ function platformAdmin(container){
         await showOwnerMfa(enrollment.id,enrollment);
       }
       status.textContent="Configurez ou validez votre second facteur pour ouvrir l’administration.";
-    }catch(e){token="";ownerEmailForRedaction="";status.textContent=e.message||"Connexion impossible.";pass.value=""}
+    }catch(e){token="";ownerEmailForRedaction="";email.value="";status.textContent=e.message||"Connexion impossible.";pass.value=""}
     finally{busy=false}
   };
   loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
