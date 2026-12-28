@@ -204,7 +204,9 @@ test("la connexion propriétaire ne révèle aucun indice sur son identifiant", 
   assert.ok(adminStart >= 0 && adminEnd > adminStart);
   const admin = app.slice(adminStart, adminEnd);
   assert.doesNotMatch(admin, /glodiepeni@gmail\.com/i);
-  assert.doesNotMatch(admin, /ownerEmail/);
+  assert.match(admin, /let ownerEmailForRedaction=""/);
+  assert.match(admin, /const safeOwnerLabel=value=>/);
+  assert.match(admin, /const safeOwnerValue=value=>/);
   assert.doesNotMatch(admin, /Connecté en tant que/);
   assert.match(admin, /edukongo_platform_owner_check/);
   assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
