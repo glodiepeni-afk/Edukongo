@@ -2503,12 +2503,16 @@ const OFFICIAL_CURRICULA={
 const curriculumFor=(country,track,cycle)=>OFFICIAL_CURRICULA[country]?.tracks?.[track]?.[cycle]||null;
 const configuredCurriculumSubjects=(cls)=>{
   const level=baseClassLevel(cls),setup=db.academic_setup||db.academicSetup||{},country=setup.country_code||db.country_code||"";
-  const track=setup.general?.[PRIMARY_LEVELS.includes(level)?"primaire":(["6e","5e","4e","3e"].includes(level)?"college":"lycee")];
-  const cycle=PRIMARY_LEVELS.includes(level)?"primaire":(["6e","5e","4e","3e"].includes(level)?"college":"lycee");
-  const entry=curriculumFor(country,"general",cycle);
-  if(!entry||!track||!String(track.subjects||"").trim())return null;
-  if(entry.classes&&!entry.classes.includes(level))return null;
-  return String(track.subjects).split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean);
+  const normalize=value=>String(value||"").trim().normalize("NFD").replace(/\\p{Diacritic}/gu,"").toLowerCase();
+  for(const cycle of ["primaire","college","lycee"]){
+    const config=setup.general?.[cycle],entry=curriculumFor(country,"general",cycle);
+    if(!entry||!config||!String(config.subjects||"").trim())continue;
+    const configuredClasses=String(config.classes||"").split(/[,;\\n]+/).map(x=>normalize(x));
+    if(configuredClasses.length&&!configuredClasses.includes(normalize(cls))&&!configuredClasses.includes(normalize(level)))continue;
+    if(entry.classes&&!entry.classes.some(x=>normalize(x)===normalize(cls)||normalize(x)===normalize(level)))continue;
+    return String(config.subjects).split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean);
+  }
+  return null;
 };
 const subjectsOf=c=>db.subjects?.[c]??db.subjects?.[baseClassLevel(c)]??configuredCurriculumSubjects(c)??(PRIMARY_LEVELS.includes(baseClassLevel(c))?PRIMARY_SUBJECTS:(["6e","5e","4e","3e"].includes(baseClassLevel(c))?COLLEGE:[...COLLEGE.filter(x=>x!=="Éducation civique"),"Philosophie"]));
 function subjectWindow(cls,subject){
