@@ -2501,6 +2501,32 @@ const OFFICIAL_CURRICULA={
   CM:{name:"République du Cameroun",version:"2026-12-28.1",source:"https://files.minesec.gov.cm/2g/HISTOIRE_6e_5e_ESG.pdf",sourceLabel:"MINESEC — Programmes d’études du premier cycle secondaire général (6e-5e)",scope:"Référentiel officiel du premier cycle secondaire général. Le Cameroun a des sous-systèmes francophone et anglophone ; les matières et appellations du primaire ne doivent pas être fusionnées.",tracks:{general:{college:{subjects:["Français","Anglais","Langues vivantes II","Langues anciennes","Littérature (français et anglais)","Mathématiques","Sciences (physique, chimie, technologie, SVT)","Informatique","Histoire","Géographie","Éducation à la citoyenneté","Éducation physique et sportive","Travail manuel","Langues nationales","Cultures nationales","Arts"],classes:["6e","5e"]}}}}
 };
 const curriculumFor=(country,track,cycle)=>OFFICIAL_CURRICULA[country]?.tracks?.[track]?.[cycle]||null;
+const TECHNICAL_CURRICULA={
+  CG:{name:"République du Congo",version:"2026-12-28.1",source:"https://fr.scribd.com/document/1099219856/congo-jo-2021-32-pdf",sourceLabel:"Décret n°2021-392 du 2 août 2021 — Journal officiel n°32-2021, annexes du baccalauréat technique et professionnel",scope:"Référentiel des épreuves de fin de cycle (matières par série/spécialité). Il ne constitue pas à lui seul les programmes détaillés de chaque classe ni les matières obligatoires du BET.",cycles:{lycee:{stage:"Baccalauréat technique — séries et épreuves de référence",series:[
+    {code:"E",name:"Génie industriel",subjects:["Français ou Philosophie","Mathématiques","Sciences physiques","Construction mécanique (dessin)","Bureau des méthodes","Technologie générale","Automatisme","Anglais","Histoire-Géographie","Travaux pratiques (tournage ou fraisage)","EPS"]},
+    {code:"F1",name:"Construction mécanique",subjects:["Français ou Philosophie","Mathématiques","Mécanique appliquée","Construction mécanique (dessin)","Automatisme","Technologie générale","Étude de fabrication","Étude d’outillage","Sciences physiques (métallurgie et électricité)","Anglais","Histoire-Géographie","Travaux pratiques (tournage ou fraisage)","EPS"]},
+    {code:"F2",name:"Électronique",subjects:["Français ou Philosophie","Mathématiques","Schéma et technologie","Construction mécanique (dessin)","Électronique","Automatisme","Mesures électroniques théoriques","Étude d’équipement","Sciences physiques (acoustique et mécanique appliquée)","Anglais","Histoire-Géographie","Travaux pratiques (mesures électroniques et réalisation de maquette)","EPS"]},
+    {code:"F3",name:"Électrotechnique",subjects:["Français ou Philosophie","Mathématiques","Construction mécanique (dessin)","Électronique et électrotechnique","Technologie","Schéma et automatisme","Étude d’équipement","Sciences physiques (mécanique appliquée, électrotechnique et métallurgie)","Anglais","Histoire-Géographie","Travaux pratiques (mesures électroniques, construction électrique et essais machines)","EPS"]},
+    {code:"F4",name:"Génie civil",subjects:["Français ou Philosophie","Mathématiques","Organisation et législation","Mécanique appliquée","Technologie de construction","Dessin","Métré et étude des prix","Sciences physiques (électricité)","Anglais","Histoire-Géographie","Travaux pratiques (laboratoire ou topographie)","EPS"]},
+    {code:"F5",name:"Architecture et construction",subjects:["Français ou Philosophie","Anglais","Mathématiques","Sciences physiques","Gestion de la vie d’un produit","Métré","Utilisation d’un modèle de comportement","Dessin assisté par ordinateur (DAO)","Caractérisation d’un système et développement durable","Dessin architectural","Travaux pratiques (modèle de comportement et étude des structures matérielles ou logicielles)","EPS"]},
+    {code:"F6",name:"Énergie et environnement",subjects:["Français ou Philosophie","Anglais","Mathématiques","Sciences physiques","Gestion de la vie d’un produit","Utilisation d’un modèle","Initiation des solutions techniques","Caractérisation d’un système et développement durable","Travaux pratiques (modèle de comportement et étude des structures matérielles ou logicielles)","EPS"]},
+    {code:"H3",name:"Programmation informatique",subjects:["Français","Mathématiques","Physique appliquée (électronique et électrotechnique)","Automatisme","Management des entreprises","Anglais","Travaux pratiques (réseaux informatiques)","Travaux pratiques (système d’exploitation)","Conduite de projets (UML, algorithme, langage C)","SGBDR","SQL","EPS"]},
+    {code:"H4",name:"Maintenance des systèmes informatiques",subjects:["Français","Mathématiques","Physique appliquée (électronique appliquée et technologie)","Automatisme","Management des entreprises","Anglais","Législation","Télécommunications","Travaux pratiques (réseaux informatiques)","Travaux pratiques (langage C)","Mesures et constructions électroniques","Travaux pratiques (diagnostic, assemblage, système d’exploitation)","EPS"]},
+    {code:"H5",name:"Télécommunications et réseaux",subjects:["Français","Anglais","Mathématiques","Physique appliquée (électronique appliquée et technologie)","Management des entreprises","Automatisme","Législation","Téléinformatique","Système d’exploitation","Principes des signaux","Travaux pratiques (mesures et constructions électroniques)","Travaux pratiques (télécommunications)","EPS"]},
+    {code:"G1",name:"Sciences et techniques administratives",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques générales","Statistiques","Droit","Économie générale","Étude de cas (organisation administrative, correspondance, sténographie)","Vie d’entreprise","Travaux pratiques (saisie)","EPS"]},
+    {code:"G2",name:"Sciences et techniques quantitatives de gestion",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques générales","Mathématiques financières et statistiques","Économie générale","Vie d’entreprise","Droit","Étude de cas (comptabilité générale et analytique)","EPS"]},
+    {code:"G3",name:"Sciences et techniques commerciales",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques générales","Mathématiques financières et statistiques","Économie générale","Vie d’entreprise","Droit","Étude de cas (techniques commerciales et comptabilité)","EPS"]},
+    {code:"BG",name:"Sciences économiques",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques générales","Mathématiques financières ou statistiques","Comptabilité","Droit","Économie générale","Vie d’entreprise","EPS"]},
+    {code:"H1",name:"Système d’information et de gestion administrative",subjects:["Français ou Philosophie","Anglais","Mathématiques générales","Histoire-Géographie","Mathématiques financières et statistiques","Droit","Économie générale","Étude de cas (organisation administrative et correspondance)","Vie d’entreprise","SGBDR","Outils bureautiques (Word, Excel, PowerPoint, Publisher)","Logiciel de gestion comptable","EPS"]},
+    {code:"H2",name:"Système d’information et de gestion des organisations",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques générales","Droit","Économie générale","Mathématiques financières et statistiques","Étude de cas (comptabilité générale et analytique)","Vie d’entreprise","SGBDR","SQL","Conduite de projets informatiques (Merise, algorithme, WinDev)","Réseaux informatiques","EPS"]},
+    {code:"R1",name:"Production végétale",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques","Sciences physiques","Techniques agricoles (vulgarisation, administration, élevage)","Agronomie","Biologie végétale","Machinisme agricole","Travaux pratiques","EPS"]},
+    {code:"R3",name:"Production et santé animales",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques","Sciences physiques","Techniques agricoles (agrostologie, administration et vulgarisation)","Pathologie (affections, infections et parasitologie)","Zootechnie","Travaux pratiques","EPS"]},
+    {code:"R4",name:"Machinisme agricole",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques","Sciences physiques","Techniques agricoles (topographie, administration et phytoécologie)","Tracteurs et machines agricoles","Dessin et technologie de construction mécanique","Travaux pratiques","EPS"]},
+    {code:"R6",name:"Génie rural",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques","Sciences physiques","Techniques agricoles (construction rurale, administration et adduction en eau potable)","Hydraulique agricole","Topographie","Béton armé et résistance des matériaux","Dessin bâtiment","Travaux pratiques","EPS"]},
+    {code:"R7",name:"Technologie agro-alimentaire",subjects:["Français ou Philosophie","Anglais","Histoire-Géographie","Mathématiques","Sciences physiques","Techniques agricoles (ATPV, ATPA et mise en marché)","Développement des nouveaux produits","Gestion des entreprises agroalimentaires","Procédés de transformation","Travaux pratiques","EPS"]}
+  ]}}}
+};
+const technicalCurriculumFor=(country,cycle)=>TECHNICAL_CURRICULA[country]?.cycles?.[cycle]||null;
 const configuredCurriculumSubjects=(cls)=>{
   const level=baseClassLevel(cls),setup=db.academic_setup||db.academicSetup||{},country=setup.country_code||db.country_code||"";
   const normalize=value=>String(value||"").trim().normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
@@ -4008,7 +4034,11 @@ function schoolEnrollment(container){
     academicSetup.country_code=educationCountry;academicSetup.catalog_version="2026-12-28.1";
     academicSetup.catalog_defaults=academicSetup.catalog_defaults||{};
     for(const p of selectedPages()){
-      const config=academicSetup[p.track][p.cycle]=academicSetup[p.track][p.cycle]||{classes:"",subjects:"",streams:"",workshops:"",practicals:""};
+      const config=academicSetup[p.track][p.cycle]=academicSetup[p.track][p.cycle]||{classes:"",subjects:"",streams:"",workshops:"",practicals:"",technical_series:[],technical_subjects_by_series:{}};
+      if(p.track==="technical"){
+        config.technical_series=Array.isArray(config.technical_series)?config.technical_series:[];
+        config.technical_subjects_by_series=config.technical_subjects_by_series||{};
+      }
       if(p.track==="general"){
         const entry=curriculumFor(educationCountry,"general",p.cycle);
         const next=(entry?.subjects||[]).join(", ");
@@ -4122,7 +4152,29 @@ function schoolEnrollment(container){
         if(curriculum)fields.append($("p",{className:"form-hint",textContent:"Référentiel : "+OFFICIAL_CURRICULA[educationCountry].sourceLabel+". "+OFFICIAL_CURRICULA[educationCountry].scope}));
         else fields.append($("p",{className:"form-hint",textContent:"Aucune liste officielle suffisamment précise n’est intégrée pour ce cycle dans le référentiel sélectionné. Saisissez les matières selon le programme et les textes de votre pays."}));
       }else{
-        fields.append(textAreaField("Filières, séries ou spécialités",config.streams,v=>config.streams=v,"Précisez les filières réellement enseignées"));
+        const technical=technicalCurriculumFor(educationCountry,page.cycle);
+        fields.append(textAreaField("Filières, séries ou spécialités de l’établissement",config.streams,v=>config.streams=v,"Vous pouvez ajouter les options propres à votre établissement"));
+        if(technical?.series?.length){
+          fields.append($("p",{className:"form-hint",textContent:"Référentiel : "+TECHNICAL_CURRICULA[educationCountry].sourceLabel+". "+TECHNICAL_CURRICULA[educationCountry].scope+" Cochez uniquement les séries réellement ouvertes. Les matières restent modifiables."}));
+          const seriesBox=$("fieldset",{className:"technical-series-catalog"},$("legend",{textContent:"Séries officielles de référence — Congo-Brazzaville"}));
+          for(const item of technical.series){
+            const check=$("input",{type:"checkbox",checked:config.technical_series.includes(item.code)});
+            check.addEventListener("change",()=>{
+              config.technical_series=check.checked?[...new Set([...config.technical_series,item.code])]:config.technical_series.filter(x=>x!==item.code);
+              if(check.checked&&!config.technical_subjects_by_series[item.code])config.technical_subjects_by_series[item.code]=item.subjects.join(", ");
+              renderWizard();
+            });
+            seriesBox.append($("label",{className:"technical-series-option"},check,$("span",{textContent:item.code+" — "+item.name})));
+          }
+          fields.append(seriesBox);
+          for(const code of config.technical_series){
+            const item=technical.series.find(x=>x.code===code);
+            if(!item)continue;
+            fields.append(textAreaField("Matières de la série "+item.code+" — "+item.name,config.technical_subjects_by_series[code]??item.subjects.join(", "),v=>config.technical_subjects_by_series[code]=v,"Matières séparées par des virgules"));
+          }
+        }else{
+          fields.append($("p",{className:"form-hint",textContent:"Aucun référentiel technique détaillé par série et par classe n’est encore validé pour ce pays et ce cycle. Saisissez les spécialités et matières à partir des programmes officiels de votre ministère. EduKongo n’ajoute pas de matières supposées."}));
+        }
         fields.append(textAreaField("Ateliers et équipements pédagogiques",config.workshops,v=>config.workshops=v,"Ex. : atelier mécanique, laboratoire, informatique"));
         fields.append(textAreaField("Pratiques, stages et périodes en entreprise",config.practicals,v=>config.practicals=v,"Décrivez brièvement l’organisation pratique"));
       }
@@ -4141,7 +4193,8 @@ function schoolEnrollment(container){
       summary.append($("article",{className:"enrollment-summary-cycle"},
         $("strong",{textContent:(p.track==="general"?"Général":"Technique")+" · "+cycleLabels[p.cycle]}),
         $("p",{textContent:"Classes : "+(c.classes||"Non renseignées")}),
-        $("p",{textContent:p.track==="general"?"Matières : "+(c.subjects||"Non renseignées"):"Filières : "+(c.streams||"Non renseignées")+" · Ateliers : "+(c.workshops||"Non renseignés")+" · Pratiques : "+(c.practicals||"Non renseignées")})
+        $("p",{textContent:p.track==="general"?"Matières : "+(c.subjects||"Non renseignées"):"Filières : "+([...(c.streams?[c.streams]:[]),...(c.technical_series||[]).map(code=>code)].join(", ")||"Non renseignées")+" · Ateliers : "+(c.workshops||"Non renseignés")+" · Pratiques : "+(c.practicals||"Non renseignées")}),
+        ...(p.track==="technical"?(c.technical_series||[]).map(code=>$("p",{textContent:"Série "+code+" — matières : "+(c.technical_subjects_by_series?.[code]||"À compléter")})):[])
       ));
     }
     const confirm=$("p",{className:"sub",textContent:"Vérifiez les informations. Elles seront transmises à l’administration EduKongo et reprises dans la configuration initiale si la demande est approuvée."});
@@ -4152,7 +4205,7 @@ function schoolEnrollment(container){
           if(schoolName.trim().length<3){status.textContent="Le nom officiel doit contenir au moins 3 caractères.";step=0;renderWizard();return}
           const missingIndex=pages.findIndex(p=>{
             const c=academicSetup[p.track]?.[p.cycle]||{};
-            return !String(c.classes||"").trim()||(p.track==="general"?!String(c.subjects||"").trim():!String(c.streams||"").trim());
+            return !String(c.classes||"").trim()||(p.track==="general"?!String(c.subjects||"").trim():(!String(c.streams||"").trim()&&!(Array.isArray(c.technical_series)&&c.technical_series.length)));
           });
           if(missingIndex>=0){step=3+missingIndex;renderWizard();status.textContent="Pour chaque cycle, renseignez les classes et les matières ou filières principales avant l’envoi.";return}
           busy=true;status.textContent="Transmission sécurisée de la demande…";
