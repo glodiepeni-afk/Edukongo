@@ -50,3 +50,14 @@ test("les séries techniques sélectionnées peuvent satisfaire la validation sa
   assert.match(app, /c\.technical_series\|\|\[\]/);
   assert.match(app, /!String\(c\.streams\|\|""\)\.trim\(\)&&!\(Array\.isArray\(c\.technical_series\)/);
 });
+
+test("le Gabon est proposé avec ses voies technologique et professionnelle sans inventer les matières par option", () => {
+  assert.match(app, /\["GA","Gabon"\]/);
+  assert.match(app, /GA:\{name:"République gabonaise"/);
+  assert.match(app, /Journal officiel du Gabon/);
+  for (const code of ["SI","F1","F1D","F2","F3","F4","MI","PM","ER","AC","CLPI","BGB","BIO","SPCL","ACA","ACC","CG","VP","SD","MenI","MEI","CBH"]) {
+    assert.match(app, new RegExp('code:"' + code + '"'));
+  }
+  assert.match(app, /Le prospectus CGBT consulté concerne la session 2018/);
+  assert.match(app, /subjects:\[\]/);
+});
