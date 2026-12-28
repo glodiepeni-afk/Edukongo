@@ -96,6 +96,12 @@ test("la connexion propriétaire ne révèle aucun identifiant et exige le secon
   assert.ok(admin.includes("challenge_id:challenge.id,code:digits"));
   assert.ok(admin.includes("if(!verified?.access_token)"));
   assert.ok(admin.includes("token=verified.access_token"));
+  assert.ok(admin.includes("ownerEmailForRedaction=session.user?.email??email.value.trim()"));
+  assert.ok(admin.includes("const safeOwnerLabel=value=>"));
+  assert.ok(admin.includes("admin_emails)?s.admin_emails.map(safeOwnerLabel)"));
+  assert.ok(admin.includes("safeOwnerValue(a.details??{})"));
+  assert.ok(admin.includes("safeOwnerLabel(d.email||\"Compte\")"));
+  assert.ok(admin.includes("ownerEmailForRedaction=\"\""));
 });
 
 const ownerMfaPatch = readFileSync(new URL("../supabase/patches/20261228_owner_mfa_enforcement_proposal.sql", import.meta.url), "utf8");
