@@ -3144,6 +3144,11 @@ function staffSync(){
       const merged=merge3(baseline,db,remote.data,policy);
       const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
       const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
+      if(["Proviseur","Directeur des études"].includes(role)){
+        // A stale local cache must never send hidden schoolProfile settings
+        // back to the server. Academic leaders synchronize timetable only.
+        patch.schoolProfile={timetable:merged.schoolProfile?.timetable??{}};
+      }
       if(role==="Enseignant"){
         const remoteEventIds=new Set((remote.data.events??[]).map(e=>e.id));
         const newEvents=(merged.events??[]).filter(e=>!remoteEventIds.has(e.id));
