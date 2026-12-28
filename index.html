@@ -4070,7 +4070,7 @@ function schoolEnrollment(container){
       name.addEventListener("input",()=>schoolName=name.value);
       title.addEventListener("change",()=>managerTitle=title.value);
       const content=$("div",{className:"enrollment-wizard-fields"},field("Pays / référentiel scolaire",country),field("Nom officiel de l’établissement",name),field("Fonction du responsable",title),
-        $("p",{className:"form-hint",textContent:"Les matières proposées proviennent des référentiels nationaux disponibles. Les listes partielles ou dépendantes de la classe sont signalées ; le responsable doit les vérifier et peut les adapter."}));
+        $("p",{className:"form-hint",textContent:"Les matières proposées proviennent des référentiels nationaux disponibles. Les listes partielles ou dépendantes de la classe sont signalées ; le responsable doit les vérifier et peut les adapter. Le catalogue ne fixe ni coefficient ni volume horaire."}));
       area.replaceChildren(pageFrame("1. Identité de l’établissement","Indiquez le nom officiel et la fonction de la personne responsable.",content),nav(),renderRequests());
       return;
     }
