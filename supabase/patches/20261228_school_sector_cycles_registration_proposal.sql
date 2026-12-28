@@ -76,10 +76,10 @@ begin
   if n is null or pg_catalog.char_length(n) not between 3 and 120 then
     raise exception 'Nom invalide';
   end if;
-  if p_manager_title not in ('Promoteur','Directeur','Proviseur','Directeur des études','Censeur','Autre') then
+  if p_manager_title is null or p_manager_title not in ('Promoteur','Directeur','Proviseur','Directeur des études','Censeur','Autre') then
     raise exception 'Fonction du responsable invalide';
   end if;
-  if p_education_sector not in ('general','technical','mixed') then
+  if p_education_sector is null or p_education_sector not in ('general','technical','mixed') then
     raise exception 'Secteur d’enseignement invalide';
   end if;
   if pg_catalog.cardinality(v_general) <> (
@@ -108,19 +108,19 @@ begin
   if p_academic_setup is null or pg_catalog.jsonb_typeof(p_academic_setup)<>'object' then
     raise exception 'Configuration des parcours invalide';
   end if;
-  if pg_catalog.cardinality(v_general)>0 and pg_catalog.jsonb_typeof(p_academic_setup->'general')<>'object' then
+  if pg_catalog.cardinality(v_general)>0 and pg_catalog.jsonb_typeof(p_academic_setup->'general') is distinct from 'object' then
     raise exception 'Configuration du parcours général manquante';
   end if;
-  if pg_catalog.cardinality(v_technical)>0 and pg_catalog.jsonb_typeof(p_academic_setup->'technical')<>'object' then
+  if pg_catalog.cardinality(v_technical)>0 and pg_catalog.jsonb_typeof(p_academic_setup->'technical') is distinct from 'object' then
     raise exception 'Configuration du parcours technique manquante';
   end if;
   foreach c in array v_general loop
-    if pg_catalog.jsonb_typeof(p_academic_setup->'general'->c)<>'object' then
+    if pg_catalog.jsonb_typeof(p_academic_setup->'general'->c) is distinct from 'object' then
       raise exception 'Configuration manquante pour le cycle général %', c;
     end if;
   end loop;
   foreach c in array v_technical loop
-    if pg_catalog.jsonb_typeof(p_academic_setup->'technical'->c)<>'object' then
+    if pg_catalog.jsonb_typeof(p_academic_setup->'technical'->c) is distinct from 'object' then
       raise exception 'Configuration manquante pour le cycle technique %', c;
     end if;
   end loop;
