@@ -396,9 +396,19 @@ BEGIN
     RAISE EXCEPTION 'Ordinary Proviseur should retain school-wide academic scope';
   END IF;
   IF snapshot#>'{data,payments}' IS DISTINCT FROM '[]'::jsonb
-     OR snapshot#>'{data,schoolProfile}' IS DISTINCT FROM '{}'::jsonb THEN
+     OR snapshot ? 'schoolProfile' THEN
     RAISE EXCEPTION 'Ordinary Proviseur must not receive finance or administrative settings';
   END IF;
+
+  BEGIN
+    PERFORM public.edukongo_staff_write(
+      '00000000-0000-0000-0000-000000000001',
+      (SELECT version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001'),
+      '{"schoolProfile":{"managerTitle":"Directeur"}}'::jsonb
+    );
+    RAISE EXCEPTION 'Ordinary Proviseur unexpectedly changed administrative school settings';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END
 $$;
 

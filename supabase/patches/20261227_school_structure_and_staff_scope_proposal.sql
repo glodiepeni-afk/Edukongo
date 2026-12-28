@@ -426,8 +426,7 @@ BEGIN
       'subjects',coalesce(d->'subjects','{}'::jsonb),
       'teachers',coalesce(d->'teachers','{}'::jsonb),
       'events',coalesce(d->'events','[]'::jsonb),
-      'incidents',coalesce(d->'incidents','[]'::jsonb),
-      'schoolProfile',coalesce(d->'schoolProfile','{}'::jsonb)
+      'incidents',coalesce(d->'incidents','[]'::jsonb)
     );
   ELSIF r='Censeur' THEN
     out_data := out_data || jsonb_build_object(
@@ -587,7 +586,7 @@ BEGIN
   allowed := CASE r
     WHEN 'Promoteur' THEN ARRAY['school','schoolProfile','students','attendance','subjectAttendance','grades','payments','subjects','teachers','incidents','events','parentMessages']
     WHEN 'Directeur' THEN ARRAY['school','schoolProfile','students','attendance','subjectAttendance','grades','payments','subjects','teachers','incidents','events','parentMessages']
-    WHEN 'Proviseur' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events','schoolProfile']
+    WHEN 'Proviseur' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events']
     WHEN 'Directeur des études' THEN ARRAY['students','attendance','subjectAttendance','grades','subjects','teachers','incidents','events']
     WHEN 'Censeur' THEN ARRAY['attendance','subjectAttendance','incidents']
     WHEN 'Enseignant' THEN ARRAY['grades','attendance','subjectAttendance','events']
