@@ -28,6 +28,7 @@ test("les listes de matières sont versionnées, sourcées et modifiables par l'
 
 test("les matières nationales configurées alimentent les listes de matières sans écraser les données existantes", () => {
   assert.match(app, /db\.subjects\?\.\[c\]\?\?db\.subjects\?\.\[baseClassLevel\(c\)\]\?\?configuredCurriculumSubjects\(c\)/);
-  assert.match(app, /entry\.classes&&!entry\.classes\.includes\(level\)/);
+  assert.match(app, /configuredClasses\.includes\(normalize\(cls\)\)/);
+  assert.match(app, /entry\.classes\.some/);
   assert.match(app, /if\(!String\(config\.subjects\|\|""\)\.trim\(\)\|\|config\.subjects===previous\)config\.subjects=next/);
 });
