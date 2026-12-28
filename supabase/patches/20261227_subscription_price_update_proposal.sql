@@ -34,9 +34,7 @@ alter table public.edukongo_manual_payment_requests alter column plan_months set
 alter table public.edukongo_school_subscriptions alter column plan_months set default 3;
 alter table public.edukongo_school_subscriptions alter column plan_months set not null;
 
-alter table public.edukongo_payment_orders alter column amount set default 1600;
-alter table public.edukongo_manual_payment_requests alter column amount set default 1600;
-alter table public.edukongo_school_subscriptions alter column amount set default 1600;
+-- Keep legacy table defaults at 2 600 XAF. New clients must send amount and duration explicitly.
 
 -- New RPC signature: explicit duration disambiguates new 2 600 annual payments.
 create or replace function public.edukongo_payment_create_order(
@@ -82,7 +80,7 @@ begin
   if auth.uid() is null then raise exception 'Connexion requise' using errcode='42501'; end if;
   if p_provider not in ('MTN','AIRTEL') then raise exception 'Opérateur invalide'; end if;
   if p_phone !~ '^242[0-9]{9}$' then raise exception 'Numéro invalide : utilisez le format 242XXXXXXXXX'; end if;
-  if p_amount not in (1600,2600,4800,5200) then raise exception 'Forfait invalide'; end if;
+  if p_amount not in (2600,4800,5200) then raise exception 'Forfait historique invalide'; end if;
   if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school_id and a.user_id=auth.uid()) then
     raise exception 'Vous ne gérez pas cette école' using errcode='42501';
   end if;
@@ -107,7 +105,8 @@ create or replace function public.edukongo_payment_create_order(
 language plpgsql security definer set search_path to ''
 as $function$
 begin
-  return public.edukongo_payment_create_order(p_school_id,p_provider,p_phone,1600);
+  -- Preserve the historical three-argument contract: 2 600 XAF / 3 months.
+  return public.edukongo_payment_create_order(p_school_id,p_provider,p_phone,2600);
 end
 $function$;
 
@@ -167,7 +166,7 @@ begin
   end if;
   if p_phone !~ '^242[0-9]{9}$' or p_provider not in ('MTN','AIRTEL')
     or char_length(trim(coalesce(p_reference,''))) not between 4 and 120
-    or p_otp_hash !~ '^[a-f0-9]{64}$' or p_amount not in (1600,2600,4800,5200) then
+    or p_otp_hash !~ '^[a-f0-9]{64}$' or p_amount not in (2600,4800,5200) then
     raise exception 'Informations de paiement invalides';
   end if;
   if exists(select 1 from public.edukongo_manual_payment_requests
@@ -198,8 +197,9 @@ create or replace function public.edukongo_manual_payment_create(
 language plpgsql security definer set search_path to ''
 as $function$
 begin
+  -- Preserve the historical six-argument contract: 2 600 XAF / 3 months.
   return public.edukongo_manual_payment_create(
-    p_school_id,p_email,p_phone,p_provider,p_reference,p_otp_hash,1600
+    p_school_id,p_email,p_phone,p_provider,p_reference,p_otp_hash,2600
   );
 end
 $function$;
