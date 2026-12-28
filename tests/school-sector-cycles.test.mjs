@@ -57,7 +57,7 @@ test("la proposition SQL reste additive et garde le RPC historique à un argumen
   assert.match(registrationPatch, /add column if not exists technical_cycles text\[\]/i);
   assert.match(registrationPatch, /add column if not exists academic_setup jsonb/i);
   assert.match(registrationPatch, /L'ancien RPC à un seul argument reste utilisable/i);
-  assert.match(registrationPatch, /edukongo_request_school\(p_name text\)/i);
+  assert.doesNotMatch(registrationPatch, /drop function[^;]*edukongo_request_school/i);
   assert.match(registrationPatch, /edukongo_request_school\(\s*p_name text,\s*p_manager_title text,\s*p_education_sector text,\s*p_general_cycles text\[\],\s*p_technical_cycles text\[\],\s*p_academic_setup jsonb/s);
 });
 
