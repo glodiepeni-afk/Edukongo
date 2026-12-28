@@ -52,6 +52,8 @@ try {
     build: { outDir: join(root, "dist"), emptyOutDir: true, target: "es2022" }
   });
   await writeFile(join(root, "dist", "sw.js"), await readFile(join(root, "sw.js"), "utf8"));
+  // Le manuel est une page publique autonome liée depuis l’accueil et les modules.
+  await cp(join(root, "guide-utilisation.html"), join(root, "dist", "guide-utilisation.html"));
   // Fichiers de l’application installable (manifeste et icônes).
   await cp(join(root, "manifest.webmanifest"), join(root, "dist", "manifest.webmanifest"));
   await cp(join(root, "icons"), join(root, "dist", "icons"), { recursive: true });
