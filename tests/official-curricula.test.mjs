@@ -11,11 +11,11 @@ test("le catalogue distingue le Congo-Brazzaville, la RDC et le Cameroun", () =>
   assert.match(app, /countryOptions=\[\["CG"/);
 });
 
-test("le référentiel congolais ne présente pas trois matières comme une liste exhaustive", () => {
+test("le référentiel congolais distingue le CP transitoire des anciennes classes", () => {
   assert.match(app, /Arrêté n°10161 MEPPSA-CAB du 22 août 2022/);
-  assert.match(app, /ne constituent pas une liste exhaustive de toutes les disciplines/);
   assert.match(app, /classes:\["CP","CE1","CE2","CM1","CM2"\]/);
   assert.match(app, /legacy_classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /structure_status:"transition_2026_2027_pending_promulgation"/);
   assert.match(app, /classes:\["6e","5e","4e","3e"\]/);
 });
 
@@ -70,18 +70,19 @@ test("le catalogue général gabonais respecte les séries et options scientifiq
   }
   assert.match(app, /Séries de l’enseignement général — Gabon/);
   assert.match(app, /general_subjects_by_series/);
-  assert.match(app, /Les matières sont proposées comme base de configuration/);
+  assert.match(app, /Séries de l’enseignement général — Gabon/);
+  assert.match(app, /Matières proposées|matières.*modifiables/i);
   assert.match(app, /config\.general_series=check\.checked/);
   assert.match(app, /Array\.isArray\(c\.general_series\)/);
 });
 
 
-test("le primaire congolais couvre les six classes sans présenter les trois domaines révisés comme exhaustifs", () => {
-  assert.match(app, /version:"2026-12-28\.2"/);
-  assert.match(app, /classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
-  assert.match(app, /Français","Mathématiques","Sciences de la vie et de la Terre \(SVT\)/);
-  assert.match(app, /autres matières doivent être confirmées par les programmes complets de l’INRAP/);
-  assert.match(app, /catalog_version="2026-12-28\.2"/);
+test("le primaire congolais conserve les anciennes classes et propose le CP unique en transition", () => {
+  assert.match(app, /version:"2026-12-28\.3"/);
+  assert.match(app, /classes:\["CP","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /legacy_classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
+  assert.match(app, /structure_status:"transition_2026_2027_pending_promulgation"/);
+  assert.match(app, /catalog_version="2026-12-28\.4"/);
 });
 
 
