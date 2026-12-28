@@ -37,8 +37,8 @@ test("les deux forfaits EduKongo affichent les tarifs demandés sans ambiguïté
   assert.match(app, /\["1600","Trimestriel · 1 600 FCFA \/ 90 jours"\]/);
   assert.match(app, /\["2600","Annuel · 2 600 FCFA \/ 12 mois"\]/);
   assert.match(app, /forfait trimestriel à 1 600 FCFA pour 90 jours ou le forfait annuel à 2 600 FCFA pour 12 mois/);
-  assert.match(app, /Number\(r\.plan_months\)===12\?"12":"3"/);
-  assert.match(app, /Forfait : "\+\(Number\(r\.plan_months\)===12\?"Annuel · 12 mois":"Trimestriel · 3 mois"\)/);
+  assert.match(app, /Number\(r\.plan_months\)===12\?"12":Number\(r\.plan_months\)===1\?"1":"3"/);
+  assert.match(app, /Forfait : "\+\(Number\(r\.plan_months\)===12\?"Annuel · 12 mois":Number\(r\.plan_months\)===1\?"Mensuel historique · 1 mois":"Trimestriel · 3 mois"\)/);
 });
 
 test("OpenPay utilise le montant sélectionné et refuse tout autre forfait", () => {
@@ -66,11 +66,19 @@ test("la proposition SQL applique les nouveaux montants et conserve les ancienne
   assert.match(subscriptionPricePatch, /select id,school_id,created_by,requester_email,customer_phone,transaction_reference,\s*amount,plan_months,currency/i);
 });
 
-test("la description de connexion propriétaire ne révèle pas l'adresse e-mail", () => {
-  assert.match(app, /Saisissez les identifiants du compte propriétaire autorisé/);
-  assert.doesNotMatch(app, /L’adresse "\+ownerEmail\+" est préremplie/);
-  assert.match(app, /email\.value\.trim\(\)\.toLowerCase\(\)!==ownerEmail/);
-  assert.match(app, /edukongo_platform_owner_check/);
+test("la connexion propriétaire ne révèle aucun indice et impose le second facteur", () => {
+  const start = app.indexOf("function platformAdmin(container)");
+  const end = app.indexOf("\\nfunction ", start + 10);
+  assert.ok(start >= 0 && end > start);
+  const admin = app.slice(start, end);
+  assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
+  assert.doesNotMatch(admin, /glodiepeni@gmail\\.com/i);
+  assert.doesNotMatch(admin, /ownerEmail\\b/);
+  assert.doesNotMatch(admin, /toLowerCase\\(\\)!==/);
+  assert.match(admin, /placeholder:"Adresse de connexion"/);
+  assert.match(admin, /showOwnerMfa/);
+  assert.match(admin, /factor_type:"totp"/);
+  assert.match(admin, /edukongo_platform_owner_check/);
 });
 
 const manualPaymentEdge = readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts", import.meta.url), "utf8");
