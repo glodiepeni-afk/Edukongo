@@ -3318,7 +3318,7 @@ views["Abonnement"]=()=>{
       if(!session)session=await cloudAuth(host,key,email.value.trim(),password.value);
       const response=await fetch(host+"/functions/v1/edukongo-openpay-start",{
         method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
-        body:JSON.stringify({school_id:schoolId,provider:provider.value,phone:phone.value.replace(/[\s+()-]/g,""),amount:Number(plan.value)})
+        body:JSON.stringify({school_id:schoolId,provider:provider.value,phone:phone.value.replace(/[\s+()-]/g,""),amount:Number(plan.value),plan_months:Number(plan.value)===2600?12:3})
       });
       const result=await response.json().catch(()=>null);
       if(!response.ok)throw Error(result?.error??"La demande de paiement n’a pas abouti.");
@@ -3345,7 +3345,7 @@ views["Abonnement"]=()=>{
       if(!session)session=await cloudAuth(host,key,email.value.trim(),password.value);
       const response=await fetch(host+"/functions/v1/edukongo-manual-mtn",{
         method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
-        body:JSON.stringify({action:"request",school_id:schoolId,provider:manualProvider.value,phone:cleanPhone,transaction_reference:manualReference.value.trim(),amount:Number(manualPlan.value)})
+        body:JSON.stringify({action:"request",school_id:schoolId,provider:manualProvider.value,phone:cleanPhone,transaction_reference:manualReference.value.trim(),amount:Number(manualPlan.value),plan_months:Number(manualPlan.value)===2600?12:3})
       });
       const result=await response.json().catch(()=>null);
       if(!response.ok)throw Error(result?.error??"Impossible de créer la demande.");
