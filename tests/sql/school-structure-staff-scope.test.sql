@@ -32,6 +32,9 @@ CREATE TABLE public.edukongo_school_admins (
   user_id uuid NOT NULL,
   PRIMARY KEY(school_id,user_id)
 );
+CREATE TABLE public.edukongo_platform_admins (
+  user_id uuid PRIMARY KEY
+);
 CREATE TABLE public.edukongo_staff (
   school_id uuid NOT NULL,
   user_id uuid NOT NULL,
@@ -59,6 +62,7 @@ CREATE OR REPLACE FUNCTION public.edukongo_school_access_check(p_school uuid)
 RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{"allowed":true}'::jsonb $$;
 
 \ir ../../supabase/patches/20261227_school_structure_and_staff_scope_proposal.sql
+\ir ../../supabase/patches/20261228_school_sector_cycles_registration_proposal.sql
 
 DO $$
 BEGIN
@@ -115,6 +119,7 @@ INSERT INTO auth.users(id,email,email_confirmed_at) VALUES
 ('00000000-0000-0000-0000-000000000013','promoter@example.test',now()),
 ('00000000-0000-0000-0000-000000000014','proviseur@example.test',now()),
 ('00000000-0000-0000-0000-000000000015','requester@example.test',now());
+INSERT INTO public.edukongo_platform_admins(user_id) VALUES ('00000000-0000-0000-0000-000000000010');
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000010',false);
 SELECT public.edukongo_request_school('École Primaire Démo','primaire','Promoteur');
 DO $$
@@ -483,5 +488,168 @@ BEGIN
   END IF;
 END
 $$;
+
+
+-- Sector/cycle registration: a mixed school can offer the same cycle in two
+-- separate tracks, and the legacy schoolType stays compatible with the UI.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000015',false);
+SELECT public.edukongo_request_school(
+  'Complexe Mixte Démo','Directeur','mixed',
+  ARRAY['college']::text[],ARRAY['college']::text[],
+  '{"general":{"college":{"classes":"6e, 5e, 4e, 3e","subjects":"Français, Mathématiques"}},"technical":{"college":{"classes":"6e, 5e, 4e, 3e","streams":"Électricité, Mécanique","workshops":"Atelier électrique","practicals":"Stages en entreprise"}}}'::jsonb
+);
+
+DO $
+DECLARE
+  request_id uuid;
+  request_row record;
+  my_requests jsonb;
+  owner_requests jsonb;
+  created_school_id uuid;
+  school_data jsonb;
+BEGIN
+  SELECT * INTO request_row FROM public.edukongo_school_requests
+  WHERE requester='00000000-0000-0000-0000-000000000015'
+    AND name='Complexe Mixte Démo';
+  IF request_row.education_sector<>'mixed'
+     OR request_row.school_type<>'college'
+     OR request_row.manager_title<>'Directeur'
+     OR request_row.general_cycles<>ARRAY['college']::text[]
+     OR request_row.technical_cycles<>ARRAY['college']::text[]
+     OR request_row.academic_setup#>>'{general,college,subjects}'<>'Français, Mathématiques'
+     OR request_row.academic_setup#>>'{technical,college,streams}'<>'Électricité, Mécanique' THEN
+    RAISE EXCEPTION 'Mixed school request did not persist separate general and technical cycle details';
+  END IF;
+
+  my_requests:=public.edukongo_my_school_requests();
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(my_requests) r
+    WHERE r->>'name'='Complexe Mixte Démo'
+      AND r->>'education_sector'='mixed'
+      AND r->>'school_type'='college'
+  ) THEN
+    RAISE EXCEPTION 'A requester cannot read their own complete sector/cycle request';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000010',false);
+  owner_requests:=public.edukongo_school_requests_list();
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(owner_requests) r
+    WHERE r->>'name'='Complexe Mixte Démo'
+      AND r->>'education_sector'='mixed'
+      AND r->'technical_cycles' ? 'college'
+  ) THEN
+    RAISE EXCEPTION 'Owner review list does not expose sector and cycles';
+  END IF;
+
+  request_id:=request_row.id;
+  created_school_id:=public.edukongo_review_school(request_id,true);
+  SELECT data INTO school_data FROM public.edukongo_schools WHERE id=created_school_id;
+  IF school_data->>'education_sector'<>'mixed'
+     OR school_data->>'schoolType'<>'college'
+     OR school_data->'general_cycles'<>'["college"]'::jsonb
+     OR school_data->'technical_cycles'<>'["college"]'::jsonb
+     OR school_data#>>'{schoolProfile,managerTitle}'<>'Directeur'
+     OR school_data#>>'{academic_setup,general,college,subjects}'<>'Français, Mathématiques'
+     OR school_data#>>'{academic_setup,technical,college,streams}'<>'Électricité, Mécanique' THEN
+    RAISE EXCEPTION 'Approved mixed school did not retain both separate tracks and legacy class compatibility';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.edukongo_school_admins a
+    WHERE a.school_id=created_school_id
+      AND a.user_id='00000000-0000-0000-0000-000000000015'
+  ) THEN
+    RAISE EXCEPTION 'Approved mixed school requester was not made its initial administrator';
+  END IF;
+END
+$;
+
+-- A technical lycée alone is a valid establishment, with the old UI type
+-- derived from the explicitly selected single cycle.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000015',false);
+SELECT public.edukongo_request_school(
+  'Lycée Technique Démo','Proviseur','technical',
+  ARRAY[]::text[],ARRAY['lycee']::text[],
+  '{"technical":{"lycee":{"classes":"Seconde, Première, Terminale","streams":"Électrotechnique, Maintenance","workshops":"Laboratoire technique","practicals":"Stages"}}}'::jsonb
+);
+DO $
+DECLARE r record;
+BEGIN
+  SELECT * INTO r FROM public.edukongo_school_requests
+  WHERE requester='00000000-0000-0000-0000-000000000015'
+    AND name='Lycée Technique Démo';
+  IF r.education_sector<>'technical'
+     OR r.school_type<>'lycee'
+     OR cardinality(r.general_cycles)<>0
+     OR r.technical_cycles<>ARRAY['lycee']::text[] THEN
+    RAISE EXCEPTION 'Technical lycée-only request is not supported';
+  END IF;
+END
+$;
+
+-- Reject missing tracks, primary technical cycles, duplicates and incomplete
+-- curriculum data at the server boundary.
+DO $
+DECLARE rejected boolean;
+BEGIN
+  rejected:=false;
+  BEGIN
+    PERFORM public.edukongo_request_school(
+      'Mixte Incomplet','Directeur','mixed',
+      ARRAY['college']::text[],ARRAY[]::text[],
+      '{"general":{"college":{"classes":"6e","subjects":"Français"}}}'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN rejected:=true;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Mixed request without technical cycle unexpectedly succeeded'; END IF;
+
+  rejected:=false;
+  BEGIN
+    PERFORM public.edukongo_request_school(
+      'Technique Primaire Invalide','Directeur','technical',
+      ARRAY[]::text[],ARRAY['primaire']::text[],
+      '{"technical":{"primaire":{"classes":"CP1","streams":"Technique"}}}'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN rejected:=true;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Primary technical cycle unexpectedly succeeded'; END IF;
+
+  rejected:=false;
+  BEGIN
+    PERFORM public.edukongo_request_school(
+      'Cycles Dupliqués','Directeur','general',
+      ARRAY['college','college']::text[],ARRAY[]::text[],
+      '{"general":{"college":{"classes":"6e","subjects":"Français"}}}'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN rejected:=true;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Duplicate cycles unexpectedly succeeded'; END IF;
+
+  rejected:=false;
+  BEGIN
+    PERFORM public.edukongo_request_school(
+      'Programme Incomplet','Directeur','general',
+      ARRAY['college']::text[],ARRAY[]::text[],
+      '{"general":{"college":{"classes":"6e","subjects":""}}}'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN rejected:=true;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Missing core subjects unexpectedly succeeded'; END IF;
+END
+$;
+
+DO $
+BEGIN
+  IF has_function_privilege('anon','public.edukongo_request_school(text,text,text,text[],text[],jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'Anonymous role must not execute the new registration RPC';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.edukongo_request_school(text,text,text,text[],text[],jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated role must execute the new registration RPC';
+  END IF;
+  IF to_regprocedure('public.edukongo_request_school(text,text,text,text[],text[],jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'New sector/cycle registration RPC signature is missing';
+  END IF;
+END
+$;
 
 SELECT 'School structure, teacher scope and leadership role checks passed' AS result;
