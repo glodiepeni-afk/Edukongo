@@ -193,3 +193,10 @@ test("le logo FG apparaît en miniature à côté de la signature sur le deuxiè
   assert.ok(html.includes("#edukongo-splash .splash-company-logo{display:block"));
   assert.ok(html.includes("@media(max-width:600px){#edukongo-splash .splash-byline-row"));
 });
+
+
+test("le build copie les ressources de marque utilisées par l’application dans dist",()=>{
+  const buildScript=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+  assert.match(buildScript,/cp\(join\(root, "assets", "brand"\), join\(root, "dist", "assets", "brand"\), \{ recursive: true \}\)/);
+  assert.match(html,/assets\/brand\/francis-glodi-compagnie\.webp/);
+});
