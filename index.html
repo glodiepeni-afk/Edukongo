@@ -4371,7 +4371,7 @@ function platformAdmin(container){
     const verifyForm=form(async()=>{
       if(busy)return;
       const digits=code.value.trim();
-      if(!/^\\d{6}$/.test(digits)){status.textContent="Saisissez le code à 6 chiffres.";return}
+      if(!/^\d{6}$/.test(digits)){status.textContent="Saisissez le code à 6 chiffres.";return}
       busy=true;status.textContent="Vérification du second facteur…";
       try{
         const challenge=await authApi(token,"/factors/"+encodeURIComponent(factorId)+"/challenge",{});
