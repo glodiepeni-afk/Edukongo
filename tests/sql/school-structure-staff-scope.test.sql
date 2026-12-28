@@ -499,7 +499,7 @@ SELECT public.edukongo_request_school(
   '{"general":{"college":{"classes":"6e, 5e, 4e, 3e","subjects":"Français, Mathématiques"}},"technical":{"college":{"classes":"6e, 5e, 4e, 3e","streams":"Électricité, Mécanique","workshops":"Atelier électrique","practicals":"Stages en entreprise"}}}'::jsonb
 );
 
-DO $
+DO $$
 DECLARE
   request_id uuid;
   request_row record;
@@ -572,7 +572,7 @@ SELECT public.edukongo_request_school(
   ARRAY[]::text[],ARRAY['lycee']::text[],
   '{"technical":{"lycee":{"classes":"Seconde, Première, Terminale","streams":"Électrotechnique, Maintenance","workshops":"Laboratoire technique","practicals":"Stages"}}}'::jsonb
 );
-DO $
+DO $$
 DECLARE r record;
 BEGIN
   SELECT * INTO r FROM public.edukongo_school_requests
@@ -589,7 +589,7 @@ $;
 
 -- Reject missing tracks, primary technical cycles, duplicates and incomplete
 -- curriculum data at the server boundary.
-DO $
+DO $$
 DECLARE rejected boolean;
 BEGIN
   rejected:=false;
@@ -638,7 +638,7 @@ BEGIN
 END
 $;
 
-DO $
+DO $$
 BEGIN
   IF has_function_privilege('anon','public.edukongo_request_school(text,text,text,text[],text[],jsonb)','EXECUTE') THEN
     RAISE EXCEPTION 'Anonymous role must not execute the new registration RPC';
