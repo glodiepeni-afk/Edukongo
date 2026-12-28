@@ -2496,7 +2496,13 @@ const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SV
 // Référentiels nationaux documentés. Les listes sont volontairement limitées
 // aux disciplines et classes couvertes par les sources citées dans le dossier.
 const OFFICIAL_CURRICULA={
-  GA:{name:"République gabonaise",version:"2026-12-28.2",source:"https://journal-officiel.ga/6392-450-pr-menestfprscjs-/",sourceLabel:"Journal officiel du Gabon — textes de définition des baccalauréats technologiques et professionnels ; prospectus CGBT session 2018 pour les options listées",scope:"Catalogue de filières et options identifiées dans les textes et documents gabonais. Les matières détaillées par classe et par option ne sont pas préchargées : les référentiels sont à vérifier dans les annexes pédagogiques actualisées. Le prospectus CGBT consulté concerne la session 2018 et sert uniquement à identifier des options, pas à certifier leur actualité.",cycles:{lycee:{stage:"Voies technologique et professionnelle — options de référence",series:[
+  GA:{name:"République gabonaise",version:"2026-12-28.2",source:"https://journal-officiel.ga/6392-450-pr-menestfprscjs-/",sourceLabel:"Journal officiel du Gabon — textes de définition des baccalauréats technologiques et professionnels ; prospectus CGBT session 2018 pour les options listées",scope:"Catalogue de filières et options identifiées dans les textes et documents gabonais. Les matières détaillées par classe et par option ne sont pas préchargées : les référentiels sont à vérifier dans les annexes pédagogiques actualisées. Le prospectus CGBT consulté concerne la session 2018 et sert uniquement à identifier des options, pas à certifier leur actualité.",tracks:{general:{lycee:{stage:"Second cycle général — séries et options de référence",series:[
+    {code:"L",name:"Littéraire et artistique",subjects:["Français","Philosophie","Histoire","Géographie","Anglais","Langue vivante II (selon option)","Mathématiques","Éducation physique et sportive"]},
+    {code:"ES",name:"Économique et sociale",subjects:["Français","Philosophie","Mathématiques","Sciences économiques et sociales","Histoire","Géographie","Anglais","Éducation physique et sportive"]},
+    {code:"S-SVT",name:"Scientifique — Mathématiques et Sciences de la Vie et de la Terre",subjects:["Français","Philosophie","Mathématiques","Sciences de la vie et de la Terre (SVT)","Physique-Chimie","Histoire","Géographie","Anglais","Éducation physique et sportive"]},
+    {code:"S-NSI",name:"Scientifique — Informatique et Sciences du numérique",subjects:["Français","Philosophie","Mathématiques","Informatique et Sciences du numérique","Physique-Chimie","Histoire","Géographie","Anglais","Éducation physique et sportive"]},
+    {code:"S-MP",name:"Scientifique — Mathématiques et Physique-Chimie",subjects:["Français","Philosophie","Mathématiques","Physique-Chimie","Sciences de la vie et de la Terre (SVT) selon programme","Histoire","Géographie","Anglais","Éducation physique et sportive"]}
+  ]}}},cycles:{lycee:{stage:"Voies technologique et professionnelle — options de référence",series:[
     {code:"SI",name:"Sciences de l’ingénieur",subjects:[]},
     {code:"F1",name:"Productique mécanique",subjects:[]},
     {code:"F1D",name:"Bois et matériaux associés",subjects:[]},
@@ -4172,9 +4178,32 @@ function schoolEnrollment(container){
       fields.append(textAreaField("Classes ou niveaux ouverts",config.classes,v=>config.classes=v,"Ex. : 6e, 5e, 4e, 3e"));
       if(page.track==="general"){
         const curriculum=curriculumFor(educationCountry,"general",page.cycle);
-        fields.append(textAreaField("Matières enseignées",config.subjects,v=>config.subjects=v,"Séparez les matières par des virgules"));
-        if(curriculum)fields.append($("p",{className:"form-hint",textContent:"Référentiel : "+OFFICIAL_CURRICULA[educationCountry].sourceLabel+". "+OFFICIAL_CURRICULA[educationCountry].scope}));
-        else fields.append($("p",{className:"form-hint",textContent:"Aucune liste officielle suffisamment précise n’est intégrée pour ce cycle dans le référentiel sélectionné. Saisissez les matières selon le programme et les textes de votre pays."}));
+        const generalOptions=OFFICIAL_CURRICULA[educationCountry]?.tracks?.general?.[page.cycle]?.series;
+        if(generalOptions?.length){
+          config.general_series=Array.isArray(config.general_series)?config.general_series:[];
+          config.general_subjects_by_series=config.general_subjects_by_series||{};
+          fields.append($("p",{className:"form-hint",textContent:"Référentiel : Journal officiel du Gabon. Décret n°450/PR/MENESTFPRSCJS du 18 avril 2013 : séries L, ES et S ; l’article 4 précise trois options scientifiques. Sélectionnez les parcours réellement ouverts. Les matières sont proposées comme base de configuration et doivent être vérifiées avec les programmes et décisions ministériels applicables à la session."}));
+          const seriesBox=$("fieldset",{className:"technical-series-catalog"},$("legend",{textContent:"Séries de l’enseignement général — Gabon"}));
+          for(const item of generalOptions){
+            const check=$("input",{type:"checkbox",checked:config.general_series.includes(item.code)});
+            check.addEventListener("change",()=>{
+              config.general_series=check.checked?[...new Set([...config.general_series,item.code])]:config.general_series.filter(x=>x!==item.code);
+              if(check.checked&&!config.general_subjects_by_series[item.code])config.general_subjects_by_series[item.code]=item.subjects.join(", ");
+              renderWizard();
+            });
+            seriesBox.append($("label",{className:"technical-series-option"},check,$("span",{textContent:item.code+" — "+item.name})));
+          }
+          fields.append(seriesBox);
+          for(const code of config.general_series){
+            const item=generalOptions.find(x=>x.code===code);
+            if(item)fields.append(textAreaField("Matières de la série "+item.code+" — "+item.name,config.general_subjects_by_series[code]??item.subjects.join(", "),v=>config.general_subjects_by_series[code]=v,"Matières séparées par des virgules ; vérifiez le programme officiel de la classe"));
+          }
+          fields.append(textAreaField("Autres matières communes ou options",config.subjects,v=>config.subjects=v,"Ajoutez les matières réellement enseignées dans votre établissement"));
+        }else{
+          fields.append(textAreaField("Matières enseignées",config.subjects,v=>config.subjects=v,"Séparez les matières par des virgules"));
+          if(curriculum)fields.append($("p",{className:"form-hint",textContent:"Référentiel : "+OFFICIAL_CURRICULA[educationCountry].sourceLabel+". "+OFFICIAL_CURRICULA[educationCountry].scope}));
+          else fields.append($("p",{className:"form-hint",textContent:"Aucune liste officielle suffisamment précise n’est intégrée pour ce cycle. Saisissez les matières selon les programmes et textes de votre pays."}));
+        }
       }else{
         const technical=technicalCurriculumFor(educationCountry,page.cycle);
         fields.append(textAreaField("Filières, séries ou spécialités de l’établissement",config.streams,v=>config.streams=v,"Vous pouvez ajouter les options propres à votre établissement"));
@@ -4229,7 +4258,7 @@ function schoolEnrollment(container){
           if(schoolName.trim().length<3){status.textContent="Le nom officiel doit contenir au moins 3 caractères.";step=0;renderWizard();return}
           const missingIndex=pages.findIndex(p=>{
             const c=academicSetup[p.track]?.[p.cycle]||{};
-            return !String(c.classes||"").trim()||(p.track==="general"?!String(c.subjects||"").trim():(!String(c.streams||"").trim()&&!(Array.isArray(c.technical_series)&&c.technical_series.length)));
+            return !String(c.classes||"").trim()||(p.track==="general"?(!String(c.subjects||"").trim()&&!(Array.isArray(c.general_series)&&c.general_series.length)):(!String(c.streams||"").trim()&&!(Array.isArray(c.technical_series)&&c.technical_series.length)));
           });
           if(missingIndex>=0){step=3+missingIndex;renderWizard();status.textContent="Pour chaque cycle, renseignez les classes et les matières ou filières principales avant l’envoi.";return}
           busy=true;status.textContent="Transmission sécurisée de la demande…";

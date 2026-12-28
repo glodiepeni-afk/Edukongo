@@ -61,3 +61,15 @@ test("le Gabon est proposé avec ses voies technologique et professionnelle sans
   assert.match(app, /Le prospectus CGBT consulté concerne la session 2018/);
   assert.match(app, /subjects:\[\]/);
 });
+
+test("le catalogue général gabonais respecte les séries et options scientifiques du décret officiel", () => {
+  assert.match(app, /Décret n°450\/PR\/MENESTFPRSCJS du 18 avril 2013/);
+  for (const code of ["L","ES","S-SVT","S-NSI","S-MP"]) {
+    assert.match(app, new RegExp('code:"' + code + '"'));
+  }
+  assert.match(app, /Séries de l’enseignement général — Gabon/);
+  assert.match(app, /general_subjects_by_series/);
+  assert.match(app, /Les matières sont proposées comme base de configuration/);
+  assert.match(app, /config\.general_series=check\.checked/);
+  assert.match(app, /Array\.isArray\(c\.general_series\)/);
+});
