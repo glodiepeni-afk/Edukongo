@@ -562,7 +562,7 @@ BEGIN
     RAISE EXCEPTION 'Approved mixed school requester was not made its initial administrator';
   END IF;
 END
-$;
+$$;
 
 -- A technical lycée alone is a valid establishment, with the old UI type
 -- derived from the explicitly selected single cycle.
@@ -585,7 +585,7 @@ BEGIN
     RAISE EXCEPTION 'Technical lycée-only request is not supported';
   END IF;
 END
-$;
+$$;
 
 -- Reject missing tracks, primary technical cycles, duplicates and incomplete
 -- curriculum data at the server boundary.
@@ -636,7 +636,7 @@ BEGIN
   END;
   IF NOT rejected THEN RAISE EXCEPTION 'Missing core subjects unexpectedly succeeded'; END IF;
 END
-$;
+$$;
 
 DO $$
 BEGIN
@@ -650,6 +650,6 @@ BEGIN
     RAISE EXCEPTION 'New sector/cycle registration RPC signature is missing';
   END IF;
 END
-$;
+$$;
 
 SELECT 'School structure, teacher scope and leadership role checks passed' AS result;
