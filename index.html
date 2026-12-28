@@ -1876,6 +1876,59 @@ function incidents(){
   };
   show(root);draw();
 }
+function academicYearForDate(value){
+  const date=String(value||"").slice(0,10),parts=date.split("-").map(Number);
+  if(parts.length!==3||!parts.every(Number.isFinite)||!parts[0]||parts[1]<1||parts[1]>12)return "Année non déterminée";
+  const start=academicConfig().schoolYearStartMonth,year=parts[0]-(parts[1]<start?1:0);
+  return year+" – "+(year+1);
+}
+function studentAcademicJourney(st){
+  const grades=db.grades.filter(g=>g.sid===st.id),years=new Map();
+  for(const g of grades){
+    const year=String(g.academicYear||"Année non renseignée");
+    if(!years.has(year))years.set(year,[]);
+    years.get(year).push(g);
+  }
+  const attendanceByYear=new Map();
+  for(const [date,day] of Object.entries(db.attendance||{})){
+    if(!Object.prototype.hasOwnProperty.call(day||{},st.id))continue;
+    const year=academicYearForDate(date),row=attendanceByYear.get(year)||{present:0,absent:0};
+    if(day[st.id]===true)row.present++;else if(day[st.id]===false)row.absent++;
+    attendanceByYear.set(year,row);
+  }
+  const history=Array.isArray(st.classHistory)?st.classHistory:[];
+  const section=$("section",{className:"student-academic-journey"});
+  section.append($("h3",{textContent:"Parcours scolaire et historique des performances"}));
+  section.append($("p",{className:"form-hint",textContent:"Historique conservé par année scolaire : classes fréquentées, résultats par période, notes par matière et assiduité. Les anciennes données sans année enregistrée restent signalées comme telles."}));
+  section.append($("div",{className:"student-profile-grid"},
+    $("div",{},$("span",{textContent:"Date d’entrée dans l’établissement"}),$("strong",{textContent:st.enrollmentDate||"Non renseignée"})),
+    $("div",{},$("span",{textContent:"Années avec notes enregistrées"}),$("strong",{textContent:String(years.size)})),
+    $("div",{},$("span",{textContent:"Changements de classe consignés"}),$("strong",{textContent:String(history.length)}))));
+  section.append($("h4",{textContent:"Historique des classes"}));
+  if(history.length){
+    section.append(table(["Date","Année scolaire","Classe précédente","Classe / niveau","Décision ou motif"],history.slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))).map(h=>[h.date||"—",h.academicYear||"—",h.previousClass||"—",h.className||"—",h.decision||h.reason||"—"])));
+  }else section.append($("p",{className:"document-empty",textContent:"Aucun changement de classe archivé. La classe actuelle est "+(st.cls||"non renseignée")+"."}));
+  section.append($("h4",{textContent:"Résultats et progression par année scolaire"}));
+  if(!years.size)section.append($("p",{className:"document-empty",textContent:"Aucune note enregistrée dans le dossier pour le moment."}));
+  for(const [year,items] of [...years.entries()].sort((a,b)=>b[0].localeCompare(a[0],"fr",{numeric:true}))){
+    const periods=[...new Set(items.map(g=>String(g.term||"Période non renseignée")))].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+    const periodRows=periods.map(period=>{
+      const selected=items.filter(g=>String(g.term||"Période non renseignée")===period).map(g=>({value:subjectResult(g),coef:Number(g.coef)||1})).filter(x=>x.value!==null);
+      const total=selected.reduce((n,x)=>n+x.coef,0),avg=total?selected.reduce((n,x)=>n+x.value*x.coef,0)/total:null;
+      return [period,String(selected.length),avg===null?"Résultats incomplets":avg.toFixed(2)+" / 20"];
+    });
+    const attendance=attendanceByYear.get(year)||{present:0,absent:0};
+    section.append($("article",{className:"student-history-year"},
+      $("h5",{textContent:"Année scolaire "+year}),
+      table(["Période","Matières notées","Moyenne générale calculable"],periodRows),
+      $("p",{textContent:"Présences enregistrées : "+attendance.present+" · Absences enregistrées : "+attendance.absent}),
+      table(["Période","Matière","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20"],items.slice().sort((a,b)=>String(a.term).localeCompare(String(b.term),"fr",{numeric:true})||String(a.subject).localeCompare(String(b.subject),"fr")).map(g=>[g.term||"—",g.subject||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":String(v)):["—","—","—"]),g.composition===""||g.composition==null?"—":String(g.composition),subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2)]))));
+  }
+  if(attendanceByYear.size&&!years.size){
+    section.append($("h4",{textContent:"Assiduité par année scolaire"}),table(["Année scolaire","Présences","Absences"],[...attendanceByYear.entries()].map(([year,a])=>[year,String(a.present),String(a.absent)])));
+  }
+  return section;
+}
 function openStudentDossier(id,back="Incidents"){
   const st=byId(id);if(!st)return;
   const records=db.incidents.filter(x=>x.sid===id).sort((a,b)=>b.date.localeCompare(a.date)),
@@ -1891,7 +1944,7 @@ function openStudentDossier(id,back="Incidents"){
         $("div",{},$("span",{textContent:"Parent ou tuteur"}),$("strong",{textContent:st.guardian||"Non renseigné"})),
         $("div",{},$("span",{textContent:"Téléphone du parent"}),$("strong",{textContent:st.guardianPhone||"Non renseigné"})),
         $("div",{},$("span",{textContent:"Adresse"}),$("strong",{textContent:st.address||"Non renseignée"})))),
-    $("h3",{textContent:"Bilan pédagogique"}),
+    studentAcademicJourney(st),$("h3",{textContent:"Bilan pédagogique"}),
     $("p",{className:"student-potential "+(st.potential==="Très prometteur"?"positive":st.potential==="À accompagner"?"support":"neutral"),textContent:"Appréciation : "+(st.potential||"À suivre")}),
     $("p",{className:"student-remark",textContent:st.remark||"Aucune remarque pédagogique enregistrée."})];
   if(allowed(role).includes("Élèves")){
@@ -1903,7 +1956,7 @@ function openStudentDossier(id,back="Incidents"){
     parts.push($("details",{},$("summary",{textContent:"Modifier les informations personnelles"}),
       form(async()=>{
         if(!editName.value.trim()||!editClass.value)return notify("Le nom et la classe sont obligatoires.","error");
-        st.name=editName.value.trim();st.cls=editClass.value;st.birthDate=editBirth.value;
+        st.name=editName.value.trim();if(st.cls!==editClass.value){st.classHistory=Array.isArray(st.classHistory)?st.classHistory:[];st.classHistory.push({date:today(),academicYear:academicYear(),previousClass:st.cls,className:editClass.value,decision:"Changement manuel de classe"});}st.cls=editClass.value;st.birthDate=editBirth.value;
         st.guardian=editGuardian.value.trim();st.guardianPhone=editPhone.value.trim();st.address=editAddress.value.trim();
         await save(false);notify("Dossier de l’élève mis à jour.");openStudentDossier(id,back);
       },"Enregistrer les informations",field("Nom complet",editName),field("Classe",editClass),
@@ -2031,7 +2084,7 @@ function students(){
     if(!name.value.trim()||!cls.value.trim())return;
     const id=uid(),sequence=String(db.students.length+1).padStart(4,"0"),
       className=[cls.value.trim(),group.value.trim()].filter(Boolean).join(" ");
-    db.students.push({id,name:name.value.trim(),cls:className,matricule:"EK-"+new Date().getFullYear()+"-"+sequence+"-"+id.slice(-4).toUpperCase(),
+    db.students.push({id,name:name.value.trim(),cls:className,enrollmentDate:today(),classHistory:[{date:today(),academicYear:academicYear(),className,decision:"Inscription"}],matricule:"EK-"+new Date().getFullYear()+"-"+sequence+"-"+id.slice(-4).toUpperCase(),
       birthDate:birthDate.value||"",guardian:guardian.value.trim(),guardianPhone:guardianPhone.value.trim(),
       address:address.value.trim(),potential:"À suivre",remark:""});
     await save(false);notify("Élève inscrit et dossier créé.");students();
@@ -2076,7 +2129,7 @@ function grades(){
      for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
        const old=db.grades.find(g=>g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase());
        db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
-       db.grades.push({sid,term:term.value,subject:sub,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
+       db.grades.push({sid,term:term.value,subject:sub,academicYear:academicYear(),devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
      }
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
    },"Enregistrer les notes",field("Classe",cls),field("Période d’évaluation",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
