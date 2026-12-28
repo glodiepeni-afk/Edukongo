@@ -68,13 +68,13 @@ test("la proposition SQL applique les nouveaux montants et conserve les ancienne
 
 test("la connexion propriétaire ne révèle aucun indice et impose le second facteur", () => {
   const start = app.indexOf("function platformAdmin(container)");
-  const end = app.indexOf("\\nfunction ", start + 10);
+  const end = app.indexOf("\nfunction ", start + 10);
   assert.ok(start >= 0 && end > start);
   const admin = app.slice(start, end);
   assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
-  assert.doesNotMatch(admin, /glodiepeni@gmail\\.com/i);
-  assert.doesNotMatch(admin, /ownerEmail\\b/);
-  assert.doesNotMatch(admin, /toLowerCase\\(\\)!==/);
+  assert.doesNotMatch(admin, /glodiepeni@gmail\.com/i);
+  assert.doesNotMatch(admin, /ownerEmail\b/);
+  assert.doesNotMatch(admin, /toLowerCase\(\)!==/);
   assert.match(admin, /placeholder:"Adresse de connexion"/);
   assert.match(admin, /showOwnerMfa/);
   assert.match(admin, /factor_type:"totp"/);
