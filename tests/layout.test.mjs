@@ -39,3 +39,30 @@ test("les classes africaines peuvent inclure groupes, séries et options",()=>{
   assert.ok(html.includes('LEVELS.indexOf(baseClassLevel(a))'));
   assert.ok(html.includes(String.raw`split(/\s+/)[0]`));
 });
+test("le guide utilisateur est accessible depuis l'accueil et les modules",()=>{
+  assert.match(html,/<a class="help-link" href="\/guide-utilisation\.html"/);
+  assert.match(html,/<div class="workspace-actions">[\s\S]*?guide-utilisation\.html/);
+  const guide=readFileSync(new URL("../guide-utilisation.html",import.meta.url),"utf8");
+  assert.match(guide,/<title>Guide d'utilisation · EduKongo<\/title>/);
+  for(const section of ["demarrer","ecole","direction","personnel","enseignant","scolarite","parents","paiements","sauvegarde","mobile","securite","aide"]) assert.match(guide,new RegExp('id="'+section+'"'));
+  assert.match(guide,/Android/);assert.match(guide,/iPhone/);
+});
+test("les correctifs mobiles préservent les zones tactiles et les tableaux défilants",()=>{
+  const css=html.slice(html.indexOf('<style id="edukongo-guide-responsive-mobile-2026">'));
+  assert.match(css,/@media\(max-width:760px\)/);
+  assert.match(css,/env\(safe-area-inset-bottom\)/);
+  assert.match(css,/-webkit-overflow-scrolling:touch/);
+  assert.match(css,/#win \.wrap table\{min-width:600px\}/);
+  assert.match(css,/font-size:16px!important/);
+  assert.match(css,/prefers-reduced-motion:reduce/);
+});
+test("la compilation publie aussi le manuel utilisateur autonome",()=>{
+  const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+  assert.match(build,/cp\(join\(root, "guide-utilisation\.html"\), join\(root, "dist", "guide-utilisation\.html"\)\)/);
+});
+test("le manuel est préchargé et reste consultable hors ligne après sa première visite",()=>{
+  const sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+  assert.match(sw,/edukongo-pwa-v31/);
+  assert.match(sw,/APP_SHELL = \[[^\]]*"\/guide-utilisation\.html"/);
+  assert.match(sw,/caches\.match\(request\)\) \|\| \(await caches\.match\("\/"\)\)/);
+});
