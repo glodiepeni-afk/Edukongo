@@ -121,12 +121,27 @@ Sources :
 
 ### Gabon
 
-Le ministère et l’Institut pédagogique national ont produit des curricula de primaire portant notamment sur le français, les mathématiques et l’Étude du Milieu / Éducation artistique et sportive (EDM/EAS). Les documents retrouvés pour la 1re année portent des mentions IPN et des éditions 2025. Ils sont actuellement consultables sur un hébergement tiers et non dans une bibliothèque officielle ministérielle directement vérifiable. Ils sont donc enregistrés comme **références documentaires à contrôler**, pas comme un catalogue officiel complet importé automatiquement dans EduKongo. Il faut encore vérifier les programmes des 2e à 6e années et les documents de validation ministérielle avant de préremplir les classes.
+La collection pédagogique « Super Efficace » publie des curricula portant la mention de l’Institut pédagogique national (IPN) et du ministère gabonais. Elle permet désormais de documenter plusieurs années, mais l’hébergement est assuré par un site tiers éditorial et non par le domaine officiel du ministère. Les documents sont donc des **copies pédagogiques portant les mentions IPN**, à vérifier avec les consignes et textes ministériels en vigueur avant d’en faire une grille nationale obligatoire.
 
-Sources de travail (copies de documents portant les mentions du ministère/IPN) :
-- Curriculum Français, 1re année primaire, IPN, septembre 2025 : https://www.super-efficace.com/fichiers/Curriculum-FRANCAIS-1re-annee.pdf
-- Curriculum Mathématiques, 1re année primaire, IPN, décembre 2025 : https://www.super-efficace.com/fichiers/Curriculum-MATHEMATIQUES-1re-anne.pdf
-- Curriculum Étude du Milieu (EDM) / Éducation artistique et sportive (EAS), 1re année primaire, IPN, décembre 2025 : https://www.super-efficace.com/fichiers/Curriculum-EDM-1re-annee.pdf
+| Année | Matières / documents annoncés |
+|---|---|
+| 1re année | Français, mathématiques, étude du milieu, anglais |
+| 2e année | Français, mathématiques, étude du milieu |
+| 3e année | Français, mathématiques, étude du milieu ; guides de sciences et d’histoire-géographie/citoyenneté |
+| 4e année | Français, mathématiques, étude du milieu ; guides d’histoire-géographie/citoyenneté et de biologie/sciences physiques/technologie/TIC |
+| 5e année | Même organisation générale annoncée ; la page affiche encore la mention « sortie à la rentrée » malgré les liens de téléchargement |
+| 6e année | Aucun document primaire de 6e année suffisamment vérifié dans cette collecte |
+
+Les contenus ne sont pas préremplis automatiquement par année dans EduKongo : les pages de collection décrivent les ressources disponibles, mais il faut encore contrôler chaque curriculum complet, ses dates d’édition, la progression par classe et la validation officielle avant de transformer les titres de guides en matières obligatoires. Le cycle de six années et la correspondance exacte entre les appellations de ces documents et les classes gabonaises doivent aussi être confirmés avec le ministère.
+
+Sources documentaires :
+- Collection 1re année (français, mathématiques, étude du milieu, anglais) : https://super-efficace.com/premiere-annee.html
+- Collection 2e année (français, mathématiques, étude du milieu) : https://super-efficace.com/deuxieme-annee.html
+- Collection 3e année (français, mathématiques, étude du milieu ; guides histoire-géographie/citoyenneté et sciences) : https://super-efficace.com/troisieme-annee.html
+- Collection 4e année : https://super-efficace.com/quatrieme-annee.html
+- Collection 5e année (page portant la mention « sortie à la rentrée ») : https://super-efficace.com/cinquieme-annee.html
+- Exemple de document portant la mention IPN, curriculum de français 2e année, septembre 2022 : https://super-efficace.com/fichiers/Curriculum-FRANCAIS-2e-annee.pdf
+
 
 ### République démocratique du Congo (RDC)
 
