@@ -96,6 +96,10 @@ INSERT INTO public.edukongo_schools(id,name,data,version) VALUES
      jsonb_build_object('sid','s2','term','1','subject','Mathématiques','composition',18)
    ),
    'subjects',jsonb_build_object('CP1',jsonb_build_array('Français','Mathématiques')),
+   'events',jsonb_build_array(
+     jsonb_build_object('id','e1','cls','CP1','subject','Français','title','Événement classe CP1'),
+     jsonb_build_object('id','e2','cls','CP2','subject','Mathématiques','title','Événement classe CP2')
+   ),
    'schoolProfile',jsonb_build_object('managerTitle','Proviseur'),
    'payments',jsonb_build_array()
  ),1);
@@ -219,6 +223,10 @@ BEGIN
     RAISE EXCEPTION 'Teacher must not see a different-class student inside a subject-attendance key';
   END IF;
   IF (SELECT count(*) FROM jsonb_object_keys(snapshot#>'{data,attendance,2026-12-27}'))<>1 THEN RAISE EXCEPTION 'Teacher must see attendance only for assigned class students'; END IF;
+  IF jsonb_array_length(snapshot#>'{data,events}')<>1
+     OR snapshot#>>'{data,events,0,id}'<>'e1' THEN
+    RAISE EXCEPTION 'Teacher must see only events in assigned class and subject';
+  END IF;
 
   SELECT version INTO current_version FROM public.edukongo_schools WHERE id='00000000-0000-0000-0000-000000000001';
   BEGIN
@@ -260,6 +268,24 @@ BEGIN
     '00000000-0000-0000-0000-000000000001',current_version,
     '{"subjectAttendance":{"2026-12-27|CP1|Français":{"s1":false}}}'::jsonb
   );
+  SELECT version INTO current_version FROM public.edukongo_schools
+  WHERE id='00000000-0000-0000-0000-000000000001';
+  result := public.edukongo_staff_write(
+    '00000000-0000-0000-0000-000000000001',current_version,
+    '{"events":[{"id":"e3","cls":"CP1","subject":"Français","title":"Nouvel événement"}]}'::jsonb
+  );
+  IF jsonb_array_length(result#>'{data,events}')<>2 THEN
+    RAISE EXCEPTION 'Teacher event creation should retain existing assigned events';
+  END IF;
+  IF (SELECT jsonb_array_length(data->'events') FROM public.edukongo_schools
+      WHERE id='00000000-0000-0000-0000-000000000001')<>3 THEN
+    RAISE EXCEPTION 'Teacher event sync must preserve existing events from all classes';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.edukongo_schools s,
+      jsonb_array_elements(s.data->'events') ev
+    WHERE s.id='00000000-0000-0000-0000-000000000001' AND ev->>'id'='e2'
+  ) THEN RAISE EXCEPTION 'Teacher event sync erased another class event'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.edukongo_schools s,
       jsonb_array_elements(s.data->'grades') g
