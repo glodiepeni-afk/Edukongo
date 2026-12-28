@@ -2896,8 +2896,8 @@ const staffWritable={
   Caissier:["payments"]
 };
 const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Adresse Supabase non valide.");return h};
-const cloudRequest=async(host,key,token,path,body)=>{
-  const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+const cloudRequest=async(host,key,token,path,body,method=body===undefined?"GET":"POST")=>{
+  const res=await fetch(host+path,{method,headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   const result=await res.json().catch(()=>null);
   if(!res.ok){const message=result?.message??result?.error_description??result?.error??"Accès refusé par le serveur ("+res.status+"). Vérifiez le compte et les droits.";const diagnostic=[result?.diagnostic,result?.detail].filter(Boolean).join(" — ");throw Error(diagnostic?message+" ("+diagnostic+")":message);}
   return result;
@@ -4340,7 +4340,7 @@ function platformAdmin(container){
     else renderOverview();
   }
   search.addEventListener("input",()=>{query=search.value;if(activeTab==="schools")renderSchools()});
-  const authApi=(accessToken,path,body)=>cloudRequest(cfg.url,cfg.key,accessToken,"/auth/v1"+path,body);
+  const authApi=(accessToken,path,body,method)=>cloudRequest(cfg.url,cfg.key,accessToken,"/auth/v1"+path,body,method);
   const showOwnerDashboard=async()=>{
     const allowedOwner=await rpc("edukongo_platform_owner_check");
     if(allowedOwner!==true)throw Error("Accès propriétaire refusé. Vérifiez les droits du compte.");
@@ -4394,6 +4394,26 @@ function platformAdmin(container){
       }catch(e){status.textContent=e.message||"Code invalide. Réessayez."}
       finally{busy=false}
     },"Vérifier et continuer",field("Code de l’application d’authentification",code));
+    if(setupData){
+      verifyForm.append(btn("Annuler la configuration",async()=>{
+        if(busy)return;
+        busy=true;status.textContent="Annulation de la configuration…";
+        try{
+          await authApi(token,"/factors/"+encodeURIComponent(factorId),undefined,"DELETE");
+          const activeToken=token;token="";ownerEmailForRedaction="";
+          try{if(activeToken)await authApi(activeToken,"/logout",{});}catch{}
+          loginCard.replaceChildren(
+            $("div",{className:"admin-login-icon",textContent:"⌘"}),
+            $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · SÉCURISÉ"}),
+            $("h2",{textContent:"Administration centrale EduKongo"}),
+            form(startOwnerLogin,"Continuer",field("Identifiant de connexion",email),field("Mot de passe",visibleSecret(pass))),
+            status
+          );
+          status.textContent="Configuration annulée. Vous pouvez recommencer la connexion.";
+        }catch(e){status.textContent="Impossible d’annuler la configuration pour le moment. Votre session reste limitée à cette étape."}
+        finally{busy=false}
+      }));
+    }
     loginCard.replaceChildren($("div",{className:"admin-login-icon",textContent:"⌘"}),
       $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · DOUBLE AUTHENTIFICATION"}),
       intro,verifyForm,status);
@@ -4419,7 +4439,7 @@ function platformAdmin(container){
         await showOwnerMfa(enrollment.id,enrollment);
       }
       status.textContent="Configurez ou validez votre second facteur pour ouvrir l’administration.";
-    }catch(e){token="";ownerEmailForRedaction="";email.value="";status.textContent=e.message||"Connexion impossible.";pass.value=""}
+    }catch(e){const failedToken=token;token="";ownerEmailForRedaction="";email.value="";status.textContent=e.message||"Connexion impossible.";pass.value="";try{if(failedToken)await authApi(failedToken,"/logout",{});}catch{}}
     finally{busy=false}
   };
   loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
