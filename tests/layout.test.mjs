@@ -39,3 +39,21 @@ test("les classes africaines peuvent inclure groupes, séries et options",()=>{
   assert.ok(html.includes('LEVELS.indexOf(baseClassLevel(a))'));
   assert.ok(html.includes(String.raw`split(/\s+/)[0]`));
 });
+
+test("la navigation mobile est compacte, fermée par défaut et se referme après ouverture d’un module",()=>{
+  const mobile=html.slice(html.indexOf('<style id="edukongo-mobile-workspace-navigation-2026-12-28">'));
+  assert.match(mobile,/@media \(max-width:850px\)/);
+  assert.match(mobile,/#nav:not\(\[hidden\]\)/);
+  assert.match(mobile,/max-height:calc\(100dvh/);
+  assert.match(mobile,/min-height:48px/);
+  assert.match(mobile,/grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(html,/renderSidebar\(role\);\s*if\(window\.matchMedia\?\.\("\(max-width:850px\)"\)\.matches\)\{nav\.hidden=true/);
+  assert.match(html,/function renderWorkspace\(name\)[\s\S]*?nav\.hidden=true/);
+});
+test("les formulaires et tableaux restent utilisables sur petit écran sans agrandir la page",()=>{
+  const mobile=html.slice(html.indexOf('<style id="edukongo-mobile-workspace-navigation-2026-12-28">'));
+  assert.match(mobile,/input,select,textarea\{width:100%;min-width:0;min-height:48px;font-size:16px\}/);
+  assert.match(mobile,/\.wrap\{max-width:100%;overflow-x:auto/);
+  assert.match(mobile,/table\{min-width:560px\}/);
+  assert.match(mobile,/@media\(prefers-reduced-motion:reduce\)/);
+});
