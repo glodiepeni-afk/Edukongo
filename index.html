@@ -2497,11 +2497,11 @@ const COLLEGE=["Français","Mathématiques","Anglais","Histoire-Géographie","SV
 // aux disciplines et classes couvertes par les sources citées dans le dossier.
 const OFFICIAL_CURRICULA={
   GA:{name:"République gabonaise",version:"2026-12-28.2",source:"https://journal-officiel.ga/6392-450-pr-menestfprscjs-/",sourceLabel:"Journal officiel du Gabon — textes de définition des baccalauréats technologiques et professionnels ; prospectus CGBT session 2018 pour les options listées",scope:"Catalogue de filières et options identifiées dans les textes et documents gabonais. Les matières détaillées par classe et par option ne sont pas préchargées : les référentiels sont à vérifier dans les annexes pédagogiques actualisées. Le prospectus CGBT consulté concerne la session 2018 et sert uniquement à identifier des options, pas à certifier leur actualité.",tracks:{general:{lycee:{stage:"Second cycle général — séries et options de référence",series:[
-    {code:"A1",name:"Littéraire — langues vivantes",subjects:["Français","Philosophie","Histoire","Géographie","Anglais","Langue vivante II (selon établissement)","Mathématiques","Éducation physique et sportive"]},
-    {code:"A2",name:"Littéraire — langues et options",subjects:["Français","Philosophie","Histoire","Géographie","Anglais","Langue vivante II","Langue vivante III (selon établissement)","Mathématiques","Éducation physique et sportive"]},
-    {code:"B",name:"Économique et sociale",subjects:["Français","Philosophie","Mathématiques","Sciences économiques et sociales","Histoire","Géographie","Anglais","Éducation physique et sportive"]},
-    {code:"C",name:"Scientifique — mathématiques et physique-chimie",subjects:["Français","Philosophie","Mathématiques","Physique-Chimie","Histoire","Géographie","Anglais","Sciences de la vie et de la Terre (SVT)","Éducation physique et sportive"]},
-    {code:"D",name:"Scientifique — mathématiques et SVT",subjects:["Français","Philosophie","Mathématiques","Sciences de la vie et de la Terre (SVT)","Physique-Chimie","Histoire","Géographie","Anglais","Éducation physique et sportive"]}
+    {code:"L",name:"Littéraire et artistique",subjects:["Français","Philosophie","Histoire","Géographie","Anglais","Langue vivante II (selon option)","Mathématiques","Éducation physique et sportive"]},
+    {code:"ES",name:"Économique et sociale",subjects:["Français","Philosophie","Mathématiques","Sciences économiques et sociales","Histoire","Géographie","Anglais","Éducation physique et sportive"]},
+    {code:"S-SVT",name:"Scientifique — Mathématiques et Sciences de la Vie et de la Terre",subjects:["Français","Philosophie","Mathématiques","Sciences de la vie et de la Terre (SVT)","Physique-Chimie","Histoire","Géographie","Anglais","Éducation physique et sportive"]},
+    {code:"S-NSI",name:"Scientifique — Informatique et Sciences du numérique",subjects:["Français","Philosophie","Mathématiques","Informatique et Sciences du numérique","Physique-Chimie","Histoire","Géographie","Anglais","Éducation physique et sportive"]},
+    {code:"S-MP",name:"Scientifique — Mathématiques et Physique-Chimie",subjects:["Français","Philosophie","Mathématiques","Physique-Chimie","Sciences de la vie et de la Terre (SVT) selon programme","Histoire","Géographie","Anglais","Éducation physique et sportive"]}
   ]}}},cycles:{lycee:{stage:"Voies technologique et professionnelle — options de référence",series:[
     {code:"SI",name:"Sciences de l’ingénieur",subjects:[]},
     {code:"F1",name:"Productique mécanique",subjects:[]},
@@ -4182,7 +4182,7 @@ function schoolEnrollment(container){
         if(generalOptions?.length){
           config.general_series=Array.isArray(config.general_series)?config.general_series:[];
           config.general_subjects_by_series=config.general_subjects_by_series||{};
-          fields.append($("p",{className:"form-hint",textContent:"Référentiel : Journal officiel du Gabon (décret n°450/PR/MENESTFPRSCJS du 						    ). Les séries de baccalauréat général observées dans les sessions récentes sont A1, A2, B, C et D. Sélectionnez uniquement les séries réellement ouvertes. Les matières sont proposées comme base de configuration et doivent être validées avec les programmes et horaires officiels en vigueur."}));
+          fields.append($("p",{className:"form-hint",textContent:"Référentiel : Journal officiel du Gabon (décret n°450/PR/MENESTFPRSCJS du 						    ). Le décret n°450/PR/MENESTFPRSCJS du 18 avril 2013 définit les séries L, ES et S ; l’article 4 précise trois options scientifiques. Sélectionnez les parcours réellement ouverts. Les matières ci-dessous sont des bases de saisie à vérifier avec les programmes et décisions ministériels applicables à la session."}));
           const seriesBox=$("fieldset",{className:"technical-series-catalog"},$("legend",{textContent:"Séries de l’enseignement général — Gabon"}));
           for(const item of generalOptions){
             const check=$("input",{type:"checkbox",checked:config.general_series.includes(item.code)});
