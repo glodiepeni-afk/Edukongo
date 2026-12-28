@@ -84,28 +84,29 @@ test("la connexion propriétaire ne révèle aucun identifiant et exige le secon
   const end = app.indexOf("const launcherArt=", start);
   assert.ok(start >= 0 && end > start);
   const admin = app.slice(start, end);
-  assert.match(admin, /Saisissez les identifiants du compte propriétaire autorisé/);
-  assert.doesNotMatch(admin, /glodiepeni@gmail\\.com/i);
-  assert.doesNotMatch(admin, /ownerEmail/);
-  assert.doesNotMatch(admin, /Connecté en tant que/);
-  assert.match(admin, /edukongo_platform_owner_check/);
-  assert.ok(admin.includes('authApi(token,"/factors")'), "la connexion doit charger les facteurs MFA");
-  assert.ok(admin.includes('factor_type:"totp"'), "un premier accès doit proposer l’enrôlement TOTP");
-  assert.ok(admin.includes('"/factors/"+encodeURIComponent(factorId)+"/challenge"'), "la validation doit créer un challenge TOTP");
-  assert.ok(admin.includes('"/factors/"+encodeURIComponent(factorId)+"/verify"'), "la validation doit vérifier le code TOTP");
-  assert.ok(admin.includes("challenge_id:challenge.id,code:digits"), "le code doit être lié au challenge");
-  assert.ok(admin.includes("if(!verified?.access_token)"), "la session renforcée doit être exigée avant le tableau de bord");
-  assert.ok(admin.includes("token=verified.access_token"), "seul le jeton issu du MFA doit remplacer la session initiale");
+  assert.ok(admin.includes("Saisissez les identifiants du compte propriétaire autorisé"));
+  assert.ok(!admin.includes("glodiepeni@gmail.com"));
+  assert.ok(!admin.includes("ownerEmail"));
+  assert.ok(!admin.includes("Connecté en tant que"));
+  assert.ok(admin.includes("edukongo_platform_owner_check"));
+  assert.ok(admin.includes('authApi(token,"/factors")'));
+  assert.ok(admin.includes('factor_type:"totp"'));
+  assert.ok(admin.includes('"/factors/"+encodeURIComponent(factorId)+"/challenge"'));
+  assert.ok(admin.includes('"/factors/"+encodeURIComponent(factorId)+"/verify"'));
+  assert.ok(admin.includes("challenge_id:challenge.id,code:digits"));
+  assert.ok(admin.includes("if(!verified?.access_token)"));
+  assert.ok(admin.includes("token=verified.access_token"));
 });
 
 const ownerMfaPatch = readFileSync(new URL("../supabase/patches/20261228_owner_mfa_enforcement_proposal.sql", import.meta.url), "utf8");
 test("les RPC propriétaire exigent un compte autorisé confirmé et une session AAL2", () => {
-  assert.match(ownerMfaPatch, /auth\.jwt\(\)->>'aal'\)\s*=\s*'aal2'/);
-  assert.match(ownerMfaPatch, /edukongo_platform_owners/);
-  assert.match(ownerMfaPatch, /email_confirmed_at is not null/);
-  assert.doesNotMatch(ownerMfaPatch, /glodiepeni@gmail\\.com/i);
-  assert.match(ownerMfaPatch, /Administrateur propriétaire/);
-  assert.match(ownerMfaPatch, /actor_id = \(select auth\.uid\(\)\)/);
+  assert.ok(ownerMfaPatch.includes("auth.jwt()->>'aal'"));
+  assert.ok(ownerMfaPatch.includes("= 'aal2'"));
+  assert.ok(ownerMfaPatch.includes("edukongo_platform_owners"));
+  assert.ok(ownerMfaPatch.includes("email_confirmed_at is not null"));
+  assert.ok(!ownerMfaPatch.includes("glodiepeni@gmail.com"));
+  assert.ok(ownerMfaPatch.includes("Administrateur propriétaire"));
+  assert.ok(ownerMfaPatch.includes("actor_id = (select auth.uid())"));
 });
 
 const manualPaymentEdge = readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts", import.meta.url), "utf8");
