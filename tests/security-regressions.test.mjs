@@ -89,10 +89,13 @@ test("la connexion propriétaire ne révèle aucun identifiant et exige le secon
   assert.doesNotMatch(admin, /ownerEmail/);
   assert.doesNotMatch(admin, /Connecté en tant que/);
   assert.match(admin, /edukongo_platform_owner_check/);
-  assert.match(admin, /authApi\(token,"\\/factors"\)/);
-  assert.match(admin, /factor_type:"totp"/);
-  assert.match(admin, /challenge_id:challenge\.id,code:digits/);
-  assert.match(admin, /Session propriétaire vérifiée/);
+  assert.ok(admin.includes('authApi(token,"/factors")'), "la connexion doit charger les facteurs MFA");
+  assert.ok(admin.includes('factor_type:"totp"'), "un premier accès doit proposer l’enrôlement TOTP");
+  assert.ok(admin.includes('"/factors/"+encodeURIComponent(factorId)+"/challenge"'), "la validation doit créer un challenge TOTP");
+  assert.ok(admin.includes('"/factors/"+encodeURIComponent(factorId)+"/verify"'), "la validation doit vérifier le code TOTP");
+  assert.ok(admin.includes("challenge_id:challenge.id,code:digits"), "le code doit être lié au challenge");
+  assert.ok(admin.includes("if(!verified?.access_token)"), "la session renforcée doit être exigée avant le tableau de bord");
+  assert.ok(admin.includes("token=verified.access_token"), "seul le jeton issu du MFA doit remplacer la session initiale");
 });
 
 const ownerMfaPatch = readFileSync(new URL("../supabase/patches/20261228_owner_mfa_enforcement_proposal.sql", import.meta.url), "utf8");
