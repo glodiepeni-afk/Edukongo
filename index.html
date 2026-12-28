@@ -4073,14 +4073,14 @@ function platformAdmin(container){
   async function assign(s,mail){
     if(busy)return;const target=mail.value.trim();if(!target)return notify("Saisissez l’e-mail confirmé du directeur.","error");
     busy=true;status.textContent="Attribution de l’accès…";
-    try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_assigned",p_target_type:"school",p_target_id:s.id,p_details:{email:target}});await refresh();renderTab();notify("Accès directeur accordé à "+target+".")}
-    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    try{await rpc("edukongo_platform_add_school_admin",{p_school:s.id,p_email:target});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_assigned",p_target_type:"school",p_target_id:s.id,p_details:{email:target}});await refresh();renderTab();notify("Accès directeur accordé à "+safeOwnerLabel(target)+".")}
+    catch(e){status.textContent=safeOwnerLabel(e.message);notify(safeOwnerLabel(e.message),"error")}finally{busy=false}
   }
   async function remove(s,mail){
-    if(busy||!confirm("Retirer "+mail+" des administrateurs de "+s.name+" ?"))return;
+    if(busy||!confirm("Retirer "+safeOwnerLabel(mail)+" des administrateurs de "+s.name+" ?"))return;
     busy=true;status.textContent="Retrait de l’accès…";
-    try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_removed",p_target_type:"school",p_target_id:s.id,p_details:{email:mail}});await refresh();renderTab();notify("Accès retiré pour "+mail+".")}
-    catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+    try{await rpc("edukongo_platform_remove_school_admin",{p_school:s.id,p_email:mail});await rpc("edukongo_platform_owner_audit_write",{p_action:"school_admin_removed",p_target_type:"school",p_target_id:s.id,p_details:{email:mail}});await refresh();renderTab();notify("Accès retiré pour "+safeOwnerLabel(mail)+".")}
+    catch(e){status.textContent=safeOwnerLabel(e.message);notify(safeOwnerLabel(e.message),"error")}finally{busy=false}
   }
   const renderSchools=()=>{
     const q=plain(query.trim());
