@@ -30,8 +30,15 @@ Deno.serve(async (req) => {
       return json({ error: "Identifiant d’école invalide" }, 400);
     if (!["MTN", "AIRTEL"].includes(provider)) return json({ error: "Opérateur invalide" }, 400);
     if (!/^242[0-9]{9}$/.test(phone)) return json({ error: "Numéro invalide. Format attendu : 242XXXXXXXXX" }, 400);
-    const amount = Number(body.amount ?? 1600);
-    if (![1600, 2600].includes(amount)) return json({ error: "Forfait invalide. Choisissez 1 600 FCFA par trimestre ou 2 600 FCFA par an." }, 400);
+    const amount = Number(body.amount);
+    const hasExplicitPlan = Object.prototype.hasOwnProperty.call(body, "plan_months");
+    const planMonths = hasExplicitPlan ? Number(body.plan_months) : null;
+    // Les anciens clients transmettaient le montant historique sans durée.
+    // Leur contrat reste interprété par l'ancienne surcharge RPC, jamais par la nouvelle.
+    if (hasExplicitPlan
+      ? !((amount === 1600 && planMonths === 3) || (amount === 2600 && planMonths === 12))
+      : ![1600, 2600, 4800, 5200].includes(amount))
+      return json({ error: "Forfait invalide. Utilisez 1 600 FCFA / 3 mois ou 2 600 FCFA / 12 mois. Les anciennes versions restent limitées à leurs forfaits historiques." }, 400);
 
     const rpc = async (name: string, payload: unknown, token = "Bearer " + service) => {
       const r = await fetch(url + "/rest/v1/rpc/" + name, {
@@ -43,7 +50,9 @@ Deno.serve(async (req) => {
       return data;
     };
     const order = await rpc("edukongo_payment_create_order",
-      { p_school_id: schoolId, p_provider: provider, p_phone: phone, p_amount: amount, p_plan_months: amount === 2600 ? 12 : 3 }, auth);
+      hasExplicitPlan
+        ? { p_school_id: schoolId, p_provider: provider, p_phone: phone, p_amount: amount, p_plan_months: planMonths }
+        : { p_school_id: schoolId, p_provider: provider, p_phone: phone, p_amount: amount }, auth);
     const orderId = order.order_id;
     const openpay = await fetch("https://api.openpay-cg.com/v1/transaction/payment", {
       method: "POST",

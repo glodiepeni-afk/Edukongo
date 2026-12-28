@@ -1,0 +1,77 @@
+name: EduKongo - contrôle des tarifs et paiements
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/functions/edukongo-openpay-start/**"
+      - "supabase/functions/edukongo-openpay-callback/**"
+      - "supabase/functions/edukongo-manual-mtn/**"
+      - "supabase/patches/20261227_subscription_price_update_proposal.sql"
+      - "tests/security-regressions.test.mjs"
+      - "tests/sql/subscription-pricing.test.sql"
+      - ".github/workflows/payment-pricing-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-static-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Exécuter les tests et compiler sans publier
+        run: npm run build
+      - name: Vérifier le paquet Cloudflare sans déployer
+        run: npx wrangler deploy --dry-run --outdir /tmp/edukongo-payment-dry-run
+
+  postgres-isolated:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: edukongo
+          POSTGRES_PASSWORD: edukongo_test
+          POSTGRES_DB: edukongo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U edukongo -d edukongo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer le client PostgreSQL
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Tester les migrations et transactions sur une base jetable
+        env:
+          PGPASSWORD: edukongo_test
+        run: |
+          psql -h 127.0.0.1 -U edukongo -d edukongo_test \
+            -v ON_ERROR_STOP=1 \
+            -f tests/sql/subscription-pricing.test.sql
+
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier les fonctions de paiement
+        run: |
+          deno check supabase/functions/edukongo-openpay-start/index.ts
+          deno check supabase/functions/edukongo-manual-mtn/index.ts
+          deno check supabase/functions/edukongo-openpay-callback/index.ts
