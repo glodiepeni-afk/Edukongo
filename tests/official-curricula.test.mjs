@@ -32,3 +32,21 @@ test("les matières nationales configurées alimentent les listes de matières s
   assert.match(app, /entry\.classes\.some/);
   assert.match(app, /if\(!String\(config\.subjects\|\|""\)\.trim\(\)\|\|config\.subjects===previous\)config\.subjects=next/);
 });
+
+test("le parcours technique propose les séries du bac technique congolais avec des matières distinctes et éditables", () => {
+  assert.match(app, /TECHNICAL_CURRICULA=/);
+  assert.match(app, /Décret n°2021-392 du 2 août 2021/);
+  for (const code of ["E","F1","F2","F3","F4","F5","F6","H3","H4","H5","G1","G2","G3","BG","H1","H2","R1","R3","R4","R6","R7"]) {
+    assert.match(app, new RegExp('code:"' + code + '"'));
+  }
+  assert.match(app, /technical_subjects_by_series/);
+  assert.match(app, /Matières de la série/);
+  assert.match(app, /Les matières restent modifiables/);
+  assert.match(app, /Aucun référentiel technique détaillé par série et par classe n’est encore validé/);
+});
+
+test("les séries techniques sélectionnées peuvent satisfaire la validation sans écraser les filières libres", () => {
+  assert.match(app, /config\.technical_series=check\.checked/);
+  assert.match(app, /c\.technical_series\|\|\[\]/);
+  assert.match(app, /!String\(c\.streams\|\|""\)\.trim\(\)&&!\(Array\.isArray\(c\.technical_series\)/);
+});
