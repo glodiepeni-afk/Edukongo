@@ -2147,7 +2147,7 @@ function reports(){
       classAtYear=notes.find(g=>g.className)?.className||([...((st.classHistory)||[])].filter(h=>h.academicYear===year.value&&h.className).slice(-1)[0]?.className)||(year.value===academicYear()?st.cls:"Classe historique non renseignée"),
       avg=average(st.id,term.value,year.value),rankedIds=[...new Set(db.grades.filter(g=>(g.academicYear||"Année non renseignée")===year.value&&g.term===term.value&&g.className===classAtYear).map(g=>g.sid))],
       ranked=rankedIds.map(sid=>average(sid,term.value,year.value)).filter(x=>x!==null),rank=ranked.filter(x=>avg!==null&&x>avg).length+1,
-      status=avg===null?"Résultats incomplets":avg>=10?"Admis(e) à l’étape suivante":"Doit poursuivre ses efforts";
+      status=avg===null?"Résultats incomplets":"À statuer par le conseil";
     return $("article",{className:"official-document bulletin-document"},
       $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+year.value})),
       schoolDocHeader(),
