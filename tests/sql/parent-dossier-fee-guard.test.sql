@@ -187,12 +187,12 @@ END
 $$;
 
 
+INSERT INTO public.edukongo_parent_student_links VALUES
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','STU-1',true),
+ ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111','STU-1',true);
+
 -- Parent/student read receipts are isolated by recipient and do not mutate
 -- the shared school JSON or its version.
-INSERT INTO public.edukongo_schools(id,data,version) VALUES
- ('22222222-2222-4222-8222-222222222222',
-  '{"school":"École messages","students":[{"id":"STU-2","cls":"6e","name":"Élève 2"}],"schoolProfile":{"fees":{"6e":0},"timetable":{"6e":[]}},"payments":[],"grades":[],"parentMessages":[{"id":"MSG-1","sid":"STU-2","type":"Information","message":"Message un","createdAt":"2026-12-01T10:00:00Z","readAt":null},{"id":"MSG-2","sid":"STU-2","type":"Information","message":"Message deux","createdAt":"2026-12-02T10:00:00Z","readAt":"2026-12-02T12:00:00Z"}],"attendance":{},"incidents":[]}',
-  7);
 -- Use the same linked accounts for this second school and its student.
 INSERT INTO public.edukongo_schools(id,data,version) VALUES
  ('11111111-1111-4111-8111-111111111111',
