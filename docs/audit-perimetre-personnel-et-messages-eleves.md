@@ -15,7 +15,7 @@ Aucune donnée ni fonction de production n'a été modifiée par cet audit.
 
 `public.edukongo_staff_read(p_school uuid)` vérifie l'appartenance du compte à l'établissement et l'accès de l'établissement. Elle renvoie toutefois la collection complète `students` à tous les rôles du personnel autorisés. Pour les rôles Enseignant, Surveillant et Secrétaire, elle renvoie aussi les objets complets `attendance` et `subjectAttendance`. Pour Enseignant et Secrétaire, elle renvoie la collection complète `grades`, ainsi que `subjects` et `teachers`.
 
-La fonction ne filtre pas les élèves, présences ou notes selon les classes et matières attribuées au membre du personnel. La présence d'une table d'affectations ne constitue donc pas, à elle seule, une restriction effective de ces données.
+La fonction ne filtre pas les élèves, présences ou notes selon les classes et matières attribuées au membre du personnel. La présence d'une table d'affectations ne constitue donc pas, à elle seule, une restriction effective de ces données. Une vérification complémentaire du schéma de production confirme que seule la table `edukongo_staff_classes` existe parmi les tables de classes/matières examinées : `edukongo_staff_subjects` est absente, tout comme les RPC `edukongo_staff_assignments_set`, `edukongo_staff_assignments_list` et `edukongo_staff_has_assignment`. Les affectations matière/classe prévues par la proposition SQL ne sont donc pas actives en production.
 
 ### 2. Écriture du personnel
 
@@ -45,6 +45,7 @@ Cette définition de production diffère du comportement proposé dans le patch 
 ## Vérifications et limites
 
 - Définitions des fonctions et privilèges EXECUTE consultés en production en lecture seule.
+- Présence des tables/RPC d'affectation vérifiée : `edukongo_staff_classes` existe ; table matières et trois RPC d'affectation absentes.
 - `edukongo_staff_read` et `edukongo_staff_write` sont exécutables par le rôle `authenticated`.
 - Aucun test destructif ni changement de schéma n'a été effectué en production.
 - Aucun parcours navigateur réel ni test mobile réel n'a été effectué.
