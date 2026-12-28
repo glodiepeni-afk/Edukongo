@@ -26,3 +26,13 @@ test("le dossier élève affiche un historique distinct des notes et de l'assidu
   }
   assert.match(html.slice(dossierStart, dossierStart + 1800), /studentAcademicJourney\(st\)/);
 });
+
+test("le bulletin ne transforme jamais une moyenne en décision automatique de passage", () => {
+  const reportsEnd = html.indexOf("function balances(){", reportsStart);
+  assert.ok(reportsStart >= 0 && reportsEnd > reportsStart);
+  const source = html.slice(reportsStart, reportsEnd);
+  assert.match(source, /status=avg===null\?"Résultats incomplets":"À statuer par le conseil"/);
+  assert.match(source, /cell\("Décision",status\)/);
+  assert.doesNotMatch(source, /avg>=10\?"Admis/);
+  assert.doesNotMatch(source, /avg<10\?"Redouble/);
+});
