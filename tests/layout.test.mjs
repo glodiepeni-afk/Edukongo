@@ -40,3 +40,7 @@ test("les correctifs mobiles préservent les zones tactiles et les tableaux déf
   assert.match(css,/font-size:16px!important/);
   assert.match(css,/prefers-reduced-motion:reduce/);
 });
+test("la compilation publie aussi le manuel utilisateur autonome",()=>{
+  const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+  assert.match(build,/cp\(join\(root, "guide-utilisation\.html"\), join\(root, "dist", "guide-utilisation\.html"\)\)/);
+});
