@@ -285,7 +285,7 @@ begin
   select link.school_id,link.student_id,
     coalesce(nullif(m->>'id',''),'legacy:'||pg_catalog.md5(m::text)),
     uid,'student'
-  from jsonb_array_elements(coalesce(school_data->'parentMessages','[]'::jsonb)) m
+  from jsonb_array_elements(coalesce(school_data->'studentMessages','[]'::jsonb)) m
   where m->>'sid'=link.student_id
   on conflict do nothing;
 
@@ -294,7 +294,7 @@ begin
     order by coalesce(m->>'createdAt',m->>'date') desc
   ),'[]'::jsonb)
   into messages
-  from jsonb_array_elements(coalesce(school_data->'parentMessages','[]'::jsonb)) m
+  from jsonb_array_elements(coalesce(school_data->'studentMessages','[]'::jsonb)) m
   left join public.edukongo_message_read_receipts r
     on r.school_id=link.school_id
    and r.student_id=link.student_id
@@ -313,7 +313,8 @@ grant execute on function public.edukongo_parent_portal_children() to authentica
 revoke all on function public.edukongo_parent_dossier(uuid,text,text) from public, anon;
 grant execute on function public.edukongo_parent_dossier(uuid,text,text) to authenticated;
 
-revoke all on function public.edukongo_student_messages() from public, anon;
-grant execute on function public.edukongo_student_messages() to authenticated;
+-- This RPC remains server-only until a separate student-message authoring and
+-- publication flow exists. Parent-only remarks are never exposed to students.
+revoke all on function public.edukongo_student_messages() from public, anon, authenticated;
 
 notify pgrst, 'reload schema';
