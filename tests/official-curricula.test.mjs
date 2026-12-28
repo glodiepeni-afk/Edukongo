@@ -13,7 +13,7 @@ test("le catalogue distingue le Congo-Brazzaville, la RDC et le Cameroun", () =>
 
 test("le référentiel congolais ne présente pas trois matières comme une liste exhaustive", () => {
   assert.match(app, /Arrêté n°10161 MEPPSA-CAB du 22 août 2022/);
-  assert.match(app, /Cette source ne constitue pas une liste exhaustive de toutes les matières du Congo/);
+  assert.match(app, /ne constituent pas une liste exhaustive de toutes les disciplines/);
   assert.match(app, /classes:\["CP","CE1","CE2","CM1","CM2"\]/);
   assert.match(app, /legacy_classes:\["CP1","CP2","CE1","CE2","CM1","CM2"\]/);
   assert.match(app, /classes:\["6e","5e","4e","3e"\]/);
@@ -64,7 +64,7 @@ test("le Gabon est proposé avec ses voies technologique et professionnelle sans
 });
 
 test("le catalogue général gabonais respecte les séries et options scientifiques du décret officiel", () => {
-  assert.match(app, /Décret n°450\/PR\/MENESTFPRSCJS du 18 avril 2013/);
+  assert.match(app, /décret n°450\/PR\/MENESTFPRSCJS du 18 avril 2013/);
   for (const code of ["L","ES","S-SVT","S-NSI","S-MP"]) {
     assert.match(app, new RegExp('code:"' + code + '"'));
   }
