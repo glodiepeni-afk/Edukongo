@@ -4905,14 +4905,7 @@ function studentPortal(){
   const loadStudent=async()=>{
     if(!session?.access_token)throw Error("Connectez-vous pour consulter votre relevé.");
     try{
-      const bulletin=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null});
-      let messages=[];
-      try{
-        const rows=await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_student_messages",{});
-        messages=Array.isArray(rows)?rows:[];
-      }catch{}
-      renderBulletin(bulletin);
-      renderMessages(messages);
+      renderBulletin(await cloudRequest(host(),publicKey(),session.access_token,"/rest/v1/rpc/edukongo_student_bulletin",{p_term:term.value||null}));
     }catch(e){
       result.replaceChildren($("section",{className:"notice"},$("p",{textContent:e.message||"Relevé momentanément indisponible."})));
       throw e;
