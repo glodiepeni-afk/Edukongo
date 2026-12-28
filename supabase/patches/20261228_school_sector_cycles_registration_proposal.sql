@@ -223,6 +223,8 @@ declare
   r public.edukongo_school_requests%rowtype;
   sid uuid;
   initial_data jsonb;
+  legacy_school_type text;
+  distinct_cycle_count integer;
 begin
   if not public.edukongo_platform_owner_check() then
     raise exception 'Accès propriétaire refusé' using errcode='42501';
@@ -252,7 +254,24 @@ begin
       'grades','[]'::jsonb,'payments','[]'::jsonb
     );
     if r.education_sector is not null then
+      select pg_catalog.count(distinct cycle_name)::integer
+        into distinct_cycle_count
+      from pg_catalog.unnest(r.general_cycles||r.technical_cycles) as cycles(cycle_name);
+
+      if distinct_cycle_count=1 then
+        if 'primaire'=any(r.general_cycles) then legacy_school_type:='primaire';
+        elsif 'college'=any(r.general_cycles||r.technical_cycles) then legacy_school_type:='college';
+        else legacy_school_type:='lycee';
+        end if;
+      elsif 'primaire'=any(r.general_cycles) then
+        legacy_school_type:='complexe';
+      else
+        legacy_school_type:='secondaire';
+      end if;
+
       initial_data:=initial_data||pg_catalog.jsonb_build_object(
+        'schoolType',legacy_school_type,
+        'schoolProfile',pg_catalog.jsonb_build_object('managerTitle',r.manager_title),
         'education_sector',r.education_sector,
         'general_cycles',r.general_cycles,
         'technical_cycles',r.technical_cycles,
