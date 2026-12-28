@@ -157,8 +157,8 @@ begin
   r := public.edukongo_payment_create_order(
     '10000000-0000-4000-8000-000000000003','MTN','242065060611'
   );
-  if (r->>'amount')::integer <> 1600 or (r->>'plan_months')::integer <> 3 then
-    raise exception 'Legacy OpenPay overload did not default to quarterly price';
+  if (r->>'amount')::integer <> 2600 or (r->>'plan_months')::integer <> 3 then
+    raise exception 'Legacy OpenPay overload must preserve the historical 2 600 XAF quarterly default';
   end if;
 
   begin
@@ -206,7 +206,7 @@ begin
   );
   select amount into amount_default from public.edukongo_manual_payment_requests
   where transaction_reference='MANUAL-DEFAULT';
-  if amount_default <> 1600 then raise exception 'Legacy manual overload did not default to quarterly price'; end if;
+  if amount_default <> 2600 then raise exception 'Legacy manual overload must preserve the historical 2 600 XAF quarterly default'; end if;
 
   if (select plan_months from public.edukongo_payment_orders where openpay_reference='LEGACY-OPEN-Q-2600') <> 3 then
     raise exception 'Historical 2 600 FCFA OpenPay order was not preserved as quarterly';
