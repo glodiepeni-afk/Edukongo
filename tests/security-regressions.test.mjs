@@ -101,6 +101,8 @@ test("les RPC propriétaire exigent un compte autorisé confirmé et une session
   assert.match(ownerMfaPatch, /edukongo_platform_owners/);
   assert.match(ownerMfaPatch, /email_confirmed_at is not null/);
   assert.doesNotMatch(ownerMfaPatch, /glodiepeni@gmail\\.com/i);
+  assert.match(ownerMfaPatch, /Administrateur propriétaire/);
+  assert.match(ownerMfaPatch, /actor_id = \(select auth\.uid\(\)\)/);
 });
 
 const manualPaymentEdge = readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts", import.meta.url), "utf8");
