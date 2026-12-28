@@ -62,3 +62,12 @@ test("une date d'expiration invalide ne déclenche pas un verrouillage", () => {
   const { RIGHTS, allowed } = makeAccess({ trial: { trial_expires_at: "date-invalide" } });
   assert.deepEqual(Array.from(allowed("Caissier")), Array.from(RIGHTS.Caissier));
 });
+
+test("le Proviseur et le Directeur des études ne synchronisent que l'emploi du temps", () => {
+  const start = html.indexOf("const writable=(staffWritable[role]??[])");
+  const end = html.indexOf('if(role==="Enseignant")', start);
+  assert.ok(start >= 0 && end > start, "Bloc de synchronisation des rôles introuvable");
+  const source = html.slice(start, end);
+  assert.match(source, /\["Proviseur","Directeur des études"\]\.includes\(role\)/);
+  assert.match(source, /patch\.schoolProfile=\{timetable:merged\.schoolProfile\?\.timetable\?\?\{\}\}/);
+});
