@@ -96,3 +96,100 @@ test("la page Entreprise et les mentions À propos sont actualisées",()=>{
   assert.match(html,/Comment contacter l’assistance EduKongo/);
   assert.match(html,/Les captures d’écran sont-elles envoyées automatiquement/);
 });
+
+test("la navigation utilise des cartes lisibles sans modifier les fonctions ni les fonds principaux",()=>{
+  const css=html.slice(html.indexOf('<style id="edukongo-card-first-navigation-2026-12-28">'));
+  assert.match(css,/#nav \.sidebar-group-links a\{[^}]*border:1px solid/);
+  assert.match(css,/#nav \.sidebar-group-links a\{[^}]*min-height:48px/);
+  assert.match(css,/:focus-visible\{outline:3px solid/);
+  assert.match(css,/#nav \.sidebar-group-links a\[aria-current=page\]/);
+  assert.match(css,/#nav\[hidden\]\{display:none!important\}/);
+  assert.ok(html.lastIndexOf('<style id="edukongo-card-first-navigation-2026-12-28">')>html.lastIndexOf('</script>'));
+  assert.match(css,/@media\(max-width:850px\)/);
+  assert.match(css,/@media\(max-width:420px\)/);
+  assert.match(css,/html\.dark-theme #nav/);
+  assert.match(css,/prefers-reduced-motion:reduce/);
+  assert.match(html,/function renderSidebar\(accountRole\)/);
+  assert.match(html,/function renderWorkspace\(name\)/);
+  assert.match(html,/\.launch-hero\{display:grid/);
+});
+
+test("les raccourcis de modules sont accessibles au clavier et les tableaux de données restent des tableaux",()=>{
+  const css=html.slice(html.indexOf('<style id="edukongo-card-first-navigation-2026-12-28">'));
+  assert.match(css,/#win \.module-content :is\(\.cards>\*,\.tiles button,\.workspace-launch-card\):focus-visible\{outline:3px solid/);
+  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(html,/table\{min-width:560px\}/);
+  assert.doesNotMatch(css,/table\s*\{\s*display\s*:\s*grid/);
+});
+
+test("le formulaire d’assistance valide les champs requis et l’e-mail facultatif",()=>{
+  assert.match(html,/for\(const el of \[name,school,phone,category,description,steps\]\)\{el\.required=true;el\.setAttribute\("aria-required","true"\)\}/);
+  assert.match(html,/type\.required=true;type\.setAttribute\("aria-required","true"\)/);
+  assert.match(html,/check\.required=true;check\.setAttribute\("aria-required","true"\)/);
+  assert.match(html,/if\(mail\.value\.trim\(\)&&!mail\.validity\.valid\)/);
+  assert.match(html,/mail\.focus\(\)/);
+});
+
+test("l’accueil avant connexion présente les six accès en cartes individuelles",()=>{
+  const start=html.indexOf("function renderLauncher(){");
+  const launcher=html.slice(start,html.indexOf("\nfunction login(",start));
+  assert.match(launcher,/className:"launch-grid launch-home-grid"/);
+  assert.match(launcher,/\.\.\.choices\.map\(makeCard\)/);
+  for(const label of ["Connexion directeur","Connexion du personnel","Inscrire une école en ligne","Ouvrir une école existante","Espace Élève \/ Parent","Administration EduKongo"]) assert.ok(launcher.includes(label),label);
+  assert.doesNotMatch(launcher,/className:"launch-group"|className:"launch-groups"|<details/);
+});
+
+test("le portail d’accueil conserve le fond photographique et affiche les accès individuellement",()=>{
+  assert.match(html,/body\{font-family:Inter,[^}]*background:[^;]*https:\/\/www\.snpc-group\.com\/photo\/art\/grande\/92614331-64890171\.jpg/);
+  assert.match(html,/\.launch-access-compact/);
+  assert.match(html,/\.launch-grid\{/);
+  assert.match(html,/function renderLauncher\(\)/);
+  for(const label of ["Connexion directeur","Connexion du personnel","Inscrire une école en ligne","Ouvrir une école existante","Espace Élève \/ Parent","Administration EduKongo"]) assert.ok(html.includes(label),label);
+  assert.doesNotMatch(html,/className:"launch-group"|className:"launch-groups"/);
+});
+
+
+test("les icônes de navigation et de modules utilisent des emoji professionnels cohérents",()=>{
+  assert.match(html,/<style id="edukongo-professional-emoji-2026">/);
+  assert.match(html,/\.ui-icon\{[^}]*font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"/);
+  assert.match(html,/\.ui-icon svg\{display:none!important\}/);
+  const start=html.indexOf("const icon=n=>{");
+  const end=html.indexOf("\nconst iconBtn=",start);
+  assert.ok(start>=0&&end>start,"fonction centrale icon() présente");
+  const source=html.slice(start,end);
+  assert.match(source,/normalize\("NFD"\)/);
+  for(const emoji of ["🏠","🏫","🎓","📚","🗓️","📝","📑","💳","💼","🔄","💾","🔐","⚙️","🛟","🚪","🏛️","📅","🚨","🔎","🔔","👩‍🏫","💬","📊","🖨️"]) assert.ok(source.includes(emoji),emoji);
+  assert.match(source,/rules\.find\(\(\[pattern\]\)=>pattern\.test\(label\)\)/);
+  assert.match(source,/className="ui-icon"/);
+  assert.match(html,/const iconBtn=\(n,action\)=>\{const b=btn\("",action\)/);
+  assert.match(html,/const navLink=\(n,href\)=>\{const a=\$\("a",\{href\}\);a\.append\(icon\(n\)/);
+});
+
+
+test("les icônes statiques de l’en-tête suivent aussi le langage emoji",()=>{
+  assert.ok(html.includes('<span class="ui-icon" aria-hidden="true">☰</span><span>Menu</span>'));
+  assert.ok(html.includes('<span class="ui-icon" aria-hidden="true">ℹ️</span><span>À propos</span>'));
+  assert.doesNotMatch(html,/<svg class="ui-icon"/);
+  assert.match(html,/<svg class="school-logo"/);
+});
+
+
+test("le logo FG apparaît en miniature à côté de la signature sur le deuxième écran animé uniquement",()=>{
+  const start=html.indexOf('const logo=document.querySelector("header .school-logo")');
+  const end=html.indexOf('})();',start);
+  assert.ok(start>=0&&end>start,"initialisation des deux écrans d’animation présente");
+  const splash=html.slice(start,end);
+  const first=splash.slice(splash.indexOf('const first='),splash.indexOf('const second='));
+  const second=splash.slice(splash.indexOf('const second='),splash.indexOf('const showAnnouncements='));
+  assert.doesNotMatch(first,/companyLogo|by Francis Glodi Compagnie/);
+  assert.ok(!first.includes("francis-glodi-compagnie.webp"));
+  assert.ok(second.includes('className="splash-byline-row"'));
+  assert.ok(second.includes('className="splash-company-logo"'));
+  assert.ok(second.includes('assets/brand/francis-glodi-compagnie.webp'));
+  assert.ok(second.includes('byline.textContent="by Francis Glodi Compagnie"'));
+  assert.ok(second.includes("bylineRow.append(companyLogo,byline)"));
+  assert.ok(second.includes("copy.append(secondLogo,title,bylineRow,motto,announcement)"));
+  assert.ok(html.includes("#edukongo-splash .splash-byline-row{display:flex;align-items:center"));
+  assert.ok(html.includes("#edukongo-splash .splash-company-logo{display:block"));
+  assert.ok(html.includes("@media(max-width:600px){#edukongo-splash .splash-byline-row"));
+});
