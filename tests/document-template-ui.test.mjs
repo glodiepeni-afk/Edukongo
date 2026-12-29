@@ -32,3 +32,8 @@ test("le modèle de quittance ne certifie pas un solde non vérifié", () => {
   assert.match(html, /ne certifie pas encore le solde intégral/);
   assert.match(html, /CUMUL DES PAIEMENTS ENREGISTRÉS POUR CET ÉLÈVE/);
 });
+
+test("une moyenne ne décide jamais automatiquement du passage", () => {
+  assert.match(html, /status=avg===null\?"Résultats incomplets":"À statuer par le conseil"/);
+  assert.doesNotMatch(html, /Admis\(e\) à l’étape suivante|Doit poursuivre ses efforts/);
+});
