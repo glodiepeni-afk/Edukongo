@@ -85,7 +85,8 @@ final class DocumentRenderer
         }
         if ($rows==='') throw new \InvalidArgumentException('Aucune matière exploitable.');
         $overall=$data['overall_average']??null;
-        $overallText=$complete&&self::score($overall)?number_format((float)$overall,2,',',' ').' / 20':'Résultat incomplet';
+        $gradesRequired = self::hasSection($config, 'grades');
+        $overallText=(!$gradesRequired || $complete) && self::score($overall)?number_format((float)$overall,2,',',' ').' / 20':'Résultat incomplet';
         $title=self::e(trim((string)($data['document_title'] ?? '')) ?: ($config['label'] ?: 'BULLETIN SCOLAIRE'));
         $subtitle=trim((string)($data['subtitle']??''));
         $subtitleHtml=$subtitle!==''?'<p class="muted" style="text-align:center">'.self::e($subtitle).'</p>':'';
@@ -122,7 +123,8 @@ final class DocumentRenderer
         if (self::hasSection($config,'summary')) $summary .= '<p class="muted">Les moyennes affichées sont calculées par EduKongo. Le moteur documentaire ne recalcule aucune note ni moyenne. La décision de passage relève du conseil de classe et de l’établissement.</p></div>';
         $extra = '';
         foreach (['attendance'=>'Assiduité','council'=>'Conseil de classe','teacherNotes'=>'Notes des enseignants','examResults'=>'Résultats d’examen','jury'=>'Jury','generalSubjects'=>'Matières générales','professionalSubjects'=>'Matières professionnelles','practicalWork'=>'Travaux pratiques','internship'=>'Stage'] as $section=>$caption) {
-            if (self::hasSection($config,$section) && trim((string)($data[$section]??'')) !== '') $extra .= '<p><strong>'.self::e($caption).' :</strong> '.self::e($data[$section]).'</p>';
+            $value = $data[$section] ?? null;
+            if (self::hasSection($config,$section) && (is_string($value) || is_numeric($value)) && trim((string)$value) !== '') $extra .= '<p><strong>'.self::e($caption).' :</strong> '.self::e($value).'</p>';
         }
         $signatures = self::hasSection($config,'signatures') ? '<div class="signatures"><div>Le titulaire / professeur principal</div><div>La direction</div></div>' : '';
         $body=self::header($school).'<h2>'.$title.'</h2>'.$subtitleHtml.$meta.$table.$summary.$extra.$signatures;
