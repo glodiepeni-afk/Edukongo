@@ -2102,7 +2102,15 @@ function documentSettingsPanel(kind,onSaved=()=>{}){
     box.checked=config.fields?.[key]??true;
     return {key,box,title};
   });
-  preset.onchange=()=>{const chosen=presets.find(x=>x.id===preset.value);if(chosen)label.value=chosen.label};
+  preset.onchange=()=>{
+    const chosen=presets.find(x=>x.id===preset.value);if(chosen)label.value=chosen.label;
+    const presetFields=kind==="receipt"?({
+      "recu-partiel":{paidTotal:true},
+      "quittance-solde":{paidTotal:true},
+      "historique-paiements":{paidTotal:true,signatures:false,attachment:false}
+    }[preset.value]||{}):{};
+    for(const item of flags)if(Object.prototype.hasOwnProperty.call(presetFields,item.key))item.box.checked=presetFields[item.key];
+  };
   const saveConfig=form(async()=>{
     const name=label.value.trim();if(!name)return notify("Donnez un nom à ce modèle.","error");
     const next={presetId:preset.value,label:name,fields:Object.fromEntries(flags.map(x=>[x.key,x.box.checked])),version:1,updatedAt:new Date().toISOString()};
