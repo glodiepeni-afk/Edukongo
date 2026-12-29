@@ -101,3 +101,25 @@ test("les informations de contact publiques ne révèlent pas d’adresse résid
   assert.match(html,/Brazzaville, République du Congo/);
   assert.doesNotMatch(html,/33 rue des chants Nkombo/i);
 });
+
+test("la navigation en cartes reste lisible, accessible et compatible avec les rôles",()=>{
+  const css=html.slice(html.indexOf('<style id="edukongo-card-first-navigation-2026-12-29">'));
+  assert.match(css,/#nav \.sidebar-group\{[^}]*border:1px solid/);
+  assert.match(css,/#nav \.sidebar-group-links a\{[^}]*min-height:48px/);
+  assert.match(css,/#nav \.sidebar-group-links a\[aria-current=page\]/);
+  assert.match(css,/:focus-visible\{outline:3px solid/);
+  assert.match(css,/@media\(max-width:850px\)/);
+  assert.match(css,/@media\(max-width:420px\)/);
+  assert.match(css,/html\.dark-theme #nav/);
+  assert.match(css,/prefers-reduced-motion:reduce/);
+  assert.match(html,/function renderSidebar\(accountRole\)/);
+  assert.match(html,/const allowedNames=allowed\(accountRole\)/);
+  assert.match(html,/function renderWorkspace\(name\)/);
+});
+test("la modernisation ne modifie ni les routes de navigation ni les données",()=>{
+  assert.match(html,/link\.setAttribute\("aria-current",currentRoute\[0\]==="rubrique"&&currentRoute\[1\]===name\?"page":"false"\)/);
+  assert.match(html,/navigate\("#\/rubrique\/"+encodeURIComponent\(name\)\)/);
+  assert.match(html,/nav\.replaceChildren\(homeLink,\.\.\.groups,logout\)/);
+  assert.match(html,/if\(!role\|\|!allowed\(role\)\.includes\(name\)\|\|typeof views\[name\]!=="function"\)/);
+  assert.doesNotMatch(html,/33 rue des chants Nkombo/i);
+});
