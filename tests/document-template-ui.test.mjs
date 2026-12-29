@@ -19,6 +19,10 @@ test("les bulletins exposent les formats proposés et les colonnes configurables
   assert.match(html, /Enregistrer l’appréciation/);
 });
 
+test("changer de modèle réinitialise les options non spécifiques au nouveau modèle", () => {
+  assert.match(html, /for\(const item of flags\)item\.box\.checked=presetFields\[item\.key\]\?\?defaults\[item\.key\]\?\?true/);
+});
+
 test("les reçus permettent d'indiquer le payeur, le mode et la référence", () => {
   for (const label of ["Nom du payeur","Mode de paiement","Référence de transaction"]) {
     assert.ok(html.includes(label), "champ absent : " + label);
