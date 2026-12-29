@@ -21,6 +21,12 @@ $assert(str_contains($html,'Édition personnalisée'),'sous-titre personnalisabl
 $partial=DocumentRenderer::bulletin(['subjects'=>[['name'=>'Français','assignments'=>[12,null,15],'composition'=>14,'average'=>null]],'overall_average'=>null]);
 $assert(str_contains($partial,'Résultat incomplet'),'note manquante non convertie en zéro');
 $assert(str_contains($partial,'Moyenne officielle'),'mention explicite du résultat métier');
+$malformedList = DocumentRenderer::bulletin(['subjects'=>[['name'=>'Sciences','assignments'=>[1=>12,2=>14,3=>16],'composition'=>15,'average'=>14]]]);
+$assert(str_contains($malformedList,'Résultat incomplet'),'notes à index non séquentiel refusées');
+$invalidSubjectRejected = false;
+try { DocumentRenderer::bulletin(['subjects'=>[['name'=>'Mathématiques'], 'ligne invalide']]); }
+catch (InvalidArgumentException) { $invalidSubjectRejected = true; }
+$assert($invalidSubjectRejected,'ligne de matière invalide refusée');
 $receipt=DocumentRenderer::receipt(['school'=>['name'=>'École test'],'student'=>['name'=>'Élève'],'payment'=>['amount'=>5000,'currency'=>'FCFA','reference'=>'EK-LOCAL-001','document_title'=>'REÇU PARTIEL']]);
 $assert(str_contains($receipt,'5 000 FCFA'),'montant reçu');
 $assert(str_contains($receipt,'REÇU PARTIEL'),'titre reçu configurable');
