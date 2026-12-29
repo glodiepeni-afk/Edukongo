@@ -2104,12 +2104,15 @@ function documentSettingsPanel(kind,onSaved=()=>{}){
   });
   preset.onchange=()=>{
     const chosen=presets.find(x=>x.id===preset.value);if(chosen)label.value=chosen.label;
+    const defaults=kind==="bulletin"
+      ?{teacher:true,homework:true,composition:true,coefficient:true,rank:true,appreciation:true,signatures:true}
+      :{payer:true,class:true,date:true,reference:true,method:true,paidTotal:false,attachment:true,signatures:true};
     const presetFields=kind==="receipt"?({
       "recu-partiel":{paidTotal:true},
       "quittance-solde":{paidTotal:true},
       "historique-paiements":{paidTotal:true,signatures:false,attachment:false}
     }[preset.value]||{}):{};
-    for(const item of flags)if(Object.prototype.hasOwnProperty.call(presetFields,item.key))item.box.checked=presetFields[item.key];
+    for(const item of flags)item.box.checked=presetFields[item.key]??defaults[item.key]??true;
   };
   const saveConfig=form(async()=>{
     const name=label.value.trim();if(!name)return notify("Donnez un nom à ce modèle.","error");
