@@ -22,7 +22,9 @@ Une future intégration devra faire appeler ce service par le Worker côté serv
 
 POST /index.php avec Content-Type: application/json et Authorization: Bearer [secret].
 
-Pour un bulletin, envoyer un JSON contenant type=bulletin et document avec school, student, school_year, term, program, remark et subjects. Les champs facultatifs document_title et subtitle permettent de personnaliser le titre et le sous-titre (texte simple uniquement). Chaque matière contient name, assignments (exactement trois notes sur 20), composition (sur 20) et coefficient positif.
+Pour un bulletin, envoyer un JSON contenant type=bulletin et document avec school, student, school_year, term, program, remark, overall_average et subjects. Chaque matière contient name, assignments (exactement trois notes sur 20), composition, average (moyenne officielle calculée par EduKongo) et coefficient positif. Les valeurs average et overall_average doivent provenir du calcul métier officiel de l'application. Le service PHP ne calcule ni moyenne de matière, ni moyenne générale, ni coefficient pondéré ; il valide les valeurs destinées à l'affichage et les rend.
+
+Les trois devoirs et la composition restent affichés individuellement. Une note ou une moyenne manquante rend le résultat incomplet et n'est jamais remplacée par zéro.
 
 Pour un reçu, envoyer type=receipt et document contenant school, student et payment. payment.document_title permet de choisir un intitulé personnalisé (par exemple « Reçu partiel ») ; cette personnalisation ne change jamais le statut juridique du document. Le paiement contient amount strictement positif, currency, date, purpose, payer, method et éventuellement reference / transaction_reference.
 
@@ -30,8 +32,9 @@ La réponse contient le HTML dans le champ html. Le service ne stocke aucune don
 
 ## Règles métier et sécurité
 
-- Trois devoirs et une composition sont nécessaires par matière ; une note manquante rend le bulletin incomplet, sans la remplacer par zéro.
-- Les coefficients doivent être strictement positifs ; la décision de passage reste humaine.
+- EduKongo reste l'unique source de calcul des moyennes officielles ; le rendu documentaire ne recalcule aucune note.
+- Trois devoirs et une composition sont nécessaires selon le modèle d'évaluation configuré ; une note manquante reste incomplète.
+- Les coefficients affichés doivent être strictement positifs ; la décision de passage reste humaine.
 - Les reçus affichent « Saisie locale · non certifiée » et ne confirment aucun paiement Mobile Money ou bancaire.
 - Les valeurs sont échappées avant insertion HTML.
 - L'API exige un jeton, limite le corps à 256 Ko, n'accepte que POST et JSON, et désactive la mise en cache.
