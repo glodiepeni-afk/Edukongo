@@ -32,6 +32,8 @@ jobs:
           php -l services/php-documents/public/health.php
       - name: Tester le rendu PHP
         run: php services/php-documents/tests/run.php
+      - name: Tester l'API HTTP protégée
+        run: php services/php-documents/tests/http-integration.php
       - name: Installer les dépendances
         run: npm install --no-audit --no-fund
       - name: Exécuter les tests et compiler
