@@ -95,3 +95,16 @@ Les tests unitaires existants couvrent quelques fusions indépendantes, conflits
 - Aucun test réel multi-appareils effectué.
 - Ne pas fusionner ni déployer ce chantier avant migration complète, tests d'accès croisés et vérification des fonctions actives selon l'ordre réel des scripts.
 - Les établissements existants, programmes techniques/mixte, notes historiques et paramètres de documents doivent rester inchangés pendant l'introduction des affectations.
+
+
+## 9. Vérification en lecture seule des métadonnées Supabase
+
+Une interrogation SQL strictement en lecture seule du projet Supabase EduKongo a confirmé :
+- `edukongo_schools` contient `id`, `name`, `data jsonb`, `version` et les deux horodatages d'essai ; les données pédagogiques restent regroupées dans le JSONB.
+- `edukongo_staff` contient seulement `school_id`, `user_id`, `staff_role` ; aucune colonne d'affectation n'existe.
+- `edukongo_school_admins` contient seulement `school_id` et `user_id`.
+- Les quatre RPC `edukongo_my_staff`, `edukongo_staff_manage`, `edukongo_staff_read` et `edukongo_staff_write` actuellement présentes sont toutes `SECURITY DEFINER`.
+- Les privilèges interrogés indiquent `EXECUTE` refusé à `anon` et accordé à `authenticated` pour ces quatre fonctions. Cela réduit l'accès anonyme, mais ne remplace pas le filtrage métier par affectation.
+- La définition active de `edukongo_staff_read/write` inclut le contrôle d'abonnement, puis conserve la lecture complète des élèves et des collections pédagogiques et le patch de collections entières décrit plus haut.
+
+Cette vérification n'a lu aucune donnée d'élève et n'a exécuté aucune instruction de modification. Le schéma JSONB existant et l'absence d'identifiants relationnels de classe/matière rendent risquée une migration qui inventerait des clés étrangères vers des tables de classes ou matières inexistantes. Le prochain travail doit d'abord définir des clés stables compatibles avec les données historiques et valider les opérations JSONB sur une branche de test isolée.
