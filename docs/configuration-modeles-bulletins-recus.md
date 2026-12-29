@@ -37,3 +37,8 @@ Une première interface est ajoutée dans les rubriques **Bulletins** et **Frais
 Les anciens paiements restent lisibles : les nouveaux champs sont facultatifs et les reçus historiques affichent « Non renseigné » lorsque l'information n'existait pas.
 
 **Limites maintenues volontairement :** les formats semestriel et annuel changent le modèle et son intitulé, mais les notes disponibles dans le module restent celles du trimestre sélectionné. Le cumul affiché sur un reçu correspond aux paiements enregistrés pour l'élève, sans calculer le solde restant dû ni produire un état comptable détaillé. Le modèle de reçu partiel le signale explicitement. Il ne s'agit pas d'une quittance certifiant un solde soldé. Le format « Quittance de solde » affiche explicitement un avertissement et ne prétend pas certifier le solde intégral. La numérotation actuelle des reçus demeure locale ; la séquence serveur et le registre transactionnel nécessitent un chantier backend séparé avant toute utilisation comptable multi-appareils.
+
+
+### Statut des justificatifs de caisse locaux
+
+Les reçus produits par l'écran actuel sont des justificatifs de saisie locale : leur référence est locale à l'appareil/aux données synchronisées et ne constitue pas un numéro serveur transactionnel. Ils ne certifient pas un encaissement bancaire ou Mobile Money. Avant l'activation d'une quittance officielle, il faut un statut de paiement confirmé et une référence unique attribuée côté serveur, avec contrôle des droits et du périmètre de l'établissement. Le document d'interface porte donc explicitement la mention « Saisie locale · non certifiée ».
