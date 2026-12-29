@@ -60,3 +60,10 @@ test("une évaluation partielle rend la moyenne de matière et la moyenne géné
   assert.ok(html.includes("x.coef<=0))return null"));
   assert.ok(html.includes('g.note!==undefined&&g.note!==null&&g.note!==""'));
 });
+
+
+test("les matières par défaut ne sont pas imposées aux établissements techniques ou non configurés", () => {
+  assert.ok(html.includes("configured=student&&Array.isArray(db.subjects?.[student.cls])"));
+  assert.ok(html.includes("configured.length?configured:recorded.map(x=>x.subject)"));
+  assert.ok(html.includes("const subjectsOf=c=>db.subjects?.[c]??"));
+});
