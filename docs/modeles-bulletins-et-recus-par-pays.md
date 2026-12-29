@@ -165,3 +165,39 @@ Les mentions légales, numéros d'identification, séquences et obligations de c
 ## 7. Limites documentaires
 
 Les sources ci-dessus sont des exemples et guides consultables, de niveaux d'autorité différents. Elles servent à identifier des structures et des parcours, pas à certifier un modèle réglementaire. La recherche doit être complétée auprès des ministères et directions compétentes pour chaque pays, notamment pour les bulletins officiels, les règles de calcul, les mentions obligatoires, les signatures et les reçus comptables.
+
+
+## 8. Audit initial du code existant (branche main, 29 décembre 2026)
+
+Lecture seule de `index.html` et des tests existants. Cet état décrit la branche `main` consultée ; il ne préjuge pas des modifications présentes dans les PR non fusionnées.
+
+### Bulletins déjà présents
+
+- Le module `Bulletins` produit un document imprimable par élève et par classe.
+- Le tableau actuel présente les trois devoirs, la composition, une moyenne sur 20 et un coefficient.
+- L'en-tête utilise le trimestre et l'année civile courante ; les paramètres nationaux, le cycle, le secteur, la série et les règles de calcul par pays ne sont pas encore pilotés par un catalogue de gabarits.
+- Les mentions sont codées en dur (seuils 10/12/14/16) et le bulletin déduit actuellement une décision « admis(e) à l'étape suivante » ou « doit poursuivre ses efforts » à partir de la moyenne. Ce comportement ne doit pas être conservé : une décision de passage doit venir d'une délibération validée, jamais de la seule moyenne.
+- Le rang est calculé à partir des élèves de la classe dont la moyenne est disponible ; le périmètre et les règles nationales de classement ne sont pas paramétrables.
+- Les appréciations visibles et les signatures sont limitées à une appréciation générale, la direction et la prise de connaissance du parent.
+
+### Reçus et paiements déjà présents
+
+- Le module `Frais` permet de choisir une classe, un élève, un montant en FCFA, un motif et une pièce jointe, puis d'imprimer un reçu.
+- Le reçu actuel porte un numéro formaté, le nom de l'élève, sa classe, le motif, le montant XAF et des zones de signature.
+- Le modèle de paiement actuellement créé dans le navigateur contient essentiellement `id`, `no`, `sid`, `amount`, `motif`, `date` et `attachment`. Le payeur, le mode de paiement, la devise choisie, la référence de transaction et le montant en lettres ne sont pas saisis dans ce formulaire.
+- Le numéro est calculé côté navigateur par le maximum local + 1. Lors d'une fusion de données synchronisées, des doublons de numéros peuvent être renumérotés localement. Ce mécanisme ne garantit donc pas une séquence comptable commune et stable entre plusieurs appareils.
+- L'historique permet de consulter et imprimer les reçus, mais le flux consulté ne présente pas de procédure de remboursement/annulation auditée ni de quittance distincte pour solde intégral.
+- Le calcul du reste à payer se base sur les paiements dont le motif contient « Scolarité » ; ce rapprochement textuel est fragile et ne remplace pas l'affectation structurée d'un paiement à une échéance ou à un frais.
+
+### Conséquences avant toute implémentation
+
+1. Conserver les anciens champs et les reçus historiques ; ajouter les nouvelles propriétés de manière facultative et rétrocompatible.
+2. Ne pas renuméroter les reçus existants pendant une synchronisation. Prévoir une référence stable et une séquence autoritative côté serveur après audit du schéma et des RPC.
+3. Séparer les statuts « saisi hors ligne », « synchronisé », « confirmé » et « annulé » ; un reçu provisoire hors ligne ne doit pas prétendre à une confirmation serveur.
+4. Remplacer les décisions automatiques du bulletin par un état neutre « décision à statuer » tant qu'une décision formelle n'est pas enregistrée.
+5. Paramétrer le pays, la période, les calculs, les coefficients, les mentions et les champs imprimés sans reclasser les établissements existants.
+6. Avant d'écrire une migration, auditer les tables, JSONB, RPC, politiques RLS, droits et règles de synchronisation de production en lecture seule ; exécuter ensuite les migrations et tests sur une base isolée.
+
+Fichiers consultés :
+- `index.html` sur `main`, blob `9bcf30d6c3142c87f88f58297828868239ce0b1f` (sections `reports()`, `balances()`, `fees()`, fusion/synchronisation).
+- `tests/sync.test.mjs` et `tests/navigation.test.mjs` sur `main` ; ils ne constituent pas encore une couverture métier des règles de bulletins et des reçus.
