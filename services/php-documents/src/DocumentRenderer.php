@@ -13,7 +13,7 @@ final class DocumentRenderer
     }
     private static function configuration(array $data, string $kind): array {
         $config = $data['configuration'] ?? [];
-        if (!is_array($config)) throw new \InvalidArgumentException('Configuration documentaire invalide.');
+        if (!is_array($config) || (isset($config['kind']) && $config['kind'] !== $kind)) throw new \InvalidArgumentException('Configuration documentaire invalide.');
         $allowedSections = $kind === 'bulletin'
             ? ['identity','grades','summary','attendance','council','signatures','teacherNotes','examResults','jury','generalSubjects','professionalSubjects','practicalWork','internship']
             : ['school','receiptNumber','payer','student','payment','amount','paidTotal','balance','signatures','settlementStatus','fees','schoolYear','dueDate','payments'];
@@ -23,8 +23,9 @@ final class DocumentRenderer
         $sections = $config['sections'] ?? $allowedSections;
         $fields = $config['fields'] ?? array_fill_keys($allowedFields, true);
         $labels = $config['labels'] ?? [];
-        if (!is_array($sections) || !$sections || count($sections) !== count(array_unique($sections))
-            || array_diff($sections, $allowedSections)) throw new \InvalidArgumentException('Rubriques documentaires invalides.');
+        if (!is_array($sections) || !$sections) throw new \InvalidArgumentException('Rubriques documentaires invalides.');
+        foreach ($sections as $section) if (!is_string($section) || !in_array($section, $allowedSections, true)) throw new \InvalidArgumentException('Rubriques documentaires invalides.');
+        if (count($sections) !== count(array_unique($sections))) throw new \InvalidArgumentException('Rubriques documentaires invalides.');
         if (!is_array($fields) || array_diff(array_keys($fields), $allowedFields)) throw new \InvalidArgumentException('Champs documentaires invalides.');
         foreach ($fields as $enabled) if (!is_bool($enabled)) throw new \InvalidArgumentException('Activation de champ invalide.');
         if (!is_array($labels) || array_diff(array_keys($labels), $allowedFields)) throw new \InvalidArgumentException('Libellés documentaires invalides.');
