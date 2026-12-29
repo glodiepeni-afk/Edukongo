@@ -108,3 +108,27 @@ Une interrogation SQL strictement en lecture seule du projet Supabase EduKongo a
 - La définition active de `edukongo_staff_read/write` inclut le contrôle d'abonnement, puis conserve la lecture complète des élèves et des collections pédagogiques et le patch de collections entières décrit plus haut.
 
 Cette vérification n'a lu aucune donnée d'élève et n'a exécuté aucune instruction de modification. Le schéma JSONB existant et l'absence d'identifiants relationnels de classe/matière rendent risquée une migration qui inventerait des clés étrangères vers des tables de classes ou matières inexistantes. Le prochain travail doit d'abord définir des clés stables compatibles avec les données historiques et valider les opérations JSONB sur une branche de test isolée.
+
+
+## 10. Définition des RPC actives — lecture SQL en lecture seule
+
+La définition actuellement installée dans Supabase a été récupérée avec `pg_get_functiondef` (sans appel de ces RPC et sans modification) :
+
+- `edukongo_staff_read(p_school)` vérifie le rôle dans `edukongo_staff` et l'accès abonnement, puis construit systématiquement `students` avec **tous les élèves** de `edukongo_schools.data`. Les enseignants reçoivent aussi toutes les présences, présences par matière, toutes les notes, tous les programmes et tous les libellés d'enseignants. Les secrétaires reçoivent aussi les élèves et présences; les caissiers reçoivent aussi tous les élèves en plus des paiements.
+- `edukongo_staff_write(p_school,p_version,p_patch)` permet à l'enseignant de remplacer les tableaux complets `grades`, `attendance`, `subjectAttendance` et `subjects`. Le contrôle de version est global à l'école; il ne constitue pas une autorisation par élève, classe ou matière.
+- `edukongo_staff_manage` vérifie le rôle administrateur de l'école via `edukongo_school_admins`, puis ajoute, modifie ou supprime un membre du personnel. Il ne gère aucune affectation pédagogique.
+- `edukongo_my_staff` retourne les établissements et rôles de l'utilisateur authentifié.
+
+La première version du présent audit décrivait déjà le risque enseignant, mais la définition active confirme également que la lecture des élèves est plus large que nécessaire pour plusieurs rôles. Le principe de moindre privilège doit donc s'appliquer à chaque rôle, pas seulement à l'enseignant.
+
+### Précisions de conception après lecture des RPC
+
+Le JSONB est la source métier actuelle :
+- les élèves sont identifiés par `students[].id` et leur classe par `students[].cls` ;
+- les notes contiennent `sid`, `term` et `subject` ;
+- les programmes sont un objet indexé par classe, dont la valeur est une liste de matières ;
+- les présences utilisent des dates et des identifiants d'élèves comme clés d'objet.
+
+Il n'existe donc pas de clés étrangères relationnelles de classe ou matière à utiliser directement. Une première table d'affectations peut conserver `class_key` et `subject_key` comme clés métier textuelles, mais les RPC devront vérifier à chaque appel que la classe existe dans les élèves/programmes de l'école et que la matière existe dans le programme de cette classe. Une migration ne doit pas créer de pseudo-FK vers des tables qui n'existent pas.
+
+**Point de compatibilité majeur :** le client actuel envoie des collections complètes via `p_patch`. Il ne faut pas remplacer simplement les RPC par une version filtrée qui écrirait les tableaux reçus : cela pourrait supprimer ou écraser les éléments cachés à l'enseignant. Il faut introduire des RPC de mutation ciblée et adapter le client avant de retirer l'ancien contrat. Pendant la transition, l'ancien accès large doit rester explicitement considéré comme un risque, pas comme une sécurité partielle suffisante.
