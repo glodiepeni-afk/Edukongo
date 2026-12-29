@@ -20,3 +20,19 @@ EduKongo doit proposer un catalogue de formats, puis laisser l'établissement cr
 L'établissement peut renommer le modèle, activer/désactiver les champs autorisés, personnaliser les libellés, choisir les rubriques et régler des options visuelles (orientation, logo, bordure). La configuration doit être propre à l'établissement et versionnée. La sélection d'un gabarit ne change jamais les notes, coefficients, paiements ou règles de calcul. Les données calculées, les décisions du conseil, les numéros de reçu et les statuts de paiement restent soumis à leurs règles métier et de sécurité ; une configuration visuelle ne peut ni fabriquer une confirmation de paiement, ni modifier une décision validée.
 
 Le socle logiciel de cette possibilité est dans `src/document-configuration.mjs`. Il fournit le catalogue, la création d'une configuration à partir d'un modèle proposé, la validation et la mise à jour immuable. Cette étape expose l'API métier et ses tests ; l'écran de paramétrage et la persistance multi-appareils dans l'application restent à intégrer et à vérifier avant activation en production.
+
+
+## Intégration dans l'interface EduKongo
+
+Une première interface est ajoutée dans les rubriques **Bulletins** et **Frais**, accessible au rôle Directeur :
+
+- sélection du format proposé et personnalisation de son intitulé ;
+- activation/désactivation des colonnes de notes, du rang, des appréciations et des signatures ;
+- personnalisation des informations affichées sur les reçus ;
+- enregistrement des préférences dans `db.schoolProfile.documentTemplates`, donc dans les données de l'établissement synchronisées par le mécanisme existant ;
+- édition et sauvegarde de l'appréciation générale d'un élève depuis son espace Bulletin ;
+- saisie facultative du payeur, du mode de paiement et de la référence de transaction sur les nouveaux paiements.
+
+Les anciens paiements restent lisibles : les nouveaux champs sont facultatifs et les reçus historiques affichent « Non renseigné » lorsque l'information n'existait pas.
+
+**Limites maintenues volontairement :** les formats semestriel et annuel changent le modèle et son intitulé, mais les notes disponibles dans le module restent celles du trimestre sélectionné. Le cumul affiché sur un reçu correspond aux paiements enregistrés pour l'élève, pas à une quittance certifiant un solde soldé. Le format « Quittance de solde » affiche explicitement un avertissement et ne prétend pas certifier le solde intégral. La numérotation actuelle des reçus demeure locale ; la séquence serveur et le registre transactionnel nécessitent un chantier backend séparé avant toute utilisation comptable multi-appareils.
