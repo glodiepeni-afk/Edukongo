@@ -67,3 +67,10 @@ test("les matières par défaut ne sont pas imposées aux établissements techni
   assert.ok(html.includes("configured.length?configured:recorded.map(x=>x.subject)"));
   assert.ok(html.includes("const subjectsOf=c=>db.subjects?.[c]??"));
 });
+
+
+test("la fusion d’une sauvegarde ne rajoute pas les matières générales par défaut à un programme importé", () => {
+  assert.ok(html.includes("...(Array.isArray(db.subjects?.[k])?db.subjects[k]:[])"));
+  assert.ok(html.includes("...(Array.isArray(d.subjects[k])?d.subjects[k]:[])"));
+  assert.ok(!html.includes("new Set([...subjectsOf(k),...d.subjects[k]])"));
+});
