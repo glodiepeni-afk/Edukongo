@@ -51,3 +51,10 @@ test("un reçu créé localement ne se présente pas comme un original ou un enc
   assert.match(html, /ne confirme pas un encaissement bancaire ou Mobile Money/);
   assert.doesNotMatch(html, /ORIGINAL · À CONSERVER/);
 });
+
+test("une évaluation partielle rend la moyenne de matière et la moyenne générale incomplètes", () => {
+  assert.match(html, /const hasModern=\(Array\.isArray\(g\.devoirs\)[\s\S]{0,220}return complete\?[\s\S]{0,180}:null/);
+  assert.match(html, /if\(results\.some\(x=>x\.result===null\)\)return null/);
+  assert.match(html, /x\.coef<=0\)\)return null/);
+  assert.match(html, /g\.note!==undefined&&g\.note!==null&&g\.note!==""/);
+});
