@@ -132,3 +132,28 @@ Le JSONB est la source métier actuelle :
 Il n'existe donc pas de clés étrangères relationnelles de classe ou matière à utiliser directement. Une première table d'affectations peut conserver `class_key` et `subject_key` comme clés métier textuelles, mais les RPC devront vérifier à chaque appel que la classe existe dans les élèves/programmes de l'école et que la matière existe dans le programme de cette classe. Une migration ne doit pas créer de pseudo-FK vers des tables qui n'existent pas.
 
 **Point de compatibilité majeur :** le client actuel envoie des collections complètes via `p_patch`. Il ne faut pas remplacer simplement les RPC par une version filtrée qui écrirait les tableaux reçus : cela pourrait supprimer ou écraser les éléments cachés à l'enseignant. Il faut introduire des RPC de mutation ciblée et adapter le client avant de retirer l'ancien contrat. Pendant la transition, l'ancien accès large doit rester explicitement considéré comme un risque, pas comme une sécurité partielle suffisante.
+
+
+## 11. Contrat client actuel et incompatibilités constatées
+
+L'interface actuelle confirme le problème de bout en bout :
+- à la connexion du personnel, le navigateur appelle `edukongo_staff_read` puis conserve localement le snapshot renvoyé ;
+- à la synchronisation, il relit le snapshot complet, fusionne l'ensemble des collections locales et envoie dans `p_patch` les collections complètes permises par `staffWritable` ;
+- l'interface « Personnel en ligne » permet au Directeur d'inviter un membre et de lui attribuer un rôle, mais ne présente pas encore de gestion des classes et matières individuelles ;
+- la révocation du rôle retire l'accès général, mais il n'existe pas de révocation ciblée d'une affectation pédagogique.
+
+Une incohérence de contrat est également visible : le client peut préparer un patch `events` pour un enseignant, alors que la définition active de `edukongo_staff_write` actuellement installée n'inclut pas `events` dans la liste autorisée. Le message d'erreur du client recommande alors d'exécuter le script calendrier. Il faut harmoniser le schéma SQL effectivement déployé, les scripts versionnés et le client avant d'activer de nouvelles restrictions.
+
+## 12. Déploiement progressif recommandé (sans couper les anciennes écoles)
+
+1. **Inventaire / sauvegarde** : documenter les versions réellement déployées des RPC et conserver une sauvegarde vérifiable des données JSONB de l'environnement de test.
+2. **Nouvelles affectations** : ajouter une table d'affectations séparée, sans modifier ni reclasser les données de notes. Les clés classe/matière sont des clés métier textuelles contrôlées contre le JSONB de l'établissement.
+3. **Interface Directeur** : ajouter l'attribution et la révocation classe/matière par membre, et afficher explicitement les comptes sans affectation. Ne pas convertir les libellés `db.teachers` en identités Auth.
+4. **Nouvelle lecture** : introduire une RPC versionnée de lecture filtrée. Pour un enseignant, elle retourne seulement les classes et matières attribuées et les identifiants d'élèves nécessaires. Pour les autres rôles, appliquer aussi le moindre privilège.
+5. **Nouvelle écriture ciblée** : introduire des opérations transactionnelles par note/présence, avec contrôle `auth.uid()`, `school_id`, élève, classe, matière, affectation active et version de l'enregistrement. Refuser explicitement les changements de clé hors périmètre.
+6. **Adaptation client** : faire évoluer le client pour consommer les nouvelles RPC et synchroniser des changements ciblés, sans remplacer les collections complètes. Ajouter des tests d'intégration avec deux enseignants et deux appareils.
+7. **Transition** : activer d'abord dans une école de test. Les anciens comptes sans affectation restent en lecture/écriture limitée ou passent en mode non autorisé pour les notes jusqu'à attribution explicite ; aucune affectation implicite à toutes les classes n'est permise.
+8. **Retrait du contrat large** : seulement après validation du client et migration de toutes les écoles, retirer les permissions des anciennes RPC. Prévoir une fenêtre de retour arrière et des métriques d'erreurs.
+9. **Production** : appliquer une migration transactionnelle après sauvegarde, revue SQL/RLS, tests d'accès croisés et accord explicite. Ce document n'autorise aucune exécution en production.
+
+**Règle de sécurité de transition :** ne jamais publier uniquement une migration qui filtre la lecture tout en laissant l'écriture en remplacement de tableaux. Cette combinaison pourrait supprimer des notes hors périmètre et provoquer une perte de données.
