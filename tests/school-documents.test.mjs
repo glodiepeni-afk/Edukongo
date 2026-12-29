@@ -150,3 +150,23 @@ test("les montants nuls, négatifs et les soldes incohérents sont rejetés", ()
     amountDue: -5
   }), RangeError);
 });
+
+
+test("un poids invalide est rejeté même si la note est absente", () => {
+  assert.throws(() => calculateWeightedAverage({
+    scores: [{ value: null, weight: 0 }]
+  }), RangeError);
+  assert.throws(() => summarizeBulletin({
+    subjects: [{ average: null, coefficient: 0 }]
+  }), RangeError);
+});
+
+test("un trop-perçu reste visible au lieu de disparaître dans le solde nul", () => {
+  const receipt = buildReceiptDocument({
+    payment: { amount: 7000, status: "confirmed", receiptNumber: "EKO-2026-00044" },
+    amountDue: 15000,
+    paidBefore: 10000
+  });
+  assert.equal(receipt.balance, 0);
+  assert.equal(receipt.overpayment, 2000);
+});
