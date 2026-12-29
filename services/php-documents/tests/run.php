@@ -59,4 +59,15 @@ $assert(str_contains($receiptConfigured,'REÇU D’INSCRIPTION'),'modèle de re�
 $assert(str_contains($receiptConfigured,'15 000 FCFA'),'montant visible selon configuration');
 $assert(!str_contains($receiptConfigured,'2026-12-29'),'champ date désactivable');
 $assert(!str_contains($receiptConfigured,'Parent'),'champ payeur désactivable');
+$examOnly=DocumentRenderer::bulletin([
+ 'configuration'=>['kind'=>'bulletin','label'=>'Relevé d’examen','sections'=>['identity','examResults','summary','jury'],'fields'=>['appreciation'=>false]],
+ 'student'=>['name'=>'Candidat'],
+ 'subjects'=>[['name'=>'Épreuve','assignments'=>[null,null,null],'composition'=>null,'average'=>null]],
+ 'overall_average'=>16.5,
+ 'examResults'=>'Session officielle',
+ 'jury'=>'Décision à délibérer'
+]);
+$assert(str_contains($examOnly,'16,50 / 20'),'modèle examen conserve la moyenne officielle sans exiger les devoirs');
+$assert(!str_contains($examOnly,'<table>'),'modèle examen masque le tableau des devoirs');
+$assert(str_contains($examOnly,'Session officielle'),'rubrique examen personnalisée');
 echo $count.' tests PHP réussis.'.PHP_EOL;
