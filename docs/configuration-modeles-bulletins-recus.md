@@ -52,3 +52,8 @@ La moyenne générale ne doit pas être calculée à partir d'un sous-ensemble d
 ### Périmètre des matières et secteurs d’enseignement
 
 Le calcul de la moyenne générale utilise d’abord la liste de matières explicitement configurée pour la classe dans `db.subjects[classe]`. Si aucune liste explicite non vide n’est configurée, il se limite aux matières effectivement enregistrées pour l’élève et la période : les listes génériques de présentation ne sont pas considérées comme un programme officiel ou obligatoire. Cela évite d’imposer automatiquement des matières du secondaire général aux établissements techniques, mixtes ou aux établissements ayant un programme propre. Dans ce dernier cas, la direction doit configurer la liste complète des matières pour que l’application puisse signaler aussi les matières attendues mais sans note. Les matières effectivement enregistrées restent toutes prises en compte et une évaluation partielle bloque toujours la moyenne.
+
+
+### Import et fusion des programmes scolaires
+
+Lors de la fusion d’une sauvegarde, les matières importées sont réunies avec les matières déjà explicitement configurées pour la classe. La fusion ne doit pas injecter automatiquement la liste générique de présentation dans un programme technique, mixte ou personnalisé. La liste générique reste une aide d’affichage lorsqu’aucun programme explicite n’est configuré; elle ne doit pas être ajoutée silencieusement aux données importées.
