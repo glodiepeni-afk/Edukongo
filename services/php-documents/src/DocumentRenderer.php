@@ -28,7 +28,7 @@ final class DocumentRenderer
         if (!is_array($fields) || array_diff(array_keys($fields), $allowedFields)) throw new \\InvalidArgumentException('Champs documentaires invalides.');
         foreach ($fields as $enabled) if (!is_bool($enabled)) throw new \\InvalidArgumentException('Activation de champ invalide.');
         if (!is_array($labels) || array_diff(array_keys($labels), $allowedFields)) throw new \\InvalidArgumentException('Libellés documentaires invalides.');
-        foreach ($labels as $label) if (!is_string($label) || mb_strlen($label) > 80) throw new \\InvalidArgumentException('Libellé trop long.');
+        foreach ($labels as $label) if (!is_string($label) || strlen($label) > 320) throw new \\InvalidArgumentException('Libellé trop long.');
         return ['sections'=>$sections, 'fields'=>$fields, 'labels'=>$labels, 'label'=>is_string($config['label'] ?? null) ? $config['label'] : ''];
     }
     private static function enabled(array $config, string $field): bool {
