@@ -181,3 +181,32 @@ Il ne faut pas recréer une table de classes en doublon. Le chantier doit d'abor
 La table n'étant actuellement accessible que par des fonctions privilégiées éventuelles et aucune fonction ne la référence, il n'existe pas encore de parcours applicatif complet d'attribution de classes. Il faut concevoir une RPC Directeur pour gérer les affectations et une RPC de lecture/écriture pédagogique qui les applique effectivement. Ne pas créer une politique RLS permissive pour contourner ce constat.
 
 Cette découverte corrige le premier inventaire : **la table d'affectation de classes existe, mais elle est vide et inactive ; l'affectation individuelle par matière n'existe pas.**
+
+
+## 14. Écart entre les scripts versionnés et les fonctions réellement installées
+
+Une nouvelle lecture SQL en lecture seule du projet Supabase actif a permis de comparer les RPC installées aux scripts présents dans le dépôt. Cet écart est important : les scripts SQL du dépôt ne décrivent pas, à eux seuls, le comportement actuellement exécuté par le projet.
+
+### Fonctions actuellement installées (29 décembre 2026)
+
+- `edukongo_staff_read` vérifie l'appartenance du compte à `edukongo_staff`, puis appelle `edukongo_school_access_check(p_school)` et refuse l'accès si l'abonnement n'est pas autorisé.
+- Après ce contrôle, elle renvoie toujours tous les élèves. Elle renvoie toutes les présences et présences par matière à Enseignant, Surveillant et Secrétaire ; toutes les notes, matières et libellés d'enseignants à Enseignant et Secrétaire ; les paiements au Caissier.
+- La définition installée ne renvoie pas `schoolProfile`, `events` ni `incidents`. Il ne faut donc pas supposer que les versions calendrier ou discipline du dépôt sont celles qui sont actives.
+- `edukongo_staff_write` vérifie également l'accès abonnement, mais permet toujours le remplacement des collections complètes autorisées par rôle. La fonction ne contrôle pas chaque élève, classe ou matière contre une affectation.
+- `edukongo_staff_manage` est plus récente que la copie versionnée : lors d'une révocation, elle supprime aussi l'entrée correspondante dans `edukongo_platform_devices`. Cette différence doit être conservée et comprise lors de toute harmonisation.
+
+### Table d'affectations et historique disponible
+
+La table `public.edukongo_staff_classes` est présente dans la base active, avec RLS activé, propriétaire `postgres`, colonnes `school_id uuid`, `user_id uuid`, `cls text`, clé primaire `(school_id,user_id,cls)` et clé étrangère composite vers `edukongo_staff(school_id,user_id)` avec suppression en cascade. Elle contient zéro ligne au moment de la vérification.
+
+La liste des migrations Supabase enregistrées dans le projet contient dix migrations, de `20261225192532` à `20261227115118`, mais aucune entrée ne porte le nom d'une migration d'affectations de classes ou de matières. L'origine exacte de `edukongo_staff_classes` n'est donc pas établie par l'historique de migrations disponible. Il serait incorrect de prétendre qu'elle provient d'un fichier précis ou de la recréer. Il faut retrouver son script d'origine dans les archives de déploiement avant de la modifier.
+
+### Décision technique
+
+1. Conserver les RPC actives en place pendant la préparation : elles assurent actuellement le contrôle d'abonnement et la compatibilité de l'application.
+2. Ne pas remplacer maintenant `edukongo_staff_read/write` par des fonctions filtrées : le client actuel dépend du snapshot complet et des patches de collections. Une restriction de lecture seule risquerait de faire perdre des éléments masqués lors d'une écriture.
+3. Traiter les versions SQL versionnées comme des scripts de déploiement historiques, pas comme une preuve de l'état installé.
+4. Avant toute migration, produire un script de référence consolidé depuis les définitions actives, retrouver l'origine de `edukongo_staff_classes`, puis tester la nouvelle API et le client ensemble sur une base isolée.
+5. Maintenir les affectations vides par défaut : aucun enseignant existant ne reçoit automatiquement une classe ou une matière.
+
+Cette comparaison a été réalisée par lecture de métadonnées, de définitions de fonctions et de migrations ; aucune donnée d'élève n'a été consultée, aucune RPC métier n'a été appelée et aucune modification Supabase n'a été exécutée.
