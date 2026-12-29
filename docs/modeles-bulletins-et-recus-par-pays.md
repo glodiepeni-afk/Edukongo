@@ -238,3 +238,47 @@ Ne pas transformer directement le tableau JSONB historique en une table relation
 6. maintenir un adaptateur de lecture pour les anciens paiements JSONB afin que les historiques et le portail parent restent accessibles pendant la transition.
 
 Aucune table, fonction, politique RLS ou migration n'est créée par cette PR. Une migration de production est interdite tant que le scénario de reprise des données, les permissions et les tests multi-écoles ne sont pas validés sur un environnement isolé.
+
+
+## 10. Compléments documentaires comparatifs
+
+### Bulletin sénégalais : exemple réel publié sur le portail PLANETE
+
+Un bulletin PDF accessible sur le domaine du portail PLANETE (CEM Nguinth, année scolaire 2023-2024) montre une présentation plus détaillée que le bulletin actuellement codé dans EduKongo :
+- identité de l'établissement, année scolaire, niveau, série, effectif et moyenne de classe ;
+- identifiant élève (IEN), identité, date et lieu de naissance, classe et historique de redoublement ;
+- colonnes disciplines, devoirs, composition, moyenne, coefficient, moyenne pondérée, rang et appréciations ;
+- totaux des coefficients et des moyennes pondérées, moyenne générale et rang ;
+- retards, absences avec distinction des justifiées, observations du conseil des professeurs, décision/mentions, signature du chef d'établissement et date d'édition ;
+- le spécimen comporte une note relative au duplicata : cette mention ne doit pas être copiée dans EduKongo sans vérifier la règle applicable à l'établissement et au pays.
+
+Source : bulletin du second semestre publié sur le domaine PLANETE Éducation Sénégal : https://planete.education.sn/DATAS/BULLETINS/2023/3062996891/1/19729/2023_19729_1.pdf
+
+Le guide PLANETE Élève 2026-2027 confirme le parcours numérique : consultation des moyennes par semestre, puis téléchargement du bulletin PDF une fois publié par l'établissement : https://senprof2.education.sn/Encadreurs/Guides/Guide_PLANETE_Eleve_Web_SIMEN_2026_2027_FINAL.pdf
+
+### RDC : uniformisation nationale et certification ministérielle
+
+Une publication du ministère indique que les bulletins définitifs sont produits/distribués par l'autorité nationale et que le ministère vise l'uniformisation du modèle entre provinces éducationnelles. Avec le communiqué du 10 juillet 2025, cela renforce la règle : EduKongo peut générer un relevé interne ou un bulletin d'établissement, mais ne doit pas se faire passer pour le bulletin définitif officiel du ministère.
+
+Sources :
+- MINEDU-NC, article sur l'uniformisation du modèle de bulletin, 6 juillet 2023 : https://www.edu-nc.gouv.cd/actualites/kasai-le-proved-du-kasai-2-eclaire-lopinion-sur-le-dossier-de-labsence-des-bulletins-scolaires-durant-trois-annees-scolaires
+- MINEDU-NC, communiqué du 10 juillet 2025 : https://edu-nc.gouv.cd/communiques/clarifications-et-assurances-du-ministere-de-leducation-nationale-et-nouvelle-citoyennete-concernant-la-production-des-bulletins-scolaires
+
+### Congo-Brazzaville : reçu d'inscription et paiement périodique
+
+Le guide CongoEdu présente un reçu imprimable d'inscription avec année scolaire, intitulé du frais, nom du payeur, identité de l'élève, niveau, montant en chiffres, date et gestionnaire. Il décrit aussi un écran séparé pour les paiements mensuels. Cela confirme qu'EduKongo doit permettre plusieurs types de frais et échéances, plutôt que de déduire les frais uniquement du texte libre « motif ».
+
+Source : Guide utilisateur CongoEdu, pages du module inscriptions/paiements : https://www.congoedusoft.cg/congoedu/inscriptions/User_guide.pdf
+
+### Côte d'Ivoire : reçu de recette publique — comparaison, pas modèle de caisse scolaire
+
+Un spécimen de reçu de paiement du Trésor public associé à des frais d'inscription dans l'enseignement supérieur fait apparaître une référence de paiement, la date/heure, l'identité du redevable, le téléphone, le montant de l'avis, le reste à payer, le lieu de paiement, le détail de la nature de recette et le total. C'est une source utile pour l'expérience de paiement numérique et le rapprochement, mais ce n'est pas un reçu de caisse d'école primaire ou secondaire et ne doit pas être copié comme modèle réglementaire scolaire.
+
+Source : exemple de reçu de paiement des avis de recettes du Trésor public, publié sur Scribd : https://fr.scribd.com/document/824330710/recu-paiement-17345267492644989
+
+### Cameroun et Gabon : limites de validation
+
+- Le document MINESEC consulté confirme une structure administrative bilingue pour les demandes d'attestation de réussite et de relevé de notes, mais ne fournit pas à lui seul un modèle de bulletin scolaire périodique. Les sous-systèmes francophone et anglophone doivent être étudiés séparément.
+- La recherche effectuée dans cette passe n'a pas identifié de modèle de bulletin officiel gabonais récent directement publiable par une source ministérielle. Aucun gabarit gabonais ne sera donc préchargé comme « officiel » à ce stade.
+
+Source camerounaise : MINESEC, formulaire de demande d'attestation de réussite/relevé de notes : https://www.minesec.gov.cm/web/attachments/article/145/Demande%20attestation%20de%20reussite.pdf
