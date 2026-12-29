@@ -1850,7 +1850,6 @@ function incidents(){
     };
     root.replaceChildren(btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back"),
       $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"SUIVI DISCIPLINAIRE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+db.incidents.filter(x=>ids.has(x.sid)).length+" incident(s) enregistré(s)"})),
-      ...(role==="Directeur"?[documentSettingsPanel("receipt",()=>{receiptConfig=getDocumentConfig("receipt");render()})]:[]),
       form(async()=>{
         if(!student.value||!facts.value.trim())return notify("Sélectionnez un élève et décrivez les faits observés.","error");
         const attachment=await evidence.read();db.incidents.push({id:uid(),sid:student.value,date:date.value,category:category.value,description:facts.value.trim(),action:followup.value.trim(),attachment,recordedBy:current?.prenom||role||"Surveillant",createdAt:new Date().toISOString()});
@@ -2292,6 +2291,7 @@ function fees(){
     const drawHistory=()=>history.replaceChildren(payments().length?table(["N°","Élève","Montant","Motif","Date",""],payments().map(p=>[String(p.no),byId(p.sid)?.name??"Élève inconnu",money(p.amount),p.motif,p.date,btn("Voir le reçu",()=>open(p))])):$("p",{className:"document-empty",textContent:"Aucun paiement enregistré pour cette classe."}));
     drawHistory();
     page.replaceChildren(btn("← Toutes les classes",()=>{activeClass="";render()},"route-back"),
+      ...(role==="Directeur"?[documentSettingsPanel("receipt",()=>{receiptConfig=getDocumentConfig("receipt");render()})]:[]),
       $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE FINANCIER PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+payments().length+" paiements enregistrés · Total encaissé : "+money(payments().reduce((n,p)=>n+(Number(p.amount)||0),0))})),
       form(async()=>{
         if(!who.value||!amount.value||Number(amount.value)<=0)return notify("Sélectionnez un élève et un montant valide.","error");
