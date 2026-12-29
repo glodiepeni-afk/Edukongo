@@ -33,7 +33,7 @@ final class DocumentRenderer
         if (!$subjects) throw new \InvalidArgumentException('Le bulletin doit contenir au moins une matière.');
         $rows=''; $complete=true;
         foreach ($subjects as $subject) {
-            if (!is_array($subject)) throw new \\InvalidArgumentException('Chaque matière doit être un objet valide.');
+            if (!is_array($subject)) throw new \InvalidArgumentException('Chaque matière doit être un objet valide.');
             $assignments=$subject['assignments'] ?? null;
             $composition=$subject['composition'] ?? null;
             $coefficient=$subject['coefficient'] ?? 1;
