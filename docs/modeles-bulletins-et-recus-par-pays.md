@@ -294,3 +294,11 @@ Deux modules métier indépendants de l'interface ont été ajoutés dans la bra
 Les profils pays ne sont pas encore préchargés dans l'application : les exemples disponibles sont de niveaux d'autorité différents et certains pays n'ont pas encore de gabarit officiel récent vérifié. Le socle est volontairement neutre jusqu'à validation documentaire.
 
 Couverture locale isolée au 29 décembre 2026 : 20 tests ciblés réussis avec Node 22 (14 calculs/reçus + 6 règles de gabarits). Cette vérification ciblée ne remplace pas la suite complète, le build Vite/Wrangler, les tests PostgreSQL isolés ni la recette visuelle mobile.
+
+
+### Coordination avec les travaux scolaires déjà ouverts
+
+- La PR #13 porte déjà le correctif d'interface du bulletin qui remplace la décision automatique fondée sur la moyenne par « À statuer par le conseil ». La présente PR n'édite pas `index.html` et ne duplique pas ce correctif.
+- Les PR #15 et #16 documentent séparément les années scolaires, les parcours historiques et la table de snapshots `edukongo_history`. Le futur registre des reçus devra rester distinct de ces snapshots techniques.
+- La PR #21 documente des limites d'autorisation serveur pour le personnel. Les futures écritures de caisse doivent donc vérifier le rôle et l'établissement côté serveur, sans considérer les contrôles d'interface comme suffisants.
+- La présente branche est basée sur `main`, reste autonome et n'intègre pas automatiquement les PR ouvertes ci-dessus. La réintégration devra être faite après vérification de l'ordre des branches et des changements déjà validés.
