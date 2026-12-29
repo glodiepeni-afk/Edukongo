@@ -56,6 +56,7 @@ test("une évaluation partielle rend la moyenne de matière et la moyenne géné
   assert.ok(html.includes("const hasModern="));
   assert.ok(html.includes("return complete?(marks.reduce"));
   assert.ok(html.includes("if(results.some(x=>x.result===null))return null"));
+  assert.ok(html.includes("expected.some(subject=>!recorded.some(g=>g.subject===subject))"));
   assert.ok(html.includes("x.coef<=0))return null"));
   assert.ok(html.includes('g.note!==undefined&&g.note!==null&&g.note!==""'));
 });
