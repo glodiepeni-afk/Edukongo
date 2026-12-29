@@ -10,11 +10,13 @@ Une future intégration devra faire appeler ce service par le Worker côté serv
 
 ## Installation et test
 
-- PHP 8.2 ou supérieur.
+- PHP 8.2 ou supérieur, ou Docker.
 - Définir la variable d'environnement EDUKONGO_DOCUMENT_API_TOKEN avec un secret aléatoire.
-- Configurer la racine web sur le dossier public/.
-- Garder src/ et tests/ hors de la racine publique.
-- Lancer : php services/php-documents/tests/run.php
+- Configurer la racine web sur le dossier public/ ; garder src/ et tests/ hors de la racine publique.
+- Test local : php services/php-documents/tests/run.php
+- Construction de l'image depuis la racine du dépôt : docker build -f services/php-documents/Dockerfile -t edukongo-php-documents .
+- Démarrage : docker run --rm -p 8080:80 -e EDUKONGO_DOCUMENT_API_TOKEN='secret-long-et-aleatoire' edukongo-php-documents
+- Vérification : ouvrir /health.php ; l'API de génération reste protégée par jeton.
 
 ## API
 
