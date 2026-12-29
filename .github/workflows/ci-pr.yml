@@ -2,7 +2,7 @@ name: EduKongo - CI des pull requests
 
 on:
   pull_request:
-    branches: [main, feature/document-template-configuration-2026-12-29]
+    branches: [main, feature/document-template-configuration-2026-12-29, feature/document-template-ui-2026-12-29]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +19,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22.12"
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+      - name: Vérifier la syntaxe PHP
+        run: |
+          php -l services/php-documents/src/DocumentRenderer.php
+          php -l services/php-documents/public/index.php
+          php -l services/php-documents/tests/run.php
+      - name: Tester le rendu PHP
+        run: php services/php-documents/tests/run.php
       - name: Installer les dépendances
         run: npm install --no-audit --no-fund
       - name: Exécuter les tests et compiler
