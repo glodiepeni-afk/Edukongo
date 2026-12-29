@@ -46,14 +46,17 @@ final class DocumentRenderer
         }
         if ($rows==='') throw new \InvalidArgumentException('Aucune matière exploitable.');
         $overall=$complete&&$weights>0?number_format($weighted/$weights,2,',',' ').' / 20':'Résultat incomplet';
-        $body=self::header($school).'<h2>BULLETIN SCOLAIRE</h2><section class="meta">
+        $title=self::field($data,'document_title','BULLETIN SCOLAIRE');
+        $subtitle=trim((string)($data['subtitle']??''));
+        $subtitleHtml=$subtitle!==''?'<p class="muted" style="text-align:center">'.self::e($subtitle).'</p>':'';
+        $body=self::header($school).'<h2>'.$title.'</h2>'.$subtitleHtml.'<section class="meta">
         <div><strong>Élève :</strong> '.self::field($student,'name').'</div><div><strong>Matricule :</strong> '.self::field($student,'student_number').'</div>
         <div><strong>Classe :</strong> '.self::field($student,'class').'</div><div><strong>Année scolaire :</strong> '.self::field($data,'school_year').'</div>
         <div><strong>Période :</strong> '.self::field($data,'term').'</div><div><strong>Cycle / secteur :</strong> '.self::field($data,'program').'</div></section>
         <table><thead><tr><th>Matière</th><th>Moy. devoirs</th><th>Composition</th><th>Moyenne</th><th>Coef.</th></tr></thead><tbody>'.$rows.'</tbody></table>
         <div class="summary"><strong>Moyenne générale :</strong> '.$overall.'<br><strong>Appréciation :</strong> '.self::field($data,'remark','Non renseignée').'<p class="muted">La décision de passage relève du conseil de classe et de l’établissement.</p></div>
         <div class="signatures"><div>Le titulaire / professeur principal</div><div>La direction</div></div>';
-        return self::page('Bulletin scolaire',$body);
+        return self::page($title,$body);
     }
     public static function receipt(array $data): string {
         $school=is_array($data['school']??null)?$data['school']:[];
@@ -62,7 +65,8 @@ final class DocumentRenderer
         $amount=$payment['amount']??null;
         if (!is_numeric($amount)||(float)$amount<=0) throw new \InvalidArgumentException('Le montant du reçu doit être supérieur à zéro.');
         $currency=trim((string)($payment['currency']??'FCFA'));
-        $body=self::header($school).'<h2>REÇU DE PAIEMENT</h2><section class="meta">
+        $title=self::field($payment,'document_title','REÇU DE PAIEMENT');
+        $body=self::header($school).'<h2>'.$title.'</h2><section class="meta">
         <div><strong>Référence locale :</strong> '.self::field($payment,'reference','À attribuer').'</div><div><strong>Date :</strong> '.self::field($payment,'date').'</div>
         <div><strong>Élève :</strong> '.self::field($student,'name').'</div><div><strong>Classe :</strong> '.self::field($student,'class').'</div>
         <div><strong>Payeur :</strong> '.self::field($payment,'payer').'</div><div><strong>Mode :</strong> '.self::field($payment,'method').'</div></section>
@@ -70,6 +74,6 @@ final class DocumentRenderer
         <strong>Référence de transaction :</strong> '.self::field($payment,'transaction_reference','Non renseignée').'</div>
         <div class="notice"><strong>SAISIE LOCALE · NON CERTIFIÉE.</strong> Ce document atteste uniquement qu’une saisie a été enregistrée dans EduKongo. Il ne confirme aucun encaissement bancaire ou Mobile Money et ne constitue pas une quittance officielle. La validation doit être vérifiée auprès du service compétent.</div>
         <div class="signatures"><div>Le caissier</div><div>Le responsable de l’établissement</div></div>';
-        return self::page('Reçu de paiement',$body);
+        return self::page($title,$body);
     }
 }
