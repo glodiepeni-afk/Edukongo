@@ -35,14 +35,14 @@ export function calculateWeightedAverage({
       throw new TypeError("Chaque évaluation doit préciser une note et un poids.");
     }
     const { value, weight = 1 } = score;
+    if (!finite(weight) || weight <= 0) {
+      throw new RangeError("Chaque poids doit être un nombre strictement positif.");
+    }
     if (value === null || value === undefined || value === "") {
       return { value: null, complete: false, totalWeight: null };
     }
     if (!finite(value) || value < 0 || value > scale) {
       throw new RangeError(`Chaque note doit être comprise entre 0 et ${scale}.`);
-    }
-    if (!finite(weight) || weight <= 0) {
-      throw new RangeError("Chaque poids doit être un nombre strictement positif.");
     }
     weightedTotal += value * weight;
     totalWeight += weight;
@@ -85,15 +85,15 @@ export function summarizeBulletin({
     }
     const { average, coefficient = 1, exempt = false } = subject;
     if (exempt) continue;
+    if (!finite(coefficient) || coefficient <= 0) {
+      throw new RangeError("Le coefficient doit être strictement positif.");
+    }
     if (average === null || average === undefined || average === "") {
       complete = false;
       continue;
     }
     if (!finite(average) || average < 0 || average > 20) {
       throw new RangeError("La moyenne d'une matière doit être comprise entre 0 et 20.");
-    }
-    if (!finite(coefficient) || coefficient <= 0) {
-      throw new RangeError("Le coefficient doit être strictement positif.");
     }
     weightedTotal += average * coefficient;
     coefficientTotal += coefficient;
@@ -164,6 +164,7 @@ export function buildReceiptDocument({
     paidTotal,
     amountDue,
     balance,
+    overpayment: amountDue === null ? null : roundTo(Math.max(0, paidTotal - amountDue), 2),
     studentName: typeof student?.name === "string" ? student.name : "",
     studentClass: typeof student?.cls === "string" ? student.cls : "",
     schoolName: typeof school === "string" ? school : "",
