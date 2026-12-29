@@ -174,24 +174,19 @@ test("les icônes statiques de l’en-tête suivent aussi le langage emoji",()=>
 });
 
 
-test("le logo FG apparaît en miniature à côté de la signature sur le deuxième écran animé uniquement",()=>{
+test("les écrans animés conservent la signature textuelle sans afficher le logo de l’entreprise",()=>{
   const start=html.indexOf('const logo=document.querySelector("header .school-logo")');
   const end=html.indexOf('})();',start);
   assert.ok(start>=0&&end>start,"initialisation des deux écrans d’animation présente");
   const splash=html.slice(start,end);
   const first=splash.slice(splash.indexOf('const first='),splash.indexOf('const second='));
   const second=splash.slice(splash.indexOf('const second='),splash.indexOf('const showAnnouncements='));
-  assert.doesNotMatch(first,/companyLogo|by Francis Glodi Compagnie/);
-  assert.ok(!first.includes("francis-glodi-compagnie.webp"));
-  assert.ok(second.includes('className="splash-byline-row"'));
-  assert.ok(second.includes('className="splash-company-logo"'));
-  assert.ok(second.includes('assets/brand/francis-glodi-compagnie.webp'));
+  assert.doesNotMatch(first,/companyLogo|by Francis Glodi Compagnie|francis-glodi-compagnie\.webp/);
+  assert.doesNotMatch(second,/companyLogo|splash-company-logo|francis-glodi-compagnie\.webp/);
   assert.ok(second.includes('byline.textContent="by Francis Glodi Compagnie"'));
-  assert.ok(second.includes("bylineRow.append(companyLogo,byline)"));
-  assert.ok(second.includes("copy.append(secondLogo,title,bylineRow,motto,announcement)"));
-  assert.ok(html.includes("#edukongo-splash .splash-byline-row{display:flex;align-items:center"));
-  assert.ok(html.includes("#edukongo-splash .splash-company-logo{display:block"));
-  assert.ok(html.includes("@media(max-width:600px){#edukongo-splash .splash-byline-row"));
+  assert.ok(second.includes("copy.append(secondLogo,title,byline,motto,announcement)"));
+  assert.match(html,/\.splash-byline/);
+  assert.match(html,/assets\/brand\/francis-glodi-compagnie\.webp/);
 });
 
 
