@@ -9,17 +9,19 @@ $assert=static function(bool $ok,string $label) use (&$count): void {
 $html=DocumentRenderer::bulletin([
  'school'=>['name'=>'École de test'],
  'student'=>['name'=>'<script>alert(1)</script>','class'=>'3e'],
- 'school_year'=>'2026-2027','term'=>'Trimestre 1',
+ 'school_year'=>'2026-2027','term'=>'Trimestre 1','document_title'=>'BULLETIN DU 1ER TRIMESTRE','subtitle'=>'Édition personnalisée',
  'subjects'=>[['name'=>'Mathématiques','assignments'=>[12,14,16],'composition'=>15,'coefficient'=>2]]
 ]);
 $assert(str_contains($html,'École de test'),'nom école');
 $assert(!str_contains($html,'<script>alert(1)</script>'),'échappement HTML');
 $assert(str_contains($html,'14,50 / 20'),'moyenne calculée');
-$assert(str_contains($html,'BULLETIN SCOLAIRE'),'titre bulletin');
+$assert(str_contains($html,'BULLETIN DU 1ER TRIMESTRE'),'titre bulletin configurable');
+$assert(str_contains($html,'Édition personnalisée'),'sous-titre personnalisable');
 $partial=DocumentRenderer::bulletin(['subjects'=>[['name'=>'Français','assignments'=>[12,null,15],'composition'=>14]]]);
 $assert(str_contains($partial,'Résultat incomplet'),'note manquante non convertie en zéro');
-$receipt=DocumentRenderer::receipt(['school'=>['name'=>'École test'],'student'=>['name'=>'Élève'],'payment'=>['amount'=>5000,'currency'=>'FCFA','reference'=>'EK-LOCAL-001']]);
+$receipt=DocumentRenderer::receipt(['school'=>['name'=>'École test'],'student'=>['name'=>'Élève'],'payment'=>['amount'=>5000,'currency'=>'FCFA','reference'=>'EK-LOCAL-001','document_title'=>'REÇU PARTIEL']]);
 $assert(str_contains($receipt,'5 000 FCFA'),'montant reçu');
+$assert(str_contains($receipt,'REÇU PARTIEL'),'titre reçu configurable');
 $assert(str_contains($receipt,'SAISIE LOCALE'),'mention reçu non certifié');
 $failed=false;
 try { DocumentRenderer::receipt(['payment'=>['amount'=>0]]); } catch (InvalidArgumentException) { $failed=true; }
