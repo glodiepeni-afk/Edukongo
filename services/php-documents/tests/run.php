@@ -21,6 +21,12 @@ $assert(str_contains($html,'Édition personnalisée'),'sous-titre personnalisabl
 $partial=DocumentRenderer::bulletin(['subjects'=>[['name'=>'Français','assignments'=>[12,null,15],'composition'=>14,'average'=>null]],'overall_average'=>null]);
 $assert(str_contains($partial,'Résultat incomplet'),'note manquante non convertie en zéro');
 $assert(str_contains($partial,'Moyenne officielle'),'mention explicite du résultat métier');
+$partialWithOfficialAverage=DocumentRenderer::bulletin([
+ 'subjects'=>[['name'=>'Français','assignments'=>[12,null,15],'composition'=>14,'average'=>null]],
+ 'overall_average'=>13.75
+]);
+$assert(str_contains($partialWithOfficialAverage,'13,75 / 20'),'moyenne générale officielle conservée malgré une note individuelle absente');
+$assert(str_contains($partialWithOfficialAverage,'Incomplet'),'note individuelle absente reste signalée sans recalcul documentaire');
 $malformedList = DocumentRenderer::bulletin(['subjects'=>[['name'=>'Sciences','assignments'=>[1=>12,2=>14,3=>16],'composition'=>15,'average'=>14]]]);
 $assert(str_contains($malformedList,'Résultat incomplet'),'notes à index non séquentiel refusées');
 $invalidSubjectRejected = false;
