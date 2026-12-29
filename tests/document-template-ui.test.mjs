@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+
+test("les directions peuvent configurer et enregistrer des modèles propres à l'établissement", () => {
+  assert.match(html, /function documentSettingsPanel\(kind,onSaved/);
+  assert.match(html, /documentTemplates:/);
+  assert.match(html, /documentSettingsPanel\("bulletin"/);
+  assert.match(html, /documentSettingsPanel\("receipt"/);
+});
+
+test("les bulletins exposent les formats proposés et les colonnes configurables", () => {
+  for (const id of ["bulletin-trimestriel","bulletin-semestriel","bulletin-annuel","releve-continu","releve-examen","bulletin-technique"]) {
+    assert.ok(html.includes(id), "format absent : " + id);
+  }
+  assert.match(html, /function bulletinGradeTable/);
+  assert.match(html, /Enregistrer l’appréciation/);
+});
+
+test("les reçus permettent d'indiquer le payeur, le mode et la référence", () => {
+  for (const label of ["Nom du payeur","Mode de paiement","Référence de transaction"]) {
+    assert.ok(html.includes(label), "champ absent : " + label);
+  }
+  for (const id of ["recu-simple","recu-partiel","quittance-solde","recu-inscription","recu-echeance","historique-paiements"]) {
+    assert.ok(html.includes(id), "format absent : " + id);
+  }
+});
+
+test("le modèle de quittance ne certifie pas un solde non vérifié", () => {
+  assert.match(html, /ne certifie pas encore le solde intégral/);
+  assert.match(html, /CUMUL DES PAIEMENTS ENREGISTRÉS POUR CET ÉLÈVE/);
+});
