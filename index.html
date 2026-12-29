@@ -2326,7 +2326,7 @@ async function backup(){
       db.grades=join(db.grades,d.grades,x=>[x.sid,x.term,x.subject.toLowerCase()].join("|"));
       db.payments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,x.no].join("|")).map((x,i)=>({...x,no:i+1}));
       for(const f of ["attendance","subjectAttendance"])for(const k in d[f])(db[f]??={})[k]={...db[f][k],...d[f][k]};
-      for(const k in d.subjects)(db.subjects??={})[k]=[...new Set([...subjectsOf(k),...d.subjects[k]])];
+      for(const k in d.subjects)(db.subjects??={})[k]=[...new Set([...(Array.isArray(db.subjects?.[k])?db.subjects[k]:[]),...(Array.isArray(d.subjects[k])?d.subjects[k]:[])])];
       db.incidents=[...new Map([...(db.incidents??[]),...(d.incidents??[])].map(x=>[x.id,x])).values()];
       db.events=[...new Map([...(db.events??[]),...(d.events??[])].map(x=>[x.id,x])).values()];
     }else{if(!confirm("Remplacer toutes les données de cet appareil ?"))return;db=d;locked=false}
