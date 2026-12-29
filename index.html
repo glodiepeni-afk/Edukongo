@@ -2271,7 +2271,7 @@ function fees(){
           ...(receiptConfig.fields.payer?[$("div",{className:"document-info"},$("span",{textContent:"Payeur"}),$("strong",{textContent:p.payerName||"Non renseigné"}))]:[]),
           ...(receiptConfig.fields.method?[$("div",{className:"document-info"},$("span",{textContent:"Mode de paiement"}),$("strong",{textContent:p.method||"Non renseigné"}))]:[]),
           ...(receiptConfig.fields.class?[$("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:student?.cls??"—"}))]:[]),
-          ...(receiptConfig.fields.reference?[$("div",{className:"document-info"},$("span",{textContent:"Référence"}),$("strong",{textContent:"EK-"+String(p.no).padStart(6,"0")}))]:[])),
+          ...(receiptConfig.fields.reference?[$("div",{className:"document-info"},$("span",{textContent:"Référence"}),$("strong",{textContent:"EK-"+String(p.no).padStart(6,"0")}))]:[]),
         $("div",{className:"receipt-description"},$("span",{textContent:"MOTIF DU RÈGLEMENT"}),$("strong",{textContent:p.motif||"Paiement scolaire"})),
         $("div",{className:"receipt-total"},$("span",{textContent:"MONTANT REÇU"}),$("strong",{textContent:amountText}),$("small",{textContent:"Francs CFA (XAF)"})),
         $("p",{className:"receipt-confirmation",textContent:receiptConfig.presetId==="quittance-solde"?"Modèle de quittance sélectionné : vérifiez le solde exigible et les paiements associés avant de remettre ce document. Le présent système ne certifie pas encore le solde intégral.":"Le présent reçu récapitule le montant saisi pour le motif indiqué. Vérifiez l’encaissement selon la procédure de votre établissement."}),
