@@ -2277,9 +2277,9 @@ function fees(){
     const open=p=>{
       const student=byId(p.sid),profile=db.schoolProfile??{},amountText=money(p.amount);
       const doc=$("article",{className:"official-document receipt-document"},
-        $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT FINANCIER"}),$("span",{textContent:"ORIGINAL · À CONSERVER"})),
+        $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT FINANCIER"}),$("span",{textContent:"SAISIE LOCALE · NON CERTIFIÉE"})),
         schoolDocHeader(),
-        $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"JUSTIFICATIF DE PAIEMENT"}),$("h2",{textContent:receiptConfig.label.toLocaleUpperCase("fr-FR")}),$("p",{textContent:"N° "+String(p.no).padStart(4,"0")})),
+        $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"JUSTIFICATIF DE PAIEMENT"}),$("h2",{textContent:receiptConfig.label.toLocaleUpperCase("fr-FR")}),$("p",{textContent:"Référence locale EK-"+String(p.no).padStart(6,"0")})),
         $("div",{className:"document-info-grid"},
           ...(receiptConfig.fields.date?[$("div",{className:"document-info"},$("span",{textContent:"Date d’émission"}),$("strong",{textContent:p.date||"—"}))]:[]),
           $("div",{className:"document-info"},$("span",{textContent:"Élève concerné"}),$("strong",{textContent:student?.name??"Élève non identifié"})),
@@ -2288,8 +2288,8 @@ function fees(){
           ...(receiptConfig.fields.class?[$("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:student?.cls??"—"}))]:[]),
           ...(receiptConfig.fields.reference?[$("div",{className:"document-info"},$("span",{textContent:"Référence"}),$("strong",{textContent:"EK-"+String(p.no).padStart(6,"0")}))]:[])),
         $("div",{className:"receipt-description"},$("span",{textContent:"MOTIF DU RÈGLEMENT"}),$("strong",{textContent:p.motif||"Paiement scolaire"})),
-        $("div",{className:"receipt-total"},$("span",{textContent:"MONTANT REÇU"}),$("strong",{textContent:amountText}),$("small",{textContent:"Francs CFA (XAF)"})),
-        $("p",{className:"receipt-confirmation",textContent:receiptConfig.presetId==="quittance-solde"?"Modèle de quittance sélectionné : vérifiez le solde exigible et les paiements associés avant de remettre ce document. Le présent système ne certifie pas encore le solde intégral.":receiptConfig.presetId==="recu-partiel"?"Ce reçu atteste uniquement le montant de ce versement. Le cumul affiché ne calcule pas le solde restant dû ; vérifiez-le séparément dans les comptes de l’établissement.":"Le présent reçu récapitule le montant saisi pour le motif indiqué. Vérifiez l’encaissement selon la procédure de votre établissement."}),
+        $("div",{className:"receipt-total"},$("span",{textContent:"MONTANT ENREGISTRÉ"}),$("strong",{textContent:amountText}),$("small",{textContent:"Francs CFA (XAF)"})),
+        $("p",{className:"receipt-confirmation",textContent:receiptConfig.presetId==="quittance-solde"?"Modèle de quittance sélectionné : vérifiez le solde exigible et les paiements associés avant de remettre ce document. Le présent système ne certifie pas encore le solde intégral.":receiptConfig.presetId==="recu-partiel"?"Ce reçu atteste uniquement le montant de ce versement. Le cumul affiché ne calcule pas le solde restant dû ; vérifiez-le séparément dans les comptes de l’établissement.":"Cette pièce constate uniquement une saisie locale. Elle ne confirme pas un encaissement bancaire ou Mobile Money et ne remplace pas une quittance validée."}),
         ...(receiptConfig.fields.paidTotal?[ $("div",{className:"receipt-description"},$("span",{textContent:"CUMUL DES PAIEMENTS ENREGISTRÉS POUR CET ÉLÈVE"}),$("strong",{textContent:money(db.payments.filter(x=>x.sid===p.sid).reduce((sum,x)=>sum+(Number(x.amount)||0),0))}) )]:[]),
         ...(receiptConfig.fields.reference&&p.transactionReference?[ $("div",{className:"receipt-description"},$("span",{textContent:"RÉFÉRENCE DE TRANSACTION"}),$("strong",{textContent:p.transactionReference}) )]:[]),...(receiptConfig.fields.attachment&&p.attachment?[ $("a",{href:p.attachment.data,target:"_blank",rel:"noopener noreferrer",download:p.attachment.name,textContent:"Pièce jointe : "+p.attachment.name}) ]:[]),
         ...(receiptConfig.fields.signatures?[$("div",{className:"document-signatures"},
