@@ -201,3 +201,40 @@ Lecture seule de `index.html` et des tests existants. Cet état décrit la branc
 Fichiers consultés :
 - `index.html` sur `main`, blob `9bcf30d6c3142c87f88f58297828868239ce0b1f` (sections `reports()`, `balances()`, `fees()`, fusion/synchronisation).
 - `tests/sync.test.mjs` et `tests/navigation.test.mjs` sur `main` ; ils ne constituent pas encore une couverture métier des règles de bulletins et des reçus.
+
+
+## 9. Audit Supabase en lecture seule (29 décembre 2026)
+
+Projet consulté en lecture seule : `zuqaabqievjkjjquyjfj`. Aucune requête DDL/DML, migration, modification de politique ou écriture de donnée n'a été exécutée.
+
+### Stockage et autorisations observés
+
+- Les paiements scolaires ne disposent pas actuellement d'une table de caisse dédiée : ils sont stockés dans le tableau JSONB `payments` de `public.edukongo_schools.data`.
+- La table `public.edukongo_schools` conserve aussi les élèves, notes et autres données de l'établissement dans son document JSONB ; elle possède un champ `version` utilisé pour le contrôle de concurrence.
+- La RPC `public.edukongo_staff_write(p_school, p_version, p_patch)` autorise le rôle `Caissier` à écrire la clé `payments`. Elle vérifie l'identité connectée, l'appartenance du personnel à l'établissement, l'accès/abonnement, le type JSON attendu et la version de l'établissement.
+- Cette RPC n'impose pas de schéma détaillé à chaque objet paiement, ni de numéro de reçu généré côté serveur. Le numéro local et la renumérotation pendant la fusion restent donc des risques de cohérence comptable.
+- Les tables `edukongo_payment_orders` et `edukongo_manual_payment_requests` observées concernent le parcours d'abonnement/paiement de la plateforme EduKongo ; elles ne constituent pas le journal des frais de scolarité des élèves.
+- Les politiques RLS visibles sur `edukongo_schools` limitent la lecture et la mise à jour aux administrateurs de l'établissement, avec contrôle d'accès de l'établissement. Les écritures du personnel passent par la RPC contrôlée.
+- `edukongo_history` a RLS activé et aucune politique RLS listée. Il ne faut pas ajouter de politique large sans déterminer si l'accès doit rester exclusivement via fonctions privilégiées.
+
+### Résultats de l'advisor Supabase — sécurité
+
+L'advisor du projet a signalé, à la date de l'audit :
+- 17 tables avec RLS activé mais sans politique déclarée ;
+- 2 fonctions `SECURITY DEFINER` exécutables par `anon` : `edukongo_platform_maintenance_status()` et `edukongo_platform_public_announcements(text)` ;
+- 47 fonctions `SECURITY DEFINER` exécutables par `authenticated` ;
+- la protection des mots de passe compromis (HaveIBeenPwned) désactivée.
+
+Ces alertes nécessitent une revue fonction par fonction : plusieurs RPC contrôlent déjà `auth.uid()`, l'appartenance à l'établissement ou le rôle dans leur corps. Il serait dangereux de révoquer en bloc les permissions ou d'ajouter des politiques génériques sans tests des parcours existants. Les deux fonctions accessibles à `anon` doivent être vérifiées pour confirmer que leur sortie est volontairement publique et ne révèle aucune donnée privée.
+
+### Décision d'architecture pour les reçus scolaires
+
+Ne pas transformer directement le tableau JSONB historique en une table relationnelle sans migration de reprise, rapprochement et période de coexistence. La voie cible à étudier est :
+1. conserver les anciens paiements et leurs numéros exactement comme ils existent ;
+2. ajouter un registre de caisse transactionnel par établissement, avec identifiant idempotent, séquence unique par établissement/année ou période comptable, statut, payeur, devise, mode et référence ;
+3. créer le paiement et son numéro dans une transaction serveur, avec vérification du rôle et de l'établissement ;
+4. synchroniser les paiements hors ligne comme « en attente », puis attribuer le numéro officiel seulement après acceptation serveur ;
+5. représenter annulation/remboursement par des écritures liées à l'original, jamais par suppression ou renumérotation ;
+6. maintenir un adaptateur de lecture pour les anciens paiements JSONB afin que les historiques et le portail parent restent accessibles pendant la transition.
+
+Aucune table, fonction, politique RLS ou migration n'est créée par cette PR. Une migration de production est interdite tant que le scénario de reprise des données, les permissions et les tests multi-écoles ne sont pas validés sur un environnement isolé.
