@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../src/DocumentRenderer.php';
+use EduKongo\Documents\DocumentRenderer;
+$count=0;
+$assert=static function(bool $ok,string $label) use (&$count): void {
+    $count++; if (!$ok) { fwrite(STDERR,"ÉCHEC: ".$label.PHP_EOL); exit(1); }
+};
+$html=DocumentRenderer::bulletin([
+ 'school'=>['name'=>'École de test'],
+ 'student'=>['name'=>'<script>alert(1)</script>','class'=>'3e'],
+ 'school_year'=>'2026-2027','term'=>'Trimestre 1',
+ 'subjects'=>[['name'=>'Mathématiques','assignments'=>[12,14,16],'composition'=>15,'coefficient'=>2]]
+]);
+$assert(str_contains($html,'École de test'),'nom école');
+$assert(!str_contains($html,'<script>alert(1)</script>'),'échappement HTML');
+$assert(str_contains($html,'14,50 / 20'),'moyenne calculée');
+$assert(str_contains($html,'BULLETIN SCOLAIRE'),'titre bulletin');
+$partial=DocumentRenderer::bulletin(['subjects'=>[['name'=>'Français','assignments'=>[12,null,15],'composition'=>14]]]);
+$assert(str_contains($partial,'Résultat incomplet'),'note manquante non convertie en zéro');
+$receipt=DocumentRenderer::receipt(['school'=>['name'=>'École test'],'student'=>['name'=>'Élève'],'payment'=>['amount'=>5000,'currency'=>'FCFA','reference'=>'EK-LOCAL-001']]);
+$assert(str_contains($receipt,'5 000 FCFA'),'montant reçu');
+$assert(str_contains($receipt,'SAISIE LOCALE'),'mention reçu non certifié');
+$failed=false;
+try { DocumentRenderer::receipt(['payment'=>['amount'=>0]]); } catch (InvalidArgumentException) { $failed=true; }
+$assert($failed,'montant nul refusé');
+echo $count.' tests PHP réussis.'.PHP_EOL;
