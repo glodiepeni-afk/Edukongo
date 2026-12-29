@@ -8,6 +8,9 @@ final class DocumentRenderer
     private static function field(array $a, string $k, string $fallback = '—'): string {
         $v = trim((string)($a[$k] ?? '')); return self::e($v !== '' ? $v : $fallback);
     }
+    private static function score(mixed $value): bool {
+        return is_numeric($value) && is_finite((float)$value) && (float)$value >= 0 && (float)$value <= 20;
+    }
     private static function page(string $title, string $body): string {
         return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.self::e($title).'</title><style>
         *{box-sizing:border-box}body{margin:0;padding:24px;background:#eef2f7;color:#172033;font-family:Arial,sans-serif}.sheet{max-width:900px;margin:auto;background:white;padding:34px;border:1px solid #dce3ed}
@@ -28,24 +31,31 @@ final class DocumentRenderer
         $student = is_array($data['student'] ?? null) ? $data['student'] : [];
         $subjects = is_array($data['subjects'] ?? null) ? $data['subjects'] : [];
         if (!$subjects) throw new \InvalidArgumentException('Le bulletin doit contenir au moins une matière.');
-        $rows=''; $weighted=0.0; $weights=0.0; $complete=true;
+        $rows=''; $complete=true;
         foreach ($subjects as $subject) {
             if (!is_array($subject)) continue;
-            $assignments=$subject['assignments'] ?? null; $composition=$subject['composition'] ?? null; $coefficient=$subject['coefficient'] ?? 1;
+            $assignments=$subject['assignments'] ?? null;
+            $composition=$subject['composition'] ?? null;
+            $coefficient=$subject['coefficient'] ?? 1;
+            $average=$subject['average'] ?? null;
             $valid=is_array($assignments) && count($assignments)===3 &&
-                count(array_filter($assignments, static fn($n)=>is_numeric($n)&&(float)$n>=0&&(float)$n<=20))===3 &&
-                is_numeric($composition)&&(float)$composition>=0&&(float)$composition<=20 &&
-                is_numeric($coefficient)&&(float)$coefficient>0;
-            $avg=null; $homework=null;
-            if ($valid) {
-                $homework=array_sum(array_map('floatval',$assignments))/3;
-                $avg=($homework+(float)$composition)/2;
-                $weighted += $avg*(float)$coefficient; $weights += (float)$coefficient;
-            } else $complete=false;
-            $rows.='<tr><td>'.self::field($subject,'name','Matière').'</td><td>'.($valid?number_format($homework,2,',',' '):'Incomplet').'</td><td>'.($valid?number_format((float)$composition,2,',',' '):'—').'</td><td>'.($valid?number_format($avg,2,',',' '):'Incomplet').'</td><td>'.self::e($coefficient).'</td></tr>';
+                count(array_filter($assignments, static fn($n)=>self::score($n)))===3 &&
+                self::score($composition) && is_numeric($coefficient) &&
+                is_finite((float)$coefficient) && (float)$coefficient>0 && self::score($average);
+            if (!$valid) $complete=false;
+            $assignmentCells='';
+            for ($i=0;$i<3;$i++) {
+                $value=is_array($assignments)?($assignments[$i]??null):null;
+                $assignmentCells.='<td>'.(self::score($value)?number_format((float)$value,2,',',' '):'—').'</td>';
+            }
+            $rows.='<tr><td>'.self::field($subject,'name','Matière').'</td>'.$assignmentCells.
+                '<td>'.(self::score($composition)?number_format((float)$composition,2,',',' '):'—').'</td>'.
+                '<td>'.(self::score($average)?number_format((float)$average,2,',',' '):'Incomplet').'</td>'.
+                '<td>'.(is_numeric($coefficient)&&(float)$coefficient>0?self::e($coefficient):'—').'</td></tr>';
         }
         if ($rows==='') throw new \InvalidArgumentException('Aucune matière exploitable.');
-        $overall=$complete&&$weights>0?number_format($weighted/$weights,2,',',' ').' / 20':'Résultat incomplet';
+        $overall=$data['overall_average']??null;
+        $overallText=$complete&&self::score($overall)?number_format((float)$overall,2,',',' ').' / 20':'Résultat incomplet';
         $title=self::field($data,'document_title','BULLETIN SCOLAIRE');
         $subtitle=trim((string)($data['subtitle']??''));
         $subtitleHtml=$subtitle!==''?'<p class="muted" style="text-align:center">'.self::e($subtitle).'</p>':'';
@@ -53,8 +63,8 @@ final class DocumentRenderer
         <div><strong>Élève :</strong> '.self::field($student,'name').'</div><div><strong>Matricule :</strong> '.self::field($student,'student_number').'</div>
         <div><strong>Classe :</strong> '.self::field($student,'class').'</div><div><strong>Année scolaire :</strong> '.self::field($data,'school_year').'</div>
         <div><strong>Période :</strong> '.self::field($data,'term').'</div><div><strong>Cycle / secteur :</strong> '.self::field($data,'program').'</div></section>
-        <table><thead><tr><th>Matière</th><th>Moy. devoirs</th><th>Composition</th><th>Moyenne</th><th>Coef.</th></tr></thead><tbody>'.$rows.'</tbody></table>
-        <div class="summary"><strong>Moyenne générale :</strong> '.$overall.'<br><strong>Appréciation :</strong> '.self::field($data,'remark','Non renseignée').'<p class="muted">La décision de passage relève du conseil de classe et de l’établissement.</p></div>
+        <table><thead><tr><th>Matière</th><th>Devoir 1</th><th>Devoir 2</th><th>Devoir 3</th><th>Composition</th><th>Moyenne officielle</th><th>Coef.</th></tr></thead><tbody>'.$rows.'</tbody></table>
+        <div class="summary"><strong>Moyenne générale officielle :</strong> '.$overallText.'<br><strong>Appréciation :</strong> '.self::field($data,'remark','Non renseignée').'<p class="muted">Les moyennes affichées sont calculées par EduKongo. Le moteur documentaire ne recalcule aucune note ni moyenne. La décision de passage relève du conseil de classe et de l’établissement.</p></div>
         <div class="signatures"><div>Le titulaire / professeur principal</div><div>La direction</div></div>';
         return self::page($title,$body);
     }
@@ -63,7 +73,7 @@ final class DocumentRenderer
         $student=is_array($data['student']??null)?$data['student']:[];
         $payment=is_array($data['payment']??null)?$data['payment']:[];
         $amount=$payment['amount']??null;
-        if (!is_numeric($amount)||(float)$amount<=0) throw new \InvalidArgumentException('Le montant du reçu doit être supérieur à zéro.');
+        if (!is_numeric($amount)||!is_finite((float)$amount)||(float)$amount<=0) throw new \InvalidArgumentException('Le montant du reçu doit être supérieur à zéro.');
         $currency=trim((string)($payment['currency']??'FCFA'));
         $title=self::field($payment,'document_title','REÇU DE PAIEMENT');
         $body=self::header($school).'<h2>'.$title.'</h2><section class="meta">
