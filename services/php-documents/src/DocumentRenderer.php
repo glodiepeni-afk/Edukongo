@@ -87,7 +87,7 @@ final class DocumentRenderer
         if ($rows==='') throw new \InvalidArgumentException('Aucune matière exploitable.');
         $overall=$data['overall_average']??null;
         $gradesRequired = self::hasSection($config, 'grades');
-        $overallText=(!$gradesRequired || $complete) && self::score($overall)?number_format((float)$overall,2,',',' ').' / 20':'Résultat incomplet';
+        $overallText=self::score($overall)?number_format((float)$overall,2,',',' ').' / 20':'Résultat incomplet';
         $title=self::e(trim((string)($data['document_title'] ?? '')) ?: ($config['label'] ?: 'BULLETIN SCOLAIRE'));
         $subtitle=trim((string)($data['subtitle']??''));
         $subtitleHtml=$subtitle!==''?'<p class="muted" style="text-align:center">'.self::e($subtitle).'</p>':'';
