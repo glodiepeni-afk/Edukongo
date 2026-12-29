@@ -2182,8 +2182,13 @@ function reports(){
     const back=btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back");
     const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Trimestre",term),
       btn("Imprimer le bulletin",()=>window.print(),"primary"),btn("Bulletins de toute la classe",printClass));
-    who.onchange=drawBulletin;term.onchange=drawBulletin;edit();drawBulletin();
-    root.replaceChildren(back,...(role==="Directeur"?[documentSettingsPanel("bulletin",()=>{docConfig=getDocumentConfig("bulletin");drawBulletin()})]:[]),$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[settings]:[]),out);
+    const remark=$("textarea",{rows:3,maxLength:800,value:byId(who.value)?.remark||"",placeholder:"Appréciation générale de l’élève."});
+    const saveRemark=form(async()=>{
+      const student=byId(who.value);if(!student)return notify("Sélectionnez un élève.","error");
+      student.remark=remark.value.trim();await save(false);drawBulletin();notify("Appréciation du bulletin enregistrée.");
+    },"Enregistrer l’appréciation",field("Appréciation générale · bulletin de l’élève",remark));
+    who.onchange=()=>{remark.value=byId(who.value)?.remark||"";drawBulletin()};term.onchange=drawBulletin;edit();drawBulletin();
+    root.replaceChildren(back,...(role==="Directeur"?[documentSettingsPanel("bulletin",()=>{docConfig=getDocumentConfig("bulletin");drawBulletin()})]:[]),$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[settings,saveRemark]:[]),out);
   };
   show(root);draw();
 }// Reste à payer : montant annuel fixé par classe, comparé aux paiements de scolarité.
