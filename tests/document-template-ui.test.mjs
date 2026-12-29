@@ -30,6 +30,8 @@ test("les reçus permettent d'indiquer le payeur, le mode et la référence", ()
 
 test("le modèle de quittance ne certifie pas un solde non vérifié", () => {
   assert.match(html, /ne certifie pas encore le solde intégral/);
+  assert.match(html, /ne calcule pas le solde restant dû/);
+  assert.match(html, /Reçu avec cumul des paiements de l’élève/);
   assert.match(html, /CUMUL DES PAIEMENTS ENREGISTRÉS POUR CET ÉLÈVE/);
 });
 
