@@ -11,6 +11,35 @@ final class DocumentRenderer
     private static function score(mixed $value): bool {
         return is_numeric($value) && is_finite((float)$value) && (float)$value >= 0 && (float)$value <= 20;
     }
+    private static function configuration(array $data, string $kind): array {
+        $config = $data['configuration'] ?? [];
+        if (!is_array($config)) throw new \\InvalidArgumentException('Configuration documentaire invalide.');
+        $allowedSections = $kind === 'bulletin'
+            ? ['identity','grades','summary','attendance','council','signatures','teacherNotes','examResults','jury','generalSubjects','professionalSubjects','practicalWork','internship']
+            : ['school','receiptNumber','payer','student','payment','amount','paidTotal','balance','signatures','settlementStatus','fees','schoolYear','dueDate','payments'];
+        $allowedFields = $kind === 'bulletin'
+            ? ['subject','homework','composition','average','coefficient','weightedAverage','rank','appreciation','teacher','competency','practical','exam']
+            : ['receiptNumber','date','payer','student','class','schoolYear','feeLabel','amount','amountWords','currency','method','transactionReference','paidBefore','paidTotal','balance','status','cashier','signatures'];
+        $sections = $config['sections'] ?? $allowedSections;
+        $fields = $config['fields'] ?? array_fill_keys($allowedFields, true);
+        $labels = $config['labels'] ?? [];
+        if (!is_array($sections) || !$sections || count($sections) !== count(array_unique($sections))
+            || array_diff($sections, $allowedSections)) throw new \\InvalidArgumentException('Rubriques documentaires invalides.');
+        if (!is_array($fields) || array_diff(array_keys($fields), $allowedFields)) throw new \\InvalidArgumentException('Champs documentaires invalides.');
+        foreach ($fields as $enabled) if (!is_bool($enabled)) throw new \\InvalidArgumentException('Activation de champ invalide.');
+        if (!is_array($labels) || array_diff(array_keys($labels), $allowedFields)) throw new \\InvalidArgumentException('Libellés documentaires invalides.');
+        foreach ($labels as $label) if (!is_string($label) || mb_strlen($label) > 80) throw new \\InvalidArgumentException('Libellé trop long.');
+        return ['sections'=>$sections, 'fields'=>$fields, 'labels'=>$labels, 'label'=>is_string($config['label'] ?? null) ? $config['label'] : ''];
+    }
+    private static function enabled(array $config, string $field): bool {
+        return ($config['fields'][$field] ?? true) === true;
+    }
+    private static function label(array $config, string $field, string $fallback): string {
+        return self::e(trim((string)($config['labels'][$field] ?? '')) ?: $fallback);
+    }
+    private static function hasSection(array $config, string $section): bool {
+        return in_array($section, $config['sections'], true);
+    }
     private static function page(string $title, string $body): string {
         return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.self::e($title).'</title><style>
         *{box-sizing:border-box}body{margin:0;padding:24px;background:#eef2f7;color:#172033;font-family:Arial,sans-serif}.sheet{max-width:900px;margin:auto;background:white;padding:34px;border:1px solid #dce3ed}
@@ -27,6 +56,7 @@ final class DocumentRenderer
         return '<header class="school"><h1>'.self::field($school,'name','Nom de l’établissement').'</h1><p>'.self::field($school,'address','').'</p><p>'.self::field($school,'phone','').' · '.self::field($school,'email','').'</p></header>';
     }
     public static function bulletin(array $data): string {
+        $config = self::configuration($data, 'bulletin');
         $school = is_array($data['school'] ?? null) ? $data['school'] : [];
         $student = is_array($data['student'] ?? null) ? $data['student'] : [];
         $subjects = is_array($data['subjects'] ?? null) ? $data['subjects'] : [];
@@ -56,34 +86,78 @@ final class DocumentRenderer
         if ($rows==='') throw new \InvalidArgumentException('Aucune matière exploitable.');
         $overall=$data['overall_average']??null;
         $overallText=$complete&&self::score($overall)?number_format((float)$overall,2,',',' ').' / 20':'Résultat incomplet';
-        $title=self::field($data,'document_title','BULLETIN SCOLAIRE');
+        $title=self::e(trim((string)($data['document_title'] ?? '')) ?: ($config['label'] ?: 'BULLETIN SCOLAIRE'));
         $subtitle=trim((string)($data['subtitle']??''));
         $subtitleHtml=$subtitle!==''?'<p class="muted" style="text-align:center">'.self::e($subtitle).'</p>':'';
-        $body=self::header($school).'<h2>'.$title.'</h2>'.$subtitleHtml.'<section class="meta">
-        <div><strong>Élève :</strong> '.self::field($student,'name').'</div><div><strong>Matricule :</strong> '.self::field($student,'student_number').'</div>
-        <div><strong>Classe :</strong> '.self::field($student,'class').'</div><div><strong>Année scolaire :</strong> '.self::field($data,'school_year').'</div>
-        <div><strong>Période :</strong> '.self::field($data,'term').'</div><div><strong>Cycle / secteur :</strong> '.self::field($data,'program').'</div></section>
-        <table><thead><tr><th>Matière</th><th>Devoir 1</th><th>Devoir 2</th><th>Devoir 3</th><th>Composition</th><th>Moyenne officielle</th><th>Coef.</th></tr></thead><tbody>'.$rows.'</tbody></table>
-        <div class="summary"><strong>Moyenne générale officielle :</strong> '.$overallText.'<br><strong>Appréciation :</strong> '.self::field($data,'remark','Non renseignée').'<p class="muted">Les moyennes affichées sont calculées par EduKongo. Le moteur documentaire ne recalcule aucune note ni moyenne. La décision de passage relève du conseil de classe et de l’établissement.</p></div>
-        <div class="signatures"><div>Le titulaire / professeur principal</div><div>La direction</div></div>';
+        $meta = '';
+        if (self::hasSection($config,'identity')) {
+            $meta = '<section class="meta"><div><strong>Élève :</strong> '.self::field($student,'name').'</div>';
+            if (self::enabled($config,'rank')) $meta .= '<div><strong>Matricule :</strong> '.self::field($student,'student_number').'</div>';
+            $meta .= '<div><strong>Classe :</strong> '.self::field($student,'class').'</div><div><strong>Année scolaire :</strong> '.self::field($data,'school_year').'</div><div><strong>Période :</strong> '.self::field($data,'term').'</div><div><strong>Cycle / secteur :</strong> '.self::field($data,'program').'</div></section>';
+        }
+        $table = '';
+        if (self::hasSection($config,'grades')) {
+            $headers = '<th>'.self::label($config,'subject','Matière').'</th>';
+            if (self::enabled($config,'homework')) for ($i=1;$i<=3;$i++) $headers .= '<th>'.self::e('Devoir '.$i).'</th>';
+            if (self::enabled($config,'composition')) $headers .= '<th>'.self::label($config,'composition','Composition').'</th>';
+            if (self::enabled($config,'average') || self::enabled($config,'weightedAverage')) $headers .= '<th>'.self::label($config,'average','Moyenne officielle').'</th>';
+            if (self::enabled($config,'coefficient')) $headers .= '<th>'.self::label($config,'coefficient','Coef.').'</th>';
+            $table = '<table><thead><tr>'.$headers.'</tr></thead><tbody>';
+            foreach ($subjects as $subject) {
+                $cells = '<td>'.self::field($subject,'name','Matière').'</td>';
+                if (self::enabled($config,'homework')) for ($i=0;$i<3;$i++) {
+                    $value=is_array($subject['assignments']??null)?($subject['assignments'][$i]??null):null;
+                    $cells .= '<td>'.(self::score($value)?number_format((float)$value,2,',',' '):'—').'</td>';
+                }
+                if (self::enabled($config,'composition')) $cells .= '<td>'.(self::score($subject['composition']??null)?number_format((float)$subject['composition'],2,',',' '):'—').'</td>';
+                if (self::enabled($config,'average') || self::enabled($config,'weightedAverage')) $cells .= '<td>'.(self::score($subject['average']??null)?number_format((float)$subject['average'],2,',',' '):'Incomplet').'</td>';
+                if (self::enabled($config,'coefficient')) $cells .= '<td>'.(is_numeric($subject['coefficient']??null)&&(float)$subject['coefficient']>0?self::e($subject['coefficient']):'—').'</td>';
+                $table .= '<tr>'.$cells.'</tr>';
+            }
+            $table .= '</tbody></table>';
+        }
+        $summary = '';
+        if (self::hasSection($config,'summary')) $summary = '<div class="summary"><strong>Moyenne générale officielle :</strong> '.$overallText;
+        if (self::hasSection($config,'summary') && self::enabled($config,'appreciation')) $summary .= '<br><strong>'.self::label($config,'appreciation','Appréciation').':</strong> '.self::field($data,'remark','Non renseignée');
+        if (self::hasSection($config,'summary')) $summary .= '<p class="muted">Les moyennes affichées sont calculées par EduKongo. Le moteur documentaire ne recalcule aucune note ni moyenne. La décision de passage relève du conseil de classe et de l’établissement.</p></div>';
+        $extra = '';
+        foreach (['attendance'=>'Assiduité','council'=>'Conseil de classe','teacherNotes'=>'Notes des enseignants','examResults'=>'Résultats d’examen','jury'=>'Jury','generalSubjects'=>'Matières générales','professionalSubjects'=>'Matières professionnelles','practicalWork'=>'Travaux pratiques','internship'=>'Stage'] as $section=>$caption) {
+            if (self::hasSection($config,$section) && trim((string)($data[$section]??'')) !== '') $extra .= '<p><strong>'.self::e($caption).' :</strong> '.self::e($data[$section]).'</p>';
+        }
+        $signatures = self::hasSection($config,'signatures') ? '<div class="signatures"><div>Le titulaire / professeur principal</div><div>La direction</div></div>' : '';
+        $body=self::header($school).'<h2>'.$title.'</h2>'.$subtitleHtml.$meta.$table.$summary.$extra.$signatures;
         return self::page($title,$body);
     }
     public static function receipt(array $data): string {
+        $config=self::configuration($data,'receipt');
         $school=is_array($data['school']??null)?$data['school']:[];
         $student=is_array($data['student']??null)?$data['student']:[];
         $payment=is_array($data['payment']??null)?$data['payment']:[];
         $amount=$payment['amount']??null;
         if (!is_numeric($amount)||!is_finite((float)$amount)||(float)$amount<=0) throw new \InvalidArgumentException('Le montant du reçu doit être supérieur à zéro.');
         $currency=trim((string)($payment['currency']??'FCFA'));
-        $title=self::field($payment,'document_title','REÇU DE PAIEMENT');
-        $body=self::header($school).'<h2>'.$title.'</h2><section class="meta">
-        <div><strong>Référence locale :</strong> '.self::field($payment,'reference','À attribuer').'</div><div><strong>Date :</strong> '.self::field($payment,'date').'</div>
-        <div><strong>Élève :</strong> '.self::field($student,'name').'</div><div><strong>Classe :</strong> '.self::field($student,'class').'</div>
-        <div><strong>Payeur :</strong> '.self::field($payment,'payer').'</div><div><strong>Mode :</strong> '.self::field($payment,'method').'</div></section>
-        <div class="summary"><strong>Motif :</strong> '.self::field($payment,'purpose').'<h2 style="text-align:left">Montant enregistré : '.number_format((float)$amount,0,',',' ').' '.self::e($currency).'</h2>
-        <strong>Référence de transaction :</strong> '.self::field($payment,'transaction_reference','Non renseignée').'</div>
-        <div class="notice"><strong>SAISIE LOCALE · NON CERTIFIÉE.</strong> Ce document atteste uniquement qu’une saisie a été enregistrée dans EduKongo. Il ne confirme aucun encaissement bancaire ou Mobile Money et ne constitue pas une quittance officielle. La validation doit être vérifiée auprès du service compétent.</div>
-        <div class="signatures"><div>Le caissier</div><div>Le responsable de l’établissement</div></div>';
+        $title=self::e(trim((string)($payment['document_title'] ?? '')) ?: ($config['label'] ?: 'REÇU DE PAIEMENT'));
+        $meta = '<section class="meta">';
+        if (self::hasSection($config,'receiptNumber') && self::enabled($config,'receiptNumber')) $meta .= '<div><strong>'.self::label($config,'receiptNumber','Référence locale').':</strong> '.self::field($payment,'reference','À attribuer').'</div>';
+        if (self::enabled($config,'date')) $meta .= '<div><strong>'.self::label($config,'date','Date').':</strong> '.self::field($payment,'date').'</div>';
+        if (self::hasSection($config,'student') && self::enabled($config,'student')) $meta .= '<div><strong>'.self::label($config,'student','Élève').':</strong> '.self::field($student,'name').'</div>';
+        if (self::enabled($config,'class')) $meta .= '<div><strong>Classe :</strong> '.self::field($student,'class').'</div>';
+        if (self::hasSection($config,'payer') && self::enabled($config,'payer')) $meta .= '<div><strong>'.self::label($config,'payer','Payeur').':</strong> '.self::field($payment,'payer').'</div>';
+        if (self::hasSection($config,'payment') && self::enabled($config,'method')) $meta .= '<div><strong>'.self::label($config,'method','Mode').':</strong> '.self::field($payment,'method').'</div>';
+        $meta .= '</section>';
+        $summary = '';
+        if (self::hasSection($config,'payment') || self::hasSection($config,'amount') || self::hasSection($config,'fees')) {
+            $summary = '<div class="summary">';
+            if (self::enabled($config,'feeLabel')) $summary .= '<strong>Motif :</strong> '.self::field($payment,'purpose');
+            if (self::hasSection($config,'amount') && self::enabled($config,'amount')) $summary .= '<h2 style="text-align:left">Montant enregistré : '.number_format((float)$amount,0,',',' ').' '.self::e($currency).'</h2>';
+            if (self::enabled($config,'transactionReference')) $summary .= '<strong>Référence de transaction :</strong> '.self::field($payment,'transaction_reference','Non renseignée');
+            if (self::hasSection($config,'paidTotal') && self::enabled($config,'paidTotal')) $summary .= '<p><strong>Total payé :</strong> '.self::field($payment,'paid_total','Non renseigné').'</p>';
+            if (self::hasSection($config,'balance') && self::enabled($config,'balance')) $summary .= '<p><strong>Solde restant :</strong> '.self::field($payment,'balance','Non renseigné').'</p>';
+            $summary .= '</div>';
+        }
+        $notice = '<div class="notice"><strong>SAISIE LOCALE · NON CERTIFIÉE.</strong> Ce document atteste uniquement qu’une saisie a été enregistrée dans EduKongo. Il ne confirme aucun encaissement bancaire ou Mobile Money et ne constitue pas une quittance officielle. La validation doit être vérifiée auprès du service compétent.</div>';
+        $signatures = self::hasSection($config,'signatures') && self::enabled($config,'signatures') ? '<div class="signatures"><div>Le caissier</div><div>Le responsable de l’établissement</div></div>' : '';
+        $body=self::header($school).'<h2>'.$title.'</h2>'.$meta.$summary.$notice.$signatures;
         return self::page($title,$body);
     }
 }
