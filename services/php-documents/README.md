@@ -30,6 +30,36 @@ Pour un reçu, envoyer type=receipt et document contenant school, student et pay
 
 La réponse contient le HTML dans le champ html. Le service ne stocke aucune donnée et ne confirme aucun paiement.
 
+## Configuration des modèles
+
+Le rendu accepte désormais `document.configuration`, au même format que les configurations produites par `src/document-configuration.mjs` :
+
+```json
+{
+  "kind": "bulletin",
+  "id": "bulletin-trimestriel",
+  "label": "Bulletin du premier trimestre",
+  "sections": ["identity", "grades", "summary", "attendance", "council", "signatures"],
+  "fields": {
+    "subject": true,
+    "homework": true,
+    "composition": true,
+    "average": true,
+    "weightedAverage": true,
+    "coefficient": false,
+    "appreciation": true
+  },
+  "labels": {
+    "subject": "Matière",
+    "average": "Moyenne officielle"
+  }
+}
+```
+
+Les rubriques et champs sont contrôlés par liste blanche côté PHP. Les rubriques désactivées et les colonnes désactivées ne sont pas rendues ; les libellés personnalisés sont échappés et limités en taille. Pour les bulletins, les sections disponibles couvrent identité, notes, synthèse, assiduité, conseil, signatures, notes des enseignants, examens, jury, matières générales/professionnelles, travaux pratiques et stage. Pour les reçus, elles couvrent établissement, numéro, payeur, élève, paiement, montant, cumul payé, solde, signatures, statut, frais, année scolaire, échéance et historique.
+
+Les champs de style visuel enregistrés dans l'interface (par exemple orientation ou logo) ne sont pas encore interprétés par ce moteur ; ils ne modifient donc pas le rendu PHP. Les données spécifiques de sections complémentaires doivent être fournies par le Worker après autorisation et ne sont jamais récupérées directement par le service PHP.
+
 ## Règles métier et sécurité
 
 - EduKongo reste l'unique source de calcul des moyennes officielles ; le rendu documentaire ne recalcule aucune note.
