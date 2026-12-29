@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  listDocumentPresets, createDocumentConfiguration, validateDocumentConfiguration,
+  updateDocumentConfiguration, getEnabledDocumentFields
+} from "../src/document-configuration.mjs";
+
+test("propose plusieurs formats de bulletins, dont les parcours techniques", () => {
+  const presets = listDocumentPresets("bulletin");
+  assert.ok(presets.some(x => x.id === "bulletin-trimestriel"));
+  assert.ok(presets.some(x => x.id === "bulletin-semestriel"));
+  assert.ok(presets.some(x => x.id === "bulletin-annuel"));
+  assert.ok(presets.some(x => x.id === "bulletin-technique"));
+});
+
+test("propose plusieurs types de reçus et quittances", () => {
+  const presets = listDocumentPresets("receipt");
+  assert.ok(presets.some(x => x.id === "recu-simple"));
+  assert.ok(presets.some(x => x.id === "recu-partiel"));
+  assert.ok(presets.some(x => x.id === "quittance-solde"));
+  assert.ok(presets.some(x => x.id === "recu-inscription"));
+  assert.ok(presets.some(x => x.id === "recu-echeance"));
+});
+
+test("crée un modèle modifiable sans altérer le catalogue", () => {
+  const config = createDocumentConfiguration("bulletin", "bulletin-trimestriel");
+  const edited = updateDocumentConfiguration(config, {
+    label: "Bulletin du premier trimestre",
+    fields: { rank: true, teacher: true, homework: false },
+    labels: { weightedAverage: "Moyenne pondérée" },
+    sections: ["identity", "grades", "summary", "council", "signatures"]
+  });
+  assert.equal(config.fields.rank, false);
+  assert.equal(edited.fields.rank, true);
+  assert.equal(edited.fields.homework, false);
+  assert.equal(edited.labels.weightedAverage, "Moyenne pondérée");
+  assert.deepEqual(getEnabledDocumentFields(edited).includes("rank"), true);
+});
+
+test("permet de configurer les reçus sans transformer un reçu partiel en quittance", () => {
+  const config = createDocumentConfiguration("receipt", "recu-partiel");
+  const edited = updateDocumentConfiguration(config, {
+    fields: { transactionReference: true },
+    labels: { amount: "Somme encaissée" },
+    style: { orientation: "landscape" }
+  });
+  assert.equal(edited.fields.transactionReference, true);
+  assert.equal(edited.style.orientation, "landscape");
+  assert.equal(config.style.orientation, "portrait");
+});
+
+test("refuse les champs et rubriques non autorisés", () => {
+  const config = createDocumentConfiguration("bulletin", "bulletin-annuel");
+  assert.throws(() => updateDocumentConfiguration(config, { fields: { secret: true } }));
+  assert.throws(() => updateDocumentConfiguration(config, { sections: ["identity", "payments"] }));
+  assert.throws(() => createDocumentConfiguration("receipt", "bulletin-annuel"));
+});
+
+test("les configurations invalides sont rejetées", () => {
+  const config = createDocumentConfiguration("receipt", "recu-simple");
+  assert.equal(validateDocumentConfiguration(config), true);
+  assert.throws(() => updateDocumentConfiguration(config, { labels: { amount: 42 } }));
+});
