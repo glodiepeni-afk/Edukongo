@@ -118,7 +118,7 @@ test("la navigation en cartes reste lisible, accessible et compatible avec les r
 });
 test("la modernisation ne modifie ni les routes de navigation ni les données",()=>{
   assert.match(html,/link\.setAttribute\("aria-current",currentRoute\[0\]==="rubrique"&&currentRoute\[1\]===name\?"page":"false"\)/);
-  assert.match(html,/navigate\("#\/rubrique\/"+encodeURIComponent\(name\)\)/);
+  assert.match(html,/navLink\(name,"#\/rubrique\/"\+encodeURIComponent\(name\)\)/);
   assert.match(html,/nav\.replaceChildren\(homeLink,\.\.\.groups,logout\)/);
   assert.match(html,/if\(!role\|\|!allowed\(role\)\.includes\(name\)\|\|typeof views\[name\]!=="function"\)/);
   assert.doesNotMatch(html,/33 rue des chants Nkombo/i);
