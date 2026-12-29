@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const start=html.indexOf("const flat="),end=html.indexOf("const PREFS=",start);
 assert.ok(start>=0&&end>start,"Bloc de synchronisation introuvable");
-const {merge3,syncConflicts}=new Function(html.slice(start,end)+";return {merge3,syncConflicts}")();
+const {merge3,syncConflicts}=new Function(html.slice(start,end)+";return {flat,unflat,merge3,syncConflicts}")();
 const seed=()=>({school:"École test",students:[{id:"s1",name:"Élève A",cls:"3e"}],
   attendance:{},grades:[{sid:"s1",term:"1",subject:"Mathématiques",note:10,coef:2}],payments:[]});
 const copy=x=>structuredClone(x);
