@@ -47,3 +47,8 @@ Les reçus produits par l'écran actuel sont des justificatifs de saisie locale 
 ### Calcul des résultats incomplets
 
 La moyenne générale ne doit pas être calculée à partir d'un sous-ensemble de matières : chaque matière attendue dans la classe doit disposer d'une évaluation complète pour la période. Une matière absente ou une évaluation partielle entraîne un résultat « incomplet », et non une note zéro ni une moyenne artificiellement élevée. Les anciennes notes simples restent lues lorsqu'aucune donnée issue du format à trois devoirs et une composition n'est présente. Les coefficients manquants conservent la valeur historique 1 ; les coefficients explicitement invalides ne sont pas utilisés pour produire une moyenne.
+
+
+### Périmètre des matières et secteurs d’enseignement
+
+Le calcul de la moyenne générale utilise d’abord la liste de matières explicitement configurée pour la classe dans `db.subjects[classe]`. Si aucune liste explicite non vide n’est configurée, il se limite aux matières effectivement enregistrées pour l’élève et la période : les listes génériques de présentation ne sont pas considérées comme un programme officiel ou obligatoire. Cela évite d’imposer automatiquement des matières du secondaire général aux établissements techniques, mixtes ou aux établissements ayant un programme propre. Dans ce dernier cas, la direction doit configurer la liste complète des matières pour que l’application puisse signaler aussi les matières attendues mais sans note. Les matières effectivement enregistrées restent toutes prises en compte et une évaluation partielle bloque toujours la moyenne.
