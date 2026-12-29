@@ -1,0 +1,25 @@
+name: EduKongo - CI des pull requests
+
+on:
+  pull_request:
+    branches: [main, feature/school-documents-country-templates-2026-12-29]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Tests et compilation (sans déploiement)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Exécuter les tests et compiler
+        run: npm run build
