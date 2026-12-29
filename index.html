@@ -2151,7 +2151,7 @@ function reports(){
     const avg=average(st.id,term.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value)).filter(x=>x!==null),
       notes=db.grades.filter(g=>g.sid===st.id&&g.term===term.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
       rank=ranked.filter(x=>avg!==null&&x>avg).length+1,
-      status=avg===null?"Résultats incomplets":avg>=10?"Admis(e) à l’étape suivante":"Doit poursuivre ses efforts";
+      status=avg===null?"Résultats incomplets":"À statuer par le conseil";
     return $("article",{className:"official-document bulletin-document"},
       $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+new Date().getFullYear()})),
       schoolDocHeader(),
