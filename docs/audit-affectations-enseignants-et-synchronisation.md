@@ -9,7 +9,7 @@ Portée : lecture statique des scripts SQL versionnés et de `index.html`. Aucun
 Dans `EduKongo-Equipe.sql` :
 - `edukongo_staff_read` vérifie l'appartenance à l'établissement et le rôle, puis renvoie à l'enseignant l'ensemble des élèves, notes, matières et enseignants de l'école.
 - `edukongo_staff_write` autorise le rôle Enseignant à soumettre les collections entières `grades`, `attendance`, `subjectAttendance` et `subjects`. Le contrôle de version protège contre certains écrasements concurrents, mais ne limite pas les lignes aux classes et matières confiées.
-- `edukongo_staff` ne possède aucune relation d'affectation classe/matière.
+- `edukongo_staff` ne contient que le rôle. Une table séparée `edukongo_staff_classes` existe dans la base, mais son état et son utilisation sont précisés à la section 13 ; elle ne porte pas de matière.
 
 Dans `EduKongo-Calendrier-Enseignants.sql`, les fonctions `edukongo_staff_read` et `edukongo_staff_write` sont redéfinies. Cette version ajoute des règles pour les événements/sujets d'examen, mais conserve la lecture complète des élèves et des collections pédagogiques et l'écriture de collections entières. L'ordre d'exécution de ces deux scripts change donc le corps actif de RPC portant le même nom ; il ne constitue pas une sécurisation des notes par affectation.
 
@@ -90,7 +90,7 @@ Les tests unitaires existants couvrent quelques fusions indépendantes, conflits
 
 ## 8. État et interdictions
 
-- Audit statique uniquement ; aucune connexion à la base n'a été utilisée pour ce document.
+- Audit statique du dépôt complété par des requêtes SQL en lecture seule sur les métadonnées, les définitions de fonctions et les politiques ; aucune donnée d'élève n'a été lue.
 - Aucun SQL de production modifié, aucune migration appliquée, aucune donnée modifiée.
 - Aucun test réel multi-appareils effectué.
 - Ne pas fusionner ni déployer ce chantier avant migration complète, tests d'accès croisés et vérification des fonctions actives selon l'ordre réel des scripts.
@@ -107,7 +107,7 @@ Une interrogation SQL strictement en lecture seule du projet Supabase EduKongo a
 - Les privilèges interrogés indiquent `EXECUTE` refusé à `anon` et accordé à `authenticated` pour ces quatre fonctions. Cela réduit l'accès anonyme, mais ne remplace pas le filtrage métier par affectation.
 - La définition active de `edukongo_staff_read/write` inclut le contrôle d'abonnement, puis conserve la lecture complète des élèves et des collections pédagogiques et le patch de collections entières décrit plus haut.
 
-Cette vérification n'a lu aucune donnée d'élève et n'a exécuté aucune instruction de modification. Le schéma JSONB existant et l'absence d'identifiants relationnels de classe/matière rendent risquée une migration qui inventerait des clés étrangères vers des tables de classes ou matières inexistantes. Le prochain travail doit d'abord définir des clés stables compatibles avec les données historiques et valider les opérations JSONB sur une branche de test isolée.
+Cette vérification n'a lu aucune donnée d'élève et n'a exécuté aucune instruction de modification. Le schéma JSONB existant et l'absence de tables relationnelles de classes et matières rendent risquée une migration qui inventerait des clés étrangères vers des entités inexistantes. Une table d'affectations de classes existe toutefois déjà ; voir section 13. Les clés matière restent à concevoir et les opérations JSONB doivent être validées sur une branche de test isolée.
 
 
 ## 10. Définition des RPC actives — lecture SQL en lecture seule
@@ -129,7 +129,7 @@ Le JSONB est la source métier actuelle :
 - les programmes sont un objet indexé par classe, dont la valeur est une liste de matières ;
 - les présences utilisent des dates et des identifiants d'élèves comme clés d'objet.
 
-Il n'existe donc pas de clés étrangères relationnelles de classe ou matière à utiliser directement. Une première table d'affectations peut conserver `class_key` et `subject_key` comme clés métier textuelles, mais les RPC devront vérifier à chaque appel que la classe existe dans les élèves/programmes de l'école et que la matière existe dans le programme de cette classe. Une migration ne doit pas créer de pseudo-FK vers des tables qui n'existent pas.
+Il n'existe pas de tables relationnelles de classes ou matières à utiliser comme clés étrangères métier. La table `edukongo_staff_classes` fournit déjà un rattachement classe/utilisateur, mais elle ne gère pas les matières. Les RPC devront vérifier à chaque appel que la classe existe dans les élèves/programmes de l'école et que la matière existe dans le programme de cette classe. Une migration ne doit pas créer de pseudo-FK vers des tables qui n'existent pas.
 
 **Point de compatibilité majeur :** le client actuel envoie des collections complètes via `p_patch`. Il ne faut pas remplacer simplement les RPC par une version filtrée qui écrirait les tableaux reçus : cela pourrait supprimer ou écraser les éléments cachés à l'enseignant. Il faut introduire des RPC de mutation ciblée et adapter le client avant de retirer l'ancien contrat. Pendant la transition, l'ancien accès large doit rester explicitement considéré comme un risque, pas comme une sécurité partielle suffisante.
 
@@ -157,3 +157,23 @@ Une incohérence de contrat est également visible : le client peut préparer un
 9. **Production** : appliquer une migration transactionnelle après sauvegarde, revue SQL/RLS, tests d'accès croisés et accord explicite. Ce document n'autorise aucune exécution en production.
 
 **Règle de sécurité de transition :** ne jamais publier uniquement une migration qui filtre la lecture tout en laissant l'écriture en remplacement de tableaux. Cette combinaison pourrait supprimer des notes hors périmètre et provoquer une perte de données.
+
+
+## 13. Découverte d'une table d'affectation de classes déjà présente
+
+Une vérification SQL supplémentaire en lecture seule a révélé une table qui n'avait pas été prise en compte dans le premier inventaire :
+
+- `public.edukongo_staff_classes` existe déjà avec les colonnes `school_id uuid`, `user_id uuid`, `cls text`.
+- Elle possède une clé primaire `(school_id,user_id,cls)` et une clé étrangère `(school_id,user_id)` vers `edukongo_staff` avec suppression en cascade.
+- Elle est activée en RLS, sans aucune politique déclarée et sans privilège direct SELECT/INSERT/DELETE accordé à `authenticated` ni à `anon`.
+- Elle contient actuellement **0 ligne**.
+- La recherche des fonctions SQL ordinaires installées qui référencent `edukongo_staff_classes` n'a retourné aucune fonction. Les RPC actives `edukongo_staff_read/write/manage` ne l'utilisent donc pas.
+- Aucune table `edukongo_staff_subjects` ou autre table de matière liée au personnel n'a été trouvée dans l'inventaire des tables publiques.
+
+### Conséquence
+
+Il ne faut pas recréer une table de classes en doublon. Le chantier doit d'abord comprendre pourquoi `edukongo_staff_classes` a été créée mais n'est ni peuplée ni consommée. Il faudra ensuite la réutiliser ou la faire évoluer de manière compatible, et ajouter le périmètre matière (soit par table dédiée, soit par relation classe/matière validée) sans attribuer automatiquement des classes aux enseignants existants.
+
+La table n'étant actuellement accessible que par des fonctions privilégiées éventuelles et aucune fonction ne la référence, il n'existe pas encore de parcours applicatif complet d'attribution de classes. Il faut concevoir une RPC Directeur pour gérer les affectations et une RPC de lecture/écriture pédagogique qui les applique effectivement. Ne pas créer une politique RLS permissive pour contourner ce constat.
+
+Cette découverte corrige le premier inventaire : **la table d'affectation de classes existe, mais elle est vide et inactive ; l'affectation individuelle par matière n'existe pas.**
