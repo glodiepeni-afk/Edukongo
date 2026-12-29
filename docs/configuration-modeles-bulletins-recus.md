@@ -27,6 +27,7 @@ Le socle logiciel de cette possibilité est dans `src/document-configuration.mjs
 Une première interface est ajoutée dans les rubriques **Bulletins** et **Frais**, accessible au rôle Directeur :
 
 - sélection du format proposé et personnalisation de son intitulé ;
+- réinitialisation des options spécifiques lors du changement de modèle, afin de ne pas conserver involontairement les cases d’un modèle précédent ;
 - activation/désactivation des colonnes de notes, du rang, des appréciations et des signatures ;
 - personnalisation des informations affichées sur les reçus ;
 - enregistrement des préférences dans `db.schoolProfile.documentTemplates`, donc dans les données de l'établissement synchronisées par le mécanisme existant ;
