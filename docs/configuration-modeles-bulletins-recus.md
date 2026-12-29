@@ -42,3 +42,8 @@ Les anciens paiements restent lisibles : les nouveaux champs sont facultatifs et
 ### Statut des justificatifs de caisse locaux
 
 Les reçus produits par l'écran actuel sont des justificatifs de saisie locale : leur référence est locale à l'appareil/aux données synchronisées et ne constitue pas un numéro serveur transactionnel. Ils ne certifient pas un encaissement bancaire ou Mobile Money. Avant l'activation d'une quittance officielle, il faut un statut de paiement confirmé et une référence unique attribuée côté serveur, avec contrôle des droits et du périmètre de l'établissement. Le document d'interface porte donc explicitement la mention « Saisie locale · non certifiée ».
+
+
+### Calcul des résultats incomplets
+
+La moyenne générale ne doit pas être calculée à partir d'un sous-ensemble de matières : chaque matière attendue dans la classe doit disposer d'une évaluation complète pour la période. Une matière absente ou une évaluation partielle entraîne un résultat « incomplet », et non une note zéro ni une moyenne artificiellement élevée. Les anciennes notes simples restent lues lorsqu'aucune donnée issue du format à trois devoirs et une composition n'est présente. Les coefficients manquants conservent la valeur historique 1 ; les coefficients explicitement invalides ne sont pas utilisés pour produire une moyenne.
