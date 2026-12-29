@@ -43,3 +43,11 @@ test("une moyenne ne décide jamais automatiquement du passage", () => {
   assert.match(html, /status=avg===null\?"Résultats incomplets":"À statuer par le conseil"/);
   assert.doesNotMatch(html, /Admis\(e\) à l’étape suivante|Doit poursuivre ses efforts/);
 });
+
+test("un reçu créé localement ne se présente pas comme un original ou un encaissement certifié", () => {
+  assert.match(html, /SAISIE LOCALE · NON CERTIFIÉE/);
+  assert.match(html, /Référence locale EK-/);
+  assert.match(html, /MONTANT ENREGISTRÉ/);
+  assert.match(html, /ne confirme pas un encaissement bancaire ou Mobile Money/);
+  assert.doesNotMatch(html, /ORIGINAL · À CONSERVER/);
+});
