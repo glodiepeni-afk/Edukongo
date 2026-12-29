@@ -34,4 +34,29 @@ $assert(str_contains($receipt,'SAISIE LOCALE'),'mention reçu non certifié');
 $failed=false;
 try { DocumentRenderer::receipt(['payment'=>['amount'=>0]]); } catch (InvalidArgumentException) { $failed=true; }
 $assert($failed,'montant nul refusé');
+$configured=DocumentRenderer::bulletin([
+ 'configuration'=>['kind'=>'bulletin','label'=>'Bulletin personnalisé','sections'=>['identity','grades'],'fields'=>['homework'=>false,'composition'=>false,'average'=>true,'weightedAverage'=>true,'coefficient'=>false,'subject'=>true],'labels'=>['subject'=>'Unité d’enseignement','average'=>'Résultat']],
+ 'school'=>['name'=>'Établissement config'],
+ 'student'=>['name'=>'Élève config','class'=>'2e'],
+ 'subjects'=>[['name'=>'Sciences','assignments'=>[10,12,14],'composition'=>15,'average'=>13,'coefficient'=>2]],
+ 'overall_average'=>13
+]);
+$assert(str_contains($configured,'Bulletin personnalisé'),'nom de modèle configurable');
+$assert(str_contains($configured,'Unité d’enseignement'),'libellé de colonne configurable');
+$assert(str_contains($configured,'Résultat'),'libellé moyenne configurable');
+$assert(!str_contains($configured,'Devoir 1'),'colonnes de devoir désactivables');
+$assert(!str_contains($configured,'Composition</th>'),'composition masquable');
+$assert(!str_contains($configured,'Coef.</th>'),'coefficient masquable');
+$invalidConfigRejected=false;
+try { DocumentRenderer::bulletin(['configuration'=>['sections'=>['script']],'subjects'=>[['name'=>'X','assignments'=>[1,2,3],'composition'=>4,'average'=>3]]]); }
+catch (InvalidArgumentException) { $invalidConfigRejected=true; }
+$assert($invalidConfigRejected,'rubrique non autorisée refusée');
+$receiptConfigured=DocumentRenderer::receipt([
+ 'configuration'=>['kind'=>'receipt','label'=>'REÇU D’INSCRIPTION','sections'=>['school','student','amount'],'fields'=>['date'=>false,'payer'=>false,'method'=>false,'amount'=>true,'signatures'=>false]],
+ 'school'=>['name'=>'École config'],'student'=>['name'=>'Élève config'],'payment'=>['amount'=>15000,'currency'=>'FCFA','date'=>'2026-12-29','payer'=>'Parent','method'=>'MTN']
+]);
+$assert(str_contains($receiptConfigured,'REÇU D’INSCRIPTION'),'modèle de reçu configurable');
+$assert(str_contains($receiptConfigured,'15 000 FCFA'),'montant visible selon configuration');
+$assert(!str_contains($receiptConfigured,'2026-12-29'),'champ date désactivable');
+$assert(!str_contains($receiptConfigured,'Parent'),'champ payeur désactivable');
 echo $count.' tests PHP réussis.'.PHP_EOL;
