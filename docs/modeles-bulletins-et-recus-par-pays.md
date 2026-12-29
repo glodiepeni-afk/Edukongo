@@ -282,3 +282,15 @@ Source : exemple de reçu de paiement des avis de recettes du Trésor public, pu
 - La recherche effectuée dans cette passe n'a pas identifié de modèle de bulletin officiel gabonais récent directement publiable par une source ministérielle. Aucun gabarit gabonais ne sera donc préchargé comme « officiel » à ce stade.
 
 Source camerounaise : MINESEC, formulaire de demande d'attestation de réussite/relevé de notes : https://www.minesec.gov.cm/web/attachments/article/145/Demande%20attestation%20de%20reussite.pdf
+
+
+## 11. Premier socle logiciel isolé
+
+Deux modules métier indépendants de l'interface ont été ajoutés dans la branche de travail :
+
+- `src/school-documents.mjs` : moyenne pondérée configurable, synthèse de bulletin sans décision automatique, préparation de reçu avec état de confirmation, cumul, solde et trop-perçu.
+- `src/bulletin-templates.mjs` : validation d'un gabarit, statut documentaire explicite et résolution stricte par pays/secteur/cycle/période. Aucun modèle d'un autre pays n'est emprunté automatiquement. Un modèle n'est qualifié de vérifié officiel que si une validation nominative et datée est renseignée.
+
+Les profils pays ne sont pas encore préchargés dans l'application : les exemples disponibles sont de niveaux d'autorité différents et certains pays n'ont pas encore de gabarit officiel récent vérifié. Le socle est volontairement neutre jusqu'à validation documentaire.
+
+Couverture locale isolée au 29 décembre 2026 : 20 tests ciblés réussis avec Node 22 (14 calculs/reçus + 6 règles de gabarits). Cette vérification ciblée ne remplace pas la suite complète, le build Vite/Wrangler, les tests PostgreSQL isolés ni la recette visuelle mobile.
