@@ -17,19 +17,23 @@ L'interface identifie les enseignants par un rôle et des libellés de professeu
 
 ## 2. Conception cible — affectations individuelles
 
-Créer une relation dédiée, indexée et contrainte, liée à l'identité authentifiée :
+Réutiliser la table de classes existante `edukongo_staff_classes(school_id,user_id,cls)` après avoir vérifié son historique et ses contraintes. Elle représente une affectation de classe, pas encore une affectation de matière.
+
+Pour les matières, ajouter une relation enfant (nom proposé : `edukongo_staff_subjects`) liée par clé étrangère à `edukongo_staff_classes(school_id,user_id,cls)`, avec :
 - `school_id` : établissement ;
 - `user_id` : UUID Supabase Auth du membre du personnel ;
-- `class_key` : identifiant stable de classe (pas seulement un libellé ambigu si le modèle en fournit un) ;
-- `subject_key` : matière telle qu'identifiée dans le programme de l'établissement ;
-- `active`, `created_at`, `updated_at`, et éventuellement l'auteur de l'affectation.
+- `cls` : classe déjà attribuée ;
+- `subject` : matière telle qu'identifiée dans le programme de l'établissement.
 
 Contraintes attendues :
-- clé étrangère vers l'établissement et l'utilisateur ;
-- unicité d'une affectation active par établissement/utilisateur/classe/matière ;
-- index commençant par `school_id,user_id` pour les vérifications fréquentes ;
-- validation que la classe et la matière appartiennent réellement au programme de cet établissement ;
+- clé primaire ou unicité sur `(school_id,user_id,cls,subject)` ;
+- clé étrangère composite vers l'affectation de classe, avec suppression en cascade ;
+- index commençant par `school_id,user_id` ;
+- validation côté RPC que la classe existe dans les élèves/programmes de l'école et que la matière figure réellement dans `data->'subjects'->cls` ;
+- aucun droit direct d'écriture pour les enseignants ; gestion par RPC réservée au Directeur ;
 - aucune attribution automatique à partir d'un nom de professeur, d'un rôle générique, d'un JWT `user_metadata` ou d'une valeur envoyée par le navigateur.
+
+Une classe attribuée sans matière peut servir à un rôle de surveillance ou à des fonctions de présence explicitement autorisées, mais ne doit pas ouvrir la saisie de notes d'enseignant.
 
 Le Directeur gère les affectations. Les enseignants ne peuvent ni créer, ni modifier, ni réactiver leurs propres affectations. Une révocation doit prendre effet à la prochaine requête serveur, sans attendre une mise à jour de l'interface.
 
