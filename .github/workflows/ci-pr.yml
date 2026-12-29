@@ -2,7 +2,7 @@ name: EduKongo - CI des pull requests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/document-template-configuration-2026-12-29]
   workflow_dispatch:
 
 permissions:
