@@ -958,7 +958,16 @@ body.authenticated #sidebar-toggle{display:inline-flex!important}
 
 .enrollment-request-details{margin:.6rem 0;padding:.7rem;border:1px solid var(--line);border-radius:10px}.enrollment-request-details>summary{font-weight:700;cursor:pointer}
 .owner-mfa-setup{display:grid;gap:.8rem;margin:1rem 0}.owner-mfa-qr{display:block;width:min(100%,230px);height:auto;margin:.4rem auto;padding:.65rem;background:#fff;border:1px solid var(--line);border-radius:12px}.owner-mfa-secret{display:block;overflow-wrap:anywhere;padding:.75rem;background:var(--bg);border:1px solid var(--line);border-radius:8px;text-align:center;font-size:.95rem}.owner-mfa-setup p{margin:0}
-</style>
+/* Assistance: formulaire lisible et tactile */
+.support-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.support-field{display:flex;flex-direction:column;gap:7px;min-width:0;font-weight:600}
+.support-field input,.support-field textarea,.support-field select{box-sizing:border-box;width:100%;min-height:46px;padding:11px 12px;border:1px solid var(--border,#cbd5e1);border-radius:10px;background:var(--surface,#fff);color:inherit;font:inherit}
+.support-field textarea{min-height:112px;resize:vertical}
+.support-field:has(textarea),.support-consent,.support-actions,.support-note{grid-column:1/-1}
+.support-consent{display:flex;gap:10px;align-items:flex-start;font-weight:500}.support-consent input{width:20px;height:20px}
+.support-actions{display:flex;gap:10px;flex-wrap:wrap}.support-note{font-size:.92rem;opacity:.8}
+@media(max-width:600px){.support-form{grid-template-columns:1fr}.support-field:has(textarea),.support-consent,.support-actions,.support-note{grid-column:1}.support-actions button{width:100%;min-height:48px}}
+.company-brand{display:flex;align-items:center;gap:18px;margin:0 0 1.25rem;padding:1rem;border:1px solid var(--line);border-radius:16px;background:var(--card)}.company-logo{width:min(160px,34vw);height:auto;aspect-ratio:1;object-fit:contain;border-radius:14px;flex:0 0 auto;background:#06133b}.company-brand h3{margin-top:0}@media(max-width:560px){.company-brand{flex-direction:column;align-items:flex-start}.company-logo{width:132px}}</style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23193c83%22%2F%3E%3Cpath%20d%3D%22M10%2035c9-2%2016%200%2022%205%206-5%2013-7%2022-5v16c-9-2-16%200-22%205-6-5-13-7-22-5z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22m9%2021%2023-11%2023%2011-23%2011z%22%20fill%3D%22%23f5c45e%22%2F%3E%3C%2Fsvg%3E">
 
 <style id="edukongo-student-class-layout">.student-class-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}.student-class-grid .class-card{min-height:76px;padding:16px;text-align:left;white-space:normal;border-radius:14px}.student-accounts-screen table{width:100%;min-width:620px}</style>
@@ -5159,10 +5168,14 @@ function renderCompany(){
       $("p",{textContent:"EduKongo est un outil d’aide à la gestion. Les décisions administratives et pédagogiques restent sous la responsabilité de l’établissement."})
     ]],
     ["entreprise","Entreprise",()=>[
-      $("h3",{textContent:"Francis Glodi compagnie"}),
-      $("p",{textContent:"Francis Glodi compagnie est une petite entreprise indépendante spécialisée dans le développement informatique, la conception de sites web et la création d’applications numériques. Elle a été créée le 28 novembre 2026."}),
-      $("p",{textContent:"La société est fondée et dirigée par Francis Cherel Glodi, propriétaire et développeur. Son ambition est de concevoir des solutions numériques pratiques, accessibles et adaptées aux besoins des particuliers, des professionnels et des organisations."}),
-      $("p",{textContent:"Domaines d’activité : développement d’applications web, création et amélioration de sites internet, conception d’interfaces adaptées aux téléphones et ordinateurs, outils de gestion et intégration de fonctionnalités numériques."}),
+      $("section",{className:"company-brand"},$("img",{className:"company-logo",src:"assets/brand/francis-glodi-compagnie.webp",alt:"Logo de Francis Glodi compagnie",width:"320",height:"320",loading:"lazy"}),$("div",{},
+        $("h3",{textContent:"Francis Glodi compagnie"}),
+        $("p",{textContent:"Entreprise indépendante de développement informatique, de conception web et de création d’applications numériques, créée le 28 novembre 2026."}),
+        $("p",{textContent:"Fondateur, propriétaire et développeur : Francis Cherel Glodi. L’entreprise conçoit des solutions numériques pratiques, accessibles et adaptées aux besoins des particuliers, professionnels, établissements et organisations."}),
+        $("p",{textContent:"Domaines d’activité : applications web, sites internet, interfaces mobiles et ordinateur, plateformes de gestion, outils numériques et accompagnement technique."}),
+        $("p",{textContent:"Adresse de contact : Brazzaville, République du Congo. Les informations d’immatriculation et le statut juridique ne sont pas renseignés dans cette présentation."})
+      )),
+
       $("h3",{textContent:"Quelques projets réalisés et développés"}),
       $("div",{className:"company-projects"},
         $("article",{className:"company-project"},$("span",{className:"project-mark",textContent:"ED"}),$("div",{},$("strong",{textContent:"EduKongo"}),$("p",{textContent:"Plateforme de gestion scolaire : élèves, classes, personnel, présences, notes, bulletins, frais, sauvegardes et espaces selon les rôles."}))),
@@ -5171,13 +5184,13 @@ function renderCompany(){
         $("article",{className:"company-project"},$("span",{className:"project-mark",textContent:"CT"}),$("div",{},$("strong",{textContent:"Chasse au Trésor"}),$("p",{textContent:"Jeu web interactif pensé pour mobile, autour d’une aventure avec énigmes et mini-jeux."}))),
         $("article",{className:"company-project"},$("span",{className:"project-mark",textContent:"TS"}),$("div",{},$("strong",{textContent:"TopsScore"}),$("p",{textContent:"Projet de création de visuels sportifs consacrés aux programmes de matchs, résultats et contenus football."})))
       ),
-      $("p",{textContent:"Ces projets illustrent les domaines de création de l’entreprise : éducation, bien-être, divertissement, sport et services numériques. Certains sont encore en cours d’amélioration et d’évolution."}),
+      $("p",{textContent:"Ces projets illustrent les domaines de création de l’entreprise : éducation, bien-être, divertissement, sport et services numériques. Mon Cycle, Santé bien-être, Chasse au Trésor et TopsScore sont des projets en développement ou en amélioration ; leur présence ici ne signifie pas qu’ils sont tous commercialisés ou disponibles en version finale."}),
       $("p",{textContent:"Les informations d’immatriculation et le statut juridique ne sont pas renseignés dans cette version de l’application."}),
       $("h3",{textContent:"Nous contacter"}),
-      $("div",{className:"company-contacts"},contact("WhatsApp",whatsapp),contact("E-mail",email),contact("Adresse",$("span",{textContent:"33 rue des chants Nkombo, Brazzaville, République du Congo 🇨🇬"})))
+      $("div",{className:"company-contacts"},contact("WhatsApp",whatsapp),contact("E-mail",email),contact("Adresse",$("span",{textContent:"Brazzaville, République du Congo 🇨🇬"})))
     ]],
     ["conditions","Conditions d’utilisation",()=>[
-      $("h3",{textContent:"Conditions générales d’utilisation"}),$("p",{textContent:"Version 1.0 · Mise à jour : 24 décembre 2026"}),
+      $("h3",{textContent:"Conditions générales d’utilisation"}),$("p",{textContent:"Version 1.1 · Mise à jour : 28 décembre 2026"}),
       $("p",{textContent:"1. Objet. EduKongo fournit des outils numériques de gestion scolaire. En utilisant l’application, l’utilisateur accepte les présentes conditions."}),
       $("p",{textContent:"2. Comptes et sécurité. Chaque utilisateur doit garder ses identifiants et codes confidentiels. Le directeur est responsable de la création des accès et de l’attribution des rôles."}),
       $("p",{textContent:"3. Utilisation autorisée. Chaque membre du personnel doit utiliser uniquement les fonctions autorisées pour son rôle. Il est interdit d’accéder sans autorisation aux données, de perturber le service ou de saisir des contenus illicites."}),
@@ -5195,7 +5208,27 @@ function renderCompany(){
       $("p",{textContent:"Synchronisation : si le directeur configure un projet Supabase, les données de l’école peuvent être synchronisées avec ce service. L’établissement doit contrôler la configuration, les accès et les autorisations de ce service."}),
       $("p",{textContent:"Sauvegardes : les exports proposés par l’application sont chiffrés avec le code de l’école. Conservez ce code séparément et dans un endroit sûr ; sans lui, la restauration peut être impossible."}),
       $("p",{textContent:"Minimisation : ne saisissez que les informations nécessaires à la gestion scolaire. Ne partagez pas les fichiers de sauvegarde, les mots de passe ou les codes de l’école avec des personnes non autorisées."}),
-      $("p",{textContent:"Les responsables de l’établissement doivent informer les personnes concernées et respecter les obligations légales applicables. Pour une demande relative aux données, contactez l’établissement ou Francis Glodi compagnie."})
+      $("p",{textContent:"Les responsables de l’établissement doivent informer les personnes concernées et respecter les obligations légales applicables. Pour une demande relative aux données, contactez l’établissement ou Francis Glodi compagnie. Pour une demande d’assistance, ne transmettez que les informations nécessaires et évitez les mots de passe, codes secrets, codes de restauration et données sensibles non indispensables."})
+    ]],
+    ["assistance","Assistance",()=>[
+      $("h3",{textContent:"Contacter l’assistance EduKongo"}),
+      $("p",{textContent:"Décrivez le problème avec précision. Vous pourrez relire le message avant de l’envoyer par WhatsApp ou e-mail. N’indiquez jamais de mot de passe, code secret ou code de sauvegarde."}),
+      (()=>{const wrap=$("div",{className:"support-form"});
+        const field=(label,type,placeholder)=>{const box=$("label",{className:"support-field"},$("span",{textContent:label}));const el=$(type==="textarea"?"textarea":"input",{placeholder});if(type!=="textarea")el.type=type;box.append(el);wrap.append(box);return el};
+        const name=field("Nom et prénom","text","Votre nom complet"),school=field("Établissement","text","Nom de l’établissement"),job=field("Fonction","text","Votre fonction"),phone=field("Téléphone / WhatsApp","tel","+242…"),mail=field("Adresse e-mail","email","vous@exemple.com"),category=field("Rubrique concernée","text","Élèves, Notes, Bulletins…");
+        const typeBox=$("label",{className:"support-field"},$("span",{textContent:"Type de problème"})),type=$("select");
+        ["","Erreur ou blocage","Données manquantes ou incorrectes","Connexion ou compte","Affichage sur téléphone","Impression ou document","Synchronisation / sauvegarde","Suggestion d’amélioration","Autre"].forEach(v=>type.append($("option",{value:v,textContent:v||"Choisir…"})));typeBox.append(type);wrap.append(typeBox);
+        const urgencyBox=$("label",{className:"support-field"},$("span",{textContent:"Urgence"})),urgency=$("select");["Normale","Importante","Bloquante"].forEach(v=>urgency.append($("option",{value:v,textContent:v})));urgencyBox.append(urgency);wrap.append(urgencyBox);
+        const description=field("Description détaillée","textarea","Décrivez le problème, le message d’erreur et le résultat attendu."),steps=field("Étapes pour reproduire","textarea","1. Ouvrir… 2. Appuyer sur… 3. Le problème apparaît…"),device=field("Appareil et navigateur","text","Ex. Android / Chrome");
+        const fileLabel=$("label",{className:"support-field"},$("span",{textContent:"Photo ou capture d’écran (facultatif)"})),file=$("input");file.type="file";file.accept="image/*";file.setAttribute("capture","environment");fileLabel.append(file);wrap.append(fileLabel);
+        const note=$("p",{className:"support-note",textContent:"Aucun fichier sélectionné. La capture devra être jointe manuellement après ouverture de WhatsApp ou de la messagerie."});wrap.append(note);file.addEventListener("change",()=>note.textContent=file.files?.[0]?"Fichier sélectionné : "+file.files[0].name+". Joignez-le manuellement après ouverture du canal.":"Aucun fichier sélectionné.");
+        const consent=$("label",{className:"support-consent"}),check=$("input");check.type="checkbox";consent.append(check,$("span",{textContent:"J’accepte de transmettre les coordonnées et les détails renseignés au support EduKongo."}));wrap.append(consent);
+        const status=$("p",{className:"support-note",role:"status","aria-live":"polite"});
+        const compose=()=>["DEMANDE D’ASSISTANCE — EduKongo","","Nom : "+name.value,"Établissement : "+school.value,"Fonction : "+job.value,"Téléphone : "+phone.value,"E-mail : "+mail.value,"Rubrique : "+category.value,"Type : "+type.value,"Urgence : "+urgency.value,"Appareil : "+device.value,"","Description : "+description.value,"","Étapes : "+steps.value,"","Pièce jointe : "+(file.files?.[0]?.name||"Aucune")].join("\n");
+        const valid=()=>{if([name,school,phone,category,description,steps].some(x=>!x.value.trim())||!type.value||!check.checked){status.textContent="Complétez les champs obligatoires et confirmez votre accord.";return false}return true};
+        const actions=$("div",{className:"support-actions"});
+        actions.append(btn("Envoyer par WhatsApp",()=>{if(!valid())return;status.textContent="WhatsApp s’ouvre. Vérifiez le message et joignez la capture avant l’envoi.";window.open("https://wa.me/242065060611?text="+encodeURIComponent(compose()),"_blank","noopener,noreferrer")}),btn("Envoyer par e-mail",()=>{if(!valid())return;status.textContent="Votre messagerie s’ouvre. Ajoutez la capture en pièce jointe avant l’envoi.";location.href="mailto:glodiepeni@gmail.com?subject="+encodeURIComponent("Assistance EduKongo — "+category.value)+"&body="+encodeURIComponent(compose()+"\n\nMerci de joindre la capture sélectionnée, si applicable.")},"secondary"));
+        wrap.append(actions,status);return wrap})()
     ]],
     ["faq","Questions fréquentes",()=>[
       $("h3",{textContent:"Questions et réponses"}),
@@ -5210,7 +5243,8 @@ function renderCompany(){
         ["Comment sauvegarder les données ?","Ouvrez Sauvegarde et choisissez l’export chiffré. Gardez le fichier et le code de l’école en lieu sûr."],
         ["Comment changer d’appareil ?","Exportez une sauvegarde depuis l’ancien appareil, puis restaurez-la sur le nouvel appareil avec le code de l’école. Si la synchronisation est configurée, reconnectez également l’espace."],
         ["Comment personnaliser les drapeaux ?","Ouvrez Paramètres, puis choisissez un drapeau. Il s’affiche seul en fond de votre tableau de bord."],
-        ["Qui contacter en cas de difficulté ?","Contactez Francis Glodi compagnie par WhatsApp au 065060611 ou par e-mail à glodiepeni@gmail.com."]
+        ["Comment contacter l’assistance EduKongo ?","Ouvrez À propos, puis Assistance. Décrivez le problème, indiquez l’établissement et votre appareil, ajoutez une capture si nécessaire, puis relisez le message avant de choisir WhatsApp ou e-mail. Vous pouvez aussi contacter directement Francis Glodi compagnie par WhatsApp au +242 06 506 06 11 ou par e-mail à glodiepeni@gmail.com."],
+        ["Les captures d’écran sont-elles envoyées automatiquement ?","Non. Après ouverture de WhatsApp ou de votre messagerie, joignez vous-même la capture sélectionnée et vérifiez le contenu avant l’envoi."]
       ].map(([q,v])=>$("details",{className:"faq-item"},$("summary",{textContent:q}),$("p",{textContent:v})))
     ]]
   ];
@@ -5226,7 +5260,7 @@ function renderCompany(){
     $("section",{className:"company-page","aria-labelledby":"company-title"},
       $("span",{className:"launch-eyebrow",textContent:"🇨🇬 À propos d’EduKongo"}),
       $("h2",{id:"company-title",textContent:"EduKongo · Informations et assistance"}),
-      $("p",{textContent:"Découvrez le projet, son entreprise, les conditions d’utilisation et les réponses aux questions courantes."}),
+      $("p",{textContent:"Découvrez EduKongo, l’entreprise qui le développe, ses projets, les conditions d’utilisation, la confidentialité et les moyens de contacter l’assistance."}),
       navTabs,content)));
   render();document.title="À propos · EduKongo";
 }
