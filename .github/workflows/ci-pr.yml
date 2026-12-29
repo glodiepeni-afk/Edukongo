@@ -29,6 +29,7 @@ jobs:
           php -l services/php-documents/src/DocumentRenderer.php
           php -l services/php-documents/public/index.php
           php -l services/php-documents/tests/run.php
+          php -l services/php-documents/public/health.php
       - name: Tester le rendu PHP
         run: php services/php-documents/tests/run.php
       - name: Installer les dépendances
