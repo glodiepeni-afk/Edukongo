@@ -1850,6 +1850,7 @@ function incidents(){
     };
     root.replaceChildren(btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back"),
       $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"SUIVI DISCIPLINAIRE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+db.incidents.filter(x=>ids.has(x.sid)).length+" incident(s) enregistré(s)"})),
+      ...(role==="Directeur"?[documentSettingsPanel("receipt",()=>render())]:[]),
       form(async()=>{
         if(!student.value||!facts.value.trim())return notify("Sélectionnez un élève et décrivez les faits observés.","error");
         const attachment=await evidence.read();db.incidents.push({id:uid(),sid:student.value,date:date.value,category:category.value,description:facts.value.trim(),action:followup.value.trim(),attachment,recordedBy:current?.prenom||role||"Surveillant",createdAt:new Date().toISOString()});
@@ -2054,11 +2055,89 @@ function grades(){
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
    },"Enregistrer les notes",field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
  }
+
+const DOCUMENT_PRESETS={
+  bulletin:[
+    {id:"bulletin-trimestriel",label:"Bulletin trimestriel"},
+    {id:"bulletin-semestriel",label:"Bulletin semestriel"},
+    {id:"bulletin-annuel",label:"Bulletin annuel"},
+    {id:"releve-continu",label:"Relevé de contrôle continu"},
+    {id:"releve-examen",label:"Relevé d’examen"},
+    {id:"bulletin-technique",label:"Bulletin technique et professionnel"}
+  ],
+  receipt:[
+    {id:"recu-simple",label:"Reçu de paiement"},
+    {id:"recu-partiel",label:"Reçu de paiement partiel"},
+    {id:"quittance-solde",label:"Quittance de solde"},
+    {id:"recu-inscription",label:"Reçu d’inscription"},
+    {id:"recu-echeance",label:"Reçu d’échéance"},
+    {id:"historique-paiements",label:"État récapitulatif des paiements"}
+  ]
+};
+const DOCUMENT_FIELD_OPTIONS={
+  bulletin:[
+    ["teacher","Afficher l’enseignant"],["homework","Afficher les devoirs"],["composition","Afficher la composition"],
+    ["coefficient","Afficher les coefficients"],["rank","Afficher le rang"],["appreciation","Afficher l’appréciation"],
+    ["signatures","Afficher les signatures"]
+  ],
+  receipt:[
+    ["payer","Afficher le payeur"],["class","Afficher la classe"],["date","Afficher la date"],
+    ["reference","Afficher la référence"],["method","Afficher le mode de paiement"],
+    ["paidTotal","Afficher le cumul payé"],["attachment","Afficher la pièce jointe"],["signatures","Afficher les signatures"]
+  ]
+};
+function getDocumentConfig(kind){
+  const presets=DOCUMENT_PRESETS[kind]||[],saved=db.schoolProfile?.documentTemplates?.[kind];
+  const preset=presets.find(x=>x.id===saved?.presetId)||presets[0];
+  const defaults=kind==="bulletin"
+    ?{teacher:true,homework:true,composition:true,coefficient:true,rank:true,appreciation:true,signatures:true}
+    :{payer:true,class:true,date:true,reference:true,method:true,paidTotal:false,attachment:true,signatures:true};
+  return {...defaults,...(saved?.fields||{}),presetId:preset?.id||"",label:typeof saved?.label==="string"&&saved.label.trim()?saved.label:preset?.label||"",version:1};
+}
+function documentSettingsPanel(kind,onSaved=()=>{}){
+  const isBulletin=kind==="bulletin",presets=DOCUMENT_PRESETS[kind],config=getDocumentConfig(kind);
+  const preset=select(presets.map(x=>[x.id,x.label]));preset.value=config.presetId;
+  const label=input({value:config.label,maxLength:80,required:true});
+  const flags=DOCUMENT_FIELD_OPTIONS[kind].map(([key,title])=>{
+    const box=$("input",{type:"checkbox",checked:config[key]??config.fields?.[key]??true});
+    box.checked=config[key]??true;
+    return {key,box,title};
+  });
+  preset.onchange=()=>{const chosen=presets.find(x=>x.id===preset.value);if(chosen)label.value=chosen.label};
+  const saveConfig=form(async()=>{
+    const name=label.value.trim();if(!name)return notify("Donnez un nom à ce modèle.","error");
+    const fields={...config};for(const item of flags)fields[item.key]=item.box.checked;
+    const next={presetId:preset.value,label:name,fields:Object.fromEntries(flags.map(x=>[x.key,x.box.checked])),version:1,updatedAt:new Date().toISOString()};
+    db.schoolProfile={...(db.schoolProfile||{}),documentTemplates:{...(db.schoolProfile?.documentTemplates||{}),[kind]:next}};
+    await save(false);notify("Modèle de document enregistré pour cet établissement.");onSaved();
+  },"Enregistrer la configuration",field("Type de modèle",preset),field("Nom affiché sur le document",label),...flags.map(x=>field(x.title,x.box)));
+  return $("details",{className:"noprint document-template-settings"},
+    $("summary",{textContent:isBulletin?"Configurer les modèles de bulletins":"Configurer les modèles de reçus"}),
+    $("p",{className:"form-hint",textContent:isBulletin
+      ?"Choisissez un format et les rubriques à imprimer. Les notes disponibles restent celles de la période sélectionnée."
+      :"Choisissez un format et les informations à imprimer. Le modèle ne transforme pas un paiement en quittance et ne confirme pas un solde."}),
+    saveConfig);
+}
+function bulletinGradeTable(notes,st,config,teacher){
+  const columns=[
+    ["subject","Matière",g=>g.subject],
+    ["teacher","Enseignant",g=>teacher(st.cls,g.subject)||"—"],
+    ["homework","Devoir 1",g=>Array.isArray(g.devoirs)&&g.devoirs[0]!==""&&g.devoirs[0]!=null?Number(g.devoirs[0]).toLocaleString("fr-FR"):"—"],
+    ["homework","Devoir 2",g=>Array.isArray(g.devoirs)&&g.devoirs[1]!==""&&g.devoirs[1]!=null?Number(g.devoirs[1]).toLocaleString("fr-FR"):"—"],
+    ["homework","Devoir 3",g=>Array.isArray(g.devoirs)&&g.devoirs[2]!==""&&g.devoirs[2]!=null?Number(g.devoirs[2]).toLocaleString("fr-FR"):"—"],
+    ["composition","Composition",g=>g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR")],
+    ["average","Moyenne /20",g=>subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2)],
+    ["coefficient","Coef.",g=>String(g.coef??1)]
+  ].filter(([key])=>key==="subject"||config.fields?.[key]!==false);
+  return table(columns.map(x=>x[1]),notes.map(g=>columns.map(x=>x[2](g))));
+}
+
 function reports(){
   if(needStudents())return;
   const classNames=orderedClasses().filter(c=>inClass(c).length);
   const teacher=(c,m)=>db.teachers?.[c+"|"+m]??"";
   const cell=(label,value)=>$("div",{className:"bulletin-cell"},$("span",{textContent:label}),$("strong",{textContent:value||"—"}));
+  const docConfig=getDocumentConfig("bulletin");
   const mention=a=>a>=16?"Très bien":a>=14?"Bien":a>=12?"Assez bien":a>=10?"Passable":"Insuffisant";
   const term=termSelect(),root=$("div",{className:"class-hub"});
   let activeClass="";
@@ -2070,17 +2149,17 @@ function reports(){
     return $("article",{className:"official-document bulletin-document"},
       $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+new Date().getFullYear()})),
       schoolDocHeader(),
-      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:"BULLETIN SCOLAIRE"}),$("p",{textContent:"Trimestre "+term.value+" · Édité le "+today()})),
+      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:docConfig.label.toLocaleUpperCase("fr-FR")}),$("p",{textContent:"Trimestre "+term.value+" · Édité le "+today()})),
       $("div",{className:"document-info-grid"},
         $("div",{className:"document-info"},$("span",{textContent:"Nom et prénom"}),$("strong",{textContent:st.name})),
         $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:st.cls})),
         $("div",{className:"document-info"},$("span",{textContent:"Effectif"}),$("strong",{textContent:String(inClass(st.cls).length)+" élèves"})),
         $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:String(new Date().getFullYear())+" – "+String(new Date().getFullYear()+1)}))),
       $("h3",{className:"bulletin-section-title",textContent:"01 · Résultats par matière"}),
-      notes.length?table(["Matière","Enseignant","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20","Coef."],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":Number(v).toLocaleString("fr-FR")):["—","—","—"]),g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR"),subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
-      $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
-      $("div",{className:"bulletin-comment"},$("strong",{textContent:"02 · Appréciation générale"}),$("p",{textContent:st.remark||"Aucune observation pédagogique n’a été renseignée."})),
-      $("div",{className:"bulletin-signature-grid"},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le directeur / La directrice"}),$("span",{textContent:"Date, signature et cachet"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le parent / tuteur"}),$("span",{textContent:"Pris connaissance le :"}))),
+      notes.length?bulletinGradeTable(notes,st,docConfig,teacher):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
+      $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),...(docConfig.fields.rank?[cell("Rang",avg===null?"—":rank+" / "+ranked.length)]:[]),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
+      ...(docConfig.fields.appreciation?[$("div",{className:"bulletin-comment"},$("strong",{textContent:"02 · Appréciation générale"}),$("p",{textContent:st.remark||"Aucune observation pédagogique n’a été renseignée."}))]:[]),
+      ...(docConfig.fields.signatures?[$("div",{className:"bulletin-signature-grid"},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le directeur / La directrice"}),$("span",{textContent:"Date, signature et cachet"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le parent / tuteur"}),$("span",{textContent:"Pris connaissance le :"})))]:[]),
       $("div",{className:"document-footer"},$("span",{textContent:"Document établi par "+(db.school||"l’établissement")+"."}),$("span",{textContent:"EduKongo · Suivi scolaire"})));
   };
   const draw=()=>{
@@ -2105,7 +2184,7 @@ function reports(){
     const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Trimestre",term),
       btn("Imprimer le bulletin",()=>window.print(),"primary"),btn("Bulletins de toute la classe",printClass));
     who.onchange=drawBulletin;term.onchange=drawBulletin;edit();drawBulletin();
-    root.replaceChildren(back,$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[settings]:[]),out);
+    root.replaceChildren(back,...(role==="Directeur"?[documentSettingsPanel("bulletin",drawBulletin)]:[]),$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[settings]:[]),out);
   };
   show(root);draw();
 }// Reste à payer : montant annuel fixé par classe, comparé aux paiements de scolarité.
@@ -2160,6 +2239,7 @@ function balances(){
   draw();
 }
 function fees(){
+  const receiptConfig=getDocumentConfig("receipt");
   if(needStudents())return;
   const classNames=orderedClasses().filter(c=>inClass(c).length);
   if(!classNames.length)return;
@@ -2185,18 +2265,18 @@ function fees(){
       const doc=$("article",{className:"official-document receipt-document"},
         $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT FINANCIER"}),$("span",{textContent:"ORIGINAL · À CONSERVER"})),
         schoolDocHeader(),
-        $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"JUSTIFICATIF DE PAIEMENT"}),$("h2",{textContent:"REÇU DE PAIEMENT"}),$("p",{textContent:"N° "+String(p.no).padStart(4,"0")})),
+        $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"JUSTIFICATIF DE PAIEMENT"}),$("h2",{textContent:receiptConfig.label.toLocaleUpperCase("fr-FR")}),$("p",{textContent:"N° "+String(p.no).padStart(4,"0")})),
         $("div",{className:"document-info-grid"},
-          $("div",{className:"document-info"},$("span",{textContent:"Date d’émission"}),$("strong",{textContent:p.date||"—"})),
+          ...(receiptConfig.fields.date?[$("div",{className:"document-info"},$("span",{textContent:"Date d’émission"}),$("strong",{textContent:p.date||"—"}))]:[]),
           $("div",{className:"document-info"},$("span",{textContent:"Élève concerné"}),$("strong",{textContent:student?.name??"Élève non identifié"})),
-          $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:student?.cls??"—"})),
-          $("div",{className:"document-info"},$("span",{textContent:"Référence"}),$("strong",{textContent:"EK-"+String(p.no).padStart(6,"0")}))),
+          ...(receiptConfig.fields.class?[$("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:student?.cls??"—"}))]:[]),
+          ...(receiptConfig.fields.reference?[$("div",{className:"document-info"},$("span",{textContent:"Référence"}),$("strong",{textContent:"EK-"+String(p.no).padStart(6,"0")}))]:[])),
         $("div",{className:"receipt-description"},$("span",{textContent:"MOTIF DU RÈGLEMENT"}),$("strong",{textContent:p.motif||"Paiement scolaire"})),
         $("div",{className:"receipt-total"},$("span",{textContent:"MONTANT REÇU"}),$("strong",{textContent:amountText}),$("small",{textContent:"Francs CFA (XAF)"})),
-        $("p",{className:"receipt-confirmation",textContent:"Le présent reçu atteste de l’encaissement du montant indiqué au titre du motif mentionné ci-dessus."}),...(p.attachment?[ $("a",{href:p.attachment.data,target:"_blank",rel:"noopener noreferrer",download:p.attachment.name,textContent:"Pièce jointe : "+p.attachment.name}) ]:[]),
-        $("div",{className:"document-signatures"},
+        $("p",{className:"receipt-confirmation",textContent:"Le présent reçu atteste de l’encaissement du montant indiqué au titre du motif mentionné ci-dessus."}),...(receiptConfig.fields.attachment&&p.attachment?[ $("a",{href:p.attachment.data,target:"_blank",rel:"noopener noreferrer",download:p.attachment.name,textContent:"Pièce jointe : "+p.attachment.name}) ]:[]),
+        ...(receiptConfig.fields.signatures?[$("div",{className:"document-signatures"},
           $("div",{className:"document-signature"},$("strong",{textContent:"Le caissier / La caisse"}),$("span",{textContent:"Nom, signature et cachet"})),
-          $("div",{className:"document-signature"},$("strong",{textContent:"Le responsable"}),$("span",{textContent:"Signature et cachet de l’établissement"}))),
+          $("div",{className:"document-signature"},$("strong",{textContent:"Le responsable"}),$("span",{textContent:"Signature et cachet de l’établissement"})))]:[]),
         $("div",{className:"document-footer"},$("span",{textContent:profile.phone||profile.email||"Établissement scolaire"}),$("span",{textContent:"Merci de conserver ce reçu."})));
       detailPage(btn("← Retour à la classe "+activeClass,()=>render(),"noprint"),$("div",{className:"noprint document-actions"},btn("Imprimer le reçu",()=>window.print(),"primary")),doc);
     };
