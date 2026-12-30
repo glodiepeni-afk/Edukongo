@@ -89,10 +89,17 @@ export function filterTeacherSnapshot(snapshot, assignments) {
     return Boolean(student) && (!row?.cls || labelKey(row.cls) === labelKey(student.cls));
   };
 
-  const grades = (Array.isArray(snapshot.grades) ? snapshot.grades : []).filter(row =>
-    matchesStudentClass(row) &&
-    canAccessSubject(assignments, studentsById.get(key(row.sid)).cls, row?.subject)
-  );
+  const gradeFields = ["sid", "subject", "term", "coef", "note"];
+  const grades = (Array.isArray(snapshot.grades) ? snapshot.grades : [])
+    .filter(row =>
+      matchesStudentClass(row) &&
+      canAccessSubject(assignments, studentsById.get(key(row.sid)).cls, row?.subject)
+    )
+    .map(row => Object.fromEntries(
+      gradeFields
+        .filter(field => Object.hasOwn(row, field))
+        .map(field => [field, row[field]])
+    ));
   const subjectAttendance = (Array.isArray(snapshot.subjectAttendance) ? snapshot.subjectAttendance : []).filter(row =>
     matchesStudentClass(row) &&
     canAccessSubject(assignments, studentsById.get(key(row.sid)).cls, row?.subject)
