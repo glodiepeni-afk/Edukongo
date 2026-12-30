@@ -147,7 +147,7 @@ export function filterTeacherSnapshot(snapshot, assignments) {
  * record doit être résolu/validé côté serveur et lié à un élève existant.
  */
 export function authorizeTeacherMutation({ operation, record, student, assignments } = {}) {
-  if (!["grade.upsert", "attendance.upsert", "subjectAttendance.upsert"].includes(operation)) {
+  if (!["grade.upsert", "attendance.upsert"].includes(operation)) {
     return { allowed: false, reason: "operation_not_allowed" };
   }
   if (!record || typeof record !== "object" || Array.isArray(record) ||
@@ -168,7 +168,7 @@ export function authorizeTeacherMutation({ operation, record, student, assignmen
   if (record.cls && labelKey(record.cls) !== labelKey(student.cls)) {
     return { allowed: false, reason: "class_mismatch" };
   }
-  if (operation === "grade.upsert" || operation === "subjectAttendance.upsert") {
+  if (operation === "grade.upsert") {
     if (!canAccessSubject(assignments, student.cls, record.subject)) {
       return { allowed: false, reason: "subject_not_assigned" };
     }
