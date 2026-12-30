@@ -116,3 +116,43 @@ test("les présences au format historique par date conservent uniquement les él
     "2026-12-01": { s1: true, s2: false }
   });
 });
+
+test("une classe falsifiée sur une note ou une présence ne contourne pas la classe réelle de l'élève", () => {
+  const source = {
+    ...snapshot,
+    grades: [
+      { sid: "s1", cls: "4e B", subject: "Français", note: 19 },
+      { sid: "s1", cls: "3e A", subject: "Mathématiques", note: 12 }
+    ],
+    subjectAttendance: [
+      { sid: "s1", cls: "4e B", subject: "Français", present: true },
+      { sid: "s1", cls: "3e A", subject: "Mathématiques", present: true }
+    ],
+    attendance: [
+      { sid: "s1", cls: "4e B", date: "2026-12-03" },
+      { sid: "s1", cls: "3e A", date: "2026-12-04" }
+    ]
+  };
+  const view = filterTeacherSnapshot(source, assignments);
+  assert.deepEqual(view.grades.map(row => row.note), [12]);
+  assert.deepEqual(view.subjectAttendance.map(row => row.subject), ["Mathématiques"]);
+  assert.deepEqual(view.attendance.map(row => row.date), ["2026-12-04"]);
+});
+
+test("une mutation ciblée avec une classe différente de celle de l'élève est refusée", () => {
+  assert.deepEqual(authorizeTeacherMutation({
+    operation: "grade.upsert",
+    record: { sid: "s1", cls: "4e B", subject: "Français" },
+    student: { id: "s1", cls: "3e A" },
+    assignments
+  }), { allowed: false, reason: "class_mismatch" });
+});
+
+test("une absence d'affectations ne provoque pas d'erreur ni d'accès implicite", () => {
+  assert.deepEqual(authorizeTeacherMutation({
+    operation: "attendance.upsert",
+    record: { sid: "s1" },
+    student: { id: "s1", cls: "3e A" }
+  }), { allowed: false, reason: "assignments_unavailable" });
+  assert.throws(() => filterTeacherSnapshot(snapshot, null), TypeError);
+});
