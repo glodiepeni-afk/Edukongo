@@ -6,12 +6,14 @@ const isBlank = value => value === null || value === undefined || (typeof value 
 
 function validMark(value) {
   if (isBlank(value)) return null;
+  if (typeof value !== "number" && typeof value !== "string") return null;
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 && number <= 20 ? number : null;
 }
 
 function validCoefficient(value) {
   if (isBlank(value)) return 1;
+  if (typeof value !== "number" && typeof value !== "string") return null;
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? number : null;
 }
