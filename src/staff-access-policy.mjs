@@ -16,9 +16,12 @@ export function normalizeAssignments(assignments = []) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       throw new TypeError("Affectation invalide.");
     }
-    const cls = labelKey(item.cls);
+    const displayClass = key(item.cls);
+    const cls = labelKey(displayClass);
     if (!cls) throw new TypeError("Classe d'affectation manquante.");
-    classes.add(cls);
+    const existingClass = [...classes].find(value => labelKey(value) === cls);
+    const className = existingClass ?? displayClass;
+    classes.add(className);
     if (!subjects.has(cls)) subjects.set(cls, new Set());
     const list = Array.isArray(item.subjects) ? item.subjects : [];
     for (const subject of list) {
@@ -31,7 +34,8 @@ export function normalizeAssignments(assignments = []) {
 }
 
 export function canAccessClass(assignments, cls) {
-  return Boolean(assignments?.classes?.has(labelKey(cls)));
+  const target = labelKey(cls);
+  return Boolean(target) && [...(assignments?.classes ?? [])].some(value => labelKey(value) === target);
 }
 
 export function canAccessSubject(assignments, cls, subject) {
