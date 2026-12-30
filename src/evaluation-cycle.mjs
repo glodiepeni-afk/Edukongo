@@ -2,7 +2,7 @@
  * Règles pures du cycle d'évaluation EduKongo.
  * Aucun accès aux données ni calcul n'est persisté par ce module.
  */
-const isBlank = value => value === null || value === undefined || value === "";
+const isBlank = value => value === null || value === undefined || (typeof value === "string" && value.trim() === "");
 
 function validMark(value) {
   if (isBlank(value)) return null;
