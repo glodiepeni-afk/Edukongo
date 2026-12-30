@@ -78,3 +78,14 @@ test("les notes hors barème et coefficients invalides sont refusés", () => {
 test("un état inconnu est refusé", () => {
   assert.throws(() => calculateEvaluationCycle({ status: "published" }), TypeError);
 });
+
+
+test("une note composée uniquement d'espaces reste absente et ne devient pas zéro avant clôture", () => {
+  const result = calculateEvaluationCycle({
+    status: "in_progress",
+    subjects: [{ ...complete, assignments: [12, "   ", 16] }]
+  });
+  assert.equal(result.subjects[0].average, null);
+  assert.equal(result.subjects[0].missingCount, 1);
+  assert.equal(result.overallAverage, null);
+});
