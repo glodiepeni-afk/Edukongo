@@ -4,6 +4,9 @@
  * Ce module ne remplace pas les contrôles d'identité/établissement en base.
  */
 const key = value => typeof value === "string" ? value.trim() : "";
+// Les libellés de classe et de matière sont comparés sans distinction de casse.
+// Les identifiants d'élèves, eux, restent strictement sensibles à la casse.
+const labelKey = value => key(value).normalize("NFKC").toLowerCase();
 
 export function normalizeAssignments(assignments = []) {
   if (!Array.isArray(assignments)) throw new TypeError("Affectations invalides.");
@@ -13,13 +16,13 @@ export function normalizeAssignments(assignments = []) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       throw new TypeError("Affectation invalide.");
     }
-    const cls = key(item.cls);
+    const cls = labelKey(item.cls);
     if (!cls) throw new TypeError("Classe d'affectation manquante.");
     classes.add(cls);
     if (!subjects.has(cls)) subjects.set(cls, new Set());
     const list = Array.isArray(item.subjects) ? item.subjects : [];
     for (const subject of list) {
-      const name = key(subject);
+      const name = labelKey(subject);
       if (!name) throw new TypeError("Matière d'affectation invalide.");
       subjects.get(cls).add(name);
     }
@@ -28,12 +31,12 @@ export function normalizeAssignments(assignments = []) {
 }
 
 export function canAccessClass(assignments, cls) {
-  return Boolean(assignments?.classes?.has(key(cls)));
+  return Boolean(assignments?.classes?.has(labelKey(cls)));
 }
 
 export function canAccessSubject(assignments, cls, subject) {
-  const className = key(cls);
-  const subjectName = key(subject);
+  const className = labelKey(cls);
+  const subjectName = labelKey(subject);
   return canAccessClass(assignments, className) &&
     Boolean(subjectName) &&
     (assignments.subjects.get(className)?.has(subjectName) ?? false);
@@ -79,7 +82,7 @@ export function filterTeacherSnapshot(snapshot, assignments) {
   const allowedIds = new Set(studentsById.keys());
   const matchesStudentClass = row => {
     const student = studentsById.get(key(row?.sid));
-    return Boolean(student) && (!row?.cls || key(row.cls) === key(student.cls));
+    return Boolean(student) && (!row?.cls || labelKey(row.cls) === labelKey(student.cls));
   };
 
   const grades = (Array.isArray(snapshot.grades) ? snapshot.grades : []).filter(row =>
@@ -139,7 +142,7 @@ export function authorizeTeacherMutation({ operation, record, student, assignmen
   if (recordStudentId !== actualStudentId) return { allowed: false, reason: "student_mismatch" };
   if (!canAccessClass(assignments, student.cls)) return { allowed: false, reason: "class_not_assigned" };
 
-  if (record.cls && key(record.cls) !== key(student.cls)) {
+  if (record.cls && labelKey(record.cls) !== labelKey(student.cls)) {
     return { allowed: false, reason: "class_mismatch" };
   }
   if (operation === "grade.upsert" || operation === "subjectAttendance.upsert") {
