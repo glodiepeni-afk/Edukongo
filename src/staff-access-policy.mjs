@@ -60,7 +60,9 @@ export function filterTeacherSnapshot(snapshot, assignments) {
     }
     seenStudentIds.add(id);
   }
-  const allowedStudents = students.filter(student => canAccessClass(assignments, student?.cls));
+  const allowedStudents = students.filter(student =>
+    key(student?.id) && canAccessClass(assignments, student?.cls)
+  );
   const studentsById = new Map(
     allowedStudents.map(student => [key(student?.id), student]).filter(([id]) => id)
   );
