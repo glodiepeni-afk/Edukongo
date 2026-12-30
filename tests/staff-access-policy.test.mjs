@@ -156,3 +156,14 @@ test("une absence d'affectations ne provoque pas d'erreur ni d'accès implicite"
   }), { allowed: false, reason: "assignments_unavailable" });
   assert.throws(() => filterTeacherSnapshot(snapshot, null), TypeError);
 });
+
+test("un instantané avec des identifiants d'élèves dupliqués est rejeté", () => {
+  const ambiguous = {
+    ...snapshot,
+    students: [
+      { id: "s1", name: "A", cls: "3e A" },
+      { id: "s1", name: "Autre élève", cls: "4e B" }
+    ]
+  };
+  assert.throws(() => filterTeacherSnapshot(ambiguous, assignments), TypeError);
+});
