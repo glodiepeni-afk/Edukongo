@@ -19,6 +19,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22.12"
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+      - name: Vérifier la syntaxe PHP
+        run: |
+          php -l services/php-documents/src/DocumentRenderer.php
+          php -l services/php-documents/public/index.php
+          php -l services/php-documents/tests/run.php
+          php -l services/php-documents/tests/http-integration.php
+          php -l services/php-documents/public/health.php
+      - name: Tester le rendu PHP
+        run: php services/php-documents/tests/run.php
+      - name: Tester l'API HTTP protégée
+        run: php services/php-documents/tests/http-integration.php
       - name: Installer les dépendances
         run: npm install --no-audit --no-fund
       - name: Exécuter les tests et compiler
