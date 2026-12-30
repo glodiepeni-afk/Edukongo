@@ -1,6 +1,8 @@
 name: EduKongo - CI des pull requests
 
 on:
+  push:
+    branches: [audit/staff-assignments-and-sync-2026-12-29]
   pull_request:
     branches: [main, feature/document-template-configuration-2026-12-29, feature/document-template-ui-2026-12-29]
   workflow_dispatch:
