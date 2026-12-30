@@ -23,7 +23,10 @@ export function normalizeAssignments(assignments = []) {
     const className = existingClass ?? displayClass;
     classes.add(className);
     if (!subjects.has(cls)) subjects.set(cls, new Set());
-    const list = Array.isArray(item.subjects) ? item.subjects : [];
+    if (item.subjects !== undefined && !Array.isArray(item.subjects)) {
+      throw new TypeError("La liste des matières est invalide.");
+    }
+    const list = item.subjects ?? [];
     for (const subject of list) {
       const name = labelKey(subject);
       if (!name) throw new TypeError("Matière d'affectation invalide.");
