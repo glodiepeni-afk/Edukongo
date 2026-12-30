@@ -75,6 +75,16 @@ test("les notes hors barème et coefficients invalides sont refusés", () => {
   }), RangeError);
 });
 
+
+test("une liste de devoirs fournie dans un format invalide est rejetée", () => {
+  for (const assignments of [null, {}, "12,14,16", 12]) {
+    assert.throws(() => calculateEvaluationCycle({
+      status: "in_progress",
+      subjects: [{ ...complete, assignments }]
+    }), TypeError);
+  }
+});
+
 test("un état inconnu est refusé", () => {
   assert.throws(() => calculateEvaluationCycle({ status: "published" }), TypeError);
 });
