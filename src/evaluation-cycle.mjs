@@ -34,8 +34,8 @@ export function calculateEvaluationCycle({ status, subjects = [] } = {}) {
     if (!subject || typeof subject !== "object" || Array.isArray(subject)) {
       throw new TypeError("Une matière est invalide.");
     }
-    if (!String(subject.name ?? "").trim()) {
-      throw new TypeError("Chaque matière doit avoir un nom.");
+    if (typeof subject.name !== "string" || !subject.name.trim()) {
+      throw new TypeError("Chaque matière doit avoir un nom textuel valide.");
     }
     if (subject.assignments !== undefined && !Array.isArray(subject.assignments)) {
       throw new TypeError("La liste des devoirs est invalide.");
@@ -70,8 +70,8 @@ export function calculateEvaluationCycle({ status, subjects = [] } = {}) {
     if (!subject || typeof subject !== "object" || Array.isArray(subject)) {
       throw new TypeError("Une matière est invalide.");
     }
-    const name = String(subject.name ?? "").trim();
-    if (!name) throw new TypeError("Chaque matière doit avoir un nom.");
+    const name = subject.name.trim();
+    if (!name) throw new TypeError("Chaque matière doit avoir un nom textuel valide.");
 
     if (subject.assignments !== undefined && !Array.isArray(subject.assignments)) {
       throw new TypeError("La liste des devoirs est invalide.");
