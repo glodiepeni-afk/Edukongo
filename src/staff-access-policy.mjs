@@ -60,9 +60,18 @@ export function filterTeacherSnapshot(snapshot, assignments) {
     }
     seenStudentIds.add(id);
   }
-  const allowedStudents = students.filter(student =>
-    key(student?.id) && canAccessClass(assignments, student?.cls)
-  );
+  // Une vue enseignant est volontairement partielle : elle ne doit jamais
+  // transporter de résultats globaux ou de documents officiels calculés ailleurs.
+  const summaryFields = new Set([
+    "average", "overallAverage", "generalAverage", "trimesterAverage",
+    "rank", "classRank", "generalRank", "bulletin", "bulletinData",
+    "reportCard", "officialBulletin"
+  ]);
+  const allowedStudents = students
+    .filter(student => key(student?.id) && canAccessClass(assignments, student?.cls))
+    .map(student => Object.fromEntries(
+      Object.entries(student).filter(([field]) => !summaryFields.has(field))
+    ));
   const studentsById = new Map(
     allowedStudents.map(student => [key(student?.id), student]).filter(([id]) => id)
   );
@@ -103,7 +112,7 @@ export function filterTeacherSnapshot(snapshot, assignments) {
         .filter(subject => canAccessSubject(assignments, cls, subject))
     ])
   );
-  return { students: allowedStudents, grades, attendance, subjectAttendance, subjects };
+  return { partial: true, students: allowedStudents, grades, attendance, subjectAttendance, subjects };
 }
 
 /**
