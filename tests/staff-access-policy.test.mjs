@@ -256,7 +256,12 @@ test("une vue enseignant partielle ne fournit ni moyenne générale, ni rang, ni
         rang: 1,
         bulletinTrimestriel: { published: true },
         releveNotes: { id: "R-1" },
-        note: "information pédagogique conservée"
+        note: "information pédagogique conservée",
+        parentEmail: "parent@example.test",
+        address: "Adresse privée",
+        birthDate: "2012-01-01",
+        medicalNote: "Donnée confidentielle",
+        customAdminField: "ne pas transmettre"
       }
     ]
   };
@@ -265,7 +270,10 @@ test("une vue enseignant partielle ne fournit ni moyenne générale, ni rang, ni
   assert.equal(Object.hasOwn(view, "overallAverage"), false);
   assert.equal(Object.hasOwn(view, "rank"), false);
   assert.equal(Object.hasOwn(view, "bulletin"), false);
-  assert.equal(view.students[0].note, "information pédagogique conservée");
+  assert.deepEqual(view.students[0], { id: "s1", name: "A", cls: "3e A" });
+  for (const field of ["note", "parentEmail", "address", "birthDate", "medicalNote", "customAdminField"]) {
+    assert.equal(Object.hasOwn(view.students[0], field), false, field);
+  }
   for (const field of [
     "average", "overallAverage", "generalAverage", "trimesterAverage",
     "rank", "classRank", "generalRank", "bulletin", "bulletins",
