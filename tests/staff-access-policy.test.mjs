@@ -367,4 +367,25 @@ test("les formats de présence non documentés sont exclus par défaut", () => {
   assert.deepEqual(view.attendance, {});
   assert.deepEqual(view.subjectAttendance, {});
 });
-\n\ntest("les présences par matière sont masquées tant que leur format ne prouve pas la matière attribuée", () => {\n  const source = {\n    ...snapshot,\n    subjectAttendance: {\n      "2026-12-01": { s1: true, s2: false, s3: true }\n    }\n  };\n  const view = filterTeacherSnapshot(source, assignments);\n  assert.deepEqual(view.subjectAttendance, {});\n});\n
+
+
+test("les présences par matière sont masquées tant que leur format ne prouve pas la matière attribuée", () => {
+  const source = {
+    ...snapshot,
+    subjectAttendance: {
+      "2026-12-01": { s1: true, s2: false, s3: true }
+    }
+  };
+  const view = filterTeacherSnapshot(source, assignments);
+  assert.deepEqual(view.subjectAttendance, {});
+});
+
+
+test("les écritures de présence par matière restent interdites sans schéma vérifiable", () => {
+  assert.deepEqual(authorizeTeacherMutation({
+    operation: "subjectAttendance.upsert",
+    record: { sid: "s1", subject: "Mathématiques" },
+    student: { id: "s1", cls: "3e A" },
+    assignments
+  }), { allowed: false, reason: "operation_not_allowed" });
+});
