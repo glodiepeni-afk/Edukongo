@@ -114,11 +114,18 @@ export function filterTeacherSnapshot(snapshot, assignments) {
   } else {
     attendance = [];
   }
+  const sourceSubjects = snapshot.subjects && typeof snapshot.subjects === "object" && !Array.isArray(snapshot.subjects)
+    ? snapshot.subjects
+    : {};
   const subjects = Object.fromEntries(
-    [...assignments.classes].map(cls => [cls,
-      (Array.isArray(snapshot.subjects?.[cls]) ? snapshot.subjects[cls] : [])
-        .filter(subject => canAccessSubject(assignments, cls, subject))
-    ])
+    [...assignments.classes].map(cls => {
+      const sourceClass = Object.keys(sourceSubjects).find(name => labelKey(name) === labelKey(cls));
+      const classSubjects = sourceClass ? sourceSubjects[sourceClass] : [];
+      return [cls,
+        (Array.isArray(classSubjects) ? classSubjects : [])
+          .filter(subject => canAccessSubject(assignments, cls, subject))
+      ];
+    })
   );
   return { partial: true, students: allowedStudents, grades, attendance, subjectAttendance, subjects };
 }
