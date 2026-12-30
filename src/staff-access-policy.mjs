@@ -64,8 +64,10 @@ export function filterTeacherSnapshot(snapshot, assignments) {
   // transporter de résultats globaux ou de documents officiels calculés ailleurs.
   const summaryFields = new Set([
     "average", "overallAverage", "generalAverage", "trimesterAverage",
-    "rank", "classRank", "generalRank", "bulletin", "bulletinData",
-    "reportCard", "officialBulletin"
+    "rank", "classRank", "generalRank", "bulletin", "bulletins",
+    "bulletinData", "bulletinTrimestriel", "reportCard", "releveNotes",
+    "officialBulletin", "officialResults", "academicSummary",
+    "moyenne", "moyenneGenerale", "moyenneTrimestrielle", "rang"
   ]);
   const allowedStudents = students
     .filter(student => key(student?.id) && canAccessClass(assignments, student?.cls))
