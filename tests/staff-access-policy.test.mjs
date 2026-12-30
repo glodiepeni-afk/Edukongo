@@ -55,7 +55,7 @@ test("la vue enseignant ne contient que les élèves, notes et présences autori
   assert.deepEqual(view.students.map(s => s.id), ["s1", "s2"]);
   assert.deepEqual(view.grades.map(g => g.subject), ["Mathématiques"]);
   assert.deepEqual(view.attendance, { "2026-12-01": { s1: true, s2: false } });
-  assert.deepEqual(view.subjectAttendance, { "2026-12-01": { s1: false, s2: true } });
+  assert.deepEqual(view.subjectAttendance, {});
   assert.deepEqual(view.subjects["3e A"], ["Mathématiques", "Physique"]);
   assert.deepEqual(view.subjects["4e B"], []);
 });
@@ -354,7 +354,7 @@ test("les présences générales et par matière ne transmettent que les boolée
   };
   const view = filterTeacherSnapshot(source, assignments);
   assert.deepEqual(view.attendance, { "2026-12-01": { s1: true, s2: false } });
-  assert.deepEqual(view.subjectAttendance, { "2026-12-01": { s1: true, s2: false } });
+  assert.deepEqual(view.subjectAttendance, {});
 });
 
 test("les formats de présence non documentés sont exclus par défaut", () => {
@@ -367,3 +367,4 @@ test("les formats de présence non documentés sont exclus par défaut", () => {
   assert.deepEqual(view.attendance, {});
   assert.deepEqual(view.subjectAttendance, {});
 });
+\n\ntest("les présences par matière sont masquées tant que leur format ne prouve pas la matière attribuée", () => {\n  const source = {\n    ...snapshot,\n    subjectAttendance: {\n      "2026-12-01": { s1: true, s2: false, s3: true }\n    }\n  };\n  const view = filterTeacherSnapshot(source, assignments);\n  assert.deepEqual(view.subjectAttendance, {});\n});\n
