@@ -57,10 +57,27 @@ export function filterTeacherSnapshot(snapshot, assignments) {
     allowedIds.has(key(row?.sid)) &&
     canAccessSubject(assignments, row?.cls ?? allowedStudents.find(s => key(s.id) === key(row?.sid))?.cls, row?.subject)
   );
-  const attendance = (Array.isArray(snapshot.attendance) ? snapshot.attendance : []).filter(row =>
-    allowedIds.has(key(row?.sid)) &&
-    canAccessClass(assignments, row?.cls ?? allowedStudents.find(s => key(s.id) === key(row?.sid))?.cls)
-  );
+  // Le format historique des présences est un objet { date: { studentId: value } }.
+  // Conserver ce format évite de transformer silencieusement les présences en liste vide.
+  let attendance;
+  if (Array.isArray(snapshot.attendance)) {
+    attendance = snapshot.attendance.filter(row =>
+      allowedIds.has(key(row?.sid)) &&
+      canAccessClass(assignments, row?.cls ?? allowedStudents.find(s => key(s.id) === key(row?.sid))?.cls)
+    );
+  } else if (snapshot.attendance && typeof snapshot.attendance === "object") {
+    attendance = Object.fromEntries(
+      Object.entries(snapshot.attendance)
+        .filter(([, daily]) => daily && typeof daily === "object" && !Array.isArray(daily))
+        .map(([date, daily]) => [
+          date,
+          Object.fromEntries(Object.entries(daily).filter(([studentId]) => allowedIds.has(key(studentId))))
+        ])
+        .filter(([, daily]) => Object.keys(daily).length > 0)
+    );
+  } else {
+    attendance = [];
+  }
   const subjects = Object.fromEntries(
     [...assignments.classes].map(cls => [cls,
       (Array.isArray(snapshot.subjects?.[cls]) ? snapshot.subjects[cls] : [])
