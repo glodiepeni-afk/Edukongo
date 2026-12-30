@@ -122,7 +122,7 @@ export function filterTeacherSnapshot(snapshot, assignments) {
     );
   };
   const attendance = filterDailyMarks(snapshot.attendance);
-  const subjectAttendance = filterDailyMarks(snapshot.subjectAttendance);
+  // Le format historique ne porte aucun identifiant de matière : impossible de\n  // prouver le périmètre matière. Refuser la transmission plutôt que divulguer\n  // les présences d’une matière non attribuée. Un schéma explicite sera requis.\n  const subjectAttendance = {};
   const sourceSubjects = snapshot.subjects && typeof snapshot.subjects === "object" && !Array.isArray(snapshot.subjects)
     ? snapshot.subjects
     : {};
