@@ -251,6 +251,11 @@ test("une vue enseignant partielle ne fournit ni moyenne générale, ni rang, ni
         bulletinData: { published: true },
         reportCard: { id: "B-1" },
         officialBulletin: true,
+        moyenneGenerale: 15,
+        moyenneTrimestrielle: 15,
+        rang: 1,
+        bulletinTrimestriel: { published: true },
+        releveNotes: { id: "R-1" },
         note: "information pédagogique conservée"
       }
     ]
@@ -263,8 +268,10 @@ test("une vue enseignant partielle ne fournit ni moyenne générale, ni rang, ni
   assert.equal(view.students[0].note, "information pédagogique conservée");
   for (const field of [
     "average", "overallAverage", "generalAverage", "trimesterAverage",
-    "rank", "classRank", "generalRank", "bulletin", "bulletinData",
-    "reportCard", "officialBulletin"
+    "rank", "classRank", "generalRank", "bulletin", "bulletins",
+    "bulletinData", "bulletinTrimestriel", "reportCard", "releveNotes",
+    "officialBulletin", "officialResults", "academicSummary",
+    "moyenne", "moyenneGenerale", "moyenneTrimestrielle", "rang"
   ]) {
     assert.equal(Object.hasOwn(view.students[0], field), false, field);
   }
