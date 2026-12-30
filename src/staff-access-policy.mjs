@@ -69,10 +69,16 @@ export function filterTeacherSnapshot(snapshot, assignments) {
     "officialBulletin", "officialResults", "academicSummary",
     "moyenne", "moyenneGenerale", "moyenneTrimestrielle", "rang"
   ]);
+  // Ne jamais transmettre toutes les propriétés d'un élève par défaut :
+  // le snapshot peut contenir des coordonnées familiales ou des métadonnées
+  // administratives ajoutées par d'autres parcours.
+  const teacherStudentFields = ["id", "name", "cls"];
   const allowedStudents = students
     .filter(student => key(student?.id) && canAccessClass(assignments, student?.cls))
     .map(student => Object.fromEntries(
-      Object.entries(student).filter(([field]) => !summaryFields.has(field))
+      teacherStudentFields
+        .filter(field => Object.hasOwn(student, field))
+        .map(field => [field, student[field]])
     ));
   const studentsById = new Map(
     allowedStudents.map(student => [key(student?.id), student]).filter(([id]) => id)
