@@ -148,14 +148,20 @@ test("une mutation ciblée avec une classe différente de celle de l'élève est
   }), { allowed: false, reason: "class_mismatch" });
 });
 
-test("une mutation sans identifiant stable d'élève est refusée même si les deux identifiants sont vides", () => {
+test("une mutation sans identifiant stable d'élève est refusée si l'un des deux identifiants manque", () => {
+  const cases = [
+    { record: { sid: "", subject: "Mathématiques" }, student: { id: "s1", cls: "3e A" } },
+    { record: { sid: "s1", subject: "Mathématiques" }, student: { id: "", cls: "3e A" } },
+    { record: { sid: "   ", subject: "Mathématiques" }, student: { id: "s1", cls: "3e A" } }
+  ];
   for (const operation of ["attendance.upsert", "grade.upsert"]) {
-    assert.deepEqual(authorizeTeacherMutation({
-      operation,
-      record: { sid: "", subject: "Mathématiques" },
-      student: { id: "", cls: "3e A" },
-      assignments
-    }), { allowed: false, reason: "student_id_missing" });
+    for (const item of cases) {
+      assert.deepEqual(authorizeTeacherMutation({
+        operation,
+        ...item,
+        assignments
+      }), { allowed: false, reason: "student_id_missing" });
+    }
   }
 });
 
