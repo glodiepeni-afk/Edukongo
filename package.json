@@ -3,17 +3,12 @@
   "version": "2.2.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22.12.0"
-  },
+  "engines": { "node": ">=22.12.0" },
   "scripts": {
     "build": "npm test && node scripts/build.mjs",
     "preview": "vite preview --outDir dist",
     "deploy": "npm run build && wrangler deploy",
-    "test": "node --test tests/sync.test.mjs tests/navigation.test.mjs tests/layout.test.mjs tests/school-documents.test.mjs tests/bulletin-templates.test.mjs tests/document-configuration.test.mjs tests/document-template-ui.test.mjs"
+    "test": "node --test tests/sync.test.mjs tests/navigation.test.mjs tests/layout.test.mjs tests/school-documents.test.mjs tests/bulletin-templates.test.mjs tests/document-configuration.test.mjs tests/document-template-ui.test.mjs tests/evaluation-cycle.test.mjs"
   },
-  "devDependencies": {
-    "vite": "^7.0.0",
-    "wrangler": "^4.0.0"
-  }
+  "devDependencies": { "vite": "^7.0.0", "wrangler": "^4.0.0" }
 }
