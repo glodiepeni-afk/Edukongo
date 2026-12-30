@@ -3833,7 +3833,7 @@ function schoolEnrollment(container){
   const showSignup=()=>{
     mode="signup";
     accountBox.replaceChildren($("h3",{textContent:"1. Créer votre compte directeur"}),
-      $("p",{className:"sub",textContent:"Une seule adresse e-mail et un mot de passe suffisent pour commencer."}),
+      $("p",{className:"sub",textContent:"Créez votre compte directeur avec votre adresse e-mail et un mot de passe. Aucune validation manuelle par e-mail ne sera demandée lorsque le réglage du service sera désactivé. Votre établissement devra ensuite être approuvé par le propriétaire EduKongo."}),
       form(async()=>{
         if(busy)return;
         if(!email.reportValidity())return;
@@ -3844,8 +3844,15 @@ function schoolEnrollment(container){
           const result=await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
           pass.value="";confirm.value="";
           token=result?.access_token??result?.session?.access_token??"";
-          if(token){await refresh();status.textContent="Compte créé. Vous pouvez maintenant inscrire votre école."}
-          else{mode="signin";confirm.value="";status.textContent="Compte créé. Consultez votre e-mail pour confirmer l’adresse, puis connectez-vous." ;showSignin()}
+          if(token){
+            await refresh();
+            status.textContent="Compte créé. Vous pouvez maintenant envoyer votre demande d’établissement. Elle restera en attente jusqu’à votre approbation.";
+          }else{
+            mode="signin";
+            confirm.value="";
+            status.textContent="Le compte a été créé, mais la confirmation par e-mail est encore exigée par le service de connexion. EduKongo ne peut pas encore transmettre la demande. Le réglage de confirmation doit d’abord être désactivé par l’administrateur.";
+            showSignin();
+          }
         }catch(e){status.textContent=e.message||"La création du compte a échoué."}
         finally{busy=false}
       },"Créer mon compte",field("Adresse e-mail",email),field("Mot de passe (8 caractères minimum)",visibleSecret(pass)),field("Confirmer le mot de passe",visibleSecret(confirm))),
@@ -3866,7 +3873,7 @@ function schoolEnrollment(container){
   };
   container.replaceChildren($("section",{className:"enrollment-intro"},
     $("h2",{textContent:"Inscription d’une école"}),
-    $("p",{textContent:"Suivez deux étapes simples : créez votre compte directeur, puis envoyez la demande d’inscription de votre établissement. L’administration EduKongo validera votre demande."})),
+    $("p",{textContent:"Créez votre compte directeur, envoyez la demande de votre établissement, puis attendez la validation du propriétaire EduKongo. La confirmation de l’adresse e-mail n’est pas utilisée comme autorisation d’inscription."})),
     accountBox,status,area);
   showSignup();
 }
