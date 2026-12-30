@@ -89,3 +89,26 @@ test("une note composée uniquement d'espaces reste absente et ne devient pas z�
   assert.equal(result.subjects[0].missingCount, 1);
   assert.equal(result.overallAverage, null);
 });
+
+
+test("les valeurs non scalaires ne sont pas converties silencieusement en notes ou coefficients", () => {
+  for (const invalid of [true, false, [], [12], {}]) {
+    assert.throws(() => calculateEvaluationCycle({
+      status: "closed",
+      subjects: [{ ...complete, assignments: [invalid, 14, 16] }]
+    }), RangeError);
+    assert.throws(() => calculateEvaluationCycle({
+      status: "closed",
+      subjects: [{ ...complete, coefficient: invalid }]
+    }), RangeError);
+  }
+});
+
+test("les notes numériques transmises sous forme de texte restent acceptées", () => {
+  const result = calculateEvaluationCycle({
+    status: "closed",
+    subjects: [{ ...complete, assignments: ["12", "14", "16"], composition: "18", coefficient: "2" }]
+  });
+  assert.equal(result.subjects[0].average, 15);
+  assert.equal(result.overallAverage, 15);
+});
