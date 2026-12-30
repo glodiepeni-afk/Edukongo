@@ -62,13 +62,6 @@ export function filterTeacherSnapshot(snapshot, assignments) {
   }
   // Une vue enseignant est volontairement partielle : elle ne doit jamais
   // transporter de résultats globaux ou de documents officiels calculés ailleurs.
-  const summaryFields = new Set([
-    "average", "overallAverage", "generalAverage", "trimesterAverage",
-    "rank", "classRank", "generalRank", "bulletin", "bulletins",
-    "bulletinData", "bulletinTrimestriel", "reportCard", "releveNotes",
-    "officialBulletin", "officialResults", "academicSummary",
-    "moyenne", "moyenneGenerale", "moyenneTrimestrielle", "rang"
-  ]);
   // Ne jamais transmettre toutes les propriétés d'un élève par défaut :
   // le snapshot peut contenir des coordonnées familiales ou des métadonnées
   // administratives ajoutées par d'autres parcours.
