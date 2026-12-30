@@ -48,10 +48,10 @@ test("à la clôture, les notes manquantes deviennent zéro", () => {
 test("les matières dispensées sont exclues du calcul sans modifier leurs notes", () => {
   const result = calculateEvaluationCycle({
     status: "closed",
-    subjects: [complete, { name: "EPS", assignments: [18, 18, 18], composition: 18, dispensed: true }]
+    subjects: [complete, { name: "EPS", assignments: [18, 18, 18], composition: 18, dispense: true }]
   });
   assert.equal(result.overallAverage, 15);
-  assert.equal(result.subjects[1].dispensed, true);
+  assert.equal(result.subjects[1].dispense, true);
   assert.equal(result.subjects[1].average, null);
 });
 
