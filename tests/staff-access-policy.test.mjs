@@ -339,3 +339,32 @@ test("la vue enseignant ne transmet que les champs métier connus des notes", ()
     note: 14
   }]);
 });
+
+
+test("les présences générales et par matière ne transmettent que les booléens des élèves autorisés", () => {
+  const source = {
+    ...snapshot,
+    attendance: {
+      "2026-12-01": { s1: true, s2: false, s3: true, unknown: true, private: { note: "x" } },
+      "2026-12-02": { s3: false }
+    },
+    subjectAttendance: {
+      "2026-12-01": { s1: true, s2: false, s3: true, unknown: true },
+      "2026-12-02": { s3: false }
+    }
+  };
+  const view = filterTeacherSnapshot(source, assignments);
+  assert.deepEqual(view.attendance, { "2026-12-01": { s1: true, s2: false } });
+  assert.deepEqual(view.subjectAttendance, { "2026-12-01": { s1: true, s2: false } });
+});
+
+test("les formats de présence non documentés sont exclus par défaut", () => {
+  const source = {
+    ...snapshot,
+    attendance: [{ sid: "s1", date: "2026-12-01", privateMetadata: "x" }],
+    subjectAttendance: [{ sid: "s1", subject: "Mathématiques", privateMetadata: "x" }]
+  };
+  const view = filterTeacherSnapshot(source, assignments);
+  assert.deepEqual(view.attendance, {});
+  assert.deepEqual(view.subjectAttendance, {});
+});
