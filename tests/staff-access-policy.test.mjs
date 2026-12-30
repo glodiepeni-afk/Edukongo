@@ -195,3 +195,17 @@ test("des affectations répétées d'une même classe cumulent uniquement les ma
   assert.equal(canAccessSubject(combined, "3e A", "Physique"), true);
   assert.equal(canAccessSubject(combined, "3e A", "Français"), false);
 });
+
+
+test("un élève sans identifiant stable est exclu de la vue enseignant", () => {
+  const source = {
+    ...snapshot,
+    students: [
+      { id: "s1", name: "A", cls: "3e A" },
+      { name: "Élève sans identifiant", cls: "3e A" },
+      { id: "s3", name: "C", cls: "4e A" }
+    ]
+  };
+  const view = filterTeacherSnapshot(source, assignments);
+  assert.deepEqual(view.students.map(student => student.id), ["s1"]);
+});
