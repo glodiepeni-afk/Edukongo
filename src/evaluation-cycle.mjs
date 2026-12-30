@@ -57,7 +57,10 @@ export function calculateEvaluationCycle({ status, subjects = [] } = {}) {
     const name = String(subject.name ?? "").trim();
     if (!name) throw new TypeError("Chaque matière doit avoir un nom.");
 
-    const assignments = Array.isArray(subject.assignments) ? subject.assignments : [];
+    if (subject.assignments !== undefined && !Array.isArray(subject.assignments)) {
+      throw new TypeError("La liste des devoirs est invalide.");
+    }
+    const assignments = subject.assignments ?? [];
     if (assignments.length > 3) throw new TypeError("Une matière ne peut avoir que trois devoirs.");
     const raw = [0, 1, 2].map(index => assignments[index]);
     raw.push(subject.composition);
