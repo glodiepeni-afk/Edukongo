@@ -130,3 +130,28 @@ test("les coefficients NaN, infinis et négatifs sont refusés", () => {
     }), RangeError);
   }
 });
+
+test("une matière dispensée incomplète ne bloque pas les moyennes des autres matières", () => {
+  const result = calculateEvaluationCycle({
+    status: "in_progress",
+    subjects: [
+      complete,
+      { name: "EPS", assignments: [null, null, null], composition: null, dispense: true }
+    ]
+  });
+  assert.equal(result.subjects[0].average, 15);
+  assert.equal(result.subjects[1].average, null);
+  assert.equal(result.overallAverage, 15);
+  assert.equal(result.publishable, false);
+});
+
+test("une clôture composée uniquement de matières dispensées ne publie aucune moyenne", () => {
+  const result = calculateEvaluationCycle({
+    status: "closed",
+    subjects: [
+      { name: "EPS", assignments: [18, 18, 18], composition: 18, dispense: true }
+    ]
+  });
+  assert.equal(result.overallAverage, null);
+  assert.equal(result.publishable, false);
+});
