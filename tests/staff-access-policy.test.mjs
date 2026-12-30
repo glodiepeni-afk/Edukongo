@@ -284,3 +284,19 @@ test("une vue enseignant partielle ne fournit ni moyenne générale, ni rang, ni
     assert.equal(Object.hasOwn(view.students[0], field), false, field);
   }
 });
+
+
+test("les libellés de classes et matières sont comparés sans distinction de casse", () => {
+  const viewAssignments = normalizeAssignments([
+    { cls: "3e A", subjects: ["Mathématiques"] }
+  ]);
+  assert.equal(canAccessClass(viewAssignments, "3E a"), true);
+  assert.equal(canAccessSubject(viewAssignments, "3E A", "mathématiques"), true);
+  assert.equal(canAccessSubject(viewAssignments, "3E A", "Français"), false);
+  assert.equal(authorizeTeacherMutation({
+    operation: "grade.upsert",
+    record: { sid: "s1", cls: "3E A", subject: "mathématiques" },
+    student: { id: "s1", cls: "3e a" },
+    assignments: viewAssignments
+  }).allowed, true);
+});
