@@ -28,6 +28,22 @@ export function calculateEvaluationCycle({ status, subjects = [] } = {}) {
     throw new TypeError("État d'évaluation invalide.");
   }
   if (!Array.isArray(subjects)) throw new TypeError("La liste des matières est invalide.");
+  // Valider la structure même avant le démarrage : un état vide ne doit pas
+  // masquer une matière ou une liste de devoirs mal formée.
+  for (const subject of subjects) {
+    if (!subject || typeof subject !== "object" || Array.isArray(subject)) {
+      throw new TypeError("Une matière est invalide.");
+    }
+    if (!String(subject.name ?? "").trim()) {
+      throw new TypeError("Chaque matière doit avoir un nom.");
+    }
+    if (subject.assignments !== undefined && !Array.isArray(subject.assignments)) {
+      throw new TypeError("La liste des devoirs est invalide.");
+    }
+    if ((subject.assignments ?? []).length > 3) {
+      throw new TypeError("Une matière ne peut avoir que trois devoirs.");
+    }
+  }
 
   if (status === "not_started") {
     return {
