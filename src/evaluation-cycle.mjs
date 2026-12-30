@@ -18,7 +18,7 @@ function validCoefficient(value) {
 
 /**
  * status: not_started | in_progress | closed
- * subjects: [{ id, name, coefficient, dispensed, assignments:[a,b,c], composition }]
+ * subjects: [{ id, name, coefficient, dispense, assignments:[a,b,c], composition }]
  * Les notes absentes deviennent zéro uniquement lorsque status === "closed".
  */
 export function calculateEvaluationCycle({ status, subjects = [] } = {}) {
@@ -35,7 +35,7 @@ export function calculateEvaluationCycle({ status, subjects = [] } = {}) {
       subjects: subjects.map(subject => ({
         id: subject?.id ?? null,
         name: String(subject?.name ?? ""),
-        dispensed: subject?.dispensed === true,
+        dispense: subject?.dispense === true,
         average: null,
         complete: false,
         missingCount: 4
@@ -63,12 +63,12 @@ export function calculateEvaluationCycle({ status, subjects = [] } = {}) {
     const invalidCount = raw.filter(value => !isBlank(value) && validMark(value) === null).length;
     if (invalidCount) throw new RangeError("Une note doit être comprise entre 0 et 20.");
 
-    const dispensed = subject.dispensed === true;
+    const dispense = subject.dispense === true;
     const coefficient = validCoefficient(subject.coefficient);
     if (coefficient === null) throw new RangeError("Le coefficient doit être supérieur à zéro.");
 
-    if (dispensed) {
-      return { id: subject.id ?? null, name, dispensed: true, average: null, complete: missingCount === 0, missingCount };
+    if (dispense) {
+      return { id: subject.id ?? null, name, dispense: true, average: null, complete: missingCount === 0, missingCount };
     }
 
     const complete = missingCount === 0;
@@ -82,7 +82,7 @@ export function calculateEvaluationCycle({ status, subjects = [] } = {}) {
       evaluatedCount++;
     }
 
-    return { id: subject.id ?? null, name, dispensed: false, average, complete, missingCount };
+    return { id: subject.id ?? null, name, dispense: false, average, complete, missingCount };
   });
 
   const overallAverage = evaluatedCount > 0 && (status === "closed" || allComplete)
