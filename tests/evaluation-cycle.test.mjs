@@ -165,3 +165,19 @@ test("une clôture composée uniquement de matières dispensées ne publie aucun
   assert.equal(result.overallAverage, null);
   assert.equal(result.publishable, false);
 });
+
+
+test("un cycle non démarré refuse les matières et listes de devoirs mal formées", () => {
+  for (const subject of [null, [], {}, { name: " " }]) {
+    assert.throws(() => calculateEvaluationCycle({
+      status: "not_started",
+      subjects: [subject]
+    }), TypeError);
+  }
+  for (const assignments of [null, {}, "12,14,16", 12, [10, 11, 12, 13]]) {
+    assert.throws(() => calculateEvaluationCycle({
+      status: "not_started",
+      subjects: [{ name: "Mathématiques", assignments }]
+    }), TypeError);
+  }
+});
