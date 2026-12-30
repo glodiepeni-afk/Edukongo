@@ -121,7 +121,12 @@ export function authorizeTeacherMutation({ operation, record, student, assignmen
   if (!assignments?.classes || !assignments?.subjects) {
     return { allowed: false, reason: "assignments_unavailable" };
   }
-  if (key(record.sid) !== key(student.id)) return { allowed: false, reason: "student_mismatch" };
+  const recordStudentId = key(record.sid);
+  const actualStudentId = key(student.id);
+  if (!recordStudentId || !actualStudentId) {
+    return { allowed: false, reason: "student_id_missing" };
+  }
+  if (recordStudentId !== actualStudentId) return { allowed: false, reason: "student_mismatch" };
   if (!canAccessClass(assignments, student.cls)) return { allowed: false, reason: "class_not_assigned" };
 
   if (record.cls && key(record.cls) !== key(student.cls)) {
