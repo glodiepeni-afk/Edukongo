@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  normalizeAssignments,
+  canAccessClass,
+  canAccessSubject,
+  filterTeacherSnapshot,
+  authorizeTeacherMutation
+} from "../src/staff-access-policy.mjs";
+
+const assignments = normalizeAssignments([
+  { cls: "3e A", subjects: ["Mathématiques", "Physique"] },
+  { cls: "4e B", subjects: ["Français"] }
+]);
+const snapshot = {
+  students: [
+    { id: "s1", name: "A", cls: "3e A" },
+    { id: "s2", name: "B", cls: "3e A" },
+    { id: "s3", name: "C", cls: "4e A" }
+  ],
+  grades: [
+    { sid: "s1", subject: "Mathématiques", note: 12 },
+    { sid: "s1", subject: "Français", note: 18 },
+    { sid: "s3", subject: "Mathématiques", note: 10 }
+  ],
+  attendance: [
+    { sid: "s1", date: "2026-12-01" },
+    { sid: "s3", date: "2026-12-01" }
+  ],
+  subjectAttendance: [
+    { sid: "s2", subject: "Physique" },
+    { sid: "s2", subject: "Français" }
+  ],
+  subjects: { "3e A": ["Mathématiques", "Physique", "Français"], "4e A": ["Mathématiques"] }
+};
+
+test("une classe attribuée n'ouvre pas automatiquement toutes ses matières", () => {
+  assert.equal(canAccessClass(assignments, "3e A"), true);
+  assert.equal(canAccessSubject(assignments, "3e A", "Mathématiques"), true);
+  assert.equal(canAccessSubject(assignments, "3e A", "Français"), false);
+});
+
+test("la vue enseignant ne contient que les élèves, notes et présences autorisés", () => {
+  const view = filterTeacherSnapshot(snapshot, assignments);
+  assert.deepEqual(view.students.map(s => s.id), ["s1", "s2"]);
+  assert.deepEqual(view.grades.map(g => g.subject), ["Mathématiques"]);
+  assert.equal(view.attendance.length, 1);
+  assert.deepEqual(view.subjectAttendance.map(x => x.subject), ["Physique"]);
+  assert.deepEqual(view.subjects["3e A"], ["Mathématiques", "Physique"]);
+  assert.deepEqual(view.subjects["4e B"], []);
+});
+
+test("une note est autorisée seulement pour la classe et la matière affectées", () => {
+  const student = { id: "s1", cls: "3e A" };
+  assert.equal(authorizeTeacherMutation({
+    operation: "grade.upsert",
+    record: { sid: "s1", subject: "Mathématiques" },
+    student, assignments
+  }).allowed, true);
+  assert.deepEqual(authorizeTeacherMutation({
+    operation: "grade.upsert",
+    record: { sid: "s1", subject: "Français" },
+    student, assignments
+  }), { allowed: false, reason: "subject_not_assigned" });
+});
+
+test("une présence générale exige une classe affectée", () => {
+  assert.equal(authorizeTeacherMutation({
+    operation: "attendance.upsert",
+    record: { sid: "s1" },
+    student: { id: "s1", cls: "3e A" },
+    assignments
+  }).allowed, true);
+  assert.deepEqual(authorizeTeacherMutation({
+    operation: "attendance.upsert",
+    record: { sid: "s3" },
+    student: { id: "s3", cls: "4e A" },
+    assignments
+  }), { allowed: false, reason: "class_not_assigned" });
+});
+
+test("un enregistrement visant un autre élève ou une autre classe est refusé", () => {
+  const result = authorizeTeacherMutation({
+    operation: "grade.upsert",
+    record: { sid: "s2", cls: "4e A", subject: "Mathématiques" },
+    student: { id: "s1", cls: "3e A" },
+    assignments
+  });
+  assert.deepEqual(result, { allowed: false, reason: "student_mismatch" });
+});
+
+test("les remplacements de collections et opérations inconnues sont refusés", () => {
+  assert.deepEqual(authorizeTeacherMutation({
+    operation: "grades.replace",
+    record: {},
+    student: { id: "s1", cls: "3e A" },
+    assignments
+  }), { allowed: false, reason: "operation_not_allowed" });
+});
+
+test("les affectations mal formées sont rejetées", () => {
+  assert.throws(() => normalizeAssignments([{ cls: "", subjects: [] }]), TypeError);
+  assert.throws(() => normalizeAssignments([{ cls: "3e", subjects: [""] }]), TypeError);
+});
