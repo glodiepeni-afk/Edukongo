@@ -167,3 +167,31 @@ test("un instantané avec des identifiants d'élèves dupliqués est rejeté", (
   };
   assert.throws(() => filterTeacherSnapshot(ambiguous, assignments), TypeError);
 });
+
+test("une classe sans matière autorise la présence mais aucune note", () => {
+  const limited = normalizeAssignments([{ cls: "5e C" }]);
+  assert.equal(canAccessClass(limited, "5e C"), true);
+  assert.equal(canAccessSubject(limited, "5e C", "Mathématiques"), false);
+  assert.deepEqual(authorizeTeacherMutation({
+    operation: "attendance.upsert",
+    record: { sid: "s5" },
+    student: { id: "s5", cls: "5e C" },
+    assignments: limited
+  }), { allowed: true, reason: null });
+  assert.deepEqual(authorizeTeacherMutation({
+    operation: "grade.upsert",
+    record: { sid: "s5", subject: "Mathématiques" },
+    student: { id: "s5", cls: "5e C" },
+    assignments: limited
+  }), { allowed: false, reason: "subject_not_assigned" });
+});
+
+test("des affectations répétées d'une même classe cumulent uniquement les matières explicitement données", () => {
+  const combined = normalizeAssignments([
+    { cls: "3e A", subjects: ["Mathématiques"] },
+    { cls: "3e A", subjects: ["Physique"] }
+  ]);
+  assert.equal(canAccessSubject(combined, "3e A", "Mathématiques"), true);
+  assert.equal(canAccessSubject(combined, "3e A", "Physique"), true);
+  assert.equal(canAccessSubject(combined, "3e A", "Français"), false);
+});
