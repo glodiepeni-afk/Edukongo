@@ -210,3 +210,17 @@ La liste des migrations Supabase enregistrées dans le projet contient dix migra
 5. Maintenir les affectations vides par défaut : aucun enseignant existant ne reçoit automatiquement une classe ou une matière.
 
 Cette comparaison a été réalisée par lecture de métadonnées, de définitions de fonctions et de migrations ; aucune donnée d'élève n'a été consultée, aucune RPC métier n'a été appelée et aucune modification Supabase n'a été exécutée.
+
+
+## 15. Vérification complémentaire des fonctions privilégiées — 30 décembre 2026
+
+Un inventaire SQL en lecture seule des fonctions SECURITY DEFINER du schéma public a été effectué sur le projet actif. Pour chaque fonction, les droits EXECUTE des rôles anon et authenticated ont été contrôlés, ainsi que la configuration search_path.
+
+Constats :
+- Aucune des fonctions privilégiées inventoriées n'accorde EXECUTE à anon, à l'exception des deux fonctions de consultation publique prévues pour l'état de maintenance et les annonces publiées.
+- Les fonctions de gestion propriétaire accessibles à authenticated vérifient l'identité propriétaire au moyen de edukongo_platform_owner_check() avant leurs opérations sensibles.
+- Les fonctions privilégiées utilisent un search_path vide ou une liste explicite ; les références aux objets dans les fonctions à chemin vide sont qualifiées par leur schéma.
+- Les opérations de paiement sensibles de rappel et de mise à jour de référence restent réservées à service_role et ne sont pas exécutables par anon ou authenticated selon les privilèges interrogés.
+- Cet inventaire ne constitue pas une preuve complète de sécurité fonctionnelle : les contrôles métier de chaque RPC, les politiques RLS, les chemins d'appel et les interactions entre fonctions doivent toujours être examinés individuellement.
+
+Aucune fonction, permission, politique, table ou donnée n'a été modifiée. Cette vérification est strictement une observation de métadonnées et de définitions SQL ; elle ne valide pas les parcours en conditions réelles.
