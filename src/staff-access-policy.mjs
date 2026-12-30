@@ -100,27 +100,26 @@ export function filterTeacherSnapshot(snapshot, assignments) {
         .filter(field => Object.hasOwn(row, field))
         .map(field => [field, row[field]])
     ));
-  const subjectAttendance = (Array.isArray(snapshot.subjectAttendance) ? snapshot.subjectAttendance : []).filter(row =>
-    matchesStudentClass(row) &&
-    canAccessSubject(assignments, studentsById.get(key(row.sid)).cls, row?.subject)
-  );
-  // Le format historique des présences est un objet { date: { studentId: value } }.
-  let attendance;
-  if (Array.isArray(snapshot.attendance)) {
-    attendance = snapshot.attendance.filter(row => matchesStudentClass(row));
-  } else if (snapshot.attendance && typeof snapshot.attendance === "object") {
-    attendance = Object.fromEntries(
-      Object.entries(snapshot.attendance)
+  // Les formats actifs sont des objets { date: { studentId: boolean } }.
+  // Les valeurs non booléennes et les formats de lignes non documentés sont exclus.
+  const filterDailyMarks = source => {
+    if (!source || typeof source !== "object" || Array.isArray(source)) return {};
+    return Object.fromEntries(
+      Object.entries(source)
         .filter(([, daily]) => daily && typeof daily === "object" && !Array.isArray(daily))
         .map(([date, daily]) => [
           date,
-          Object.fromEntries(Object.entries(daily).filter(([studentId]) => allowedIds.has(key(studentId))))
+          Object.fromEntries(
+            Object.entries(daily).filter(([studentId, mark]) =>
+              allowedIds.has(key(studentId)) && typeof mark === "boolean"
+            )
+          )
         ])
         .filter(([, daily]) => Object.keys(daily).length > 0)
     );
-  } else {
-    attendance = [];
-  }
+  };
+  const attendance = filterDailyMarks(snapshot.attendance);
+  const subjectAttendance = filterDailyMarks(snapshot.subjectAttendance);
   const sourceSubjects = snapshot.subjects && typeof snapshot.subjects === "object" && !Array.isArray(snapshot.subjects)
     ? snapshot.subjects
     : {};
