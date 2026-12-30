@@ -300,3 +300,16 @@ test("les libellés de classes et matières sont comparés sans distinction de c
     assignments: viewAssignments
   }).allowed, true);
 });
+
+
+test("les matières source restent disponibles si la casse du libellé de classe varie", () => {
+  const mixedCaseAssignments = normalizeAssignments([
+    { cls: "3e A", subjects: ["Mathématiques"] }
+  ]);
+  const mixedCaseSnapshot = {
+    ...snapshot,
+    subjects: { "3E a": ["mathématiques", "Français"] }
+  };
+  const view = filterTeacherSnapshot(mixedCaseSnapshot, mixedCaseAssignments);
+  assert.deepEqual(view.subjects["3e A"], ["mathématiques"]);
+});
