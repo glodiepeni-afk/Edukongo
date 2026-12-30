@@ -112,3 +112,21 @@ test("les notes numériques transmises sous forme de texte restent acceptées", 
   assert.equal(result.subjects[0].average, 15);
   assert.equal(result.overallAverage, 15);
 });
+
+test("les notes NaN, infinies et négatives sont refusées", () => {
+  for (const invalid of [NaN, Infinity, -Infinity, -0.01, "NaN", "Infinity", "-1"]) {
+    assert.throws(() => calculateEvaluationCycle({
+      status: "closed",
+      subjects: [{ ...complete, assignments: [invalid, 14, 16] }]
+    }), RangeError);
+  }
+});
+
+test("les coefficients NaN, infinis et négatifs sont refusés", () => {
+  for (const invalid of [NaN, Infinity, -Infinity, -0.01, "NaN", "Infinity", "-1"]) {
+    assert.throws(() => calculateEvaluationCycle({
+      status: "closed",
+      subjects: [{ ...complete, coefficient: invalid }]
+    }), RangeError);
+  }
+});
