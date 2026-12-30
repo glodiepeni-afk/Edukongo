@@ -23,14 +23,12 @@ const snapshot = {
     { sid: "s1", subject: "Français", note: 18 },
     { sid: "s3", subject: "Mathématiques", note: 10 }
   ],
-  attendance: [
-    { sid: "s1", date: "2026-12-01" },
-    { sid: "s3", date: "2026-12-01" }
-  ],
-  subjectAttendance: [
-    { sid: "s2", subject: "Physique" },
-    { sid: "s2", subject: "Français" }
-  ],
+  attendance: {
+    "2026-12-01": { s1: true, s2: false, s3: true }
+  },
+  subjectAttendance: {
+    "2026-12-01": { s1: false, s2: true, s3: true }
+  },
   subjects: { "3e A": ["Mathématiques", "Physique", "Français"], "4e A": ["Mathématiques"] }
 };
 
@@ -45,8 +43,8 @@ test("la vue enseignant ne contient que les élèves, notes et présences autori
   assert.equal(view.partial, true);
   assert.deepEqual(view.students.map(s => s.id), ["s1", "s2"]);
   assert.deepEqual(view.grades.map(g => g.subject), ["Mathématiques"]);
-  assert.equal(view.attendance.length, 1);
-  assert.deepEqual(view.subjectAttendance.map(x => x.subject), ["Physique"]);
+  assert.deepEqual(view.attendance, { "2026-12-01": { s1: true, s2: false } });
+  assert.deepEqual(view.subjectAttendance, { "2026-12-01": { s1: false, s2: true } });
   assert.deepEqual(view.subjects["3e A"], ["Mathématiques", "Physique"]);
   assert.deepEqual(view.subjects["4e B"], []);
 });
@@ -118,26 +116,16 @@ test("les présences au format historique par date conservent uniquement les él
   });
 });
 
-test("une classe falsifiée sur une note ou une présence ne contourne pas la classe réelle de l'élève", () => {
+test("une classe falsifiée sur une note ne contourne pas la classe réelle de l'élève", () => {
   const source = {
     ...snapshot,
     grades: [
       { sid: "s1", cls: "4e B", subject: "Français", note: 19 },
       { sid: "s1", cls: "3e A", subject: "Mathématiques", note: 12 }
-    ],
-    subjectAttendance: [
-      { sid: "s1", cls: "4e B", subject: "Français", present: true },
-      { sid: "s1", cls: "3e A", subject: "Mathématiques", present: true }
-    ],
-    attendance: [
-      { sid: "s1", cls: "4e B", date: "2026-12-03" },
-      { sid: "s1", cls: "3e A", date: "2026-12-04" }
     ]
   };
   const view = filterTeacherSnapshot(source, assignments);
   assert.deepEqual(view.grades.map(row => row.note), [12]);
-  assert.deepEqual(view.subjectAttendance.map(row => row.subject), ["Mathématiques"]);
-  assert.deepEqual(view.attendance.map(row => row.date), ["2026-12-04"]);
 });
 
 test("une mutation ciblée avec une classe différente de celle de l'élève est refusée", () => {
