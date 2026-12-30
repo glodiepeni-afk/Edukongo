@@ -313,3 +313,29 @@ test("les matières source restent disponibles si la casse du libellé de classe
   const view = filterTeacherSnapshot(mixedCaseSnapshot, mixedCaseAssignments);
   assert.deepEqual(view.subjects["3e A"], ["mathématiques"]);
 });
+
+
+test("la vue enseignant ne transmet que les champs métier connus des notes", () => {
+  const source = {
+    ...snapshot,
+    grades: [{
+      sid: "s1",
+      subject: "Mathématiques",
+      term: "T1",
+      coef: 2,
+      note: 14,
+      internalId: "secret-row-id",
+      correctionComment: "commentaire privé",
+      createdBy: "admin@example.test",
+      arbitraryMetadata: { private: true }
+    }]
+  };
+  const view = filterTeacherSnapshot(source, assignments);
+  assert.deepEqual(view.grades, [{
+    sid: "s1",
+    subject: "Mathématiques",
+    term: "T1",
+    coef: 2,
+    note: 14
+  }]);
+});
