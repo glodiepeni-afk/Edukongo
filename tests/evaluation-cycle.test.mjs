@@ -168,7 +168,7 @@ test("une clôture composée uniquement de matières dispensées ne publie aucun
 
 
 test("un cycle non démarré refuse les matières et listes de devoirs mal formées", () => {
-  for (const subject of [null, [], {}, { name: " " }]) {
+  for (const subject of [null, [], {}, { name: " " }, { name: 12 }, { name: {} }, { name: [] }]) {
     assert.throws(() => calculateEvaluationCycle({
       status: "not_started",
       subjects: [subject]
