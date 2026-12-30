@@ -102,3 +102,17 @@ test("les affectations mal formées sont rejetées", () => {
   assert.throws(() => normalizeAssignments([{ cls: "", subjects: [] }]), TypeError);
   assert.throws(() => normalizeAssignments([{ cls: "3e", subjects: [""] }]), TypeError);
 });
+
+test("les présences au format historique par date conservent uniquement les élèves autorisés", () => {
+  const source = {
+    ...snapshot,
+    attendance: {
+      "2026-12-01": { s1: true, s2: false, s3: true },
+      "2026-12-02": { s3: true }
+    }
+  };
+  const view = filterTeacherSnapshot(source, assignments);
+  assert.deepEqual(view.attendance, {
+    "2026-12-01": { s1: true, s2: false }
+  });
+});
