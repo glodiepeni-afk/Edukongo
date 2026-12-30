@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { calculateEvaluationCycle } from "../src/evaluation-cycle.mjs";
+
+const complete = {
+  name: "Mathématiques",
+  assignments: [12, 14, 16],
+  composition: 18,
+  coefficient: 2
+};
+
+test("aucune évaluation ne produit aucune moyenne", () => {
+  const result = calculateEvaluationCycle({ status: "not_started", subjects: [complete] });
+  assert.equal(result.overallAverage, null);
+  assert.equal(result.publishable, false);
+  assert.equal(result.subjects[0].average, null);
+});
+
+test("une évaluation en cours conserve les notes absentes sans les remplacer par zéro", () => {
+  const result = calculateEvaluationCycle({
+    status: "in_progress",
+    subjects: [{ ...complete, assignments: [12, null, 16] }]
+  });
+  assert.equal(result.subjects[0].average, null);
+  assert.equal(result.subjects[0].missingCount, 1);
+  assert.equal(result.overallAverage, null);
+  assert.equal(result.publishable, false);
+});
+
+test("une évaluation complète calcule la moyenne sur quatre notes", () => {
+  const result = calculateEvaluationCycle({ status: "in_progress", subjects: [complete] });
+  assert.equal(result.subjects[0].average, 15);
+  assert.equal(result.overallAverage, 15);
+  assert.equal(result.publishable, false);
+});
+
+test("à la clôture, les notes manquantes deviennent zéro", () => {
+  const result = calculateEvaluationCycle({
+    status: "closed",
+    subjects: [{ ...complete, assignments: [12, null, 16], composition: null }]
+  });
+  assert.equal(result.subjects[0].average, 7);
+  assert.equal(result.overallAverage, 7);
+  assert.equal(result.publishable, true);
+  assert.equal(result.subjects[0].missingCount, 2);
+});
+
+test("les matières dispensées sont exclues du calcul sans modifier leurs notes", () => {
+  const result = calculateEvaluationCycle({
+    status: "closed",
+    subjects: [complete, { name: "EPS", assignments: [18, 18, 18], composition: 18, dispensed: true }]
+  });
+  assert.equal(result.overallAverage, 15);
+  assert.equal(result.subjects[1].dispensed, true);
+  assert.equal(result.subjects[1].average, null);
+});
+
+test("les coefficients pondèrent la moyenne générale", () => {
+  const result = calculateEvaluationCycle({
+    status: "closed",
+    subjects: [
+      { ...complete, coefficient: 2 },
+      { name: "Histoire", assignments: [10, 10, 10], composition: 10, coefficient: 1 }
+    ]
+  });
+  assert.equal(result.overallAverage, 40 / 3);
+});
+
+test("les notes hors barème et coefficients invalides sont refusés", () => {
+  assert.throws(() => calculateEvaluationCycle({
+    status: "closed", subjects: [{ ...complete, assignments: [21, 10, 10] }]
+  }), RangeError);
+  assert.throws(() => calculateEvaluationCycle({
+    status: "closed", subjects: [{ ...complete, coefficient: 0 }]
+  }), RangeError);
+});
+
+test("un état inconnu est refusé", () => {
+  assert.throws(() => calculateEvaluationCycle({ status: "published" }), TypeError);
+});
