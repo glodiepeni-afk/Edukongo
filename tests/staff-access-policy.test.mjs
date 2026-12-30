@@ -42,6 +42,7 @@ test("une classe attribuée n'ouvre pas automatiquement toutes ses matières", (
 
 test("la vue enseignant ne contient que les élèves, notes et présences autorisés", () => {
   const view = filterTeacherSnapshot(snapshot, assignments);
+  assert.equal(view.partial, true);
   assert.deepEqual(view.students.map(s => s.id), ["s1", "s2"]);
   assert.deepEqual(view.grades.map(g => g.subject), ["Mathématiques"]);
   assert.equal(view.attendance.length, 1);
@@ -225,4 +226,46 @@ test("un élève sans identifiant stable est exclu de la vue enseignant", () => 
   };
   const view = filterTeacherSnapshot(source, assignments);
   assert.deepEqual(view.students.map(student => student.id), ["s1"]);
+});
+
+
+test("une vue enseignant partielle ne fournit ni moyenne générale, ni rang, ni bulletin", () => {
+  const source = {
+    ...snapshot,
+    overallAverage: 14.5,
+    rank: 2,
+    bulletin: { official: true },
+    students: [
+      {
+        id: "s1",
+        name: "A",
+        cls: "3e A",
+        average: 15,
+        overallAverage: 15,
+        generalAverage: 15,
+        trimesterAverage: 15,
+        rank: 1,
+        classRank: 1,
+        generalRank: 1,
+        bulletin: { official: true },
+        bulletinData: { published: true },
+        reportCard: { id: "B-1" },
+        officialBulletin: true,
+        note: "information pédagogique conservée"
+      }
+    ]
+  };
+  const view = filterTeacherSnapshot(source, assignments);
+  assert.equal(view.partial, true);
+  assert.equal(Object.hasOwn(view, "overallAverage"), false);
+  assert.equal(Object.hasOwn(view, "rank"), false);
+  assert.equal(Object.hasOwn(view, "bulletin"), false);
+  assert.equal(view.students[0].note, "information pédagogique conservée");
+  for (const field of [
+    "average", "overallAverage", "generalAverage", "trimesterAverage",
+    "rank", "classRank", "generalRank", "bulletin", "bulletinData",
+    "reportCard", "officialBulletin"
+  ]) {
+    assert.equal(Object.hasOwn(view.students[0], field), false, field);
+  }
 });
