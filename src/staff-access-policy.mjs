@@ -51,6 +51,15 @@ export function filterTeacherSnapshot(snapshot, assignments) {
     throw new TypeError("Affectations non validées.");
   }
   const students = Array.isArray(snapshot.students) ? snapshot.students : [];
+  const seenStudentIds = new Set();
+  for (const student of students) {
+    const id = key(student?.id);
+    if (!id) continue;
+    if (seenStudentIds.has(id)) {
+      throw new TypeError("Identifiants d'élèves ambigus dans l'instantané.");
+    }
+    seenStudentIds.add(id);
+  }
   const allowedStudents = students.filter(student => canAccessClass(assignments, student?.cls));
   const studentsById = new Map(
     allowedStudents.map(student => [key(student?.id), student]).filter(([id]) => id)
