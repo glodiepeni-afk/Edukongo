@@ -224,3 +224,14 @@ Constats :
 - Cet inventaire ne constitue pas une preuve complète de sécurité fonctionnelle : les contrôles métier de chaque RPC, les politiques RLS, les chemins d'appel et les interactions entre fonctions doivent toujours être examinés individuellement.
 
 Aucune fonction, permission, politique, table ou donnée n'a été modifiée. Cette vérification est strictement une observation de métadonnées et de définitions SQL ; elle ne valide pas les parcours en conditions réelles.
+
+
+## 16. Minimisation des champs des notes dans la vue préparatoire — 30 décembre 2026
+
+La fonction de filtrage préparatoire a été renforcée : après filtrage par élève, classe et matière autorisés, les lignes de notes ne conservent désormais que les champs métier observés dans la structure active des notes (sid, subject, term, coef, note). Les métadonnées additionnelles éventuelles ne sont plus recopiées dans cette vue.
+
+Un test unitaire a été ajouté avec des champs supplémentaires simulant un identifiant interne, un commentaire de correction, un créateur et des métadonnées arbitraires ; il vérifie que seuls les cinq champs métier sont retournés.
+
+Précaution de portée : la vérification SQL de structure a montré que subjectAttendance est actuellement de type objet dans les deux établissements inspectés et ne contient aucune clé au moment du contrôle, tandis que le module préparatoire traite son format tableau. Le format métier de cette collection reste donc à confirmer avant toute normalisation ou allowlist. Aucune donnée n'a été lue pour cette vérification, seulement les types JSON et les noms de clés.
+
+Cette modification demeure une protection préparatoire côté module JavaScript : elle n'est pas appelée par les RPC actives et ne réduit pas à elle seule les données actuellement accessibles dans l'application.
