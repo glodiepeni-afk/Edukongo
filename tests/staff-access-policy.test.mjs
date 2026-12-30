@@ -148,6 +148,17 @@ test("une mutation ciblée avec une classe différente de celle de l'élève est
   }), { allowed: false, reason: "class_mismatch" });
 });
 
+test("une mutation sans identifiant stable d'élève est refusée même si les deux identifiants sont vides", () => {
+  for (const operation of ["attendance.upsert", "grade.upsert"]) {
+    assert.deepEqual(authorizeTeacherMutation({
+      operation,
+      record: { sid: "", subject: "Mathématiques" },
+      student: { id: "", cls: "3e A" },
+      assignments
+    }), { allowed: false, reason: "student_id_missing" });
+  }
+});
+
 test("une absence d'affectations ne provoque pas d'erreur ni d'accès implicite", () => {
   assert.deepEqual(authorizeTeacherMutation({
     operation: "attendance.upsert",
