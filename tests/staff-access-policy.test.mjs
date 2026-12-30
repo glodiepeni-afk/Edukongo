@@ -32,6 +32,17 @@ const snapshot = {
   subjects: { "3e A": ["Mathématiques", "Physique", "Français"], "4e A": ["Mathématiques"] }
 };
 
+test("les listes de matières d'affectation mal formées sont refusées", () => {
+  for (const subjects of [null, {}, "Mathématiques", 1]) {
+    assert.throws(() => normalizeAssignments([
+      { cls: "3e A", subjects }
+    ]), TypeError);
+  }
+  assert.deepEqual(normalizeAssignments([
+    { cls: "3e A" }
+  ]).subjects.get("3e a"), new Set());
+});
+
 test("une classe attribuée n'ouvre pas automatiquement toutes ses matières", () => {
   assert.equal(canAccessClass(assignments, "3e A"), true);
   assert.equal(canAccessSubject(assignments, "3e A", "Mathématiques"), true);
