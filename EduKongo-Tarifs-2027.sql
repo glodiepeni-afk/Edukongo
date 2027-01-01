@@ -178,6 +178,40 @@ begin
   return jsonb_build_object('received',true,'order_id',v_order.id,'status',p_status);
 end $function$;
 
+
+-- Corriger la vérification OTP : une exception après UPDATE annulerait aussi
+-- l'incrément du compteur. Les refus sont donc retournés sans lever d'exception.
+create or replace function public.edukongo_manual_payment_verify(
+  p_request_id uuid,p_otp_hash text
+) returns jsonb
+language plpgsql security definer set search_path = '' as $function$
+declare v public.edukongo_manual_payment_requests; v_attempts integer;
+begin
+  select * into v from public.edukongo_manual_payment_requests
+    where id=p_request_id and created_by=auth.uid() for update;
+  if not found then raise exception 'Demande introuvable' using errcode='42501'; end if;
+  if v.status<>'pending_email_verification' then
+    return jsonb_build_object('success',false,'error','Cette demande a déjà été vérifiée ou clôturée');
+  end if;
+  if v.otp_expires_at<now() then
+    update public.edukongo_manual_payment_requests set status='expired',otp_hash=null where id=v.id;
+    return jsonb_build_object('success',false,'error','Code expiré. Recommencez la demande.');
+  end if;
+  if v.otp_attempts>=5 then
+    return jsonb_build_object('success',false,'error','Trop de tentatives. Recommencez la demande.');
+  end if;
+  if v.otp_hash is distinct from p_otp_hash then
+    update public.edukongo_manual_payment_requests set otp_attempts=otp_attempts+1 where id=v.id
+      returning otp_attempts into v_attempts;
+    return jsonb_build_object('success',false,'error',
+      case when v_attempts>=5 then 'Trop de tentatives. Recommencez la demande.' else 'Code incorrect' end,
+      'attempts_remaining',greatest(0,5-v_attempts));
+  end if;
+  update public.edukongo_manual_payment_requests set status='pending_owner_review',
+    verified_at=now(),otp_hash=null,otp_expires_at=null where id=v.id;
+  return jsonb_build_object('success',true,'status','pending_owner_review');
+end $function$;
+
 -- Désactiver les anciennes signatures RPC qui ne reçoivent pas le montant.
 -- Sans ce retrait, un client authentifié pourrait encore appeler les anciennes
 -- fonctions et contourner les nouveaux tarifs et contrôles anti-réutilisation.
