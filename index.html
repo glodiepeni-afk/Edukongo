@@ -4150,7 +4150,8 @@ function platformAdmin(container){
       const result=await ownerEmailAction("list");
       emailAccountRows=Array.isArray(result.users)?result.users:[];
       const rows=emailAccountRows.map(u=>{
-        const approved=!!u.email_confirmed_at;\n        const rejected=!!u.banned_until&&new Date(u.banned_until).getTime()>Date.now();
+        const approved=!!u.email_confirmed_at;
+        const rejected=!!u.banned_until&&new Date(u.banned_until).getTime()>Date.now();
         return $("article",{className:"admin-request-card"},
           $("div",{className:"admin-request-meta"},$("strong",{textContent:u.email||"Adresse indisponible"}),
             $("span",{className:"admin-status-pill "+(rejected?"status-rejected":approved?"status-approved":"status-pending"),textContent:rejected?"Refusé — accès bloqué":approved?"E-mail validé":"Validation en attente"})),
