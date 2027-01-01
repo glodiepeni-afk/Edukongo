@@ -122,7 +122,8 @@ begin
     if not exists (
       select 1 from jsonb_array_elements(coalesce(school_data->'students','[]'::jsonb)) st
       where lower(btrim(coalesce(st->>'cls','')))=lower(btrim(p_class))
-    ) then raise exception 'Classe inconnue pour cet établissement'; end if;
+    ) and not (coalesce(school_data->'subjects','{}'::jsonb) ? btrim(p_class))
+    then raise exception 'Classe inconnue pour cet établissement'; end if;
 
     -- Le choix explicite du directeur constitue l'approbation de la matière.
     -- Les lignes de notes ne seront visibles que si leur matière correspond exactement.
