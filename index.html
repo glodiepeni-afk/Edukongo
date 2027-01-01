@@ -3833,7 +3833,7 @@ function schoolEnrollment(container){
   const showSignup=()=>{
     mode="signup";
     accountBox.replaceChildren($("h3",{textContent:"1. Créer votre compte directeur"}),
-      $("p",{className:"sub",textContent:"Une seule adresse e-mail et un mot de passe suffisent pour commencer."}),
+      $("p",{className:"sub",textContent:"Créez votre compte directeur avec votre adresse e-mail et un mot de passe. Votre adresse devra être validée par le propriétaire EduKongo avant votre première connexion. Votre établissement devra ensuite être approuvé séparément."}),
       form(async()=>{
         if(busy)return;
         if(!email.reportValidity())return;
@@ -3844,8 +3844,15 @@ function schoolEnrollment(container){
           const result=await cloudRequest(cfg.url,cfg.key,"","/auth/v1/signup",{email:email.value.trim(),password:pass.value});
           pass.value="";confirm.value="";
           token=result?.access_token??result?.session?.access_token??"";
-          if(token){await refresh();status.textContent="Compte créé. Vous pouvez maintenant inscrire votre école."}
-          else{mode="signin";confirm.value="";status.textContent="Compte créé. Consultez votre e-mail pour confirmer l’adresse, puis connectez-vous." ;showSignin()}
+          if(token){
+            await refresh();
+            status.textContent="Compte créé. Vous pouvez maintenant envoyer votre demande d’établissement. Elle restera en attente jusqu’à votre approbation.";
+          }else{
+            mode="signin";
+            confirm.value="";
+            status.textContent="Votre compte a été créé. Votre adresse e-mail doit maintenant être validée par le propriétaire EduKongo avant toute connexion. Vous pourrez ensuite envoyer votre demande d’établissement.";
+            showSignin();
+          }
         }catch(e){status.textContent=e.message||"La création du compte a échoué."}
         finally{busy=false}
       },"Créer mon compte",field("Adresse e-mail",email),field("Mot de passe (8 caractères minimum)",visibleSecret(pass)),field("Confirmer le mot de passe",visibleSecret(confirm))),
@@ -3866,7 +3873,7 @@ function schoolEnrollment(container){
   };
   container.replaceChildren($("section",{className:"enrollment-intro"},
     $("h2",{textContent:"Inscription d’une école"}),
-    $("p",{textContent:"Suivez deux étapes simples : créez votre compte directeur, puis envoyez la demande d’inscription de votre établissement. L’administration EduKongo validera votre demande."})),
+    $("p",{textContent:"Créez votre compte directeur, envoyez la demande de votre établissement, puis attendez la validation du propriétaire EduKongo. Votre adresse e-mail et votre établissement font l’objet de deux validations distinctes par le propriétaire."})),
     accountBox,status,area);
   showSignup();
 }
@@ -4127,11 +4134,53 @@ function platformAdmin(container){
       $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucun appareil enregistré pour le moment. Les appareils seront ajoutés lors de leur prochaine synchronisation."})]))
     );
   };
+  let emailAccountRows=[];
+  async function ownerEmailAction(action,userId){
+    const response=await fetch(cfg.url.replace(/\\/$/,"")+"/functions/v1/edukongo-owner-email-review",{
+      method:"POST",headers:{apikey:cfg.key,Authorization:"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({action,user_id:userId})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||result.error)throw Error(result.error||"Opération de validation impossible.");
+    return result;
+  }
+  const renderEmailValidations=async()=>{
+    content.replaceChildren($("p",{textContent:"Chargement des comptes inscrits…"}));
+    try{
+      const result=await ownerEmailAction("list");
+      emailAccountRows=Array.isArray(result.users)?result.users:[];
+      const rows=emailAccountRows.map(u=>{
+        const approved=!!u.email_confirmed_at;\n        const rejected=!!u.banned_until&&new Date(u.banned_until).getTime()>Date.now();
+        return $("article",{className:"admin-request-card"},
+          $("div",{className:"admin-request-meta"},$("strong",{textContent:u.email||"Adresse indisponible"}),
+            $("span",{className:"admin-status-pill "+(rejected?"status-rejected":approved?"status-approved":"status-pending"),textContent:rejected?"Refusé — accès bloqué":approved?"E-mail validé":"Validation en attente"})),
+          $("p",{className:"sub",textContent:"Inscription : "+(u.created_at?new Date(u.created_at).toLocaleString("fr-FR"):"Date indisponible")}),
+          ...(!approved||rejected?[btn(rejected?"Réexaminer et autoriser":"Valider l’adresse e-mail",async()=>{
+            if(busy||!confirm("Valider l’adresse "+u.email+" ? Cette action autorisera sa connexion Supabase."))return;
+            busy=true;status.textContent="Validation de l’adresse en cours…";
+            try{await ownerEmailAction("approve",u.id);await renderEmailValidations();status.textContent="Adresse validée."}
+            catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+          }),btn("Refuser",async()=>{
+            if(busy||!confirm("Refuser et bloquer la connexion du compte "+u.email+" ? Le compte ne sera pas supprimé."))return;
+            busy=true;status.textContent="Refus de la demande…";
+            try{await ownerEmailAction("reject",u.id);await renderEmailValidations();status.textContent="Compte bloqué."}
+            catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+          })]:[])
+        );
+      });
+      content.replaceChildren(
+        $("div",{className:"admin-section-heading"},$("h3",{textContent:"Validation des adresses e-mail"}),
+          $("p",{textContent:"Validez ici les nouvelles adresses. La validation confirme l’adresse dans le service de connexion ; elle ne donne pas automatiquement accès à un établissement."})),
+        $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucun compte enregistré."})]))
+      );
+    }catch(e){content.replaceChildren($("p",{className:"notice",textContent:"Impossible de charger les comptes : "+e.message}))}
+  };
   const renderOverview=()=>{
     const pending=requestRows.filter(x=>x.status==="pending").length;
     const active=schoolRows.filter(x=>x.status!=="suspended").length;
     const suspended=schoolRows.length-active;
     const sections=[
+      ["emails","Validation des e-mails","Examiner et valider les nouvelles adresses avant leur première connexion.","✉"],
       ["schools","Écoles & demandes","Valider les inscriptions, gérer les établissements et leurs directeurs.","🏫"],
       ["plans","Abonnements","Créer et gérer les formules et leurs conditions.","▤"],
       ["manual_mtn","Paiements MTN","Examiner les demandes de paiement mobile avant validation.","▣"],
@@ -4162,7 +4211,7 @@ function platformAdmin(container){
     );
   };
   function renderTab(){
-    const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["manual_mtn","Paiements MTN"],["messages","Messages aux établissements"],["maintenance","Maintenance"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
+    const tabs=[["overview","Vue générale"],["emails","Validation des e-mails"],["schools","Écoles & demandes"],["plans","Abonnements"],["manual_mtn","Paiements MTN"],["messages","Messages aux établissements"],["maintenance","Maintenance"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
     const current=tabs.find(([id])=>id===activeTab)||tabs[0];
     tabBar.hidden=activeTab!=="overview";
     stats.hidden=activeTab!=="overview";
@@ -4174,7 +4223,8 @@ function platformAdmin(container){
         $("div",{className:"owner-page-title"},$("span",{className:"admin-eyebrow",textContent:"ADMINISTRATION CENTRALE"}),$("h2",{textContent:current[1]}))
       );
     }
-    if(activeTab==="schools")renderSchools();
+    if(activeTab==="emails")renderEmailValidations();
+    else if(activeTab==="schools")renderSchools();
     else if(activeTab==="manual_mtn")renderManualPayments();
     else if(activeTab==="plans")renderPlans();
     else if(activeTab==="messages")renderAnnouncements();
