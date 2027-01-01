@@ -32,3 +32,9 @@ test("une référence de paiement manuel ne peut financer deux demandes",()=>{
   assert.match(sql,/Cette référence de transaction a déjà été déclarée/);
   assert.match(sql,/Cette référence a déjà été utilisée pour un paiement approuvé/);
 });
+
+test("la confirmation de paiement affiche le forfait réellement activé, sans confondre les anciens montants",()=>{
+  assert.match(html,/const decision=await rpc\("edukongo_manual_payment_owner_decide"/);
+  assert.match(html,/decision\?\.plan\?\?"Abonnement activé"/);
+  assert.doesNotMatch(html,/\[2600,5200\]\.includes\(Number\(r\.amount\)\)/);
+});
