@@ -329,5 +329,53 @@ begin
   if not denied then raise exception 'ECHEC : le secrétariat peut modifier les notes'; end if;
 end; $secretary_write$;
 
+
+-- Les synchronisations partielles du personnel ne doivent pas effacer les
+-- enregistrements ou champs ajoutés depuis un autre appareil.
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e6',false);
+do $secretary_merge$
+declare v bigint; snap jsonb; raw jsonb;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+    '{"students":[{"id":"a1","name":"Élève A1 modifié"}]}');
+  raw:=public.test_school_data();
+  if jsonb_array_length(raw->'students')<>3
+     or raw->'students'->0->>'guardianPhone'<>'donnée-privée-test'
+     or raw->'students'->0->>'cls'<>'A'
+     or raw->'students'->0->>'name'<>'Élève A1 modifié' then
+    raise exception 'ECHEC : synchronisation partielle du secrétariat a supprimé des élèves ou champs non modifiés';
+  end if;
+end; $secretary_merge$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e5',false);
+do $cashier_merge$
+declare v bigint; raw jsonb;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+    '{"payments":[{"id":"payment-test-1","sid":"a1","amount":500,"date":"2026-01-02","no":1}]}');
+  raw:=public.test_school_data();
+  if jsonb_array_length(raw->'payments')<>1
+     or raw->'payments'->0->>'id'<>'payment-test-1' then
+    raise exception 'ECHEC : enregistrement du paiement non conservé';
+  end if;
+end; $cashier_merge$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e4',false);
+do $attendance_merge$
+declare v bigint; raw jsonb;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+    '{"attendance":{"2026-01-01":{"a1":false}},"incidents":[]}');
+  raw:=public.test_school_data();
+  if raw->'attendance'->'2026-01-01'->>'a1'<>'false'
+     or raw->'attendance'->'2026-01-01'->>'a2'<>'false'
+     or raw->'attendance'->'2026-01-01'->>'b1'<>'true' then
+    raise exception 'ECHEC : synchronisation de présence a écrasé les autres élèves';
+  end if;
+end; $attendance_merge$;
+
 reset role;
 select 'OK : affectations, cloisonnement des lectures/écritures, révocation et conservation des données' as result;
