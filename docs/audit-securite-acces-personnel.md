@@ -72,3 +72,8 @@ Cette séparation est implémentée sur la branche de travail ; elle n'est pas e
 ## Protection des comptes lors des invitations
 
 Si l'enregistrement du rôle scolaire échoue après l'envoi d'une invitation, le traitement ne supprime jamais le compte global concerné. Un même compte peut être utilisé dans plusieurs établissements ; sa suppression pourrait donc couper des accès légitimes ailleurs. L'échec est signalé sans accorder d'accès à l'établissement ciblé. Un contrôle automatique vérifie que cette suppression globale ne peut pas être réintroduite dans ce parcours.
+
+
+## Révocation lors du retrait du personnel
+
+Le déclencheur distingue explicitement la suppression d'un membre du personnel du changement de rôle. Dans les deux cas, les affectations actives correspondantes sont révoquées sans supprimer leur historique. Un scénario PostgreSQL temporaire vérifie désormais qu'aucune affectation ne reste active après la suppression du membre.
