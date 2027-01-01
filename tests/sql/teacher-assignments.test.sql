@@ -388,6 +388,46 @@ begin
     raise exception 'ECHEC : synchronisation de présence a écrasé les autres élèves';
   end if;
 end; $attendance_merge$;
+ 
+-- Le surveillant ne peut pas injecter de présences pour un élève,
+-- une classe ou une matière inexistants / incohérents.
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e4',false);
+do $attendance_scope$
+declare v bigint; denied boolean;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  denied:=false;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"attendance":{"2026-01-04":{"ghost-student":true}}}');
+  exception when others then denied:=true; end;
+  if not denied then raise exception 'ECHEC : présence d’un élève inconnu acceptée'; end if;
+
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  denied:=false;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"subjectAttendance":{"2026-01-04|A|Mathématiques":{"b1":true}}}');
+  exception when others then denied:=true; end;
+  if not denied then raise exception 'ECHEC : présence par matière hors classe acceptée'; end if;
+
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  denied:=false;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"subjectAttendance":{"2026-01-04|A|Matière inconnue":{"a1":true}}}');
+  exception when others then denied:=true; end;
+  if not denied then raise exception 'ECHEC : matière inconnue acceptée'; end if;
+
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  denied:=false;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"attendance":{"2026-01-04":{"a1":"present"}}}');
+  exception when others then denied:=true; end;
+  if not denied then raise exception 'ECHEC : statut de présence non booléen accepté'; end;
+end; $attendance_scope$;
+
 
 -- Deux enregistrements sans identifiant stable ne doivent jamais être fusionnés
 -- artificiellement sous une même clé legacy vide.
