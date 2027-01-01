@@ -64,3 +64,12 @@ test("le rôle Directeur des études est autorisé par la migration et l’invit
   assert.match(invite,/allowedRoles = new Set\(\[[^\]]*"Directeur des études"\]\)/);
   assert.match(sql,/m\.staff_role='Directeur des études'/);
 });
+
+
+test("le directeur des études dispose d’un tableau de suivi pédagogique en lecture seule",()=>{
+  assert.match(html,/views\["Suivi pédagogique"\]=\(\)=>/);
+  assert.match(html,/"Directeur des études":\["Suivi pédagogique"/);
+  assert.match(html,/Aucune modification des notes depuis cet espace/);
+  assert.match(html,/function homeBanner|const HOME_ROLES=/);
+  assert.match(html,/"Directeur des études":\["Suivi pédagogique","Bulletins","Personnel en ligne"\]/);
+});
