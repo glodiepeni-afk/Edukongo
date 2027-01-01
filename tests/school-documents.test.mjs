@@ -136,6 +136,7 @@ test("un paiement annulé ne produit jamais une quittance", () => {
   });
   assert.equal(receipt.isConfirmed, false);
   assert.equal(receipt.isQuittance, false);
+  assert.equal(receipt.receiptNumber, null);
 });
 
 test("les montants nuls, négatifs et les soldes incohérents sont rejetés", () => {
