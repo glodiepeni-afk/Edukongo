@@ -187,3 +187,34 @@ test("une note manquante ne masque pas un poids invalide dans une évaluation su
     ]
   }), RangeError);
 });
+
+
+test("la moyenne générale respecte une échelle de notation configurable", () => {
+  const result = summarizeBulletin({
+    scale: 100,
+    subjects: [{ average: 85, coefficient: 2 }, { average: 95, coefficient: 1 }]
+  });
+  assert.equal(result.average, 88.33);
+  assert.equal(result.complete, true);
+  assert.throws(() => summarizeBulletin({
+    scale: 100,
+    subjects: [{ average: 101 }]
+  }), RangeError);
+});
+
+test("le statut de dispense doit être explicite et booléen", () => {
+  assert.throws(() => summarizeBulletin({
+    subjects: [{ average: 12, exempt: "oui" }]
+  }), TypeError);
+});
+
+test("un bulletin sans matière normalise aussi la décision du conseil", () => {
+  assert.equal(summarizeBulletin({
+    subjects: [],
+    decision: "  À délibérer  "
+  }).decision, "À délibérer");
+  assert.equal(summarizeBulletin({
+    subjects: [],
+    decision: { status: "admis" }
+  }).decision, "À statuer");
+});
