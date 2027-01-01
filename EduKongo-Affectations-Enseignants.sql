@@ -192,7 +192,7 @@ returns jsonb language sql immutable set search_path = '' as $merge$
       o.old_pos,n.new_pos
     from old_rows o full join new_rows n using(record_key)
   )
-  select coalesce(jsonb_agg(coalesce(new_data,old_data) order by
+  select coalesce(jsonb_agg(coalesce(old_data,'{}'::jsonb)||coalesce(new_data,'{}'::jsonb) order by
     case when old_pos is not null then old_pos else 9223372036854770000+new_pos end),'[]'::jsonb)
   from keys
 $merge$;
