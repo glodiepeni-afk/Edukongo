@@ -23,6 +23,11 @@ insert into public.edukongo_schools(id,name,data) values
     "schoolProfile":{}}'),
  ('20000000-0000-0000-0000-000000000002','Other',
   '{"students":[],"attendance":{},"payments":[],"grades":[],"schoolProfile":{}}');
+select split_part(:'k','|',1) as current_year \\gset
+update public.edukongo_schools
+set data=jsonb_set(data,'{grades}',data->'grades'||jsonb_build_array(
+  jsonb_build_object('sid','s','schoolYear',:'current_year','term','1','subject','Maths','composition',13)))
+where id='10000000-0000-0000-0000-000000000001';
 
 insert into public.edukongo_school_admins values
  ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000d');
@@ -119,14 +124,18 @@ select public.expect('directeur : note élève non clôturé autorisée', true,
 select public.expect('directeur : note d’une autre année autorisée', true,
  $q$update public.edukongo_schools set data=jsonb_set(data,'{grades,3,composition}','14')
  where id='10000000-0000-0000-0000-000000000001'$q$);
+select public.expect('directeur : note datée de l’année clôturée protégée', false,
+ $q$update public.edukongo_schools set data=jsonb_set(data,'{grades,4,composition}','20')
+ where id='10000000-0000-0000-0000-000000000001'$q$,
+ 'Période clôturée');
 
 reset role;
 do $$
 declare ok bigint := (select case when is_called then last_value else 0 end from public.passed);
         ko bigint := (select case when is_called then last_value else 0 end from public.failed);
 begin
-  if ko <> 0 or ok <> 17 then
-    raise exception 'Tests SQL en échec : % réussis sur 17, % incorrects', ok, ko;
+  if ko <> 0 or ok <> 18 then
+    raise exception 'Tests SQL en échec : % réussis sur 18, % incorrects', ok, ko;
   end if;
-  raise notice 'OK     : 17 scénarios validés sur 17';
+  raise notice 'OK     : 18 scénarios validés sur 18';
 end $$;
