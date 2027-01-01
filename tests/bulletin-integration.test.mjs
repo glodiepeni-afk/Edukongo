@@ -35,7 +35,7 @@ test("l'enregistrement du modèle part de la configuration existante pour prése
 });
 
 test("le modèle des reçus est enregistré par établissement et synchronisable", () => {
-  const { flat, unflat } = new Function(`${block("const flat=d=>", "const stableJson=")}\\nreturn {flat,unflat};`)();
+  const { flat, unflat } = new Function(`${block("const flat=d=>", "const stableJson=")}\nreturn {flat,unflat};`)();
   const receipt = createDocumentConfiguration("receipt", "recu-simple", { label: "Quittance personnalisée", footer: "Document à conserver" });
   const data = { students: [], grades: [], payments: [], attendance: {}, schoolProfile: { documents: { receipt } } };
   assert.deepEqual(unflat(flat(data)).schoolProfile.documents.receipt, receipt);
