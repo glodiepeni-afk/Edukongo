@@ -66,12 +66,10 @@ Deno.serve(async (request: Request) => {
       staff_role: staffRole
     }, { onConflict: "school_id,user_id" });
     if (roleError) {
-      // Compensation : ne pas laisser un compte invité sans rôle scolaire enregistré.
-      const { error: cleanupError } = await supabase.auth.admin.deleteUser(invitation.user.id);
+      // Ne jamais supprimer un compte global : il peut déjà être utilisé dans un autre établissement.
+      // Sans rôle scolaire enregistré, cette invitation ne donne aucun accès à cette école.
       return reply(500, {
-        error: cleanupError
-          ? "L’invitation n’a pas pu être finalisée. Aucun accès à l’établissement n’a été accordé ; contactez l’assistance."
-          : "L’invitation n’a pas pu être finalisée. Aucun accès à l’établissement n’a été accordé."
+        error: "L’invitation n’a pas pu être finalisée. Aucun accès à cet établissement n’a été accordé ; contactez l’assistance."
       });
     }
 
