@@ -57,6 +57,7 @@ begin
       where g ->> 'term' = split_part(k, '|', 3)
         and (g ->> 'schoolYear' is null or g ->> 'schoolYear' = split_part(k, '|', 1))
         and (c -> 'students') ? (g ->> 'sid');
+    raise notice 'OK DEBUG clôture=% année=% avant=% après=%', k, split_part(k, '|', 1), avant, apres;
     if avant is distinct from apres then
       raise exception 'Période clôturée : les notes ne peuvent plus être modifiées.';
     end if;
