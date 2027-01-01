@@ -3069,6 +3069,13 @@ async function installStaff(container){
           rawStore.setItem(refusedKey,JSON.stringify(await seal(Array.isArray(rows)?rows.filter(row=>gradeAllowed(row.grade)):[],localKey)));
         }
       }catch{}
+      try{
+        const recoveryKey=prefix+"edukongo.sync.recovery",recoveryRaw=rawStore.getItem(recoveryKey);
+        if(recoveryRaw){
+          const stored=JSON.parse(recoveryRaw),recovery=stored?.kind==="edukongo-aes-gcm"?await unseal(stored,localKey):stored;
+          if(valid(recovery))rawStore.setItem(recoveryKey,JSON.stringify(await seal(scopeLocal(recovery),localKey)));
+        }
+      }catch{}
     }else if(!previous||!localRaw||!(()=>{try{return JSON.parse(localRaw)?.kind==="edukongo-aes-gcm"}catch{return false}})()){
       rawStore.setItem(prefix+KEY,JSON.stringify(await seal(data,localKey)));
       rawStore.setItem(prefix+baseKey,JSON.stringify(await seal(data,localKey)));
@@ -3181,6 +3188,10 @@ function staffSync(){
         try{
           const refusedKey="edukongo.refused."+cfg.id,refused=await readPrivate(localStorage,refusedKey);
           if(Array.isArray(refused))await writePrivate(localStorage,refusedKey,refused.filter(row=>teacherScope.allowsGrade(row.grade)));
+        }catch{}
+        try{
+          const recovery=await readPrivate(localStorage,"edukongo.sync.recovery");
+          if(valid(recovery))await writePrivate(localStorage,"edukongo.sync.recovery",teacherScope.filter(recovery));
         }catch{}
       }
       const baseline=valid(base)?base:{students:[],attendance:{},grades:[],payments:[],incidents:[],events:[]},
