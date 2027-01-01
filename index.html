@@ -2519,6 +2519,45 @@ function merge3(base,local,remote,preference="local"){
   merge3.refused=refused;
   return d;
 }
+function makeTeacherScope(remote){
+  const students=Array.isArray(remote?.students)?remote.students:[],
+    allowedIds=new Set(students.map(st=>String(st.id))),
+    studentById=new Map(students.map(st=>[String(st.id),st])),
+    allowedSubjects=new Map(Object.entries(remote?.subjects??{}).map(([cls,subjects])=>[
+      String(cls).trim().toLocaleLowerCase("fr"),
+      new Set((Array.isArray(subjects)?subjects:[]).map(subject=>String(subject).trim().toLocaleLowerCase("fr")))
+    ]));
+  const allowsGrade=g=>{
+    const student=studentById.get(String(g?.sid)),cls=String(student?.cls??"").trim().toLocaleLowerCase("fr"),
+      subject=String(g?.subject??"").trim().toLocaleLowerCase("fr");
+    return allowedIds.has(String(g?.sid))&&!!allowedSubjects.get(cls)?.has(subject);
+  };
+  const filterPresence=(source,subjectSpecific=false)=>Object.fromEntries(
+    Object.entries(source??{}).filter(([key])=>{
+      if(!subjectSpecific)return true;
+      const parts=String(key).split("|"),cls=(parts[1]??"").trim().toLocaleLowerCase("fr"),
+        subject=(parts[2]??"").trim().toLocaleLowerCase("fr");
+      return !!allowedSubjects.get(cls)?.has(subject);
+    }).map(([key,rows])=>[key,Object.fromEntries(
+      Object.entries(rows&&typeof rows==="object"&&!Array.isArray(rows)?rows:{}).filter(([sid])=>{
+        if(!allowedIds.has(String(sid)))return false;
+        if(!subjectSpecific)return true;
+        const student=studentById.get(String(sid)),cls=(String(student?.cls??"").trim().toLocaleLowerCase("fr")),
+          expected=(String(key).split("|")[1]??"").trim().toLocaleLowerCase("fr");
+        return !!student&&cls===expected;
+      })
+    )])
+  );
+  return {
+    allowsGrade,
+    filter:source=>({
+      school:remote?.school,students,grades:(Array.isArray(source?.grades)?source.grades:[]).filter(allowsGrade),
+      attendance:filterPresence(source?.attendance),subjectAttendance:filterPresence(source?.subjectAttendance,true),
+      payments:[],incidents:[],events:[],parentMessages:[],
+      subjects:remote?.subjects??{},teachers:remote?.teachers??{},schoolProfile:remote?.schoolProfile??{}
+    })
+  };
+}
 // Les saisies refusées sont gardées (chiffrées) avant que les notes officielles les remplacent.
 async function keepRefused(){
   const rows=merge3.refused??[];if(!rows.length)return;
