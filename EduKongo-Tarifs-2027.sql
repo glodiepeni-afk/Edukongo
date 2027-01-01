@@ -178,4 +178,12 @@ begin
   return jsonb_build_object('received',true,'order_id',v_order.id,'status',p_status);
 end $function$;
 
+-- Désactiver les anciennes signatures RPC qui ne reçoivent pas le montant.
+-- Sans ce retrait, un client authentifié pourrait encore appeler les anciennes
+-- fonctions et contourner les nouveaux tarifs et contrôles anti-réutilisation.
+revoke all on function public.edukongo_payment_create_order(uuid,text,text)
+  from public, anon, authenticated;
+revoke all on function public.edukongo_manual_payment_create(uuid,text,text,text,text,text)
+  from public, anon, authenticated;
+
 commit;
