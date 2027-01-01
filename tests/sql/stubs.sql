@@ -7,10 +7,10 @@ do $
 begin
   create role anon;
 exception when duplicate_object then null;
-end $;
+end $roles$;
 do $
 begin
   create role authenticated;
 exception when duplicate_object then null;
-end $;
+end $roles$;
 grant usage on schema auth, public to authenticated;
