@@ -66,8 +66,13 @@ Deno.serve(async (request: Request) => {
       staff_role: staffRole
     }, { onConflict: "school_id,user_id" });
     if (roleError) {
+      // Ne pas supprimer automatiquement le compte Auth : l'API d'invitation
+      // peut renvoyer un utilisateur existant/réutilisé selon l'état du compte.
+      // Une suppression ici risquerait d'effacer un compte légitime.
+      console.error("Staff role upsert failed after invitation; manual reconciliation required.");
       return reply(500, {
-        error: "Le compte a été invité, mais son rôle n’a pas pu être enregistré. Contactez l’administrateur."
+        error: "L’invitation a été créée, mais le rôle n’a pas pu être enregistré. Aucun compte n’a été supprimé ; une vérification administrateur est nécessaire.",
+        cleanup_required: true
       });
     }
 

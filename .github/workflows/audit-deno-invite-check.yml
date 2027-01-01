@@ -1,0 +1,28 @@
+name: EduKongo - vérifications Deno des Edge Functions
+
+on:
+  push:
+    branches:
+      - "audit/**"
+
+permissions:
+  contents: read
+
+jobs:
+  check-invite-function:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Vérifier la compilation et les types des Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/edukongo-invite-staff/index.ts
+          deno check --no-lock supabase/functions/edukongo-manual-mtn/index.ts
+          deno check --no-lock supabase/functions/edukongo-openpay-start/index.ts
+          deno check --no-lock supabase/functions/edukongo-openpay-callback/index.ts
+      - name: Vérifier les helpers du callback OpenPay
+        run: deno check --no-lock supabase/functions/edukongo-openpay-callback/validation.ts
+      - name: Tester les validations du callback OpenPay
+        run: deno test --no-check supabase/functions/edukongo-openpay-callback/validation_test.ts

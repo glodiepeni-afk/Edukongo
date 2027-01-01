@@ -30,6 +30,8 @@ Deno.serve(async (req) => {
       return json({ error: "Identifiant d’école invalide" }, 400);
     if (!["MTN", "AIRTEL"].includes(provider)) return json({ error: "Opérateur invalide" }, 400);
     if (!/^242[0-9]{9}$/.test(phone)) return json({ error: "Numéro invalide. Format attendu : 242XXXXXXXXX" }, 400);
+    const amount = Number(body.amount ?? 1600);
+    if (![1600, 2600].includes(amount)) return json({ error: "Forfait invalide. Choisissez 1 600 FCFA par trimestre ou 2 600 FCFA par an." }, 400);
 
     const rpc = async (name: string, payload: unknown, token = "Bearer " + service) => {
       const r = await fetch(url + "/rest/v1/rpc/" + name, {
@@ -41,14 +43,14 @@ Deno.serve(async (req) => {
       return data;
     };
     const order = await rpc("edukongo_payment_create_order",
-      { p_school_id: schoolId, p_provider: provider, p_phone: phone }, auth);
+      { p_school_id: schoolId, p_provider: provider, p_phone: phone, p_amount: amount, p_plan_months: amount === 2600 ? 12 : 3 }, auth);
     const orderId = order.order_id;
     const openpay = await fetch("https://api.openpay-cg.com/v1/transaction/payment", {
       method: "POST",
       headers: { "XO-API-KEY": apiKey, "Content-Type": "application/json", "Accept": "application/json",
         "Idempotency-Key": String(orderId) },
       body: JSON.stringify({
-        amount: 2600, payment_phone_number: phone, provider,
+        amount: order.amount, payment_phone_number: phone, provider,
         customer_external_id: String(user.id),
         customer: { name: user.email ?? "École EduKongo", phone },
         metadata: { order_id: orderId, school_id: schoolId, customer_email: user.email ?? null }
@@ -63,13 +65,39 @@ Deno.serve(async (req) => {
       return json({ error: result?.message ?? result?.error ?? "OpenPay n’a pas accepté le paiement" }, 502);
     }
     const status = ["success", "failed", "cancelled"].includes(result.status) ? result.status : "pending";
-    await rpc("edukongo_payment_set_reference", {
-      p_order_id: orderId, p_reference: String(result.reference),
+    const reference = String(result.reference);
+    let stored = await rpc("edukongo_payment_set_reference", {
+      p_order_id: orderId, p_reference: reference,
       p_status: status === "failed" ? "failed" : "pending",
       p_message: String(result.message ?? "")
     });
-    return json({ order_id: orderId, reference: result.reference, status,
-      amount: 2600, currency: "XAF", provider, message: result.message ?? "Demande envoyée. Validez sur votre téléphone." });
+
+    // La RPC retourne false si la ligne n'était plus dans l'état attendu.
+    // Vérifier l'état réellement persisté avant d'annoncer que le paiement est enregistré.
+    if (stored !== true) {
+      const check = await fetch(
+        url + "/rest/v1/edukongo_payment_orders?id=eq." + encodeURIComponent(String(orderId)) +
+          "&select=openpay_reference,status",
+        { headers: { apikey: service, Authorization: "Bearer " + service, Accept: "application/json" } }
+      );
+      const rows = await check.json().catch(() => null);
+      stored = check.ok && Array.isArray(rows) && rows.some((row) =>
+        row?.openpay_reference === reference &&
+        ["pending", "success", "failed", "cancelled"].includes(row?.status)
+      );
+    }
+    if (stored !== true) {
+      console.error("[EduKongo OpenPay] Paiement créé mais référence non confirmée en base", {
+        order_id: orderId, reference
+      });
+      return json({
+        error: "OpenPay a créé une transaction, mais son enregistrement n’a pas pu être confirmé. Ne relancez pas le paiement avant vérification par l’assistance.",
+        order_id: orderId, reference, support_required: true
+      }, 503);
+    }
+
+    return json({ order_id: orderId, reference, status,
+      amount: order.amount, currency: "XAF", provider, message: result.message ?? "Demande envoyée. Validez sur votre téléphone." });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Erreur interne" }, 400);
   }
