@@ -52,3 +52,7 @@ Le calcul du solde ne doit comptabiliser un paiement que lorsqu’un statut de c
 - Une protection de la fiche de l’établissement bloque aussi les modifications directes de l’historique des paiements, y compris par une synchronisation générale de direction. Seule l’opération de confirmation dédiée peut modifier cet historique.
 - Les reçus locaux confirmés sur un ancien appareil mais absents du serveur sont rétrogradés en « Non validé » et conservés localement ; ils ne sont pas réémis automatiquement.
 - La direction et le caissier passent par la même opération serveur. Les anciennes écritures locales sans statut restent conservées sur l’appareil sans être transformées automatiquement en reçus officiels.
+
+
+### Migration serveur à appliquer ultérieurement
+La protection de la caisse est isolée dans le fichier `EduKongo-Caisse-Securisee.sql`, à appliquer après les scripts de gestion du personnel. Elle remplace le chemin générique d’écriture des paiements, installe le verrou contre les modifications directes et ajoute l’opération de confirmation atomique. La migration n’a pas été appliquée au projet réel.
