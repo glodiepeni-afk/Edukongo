@@ -173,6 +173,31 @@ begin
   return true;
 end $$;
 
+-- Fusionne les enregistrements reçus sans effacer ceux qui ne figurent pas
+-- dans une copie partielle ou retardée d'un appareil.
+create or replace function public.edukongo_merge_staff_records(p_existing jsonb,p_incoming jsonb)
+returns jsonb language sql immutable set search_path = '' as $merge$
+  with old_rows as (
+    select value as row_data, ordinality::bigint as old_pos,
+      coalesce(value->>'id',concat('legacy:',value->>'sid',':',value->>'date',':',value->>'no')) as record_key
+    from jsonb_array_elements(case when jsonb_typeof(p_existing)='array' then p_existing else '[]'::jsonb end)
+      with ordinality
+  ), new_rows as (
+    select value as row_data, ordinality::bigint as new_pos,
+      coalesce(value->>'id',concat('legacy:',value->>'sid',':',value->>'date',':',value->>'no')) as record_key
+    from jsonb_array_elements(case when jsonb_typeof(p_incoming)='array' then p_incoming else '[]'::jsonb end)
+      with ordinality
+  ), keys as (
+    select coalesce(o.record_key,n.record_key) as record_key,o.row_data as old_data,n.row_data as new_data,
+      o.old_pos,n.new_pos
+    from old_rows o full join new_rows n using(record_key)
+  )
+  select coalesce(jsonb_agg(coalesce(new_data,old_data) order by
+    case when old_pos is not null then old_pos else 9223372036854770000+new_pos end),'[]'::jsonb)
+  from keys
+$merge$;
+revoke all on function public.edukongo_merge_staff_records(jsonb,jsonb) from public,anon,authenticated;
+
 -- Remplace la lecture : un enseignant ne reçoit que les élèves, notes,
 -- présences et matières correspondant à ses affectations actives.
 create or replace function public.edukongo_staff_read(p_school uuid)
@@ -422,7 +447,32 @@ begin
       end if;
     end loop;
   else
-    v_data:=v_data||p_patch;
+    -- Les tableaux ne sont jamais remplacés en bloc : une copie partielle ou
+    -- ancienne ne doit pas supprimer les dossiers/paiements/incidents ajoutés ailleurs.
+    if r='Secrétaire' and p_patch ? 'students' then
+      v_data:=jsonb_set(v_data,'{students}',
+        public.edukongo_merge_staff_records(coalesce(d->'students','[]'::jsonb),p_patch->'students'),true);
+    end if;
+    if r='Caissier' and p_patch ? 'payments' then
+      v_data:=jsonb_set(v_data,'{payments}',
+        public.edukongo_merge_staff_records(coalesce(d->'payments','[]'::jsonb),p_patch->'payments'),true);
+    end if;
+    if r='Surveillant' and p_patch ? 'incidents' then
+      v_data:=jsonb_set(v_data,'{incidents}',
+        public.edukongo_merge_staff_records(coalesce(d->'incidents','[]'::jsonb),p_patch->'incidents'),true);
+    end if;
+    if r in ('Surveillant','Secrétaire') then
+      foreach k in array array['attendance','subjectAttendance'] loop
+        if p_patch ? k then
+          for v_day,v_day_data in select key,value from jsonb_each(p_patch->k) loop
+            if jsonb_typeof(v_day_data)<>'object' then raise exception 'Format de présence invalide'; end if;
+            v_keep:=coalesce(v_data->k->v_day,'{}'::jsonb);
+            if jsonb_typeof(v_keep)<>'object' then v_keep:='{}'::jsonb; end if;
+            v_data:=jsonb_set(v_data,array[k,v_day],v_keep||v_day_data,true);
+          end loop;
+        end if;
+      end loop;
+    end if;
   end if;
 
   update public.edukongo_schools s set data=v_data,version=s.version+1
