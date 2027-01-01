@@ -18,7 +18,7 @@ insert into auth.users(id,email) values
 insert into public.edukongo_schools(id,name,data) values
  ('10000000-0000-0000-0000-0000000000a1','École test',
   '{"students":[
-     {"id":"a1","name":"Élève A1","cls":"A","guardianPhone":"donnée-privée-test"},
+     {"id":"a1","name":"Élève A1","cls":"A","birthDate":"2008-04-12","guardianPhone":"donnée-privée-test"},
      {"id":"a2","name":"Élève A2","cls":"A"},
      {"id":"b1","name":"Élève B1","cls":"B"}],
     "subjects":{"A":["Mathématiques","Français"],"B":["Mathématiques"]},
@@ -88,8 +88,9 @@ begin
   if snap->'data' ? 'payments' and jsonb_array_length(snap->'data'->'payments')<>0 then
     raise exception 'ECHEC : données financières exposées au directeur des études';
   end if;
-  if (snap->'data'->'students'->0) ? 'guardianPhone' then
-    raise exception 'ECHEC : donnée privée du responsable légal exposée';
+  if (snap->'data'->'students'->0) ? 'guardianPhone'
+     or (snap->'data'->'students'->0) ? 'birthDate' then
+    raise exception 'ECHEC : donnée personnelle non nécessaire exposée au directeur des études';
   end if;
   assignments:=public.edukongo_teacher_assignments_list('10000000-0000-0000-0000-0000000000a1');
   if jsonb_array_length(assignments)<>1 then
