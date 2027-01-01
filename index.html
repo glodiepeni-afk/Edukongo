@@ -2222,23 +2222,25 @@ function fees(){
         }catch(error){db.schoolProfile=before;notify(error.message||"Modèle non enregistré.","error")}}));
     };
     const open=p=>{
-      const student=byId(p.sid),profile=db.schoolProfile??{},amountText=money(p.amount),model=receiptModel(),enabled=key=>["receiptNumber","amount"].includes(key)||model.fields[key]!==false;
+      const student=byId(p.sid),profile=db.schoolProfile??{},amountText=money(p.amount),model=receiptModel(),confirmed=p.status==="server_confirmed"&&Number.isSafeInteger(Number(p.no))&&Number(p.no)>0,enabled=key=>["receiptNumber","amount"].includes(key)||model.fields[key]!==false;
       const doc=$("article",{className:"official-document receipt-document"},
-        $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT INTERNE"}),$("span",{textContent:"ENREGISTREMENT NON VALIDÉ · NON OFFICIEL"})),
+        $("div",{className:"document-topline"},$("span",{textContent:confirmed?"QUITTANCE OFFICIELLE":"DOCUMENT INTERNE"}),$("span",{textContent:confirmed?"PAIEMENT CONFIRMÉ PAR L’ÉTABLISSEMENT":"ENREGISTREMENT NON VALIDÉ · NON OFFICIEL"})),
         schoolDocHeader(),
-        $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"FICHE INTERNE DE PAIEMENT"}),$("h2",{textContent:"ENREGISTREMENT NON VALIDÉ"})),
+        $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:confirmed?model.label:"FICHE INTERNE DE PAIEMENT"}),$("h2",{textContent:confirmed?"REÇU DE PAIEMENT":"ENREGISTREMENT NON VALIDÉ"})),
         $("div",{className:"document-info-grid"},
+          ...(confirmed?[$("div",{className:"document-info"},$("span",{textContent:"Numéro officiel"}),$("strong",{textContent:String(p.no)}))]:[]),
           ...(enabled("date")?[$("div",{className:"document-info"},$("span",{textContent:"Date d’émission"}),$("strong",{textContent:p.date||"—"}))]:[]),
           ...(enabled("student")?[$("div",{className:"document-info"},$("span",{textContent:"Élève concerné"}),$("strong",{textContent:student?.name??"Élève non identifié"}))]:[]),
           ...(enabled("class")?[$("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:student?.cls??"—"}))]:[])),
         ...(enabled("feeLabel")?[$("div",{className:"receipt-description"},$("span",{textContent:"MOTIF DU RÈGLEMENT"}),$("strong",{textContent:p.motif||"Paiement scolaire"}))]:[]),
         ...(enabled("amount")?[$("div",{className:"receipt-total"},$("span",{textContent:"MONTANT REÇU"}),$("strong",{textContent:amountText}),...(enabled("currency")?[$("small",{textContent:"Francs CFA (XAF)"})]:[]))]:[]),
-        $("p",{className:"receipt-confirmation",textContent:"Cet enregistrement local ne prouve pas la confirmation du paiement et ne constitue pas une quittance officielle."}),...(p.attachment?[ $("a",{href:p.attachment.data,target:"_blank",rel:"noopener noreferrer",download:p.attachment.name,textContent:"Pièce jointe : "+p.attachment.name}) ]:[]),
+        $("p",{className:"receipt-confirmation",textContent:confirmed?"Paiement enregistré et confirmé par le serveur de l’établissement.":"Cet enregistrement local ne prouve pas la confirmation du paiement et ne constitue pas une quittance officielle."}),...(p.attachment?[ $("a",{href:p.attachment.data,target:"_blank",rel:"noopener noreferrer",download:p.attachment.name,textContent:"Pièce jointe : "+p.attachment.name}) ]:[]),
         ...(enabled("signatures")?[$("div",{className:"document-signatures"},
-          $("div",{className:"document-signature"},$("strong",{textContent:"Le caissier / La caisse"}),$("span",{textContent:"Nom, signature et cachet"})),
+          $("div",{className:"document-signature"},$("strong",{textContent:"Le caissier / La caisse"}),$("span",{textContent:"Nom, signature et cachet"}),
           $("div",{className:"document-signature"},$("strong",{textContent:"Le responsable"}),$("span",{textContent:"Signature et cachet de l’établissement"})))]:[]),
         $("div",{className:"document-footer"},$("span",{textContent:profile.phone||profile.email||"Établissement scolaire"}),$("span",{textContent:model.footer||"Merci de conserver ce reçu."})));
-      detailPage(btn("← Retour à la classe "+activeClass,()=>render(),"noprint"),$("div",{className:"notice document-actions"},$("strong",{textContent:"Reçu officiel indisponible"}),$("p",{textContent:"La validation du paiement et l’attribution du numéro officiel ne sont pas encore raccordées à cette caisse. Aucune quittance ne peut être imprimée depuis cet enregistrement."})),doc);
+      const actions=confirmed?$("div",{className:"notice document-actions"},$("strong",{textContent:"Quittance officielle confirmée"}),$("p",{textContent:"Le numéro a été attribué par l’établissement après validation en ligne."}),btn("Imprimer la quittance",()=>window.print())):$("div",{className:"notice document-actions"},$("strong",{textContent:"Reçu officiel indisponible"}),$("p",{textContent:"La validation du paiement et l’attribution du numéro officiel ne sont pas encore confirmées. Aucune quittance ne peut être imprimée depuis cet enregistrement."}));
+      detailPage(btn("← Retour à la classe "+activeClass,()=>render(),"noprint"),actions,doc);
     };
     const payments=()=>db.payments.filter(p=>ids.has(p.sid)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     const drawHistory=()=>history.replaceChildren(payments().length?table(["N°","Élève","Montant","Motif","Date",""],payments().map(p=>[String(p.no),byId(p.sid)?.name??"Élève inconnu",money(p.amount),p.motif,p.date,btn("Voir le détail",()=>open(p))])):$("p",{className:"document-empty",textContent:"Aucun paiement enregistré pour cette classe."}));
