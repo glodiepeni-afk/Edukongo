@@ -264,6 +264,9 @@ begin
       where a.school_id=p_school and a.user_id=(select auth.uid()) and a.active
         and lower(btrim(a.class_name))=lower(btrim(coalesce(st->>'cls','')))
     );
+    if cardinality(v_student_ids)=0 then
+      raise exception 'Aucune affectation active pour ce compte' using errcode='42501';
+    end if;
 
     if p_patch ? 'grades' then
       for v_grade in select value from jsonb_array_elements(p_patch->'grades') loop
