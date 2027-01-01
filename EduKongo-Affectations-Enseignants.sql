@@ -284,7 +284,8 @@ begin
         'timetable',coalesce(d#>'{schoolProfile,timetable}','{}'::jsonb)
       )
     );
-  elsif r in ('Enseignant','Surveillant','Secrétaire') then
+  elsif r in ('Surveillant','Secrétaire') then
+    -- Les enseignants conservent les présences déjà filtrées par affectation ci-dessus.
     out_data := out_data || jsonb_build_object('attendance',coalesce(d->'attendance','{}'::jsonb),
       'subjectAttendance',coalesce(d->'subjectAttendance','{}'::jsonb));
   end if;
