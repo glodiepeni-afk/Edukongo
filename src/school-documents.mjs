@@ -120,6 +120,7 @@ export function summarizeBulletin({
 /**
  * Prépare les données d'affichage d'un reçu à partir d'un paiement existant.
  * Cette fonction ne crée ni paiement, ni numéro, ni confirmation serveur.
+ * Seuls les paiements confirmés sont ajoutés au cumul payé.
  */
 export function buildReceiptDocument({
   payment,
@@ -148,10 +149,14 @@ export function buildReceiptDocument({
   const currency = typeof payment.currency === "string" && payment.currency.trim()
     ? payment.currency.trim().toUpperCase()
     : "XAF";
-  const paidTotal = roundTo(paidBefore + amount, 2);
+  const confirmedAmount = status === "confirmed" ? amount : 0;
+  const paidTotal = roundTo(paidBefore + confirmedAmount, 2);
   const balance = amountDue === null
     ? null
     : roundTo(Math.max(0, amountDue - paidTotal), 2);
+  const overpayment = amountDue === null
+    ? null
+    : roundTo(Math.max(0, paidTotal - amountDue), 2);
   const hasServerNumber = status === "confirmed"
     && typeof payment.receiptNumber === "string"
     && payment.receiptNumber.trim().length > 0;
@@ -161,14 +166,14 @@ export function buildReceiptDocument({
     issueStatus: status,
     isConfirmed: hasServerNumber,
     isQuittance: hasServerNumber
-      && amountDue !== null && balance === 0,
+      && amountDue !== null && balance === 0 && overpayment === 0,
     amount,
     currency,
     paidBefore: roundTo(paidBefore, 2),
     paidTotal,
     amountDue,
     balance,
-    overpayment: amountDue === null ? null : roundTo(Math.max(0, paidTotal - amountDue), 2),
+    overpayment,
     studentName: typeof student?.name === "string" ? student.name : "",
     studentClass: typeof student?.cls === "string" ? student.cls : "",
     schoolName: typeof school === "string" ? school : "",
