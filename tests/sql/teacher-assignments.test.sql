@@ -353,8 +353,8 @@ do $cashier_merge$
 declare v bigint; raw jsonb;
 begin
   v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
-  perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
-    '{"payments":[{"id":"payment-test-1","sid":"a1","amount":500,"date":"2026-01-02","no":1}]}');
+  perform public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
+    '{"id":"payment-test-1","sid":"a1","amount":500,"date":"2026-01-02","motif":"Frais scolaires","status":"local_unverified"}');
   raw:=public.test_school_data();
   if jsonb_array_length(raw->'payments')<>2
      or not exists (select 1 from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-existing')
@@ -374,8 +374,8 @@ begin
   select p->>'confirmedAt' into first_time
   from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-test-1';
   v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
-  perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
-    '{"payments":[{"id":"payment-test-1","sid":"a1","amount":500,"date":"2026-01-02","no":1,"status":"local_unverified"}]}');
+  perform public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
+    '{"id":"payment-test-1","sid":"a1","amount":500,"date":"2026-01-02","motif":"Frais scolaires","status":"local_unverified"}');
   raw:=public.test_school_data();
   select p->>'confirmedAt' into second_time
   from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-test-1';
@@ -386,6 +386,37 @@ begin
     raise exception 'ECHEC : resynchronisation a dupliqué ou déclassé le reçu confirmé';
   end if;
 end; $cashier_repeat$;
+
+-- Le chemin générique ne peut plus injecter ou modifier des paiements.
+do $cashier_generic_write_block$
+declare v bigint; denied boolean:=false;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  begin perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+    '{"payments":[{"id":"forged","sid":"a1","amount":1,"status":"server_confirmed","no":999}]}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : écriture générique de paiements encore autorisée'; end if;
+end; $cashier_generic_write_block$;
+
+-- Les données fournies par le client ne peuvent pas définir le statut ou le numéro officiel.
+do $cashier_input_validation$
+declare denied boolean:=false;
+begin
+  begin perform public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
+    '{"id":"forged-number","sid":"a1","amount":50,"date":"2026-01-05","status":"local_unverified","no":987}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : numéro fourni par le client accepté'; end if;
+  denied:=false;
+  begin perform public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
+    '{"id":"foreign-student","sid":"ghost","amount":50,"date":"2026-01-05","status":"local_unverified"}');
+  exception when foreign_key_violation then denied:=true; end;
+  if not denied then raise exception 'ECHEC : paiement pour un élève absent de l’établissement accepté'; end if;
+  denied:=false;
+  begin perform public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
+    '{"id":"bad-amount","sid":"a1","amount":0,"date":"2026-01-05","status":"local_unverified"}');
+  exception when raise_exception then denied:=true; end;
+  if not denied then raise exception 'ECHEC : montant nul accepté'; end if;
+end; $cashier_input_validation$;
 
 -- Une collision déjà présente dans l'historique bloque toute nouvelle émission.
 -- Le jeu de données est préparé hors du rôle authentifié : l'utilisateur ne peut
@@ -403,8 +434,8 @@ declare v bigint; denied boolean:=false;
 begin
   v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
   begin
-    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
-      '{"payments":[{"id":"payment-after-collision","sid":"a2","amount":50,"date":"2026-01-04","no":3}]}');
+    perform public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
+      '{"id":"payment-after-collision","sid":"a2","amount":50,"date":"2026-01-04","status":"local_unverified"}');
   exception when raise_exception then
     denied:=position('Numéros de reçus déjà en doublon' in sqlerrm)>0;
   end;
@@ -416,8 +447,8 @@ declare v bigint; denied boolean:=false;
 begin
   v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
   begin
-    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
-      '{"payments":[{"id":"payment-existing","sid":"a2","amount":999,"date":"2026-01-01","no":1}]}');
+    perform public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
+      '{"id":"payment-existing","sid":"a2","amount":999,"date":"2026-01-01","status":"local_unverified"}');
   exception when raise_exception then denied:=true; end;
   if not denied then raise exception 'ECHEC : modification d’un reçu déjà enregistré autorisée'; end if;
 end; $cashier_immutable$;
