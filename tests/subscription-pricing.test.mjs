@@ -58,3 +58,10 @@ test("la limite OTP persiste les tentatives incorrectes sans exception transacti
   assert.match(sql,/Trop de tentatives\. Recommencez la demande\./);
   assert.match(edge,/if \(result\?\.success !== true\) return json\(\{ error: result\?\.error/);
 });
+
+test("la console propriétaire distingue les nouveaux forfaits des anciennes demandes de même montant",()=>{
+  assert.match(sql,/edukongo_manual_payment_owner_list\(\)[\s\S]*?amount,plan_code,currency/);
+  assert.match(html,/r\.plan_code==="yearly"\?"Annuel · 12 mois"/);
+  assert.match(html,/r\.plan_code==="quarterly"\?"Trimestriel · 90 jours"/);
+  assert.match(html,/Number\(r\.amount\)===5200\?"Ancien annuel · 12 mois"/);
+});
