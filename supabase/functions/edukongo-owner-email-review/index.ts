@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
           id: u.id,
           email: u.email || null,
           created_at: u.created_at,
-          email_confirmed_at: u.email_confirmed_at || null
+          email_confirmed_at: u.email_confirmed_at || null,\n          banned_until: u.banned_until || null
         })));
         if (batch.length < 100) break;
       }
