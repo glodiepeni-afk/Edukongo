@@ -74,6 +74,21 @@ Cette séparation est implémentée sur la branche de travail ; elle n'est pas e
 Si l'enregistrement du rôle scolaire échoue après l'envoi d'une invitation, le traitement ne supprime jamais le compte global concerné. Un même compte peut être utilisé dans plusieurs établissements ; sa suppression pourrait donc couper des accès légitimes ailleurs. L'échec est signalé sans accorder d'accès à l'établissement ciblé. Un contrôle automatique vérifie que cette suppression globale ne peut pas être réintroduite dans ce parcours.
 
 
+## Préservation des données lors des synchronisations du personnel
+
+Les écritures du secrétariat, de la caisse et de la surveillance ne remplacent plus
+aveuglément les tableaux complets envoyés par un appareil. Les dossiers, paiements
+et incidents sont fusionnés par identifiant, en conservant les enregistrements absents
+d'une copie partielle ainsi que les champs non modifiés d'un dossier existant.
+Les présences sont fusionnées par date et par élève afin qu'une mise à jour d'un élève
+ne remplace pas les valeurs des autres élèves de la même journée.
+
+Des tests SQL couvrent désormais la conservation des champs personnels non modifiés,
+des autres élèves, des paiements et des présences pendant ces synchronisations.
+Cette protection n'autorise pas la suppression d'un dossier par omission dans une
+synchronisation partielle : les suppressions doivent rester une opération explicite
+et contrôlée, et non être déduites d'une copie locale incomplète.
+
 ## Révocation lors du retrait du personnel
 
 Le déclencheur distingue explicitement la suppression d'un membre du personnel du changement de rôle. Dans les deux cas, les affectations actives correspondantes sont révoquées sans supprimer leur historique. Un scénario PostgreSQL temporaire vérifie désormais qu'aucune affectation ne reste active après la suppression du membre.
