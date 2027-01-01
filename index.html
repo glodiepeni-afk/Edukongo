@@ -3043,38 +3043,8 @@ async function installStaff(container){
     let data=dataSeed;
     const localRaw=rawStore.getItem(prefix+KEY),baseKey="edukongo.base.staff."+binding;
     if(m.role==="Enseignant"){
-      const allowedIds=new Set((snapshot.data.students??[]).map(st=>String(st.id)));
-      const studentById=new Map((snapshot.data.students??[]).map(st=>[String(st.id),st]));
-      const allowedSubjects=new Map();
-      for(const a of approvedAssignments){
-        const cls=String(a.class??"").trim().toLocaleLowerCase("fr"),subject=String(a.subject??"").trim().toLocaleLowerCase("fr");
-        if(!allowedSubjects.has(cls))allowedSubjects.set(cls,new Set());
-        allowedSubjects.get(cls).add(subject);
-      }
-      const gradeAllowed=g=>{
-        const student=studentById.get(String(g?.sid)),cls=String(student?.cls??"").trim().toLocaleLowerCase("fr"),
-          subject=String(g?.subject??"").trim().toLocaleLowerCase("fr");
-        return allowedIds.has(String(g?.sid))&&!!allowedSubjects.get(cls)?.has(subject);
-      };
-      const scopeLocal=source=>{
-        const attendance=Object.fromEntries(Object.entries(source?.attendance??{}).map(([day,rows])=>[
-          day,Object.fromEntries(Object.entries(rows??{}).filter(([sid])=>allowedIds.has(String(sid))))
-        ]));
-        const subjectAttendance=Object.fromEntries(Object.entries(source?.subjectAttendance??{}).filter(([key])=>{
-          const parts=String(key).split("|"),cls=(parts[1]??"").trim().toLocaleLowerCase("fr"),subject=(parts[2]??"").trim().toLocaleLowerCase("fr");
-          return !!allowedSubjects.get(cls)?.has(subject);
-        }).map(([key,rows])=>[key,Object.fromEntries(Object.entries(rows??{}).filter(([sid])=>{
-          const student=studentById.get(String(sid)),parts=String(key).split("|");
-          return allowedIds.has(String(sid))&&student&&String(student.cls??"").trim().toLocaleLowerCase("fr")===(parts[1]??"").trim().toLocaleLowerCase("fr");
-        }))]));
-        const grades=(source?.grades??[]).filter(gradeAllowed);
-        return {
-          school:snapshot.data.school,students:snapshot.data.students??[],grades,attendance,subjectAttendance,
-          payments:[],incidents:[],events:[],parentMessages:[],
-          subjects:snapshot.data.subjects??{},teachers:snapshot.data.teachers??{},
-          schoolProfile:snapshot.data.schoolProfile??{}
-        };
-      };
+      const teacherScope=makeTeacherScope(snapshot.data),scopeLocal=teacherScope.filter,
+        gradeAllowed=teacherScope.allowsGrade;
       let localEncrypted=false;try{localEncrypted=JSON.parse(localRaw??"null")?.kind==="edukongo-aes-gcm"}catch{}
       if(previous&&localEncrypted){
         try{
