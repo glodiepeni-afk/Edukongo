@@ -36,6 +36,13 @@ insert into public.edukongo_staff(school_id,user_id,staff_role) values
  ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e1','Enseignant'),
  ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e2','Enseignant');
 
+create function public.test_school_data() returns jsonb
+language sql security definer set search_path='' as $
+  select s.data from public.edukongo_schools s
+  where s.id='10000000-0000-0000-0000-0000000000a1'
+$;
+grant execute on function public.test_school_data() to authenticated;
+
 set role authenticated;
 select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
 select public.edukongo_teacher_assignment_manage(
@@ -98,7 +105,7 @@ begin
       "subjectAttendance":{"2026-01-02|A|Mathématiques":{"a1":true,"a2":true}}}');
   if jsonb_array_length(result->'data'->'grades')<>2 then raise exception 'ECHEC : la réponse expose des notes hors affectation'; end if;
   if (select count(*) from jsonb_array_elements(
-      (select data->'grades' from public.edukongo_schools where id='10000000-0000-0000-0000-0000000000a1')) g)<>4
+      public.test_school_data()->'grades') g)<>4
   then raise exception 'ECHEC : les notes des autres matières/classes ont été supprimées'; end if;
 
   denied:=false;
