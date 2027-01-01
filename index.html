@@ -2702,7 +2702,7 @@ views.Synchronisation=()=>{
   };
   if(session?.refresh_token&&cfg.binding)autoSyncHandler=()=>sync(true);
   show($("p",{textContent:"L’identifiant de l’école est conservé en arrière-plan et n’est jamais affiché dans cet écran."}),
-     form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé de connexion publique",key)]),field("E-mail Supabase",mail),field("Mot de passe du compte",visibleSecret(pass))),status);
+     form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé de connexion publique",key)]),field("Adresse e-mail du compte",mail),field("Mot de passe du compte",visibleSecret(pass))),status);
  };
 
 views["Comptes élèves"]=()=>{
@@ -3113,7 +3113,7 @@ function staffSync(){
       return true;
     }catch(e){
       if(automatic){
-        if(e?.message==="Champ interdit"&&role==="Enseignant")throw Error("Exécutez EduKongo-Calendrier-Enseignants.sql dans Supabase pour activer l’envoi des sujets.");
+        if(e?.message==="Champ interdit"&&role==="Enseignant")throw Error("L’envoi des sujets n’est pas encore configuré. Contactez l’administrateur de la plateforme.");
         throw e;
       }
       status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false;
