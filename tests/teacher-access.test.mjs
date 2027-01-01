@@ -81,9 +81,10 @@ test("le directeur des études dispose d’un tableau de suivi pédagogique en l
   assert.match(html,/\["Suivi pédagogique","Bulletins","Personnel en ligne"\]/);
 });
 
-test("une invitation incomplète est compensée et ne laisse pas de compte orphelin",()=>{
+test("une invitation incomplète ne supprime jamais un compte global potentiellement partagé",()=>{
   assert.match(invite,/if \(roleError\) \{/);
-  assert.match(invite,/auth\.admin\.deleteUser\(invitation\.user\.id\)/);
-  assert.match(invite,/Aucun accès à l’établissement n’a été accordé/);
+  assert.match(invite,/Ne jamais supprimer un compte global/);
+  assert.match(invite,/Aucun accès à cet établissement n’a été accordé/);
+  assert.doesNotMatch(invite,/auth\.admin\.deleteUser/);
   assert.doesNotMatch(invite,/Configuration serveur Supabase incomplète/);
 });
