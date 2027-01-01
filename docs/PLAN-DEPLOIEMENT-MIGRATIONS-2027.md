@@ -18,13 +18,17 @@ Ce document accompagne la PR #42. Il ne constitue pas une autorisation d'exécut
 2. `EduKongo-Equipe.sql` : comptes et rôles du personnel; dépend du schéma de base.
 3. `EduKongo-Inscriptions.sql` : demandes d'inscription; dépend du schéma de base et de la table du personnel/administration telle que documentée dans le script.
 4. `EduKongo-Portail-Eleves.sql` : comptes élèves; dépend de `EduKongo-Supabase.sql`.
-5. `EduKongo-Cloture-Periodes.sql` : protection des périodes; dépend de la table des écoles et de son champ de données.
-6. `EduKongo-Affectations-Enseignants.sql` : dépend de `EduKongo-Equipe.sql`; installer après le verrou des périodes lorsqu'il est retenu.
-7. `EduKongo-Directeur-Etudes.sql` : dépend de `EduKongo-Equipe.sql` et de `EduKongo-Affectations-Enseignants.sql`.
-8. `EduKongo-Platform-Owner.sql` : dépend au minimum du schéma de base, de `EduKongo-Inscriptions.sql` et de `EduKongo-Portail-Eleves.sql`. L'identifiant du propriétaire doit être initialisé séparément selon les instructions à la fin du script.
-9. `EduKongo-Tarifs-2027.sql` : dépend des tables et fonctions de paiement déjà présentes (`edukongo_payment_orders`, `edukongo_manual_payment_requests` et leurs RPC). Vérifier la migration de paiement actuellement installée avant de l'exécuter; ne pas supposer qu'un projet ancien possède exactement ces objets.
+5. `EduKongo-Platform-Owner.sql` : dépend au minimum du schéma de base, de `EduKongo-Inscriptions.sql` et de `EduKongo-Portail-Eleves.sql`. L'identifiant du propriétaire doit être initialisé séparément selon les instructions à la fin du script.
+6. `EduKongo-OpenPay.sql` : crée les commandes de paiement, les abonnements et les RPC OpenPay. Sa RPC de création vérifie également le statut de l'école dans les contrôles du propriétaire; installer après `EduKongo-Platform-Owner.sql`.
+7. `EduKongo-Paiement-MTN-Manuel.sql` : crée les demandes de paiement manuel et leurs RPC; son en-tête exige `EduKongo-OpenPay.sql` et `EduKongo-Platform-Owner.sql`.
+8. `EduKongo-Paiement-MTN-Airtel-Migration.sql` : ajoute Airtel au flux manuel; dépend de `EduKongo-Paiement-MTN-Manuel.sql`.
+9. `EduKongo-Tarifs-2027.sql` : dépend des deux tables et des RPC de paiement précédentes, ainsi que de la vérification propriétaire. Pour le flux manuel, installer après la migration MTN/Airtel afin que la signature à six paramètres soit remplacée par la nouvelle signature à sept paramètres. La migration tarifaire retire ensuite les anciennes signatures devenues obsolètes.
 
-Les scripts historiques `EduKongo-Admin-Discipline.sql` et `EduKongo-Calendrier-Enseignants.sql` restent à installer selon leurs propres prérequis. Leur ordre relatif doit être confirmé sur une copie du schéma réellement utilisé avant toute installation.
+Les scripts académiques et de personnel restent à installer selon leurs propres prérequis : `EduKongo-Cloture-Periodes.sql` dépend de la table des écoles et de son champ de données; `EduKongo-Affectations-Enseignants.sql` dépend de `EduKongo-Equipe.sql` et doit être installé après le verrou des périodes lorsqu'il est retenu; `EduKongo-Directeur-Etudes.sql` dépend de l'équipe et des affectations. Les scripts historiques `EduKongo-Admin-Discipline.sql` et `EduKongo-Calendrier-Enseignants.sql` restent à installer selon leurs propres prérequis. Leur ordre relatif doit être confirmé sur une copie du schéma réellement utilisé avant toute installation.
+
+### Point de vigilance OpenPay
+
+Le callback actuel lance le traitement en arrière-plan et répond immédiatement. Si la vérification distante ou l'application SQL échoue après cet accusé de réception, l'échec est journalisé, mais le code examiné ne montre pas de file durable ni de mécanisme explicite de nouvelle tentative. La validation serveur empêche l'activation sur une notification non vérifiée, mais elle ne garantit pas à elle seule qu'un paiement réel sera finalement rapproché. Avant production, prévoir et tester une réconciliation des commandes en attente avec l'état réel OpenPay, ainsi qu'un mécanisme de reprise idempotent. Ne pas modifier le statut d'une commande ou d'un abonnement historique pendant cette vérification.
 
 ## Contrôles après chaque migration
 
