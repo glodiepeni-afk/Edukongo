@@ -3053,7 +3053,7 @@ async function installStaff(container){
       rawStore.setItem(prefix+baseKey,JSON.stringify(await seal(dataSeed,localKey)));
       rawStore.setItem(prefix+"edukongo.teacher.scope.verifiedAt",String(Date.now()));
       try{
-        const refusedKey="edukongo.refused."+m.id,refusedRaw=rawStore.getItem(refusedKey);
+        const refusedKey=prefix+"edukongo.refused."+m.id,refusedRaw=rawStore.getItem(refusedKey);
         if(refusedRaw){
           const stored=JSON.parse(refusedRaw),rows=stored?.kind==="edukongo-aes-gcm"?await unseal(stored,localKey):stored;
           rawStore.setItem(refusedKey,JSON.stringify(await seal(Array.isArray(rows)?rows.filter(row=>gradeAllowed(row.grade)):[],localKey)));
