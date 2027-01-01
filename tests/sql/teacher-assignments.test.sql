@@ -37,10 +37,10 @@ insert into public.edukongo_staff(school_id,user_id,staff_role) values
  ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e2','Enseignant');
 
 create function public.test_school_data() returns jsonb
-language sql security definer set search_path='' as $
+language sql security definer set search_path='' as $test$
   select s.data from public.edukongo_schools s
   where s.id='10000000-0000-0000-0000-0000000000a1'
-$;
+$test$;
 grant execute on function public.test_school_data() to authenticated;
 
 set role authenticated;
