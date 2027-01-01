@@ -28,4 +28,6 @@ La protection visuelle est en place : un enregistrement local est présenté com
 
 Avant activation, il reste à mettre en place et tester un parcours serveur dédié couvrant l’autorisation du Caissier, l’appartenance de l’élève à l’établissement, l’identifiant stable du paiement, l’attribution atomique du numéro, les reprises idempotentes, les conflits de version, les écritures simultanées et l’immutabilité des paiements confirmés. Les parcours d’encaissement distincts devront ensuite être alignés avant toute affirmation de numérotation globale.
 
+Les paiements locaux non confirmés sont désormais exclus des soldes, des totaux encaissés et des indicateurs financiers. Ils restent visibles dans l’historique avec la mention « Non validé ». Les anciens paiements sans statut sont conservés comme historiques afin de ne pas effacer arbitrairement les encaissements passés.
+
 Le calcul du solde ne doit comptabiliser un paiement que lorsqu’un statut de confirmation autoritatif a été retourné par le serveur ; un paiement local, en attente ou annulé ne réduit pas le reste à payer. Un trop-perçu reste affiché séparément et ne transforme pas automatiquement le document en quittance de solde exacte.
