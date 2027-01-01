@@ -42,6 +42,12 @@ test("les règles serveur limitent les lectures et écritures à l'affectation a
   assert.match(sql,/Aucune affectation active pour ce compte/);
 });
 
+test("les rôles enseignants, surveillants et caissiers ne reçoivent pas les coordonnées des responsables",()=>{
+  assert.match(sql,/'id',st->'id','name',st->'name','cls',st->'cls'/);
+  assert.match(sql,/if r in \('Secrétaire'\) then[\s\S]*?'students',coalesce\(d->'students','\[\]'::jsonb\)/);
+  assert.match(sql,/elsif r='Directeur des études' then/);
+});
+
 test("les affectations sont révoquées lors du retrait du rôle enseignant",()=>{
   assert.match(sql,/edukongo_revoke_teacher_assignments_on_staff_change/);
   assert.match(sql,/after update of staff_role on public\.edukongo_staff/);
