@@ -1,5 +1,5 @@
 -- EduKongo : affectations d'enseignants approuvées et contrôlées côté serveur.
--- À exécuter APRÈS EduKongo-Equipe.sql.
+-- À exécuter après EduKongo-Equipe.sql (et après le verrou des périodes s'il est installé).
 -- Migration additive : ne reclasse aucun compte et ne modifie aucune note existante.
 begin;
 
@@ -294,7 +294,7 @@ begin
             if jsonb_typeof(v_grade)<>'boolean' then
               raise exception 'Valeur de présence invalide';
             end if;
-            if not (v_sid=any(v_student_ids)) then
+            if not coalesce(v_sid=any(v_student_ids),false) then
               raise exception 'Présence hors classe autorisée' using errcode='42501';
             end if;
             if k='subjectAttendance' and not exists (
