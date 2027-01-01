@@ -173,6 +173,7 @@ begin
   exception when insufficient_privilege then denied:=true; end;
   if not denied then raise exception 'ECHEC : modification du catalogue des matières acceptée'; end if;
 
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
   result:=public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
     '{"grades":[{"sid":"a1","subject":"Mathématiques","term":"1","note":15},{"sid":"a2","subject":"Mathématiques","term":"1","note":16}],
       "attendance":{"2026-01-02":{"a1":true,"a2":true}},
