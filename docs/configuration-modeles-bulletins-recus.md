@@ -26,7 +26,7 @@ La protection visuelle est en place : un enregistrement local est présenté com
 
 **Limite importante confirmée lors de l’audit du 1er janvier 2027 :** le parcours de synchronisation du rôle Caissier transmet encore le tableau des paiements par une mise à jour générale des données de l’établissement. Cette écriture ne fournit pas encore de mécanisme dédié qui attribue atomiquement un numéro officiel côté serveur, lie cette attribution à un identifiant de paiement idempotent et renvoie une confirmation autoritative à l’interface. Le statut local ne doit donc pas être interprété comme une confirmation serveur. La numérotation officielle multi-appareils n’est pas considérée comme opérationnelle et aucun reçu ne doit être présenté comme officiellement confirmé sur la seule base de la synchronisation générale.
 
-Avant activation, il reste à mettre en place et tester un parcours serveur dédié couvrant l’autorisation du Caissier, l’appartenance de l’élève à l’établissement, l’identifiant stable du paiement, l’attribution atomique du numéro, les reprises idempotentes, les conflits de version, les écritures simultanées et l’immutabilité des paiements confirmés. Les parcours d’encaissement distincts devront ensuite être alignés avant toute affirmation de numérotation globale.
+Le parcours serveur dédié est maintenant préparé dans la branche de travail : contrôle du rôle, vérification de l’élève dans l’établissement, identifiant stable, attribution atomique sous verrou de ligne, reprise idempotente et protection contre les écritures directes. Les parcours Caissier et Direction utilisent la même confirmation. La migration reste à examiner sur une copie représentative et à appliquer dans un déploiement coordonné avant toute activation en production.
 
 Les paiements locaux non confirmés sont désormais exclus des soldes, des totaux encaissés et des indicateurs financiers. Ils restent visibles dans l’historique avec la mention « Non validé ». Les anciens paiements sans statut sont conservés comme historiques afin de ne pas effacer arbitrairement les encaissements passés.
 
@@ -37,7 +37,7 @@ Le calcul du solde ne doit comptabiliser un paiement que lorsqu’un statut de c
 - Correction d’un faux positif dans l’interface : la simple présence d’un paiement après synchronisation ne suffit plus à annoncer qu’il est confirmé.
 - L’interface exige maintenant un statut `server_confirmed` et un numéro officiel positif avant d’ouvrir une quittance officielle.
 - Les enregistrements locaux non validés sont explicitement étiquetés « Non validé » dans l’historique ; leur montant n’est pas présenté comme encaissé dans le total de la classe.
-- Test de régression ajouté. Le parcours serveur actuel ne délivrant pas encore cette confirmation autoritative, les paiements restent non validés et aucune quittance officielle n’est activée.
+- Tests de régression Node et SQL ajoutés. Dans la branche, la confirmation serveur dédiée peut délivrer un numéro officiel ; sur le projet réel, le parcours ne sera actif qu’après application de la migration et déploiement coordonné de la version applicative.
 - Aucune donnée historique n’est modifiée ; aucune migration réelle ni aucun déploiement n’est effectué.
 
 
@@ -56,3 +56,11 @@ Le calcul du solde ne doit comptabiliser un paiement que lorsqu’un statut de c
 
 ### Migration serveur à appliquer ultérieurement
 La protection de la caisse est isolée dans le fichier `EduKongo-Caisse-Securisee.sql`, à appliquer après les scripts de gestion du personnel. Elle remplace le chemin générique d’écriture des paiements, installe le verrou contre les modifications directes et ajoute l’opération de confirmation atomique. La migration n’a pas été appliquée au projet réel.
+
+
+### Validation automatisée de la caisse — 1er janvier 2027
+- CI réussie sur le commit `9c2e066bba79e3b45070d56f88bc024ec4a07b96` (exécution GitHub Actions `53219147463`).
+- 116 tests Node réussis, compilation de production réussie et scénarios SQL PostgreSQL jetables réussis.
+- Les tests SQL couvrent les autorisations, le refus des écritures directes, la conservation de l’historique, les numéros dupliqués, l’idempotence et la concurrence entre deux caissiers.
+- Un test simultané vérifie que deux paiements différents obtiennent des numéros distincts et que deux appels concurrents avec le même identifiant ne créent qu’un seul reçu.
+- Aucun déploiement, aucune fusion et aucune migration sur le projet réel. La PR reste en brouillon.
