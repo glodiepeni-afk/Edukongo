@@ -48,7 +48,7 @@ test("les reçus utilisent le modèle configuré sans modifier leur numéro offi
   assert.match(fees, /model\.label\.toLocaleUpperCase/);
   assert.match(fees, /String\(p\.no\)\.padStart\(4,"0"\)/);
   assert.match(fees, /enabled\("receiptNumber"\)/);
-  assert.match(fees, /enabled=key=>["receiptNumber","amount"].includes\(key\)\|\|model.fields\[key\]!==false/);
+  assert.match(fees, /enabled=key=>\["receiptNumber","amount"\]\.includes\(key\)\|\|model\.fields\[key\]!==false/);
   assert.doesNotMatch(fees, /receiptNumber:"Numéro du reçu",date:/);
   assert.match(fees, /model\.footer\|\|"Merci de conserver ce reçu\."/);
   assert.match(fees, /role==="Directeur"\?\[receiptModelPanel\(\)\]/);
