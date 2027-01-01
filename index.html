@@ -2982,6 +2982,14 @@ async function installStaff(container){
     const entitlement=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_school_access_check",{p_school_id:m.id});
     try{rawStore.setItem("edukongo.trial."+m.id,JSON.stringify(entitlement));rawStore.setItem("edukongo.active.trial",JSON.stringify({school_id:m.id,...entitlement}))}catch{}
     if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 2 600 FCFA.");
+    if(m.role==="Enseignant"){
+      try{
+        const approved=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_teacher_assignments_self",{p_school:m.id});
+        if(!Array.isArray(approved))throw Error("Réponse invalide");
+      }catch{
+        throw Error("L’accès enseignant nécessite l’activation préalable des nouvelles règles de sécurité par la direction.");
+      }
+    }
     const previous=cached(host,mail,m.id,m.role),snapshot=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_staff_read",{p_school:m.id});
     if(snapshot.role!==m.role||!valid(snapshot.data))throw Error("Accès ou données invalides.");
     if(code.length<6)throw Error("Choisissez un code local de chiffrement de 6 caractères minimum.");
