@@ -95,6 +95,8 @@ test("la fusion des sauvegardes ne renumérote jamais les reçus et refuse les c
   assert.match(html,/receiptNumbers\.has\(receiptNo\)/);
   assert.match(html,/Les numéros officiels ne seront pas modifiés/);
   assert.doesNotMatch(html,/db\.payments=join\(db\.payments,d\.payments[^;]*\.map\(\(x,i\)=>\(\{\.\.\.x,no:i\+1\}\)\)/);
+  assert.match(html,/const d=unflat\(result\),used=new Set\(\);[\s\S]*?Fusion impossible : deux paiements portent le même numéro de reçu/);
+  assert.doesNotMatch(html,/d\.payments\.forEach\(x=>\{if\(used\.has\(x\.no\)\)x\.no=\+\+next/);
 });
 
 test("les reçus de caisse sont immuables et numérotés par le serveur",()=>{
