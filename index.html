@@ -2858,7 +2858,7 @@ views.Restrictions=()=>{
         try{localStorage.setItem(BLOCKS,JSON.stringify(blocks))}catch{alert("Restriction non enregistrée.")}};
       return $("label",{},box," "+n)}))));
 };
-const staffWritable={Enseignant:["grades","attendance","subjectAttendance","subjects","events"],Surveillant:["attendance","subjectAttendance","incidents"],"Secrétaire":["students"],Caissier:["payments"]};
+const staffWritable={Enseignant:["grades","attendance","subjectAttendance"],Surveillant:["attendance","subjectAttendance","incidents"],"Secrétaire":["students"],Caissier:["payments"]};
 const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Les paramètres de synchronisation sont invalides.");return h};
 const cloudRequest=async(host,key,token,path,body)=>{
   const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
@@ -3100,11 +3100,6 @@ function staffSync(){
       const merged=merge3(baseline,db,remote.data,policy);await keepRefused();
       const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
       const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
-      if(role==="Enseignant"){
-        const remoteEventIds=new Set((remote.data.events??[]).map(e=>e.id));
-        const newEvents=(merged.events??[]).filter(e=>!remoteEventIds.has(e.id));
-        if(newEvents.length)patch.events=newEvents;
-      }
       const saved=await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
       if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
       db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";persistSession();
@@ -3133,6 +3128,9 @@ views["Personnel en ligne"]=()=>{
     const list=await call("edukongo_staff_list",{p_school:cfg.id});
     const pending=await call("edukongo_staff_pending",{p_school:cfg.id});
     const devices=await call("edukongo_school_devices_list",{p_school:cfg.id});
+    let assignments=[],assignmentLoadError="";
+    try{assignments=await call("edukongo_teacher_assignments_list",{p_school:cfg.id})}
+    catch(e){assignmentLoadError=e.message||"Gestion des affectations indisponible."}
     const reject=async mail=>{
       if(busy||!confirm("Refuser la demande de "+mail+" ?"))return;busy=true;
       try{await call("edukongo_staff_reject",{p_school:cfg.id,p_email:mail});await refresh();status.textContent="Demande refusée."}
@@ -3154,6 +3152,36 @@ views["Personnel en ligne"]=()=>{
         await refresh();
       }catch(e){status.textContent=e.message}finally{busy=false}
     };
+    const teacherRows=list.filter(x=>x.role==="Enseignant");
+    const classNames=[...new Set([...db.students.map(x=>x.cls).filter(Boolean),...Object.keys(db.subjects??{})])].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+    const subjectsForClass=c=>[...new Set([...(Array.isArray(db.subjects?.[c])?db.subjects[c]:[]),...db.grades.filter(g=>db.students.some(st=>st.id===g.sid&&st.cls===c)).map(g=>g.subject).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"fr"));
+    const assignmentTeacher=select(teacherRows.map(x=>[x.email,x.email]));
+    const assignmentClass=select(classNames.map(x=>[x,x]));
+    const assignmentSubject=select(subjectsForClass(classNames[0]??"").map(x=>[x,x]));
+    const fillAssignmentSubjects=()=>assignmentSubject.replaceChildren(...subjectsForClass(assignmentClass.value).map(x=>$("option",{value:x,textContent:x})));
+    assignmentClass.onchange=fillAssignmentSubjects;
+    const setAssignment=async(email,cls,subject,active)=>{
+      if(busy)return;
+      busy=true;
+      try{
+        await call("edukongo_teacher_assignment_manage",{p_school:cfg.id,p_email:email,p_class:cls,p_subject:subject,p_active:active});
+        await refresh();
+        status.textContent=active?"Affectation approuvée.":"Affectation révoquée.";
+      }catch(e){status.textContent=e.message}finally{busy=false}
+    };
+    const assignmentPanel=$("section",{className:"staff-assignment-panel"},
+      $("h3",{textContent:"Classes et matières autorisées aux enseignants"}),
+      $("p",{textContent:"Un enseignant ne consulte et ne modifie que les élèves de ses classes et les notes des matières qui lui sont attribuées. Toute affectation doit être approuvée par la direction."}),
+      assignmentLoadError?$("p",{className:"notice",role:"status",textContent:"La gestion sécurisée des affectations nécessite la mise à jour des règles d’accès de l’établissement. "+assignmentLoadError}):
+      teacherRows.length&&classNames.length?form(()=>{
+        if(!assignmentTeacher.value||!assignmentClass.value||!assignmentSubject.value){status.textContent="Choisissez un enseignant, une classe et une matière.";return}
+        return setAssignment(assignmentTeacher.value,assignmentClass.value,assignmentSubject.value,true);
+      },"Approuver l’affectation",field("Enseignant",assignmentTeacher),field("Classe",assignmentClass),field("Matière",assignmentSubject)):
+      $("p",{textContent:teacherRows.length?"Ajoutez d’abord les classes et matières à l’établissement.":"Aucun compte enseignant n’est encore autorisé."}),
+      assignments.length?table(["Enseignant","Classe","Matière","État",""],assignments.map(a=>[
+        a.email,a.class,a.subject,a.active?"Approuvée":"Révoquée",
+        btn(a.active?"Révoquer":"Réactiver",()=>setAssignment(a.email,a.class,a.subject,!a.active))
+      ])):$("p",{textContent:"Aucune affectation enregistrée."}));
     area.replaceChildren(
       $("h3",{textContent:"Demandes en attente ("+pending.length+")"}),
       table(["E-mail","Rôle","",""],pending.map(x=>{const r=select(Object.keys(staffWritable).map(n=>[n,n]));
