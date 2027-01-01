@@ -64,17 +64,24 @@ export function calculateWeightedAverage({
  */
 export function summarizeBulletin({
   subjects,
+  scale = 20,
   precision = 2,
   decision = null
 } = {}) {
   validatePrecision(precision);
+  if (!finite(scale) || scale <= 0) {
+    throw new RangeError("L'échelle de notation doit être positive.");
+  }
+  const normalizedDecision = typeof decision === "string" && decision.trim()
+    ? decision.trim()
+    : "À statuer";
   if (!Array.isArray(subjects) || subjects.length === 0) {
     return {
       average: null,
       complete: false,
       subjectCount: 0,
       coefficientTotal: 0,
-      decision: decision || "À statuer"
+      decision: normalizedDecision
     };
   }
 
@@ -87,6 +94,9 @@ export function summarizeBulletin({
       throw new TypeError("Chaque matière doit être un objet.");
     }
     const { average, coefficient = 1, exempt = false } = subject;
+    if (typeof exempt !== "boolean") {
+      throw new TypeError("Le statut de dispense doit être booléen.");
+    }
     if (exempt) continue;
     if (!finite(coefficient) || coefficient <= 0) {
       throw new RangeError("Le coefficient doit être strictement positif.");
@@ -95,8 +105,8 @@ export function summarizeBulletin({
       complete = false;
       continue;
     }
-    if (!finite(average) || average < 0 || average > 20) {
-      throw new RangeError("La moyenne d'une matière doit être comprise entre 0 et 20.");
+    if (!finite(average) || average < 0 || average > scale) {
+      throw new RangeError(`La moyenne d'une matière doit être comprise entre 0 et ${scale}.`);
     }
     weightedTotal += average * coefficient;
     coefficientTotal += coefficient;
@@ -111,9 +121,7 @@ export function summarizeBulletin({
     complete: complete && coefficientTotal > 0,
     subjectCount: subjects.filter(subject => !subject?.exempt).length,
     coefficientTotal,
-    decision: typeof decision === "string" && decision.trim()
-      ? decision.trim()
-      : "À statuer"
+    decision: normalizedDecision
   };
 }
 
