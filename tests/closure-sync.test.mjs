@@ -30,6 +30,17 @@ test("des frais ou un modèle modifiés ailleurs n'écrasent pas la clôture", (
   assert.ok(merged.schoolProfile.closures["2026-2027|A|1"]);
 });
 
+test("la synchronisation conserve deux années scolaires pour le même élève et la même matière", () => {
+  const base = { students: [], attendance: {}, payments: [], grades: [], schoolProfile: {} };
+  const local = copy(base);
+  const remote = copy(base);
+  local.grades.push({ sid: "s", term: "1", subject: "Maths", schoolYear: "2025-2026", composition: 10 });
+  remote.grades.push({ sid: "s", term: "1", subject: "Maths", schoolYear: "2026-2027", composition: 15 });
+  const merged = merge3(base, local, remote);
+  assert.equal(merged.grades.length, 2);
+  assert.deepEqual(merged.grades.map(g => g.schoolYear).sort(), ["2025-2026", "2026-2027"]);
+});
+
 test("les scripts de l'application sont syntaxiquement valides", () => {
   const scripts = [...html.matchAll(/^<script>\n([\s\S]*?)^<\/script>/gm)];
   assert.ok(scripts.length > 0);
