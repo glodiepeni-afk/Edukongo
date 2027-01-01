@@ -82,6 +82,7 @@ Deno.serve(async (req) => {
       const result = await rpc("edukongo_manual_payment_verify", {
         p_request_id: requestId, p_otp_hash: await sha256(otp),
       });
+      if (result?.success !== true) return json({ error: result?.error ?? "Code de vérification refusé" }, 400);
       return json({ success: true, result });
     }
 
