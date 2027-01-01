@@ -29,3 +29,9 @@ test("des frais ou un modèle modifiés ailleurs n'écrasent pas la clôture", (
   assert.equal(merged.schoolProfile.documents.bulletin.footer, "x");
   assert.ok(merged.schoolProfile.closures["2026-2027|A|1"]);
 });
+
+test("les scripts de l'application sont syntaxiquement valides", () => {
+  const scripts = [...html.matchAll(/^<script>\n([\s\S]*?)^<\/script>/gm)];
+  assert.ok(scripts.length > 0);
+  for (const [, code] of scripts) assert.doesNotThrow(() => new Function(code));
+});

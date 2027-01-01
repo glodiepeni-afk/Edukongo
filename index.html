@@ -2507,7 +2507,15 @@ function merge3(base,local,remote,preference="local"){
     }
   }
   const d=unflat(result),used=new Set();let next=Math.max(0,...d.payments.map(x=>x.no));
-  d.payments.forEach(x=>{if(used.has(x.no))x.no=++next;used.add(x.no)});\n  // Les clôtures ne disparaissent jamais ; celles du serveur figent ses notes.\n  const closures={...local.schoolProfile?.closures,...remote.schoolProfile?.closures};\n  if(Object.keys(closures).length)d.schoolProfile={...d.schoolProfile,closures};\n  let refused=false;\n  for(const[key,c]of Object.entries(remote.schoolProfile?.closures??{})){const term=key.split("|")[2],inPeriod=g=>g.term===term&&!!c.students?.includes(g.sid),kept=remote.grades.filter(inPeriod);\n    if(!sameValue(d.grades.filter(inPeriod),kept)){refused=true;d.grades=[...d.grades.filter(g=>!inPeriod(g)),...kept]}}\n  if(refused)notify("Des notes saisies pour une période clôturée n’ont pas été envoyées.","error");\n  return d;
+  d.payments.forEach(x=>{if(used.has(x.no))x.no=++next;used.add(x.no)});
+  // Les clôtures ne disparaissent jamais ; celles du serveur figent ses notes.
+  const closures={...local.schoolProfile?.closures,...remote.schoolProfile?.closures};
+  if(Object.keys(closures).length)d.schoolProfile={...d.schoolProfile,closures};
+  let refused=false;
+  for(const[key,c]of Object.entries(remote.schoolProfile?.closures??{})){const term=key.split("|")[2],inPeriod=g=>g.term===term&&!!c.students?.includes(g.sid),kept=remote.grades.filter(inPeriod);
+    if(!sameValue(d.grades.filter(inPeriod),kept)){refused=true;d.grades=[...d.grades.filter(g=>!inPeriod(g)),...kept]}}
+  if(refused)notify("Des notes saisies pour une période clôturée n’ont pas été envoyées. Les notes officielles sont conservées, vos autres saisies aussi.","error");
+  return d;
 }
 async function chooseSyncPolicy(base,local,remote){
   if(!valid(base))return "local";
