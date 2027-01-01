@@ -39,3 +39,12 @@ Le calcul du solde ne doit comptabiliser un paiement que lorsqu’un statut de c
 - Les enregistrements locaux non validés sont explicitement étiquetés « Non validé » dans l’historique ; leur montant n’est pas présenté comme encaissé dans le total de la classe.
 - Test de régression ajouté. Le parcours serveur actuel ne délivrant pas encore cette confirmation autoritative, les paiements restent non validés et aucune quittance officielle n’est activée.
 - Aucune donnée historique n’est modifiée ; aucune migration réelle ni aucun déploiement n’est effectué.
+
+
+### Confirmation centralisée de la caisse — 1er janvier 2027
+- Le caissier n’utilise plus la synchronisation générale pour modifier la liste des paiements.
+- Chaque paiement local est envoyé individuellement à une opération serveur dédiée, avec contrôle du rôle, de l’élève de l’établissement, du montant et de l’identifiant stable.
+- Le serveur attribue le numéro officiel dans la même transaction que l’enregistrement, après verrouillage de la fiche de l’établissement. Les appels répétés avec le même identifiant retrouvent le reçu déjà attribué.
+- Les paiements historiques restent conservés et leurs numéros sont pris en compte pour éviter toute collision. Les historiques présentant déjà des numéros dupliqués bloquent les nouvelles émissions jusqu’à vérification.
+- Le chemin général d’écriture du personnel refuse désormais toute modification des paiements par un caissier.
+- Cette évolution est préparée dans la branche de travail uniquement. Elle n’est pas active sur le projet réel tant que la migration n’a pas été examinée, approuvée et appliquée.
