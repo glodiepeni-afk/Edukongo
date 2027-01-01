@@ -365,6 +365,28 @@ begin
   end if;
 end; $cashier_merge$;
 
+-- Une resynchronisation du même paiement conserve le numéro et la confirmation
+-- attribués par le serveur, même si l'appareil renvoie son ancien état local.
+do $cashier_repeat$
+declare v bigint; raw jsonb; first_time text; second_time text;
+begin
+  raw:=public.test_school_data();
+  select p->>'confirmedAt' into first_time
+  from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-test-1';
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+    '{"payments":[{"id":"payment-test-1","sid":"a1","amount":500,"date":"2026-01-02","no":1,"status":"local_unverified"}]}');
+  raw:=public.test_school_data();
+  select p->>'confirmedAt' into second_time
+  from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-test-1';
+  if jsonb_array_length(raw->'payments')<>2
+     or not exists(select 1 from jsonb_array_elements(raw->'payments') p
+       where p->>'id'='payment-test-1' and p->>'no'='2' and p->>'status'='server_confirmed')
+     or first_time is distinct from second_time then
+    raise exception 'ECHEC : resynchronisation a dupliqué ou déclassé le reçu confirmé';
+  end if;
+end; $cashier_repeat$;
+
 -- Une collision déjà présente dans l'historique bloque toute nouvelle émission.
 -- Le jeu de données est préparé hors du rôle authentifié : l'utilisateur ne peut
 -- pas modifier directement la table, et le test doit injecter un état historique.
