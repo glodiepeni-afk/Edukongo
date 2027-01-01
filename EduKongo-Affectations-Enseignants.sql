@@ -271,7 +271,7 @@ begin
     -- Vue pédagogique en lecture : aucune donnée financière ni administrative privée.
     select coalesce(jsonb_agg(jsonb_build_object(
       'id',st->'id','name',st->'name','cls',st->'cls',
-      'birthDate',st->'birthDate','potential',st->'potential','remark',st->'remark'
+      'potential',st->'potential','remark',st->'remark'
     )),'[]'::jsonb) into v_students
     from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st;
     out_data := out_data || jsonb_build_object(
