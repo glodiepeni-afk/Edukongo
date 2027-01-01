@@ -18,11 +18,11 @@ Deno.serve(async (request: Request) => {
     const projectUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!projectUrl || !serviceKey) {
-      return reply(500, { error: "Configuration serveur Supabase incomplète." });
+      return reply(500, { error: "Service momentanément indisponible." });
     }
 
     const bearer = request.headers.get("Authorization") ?? "";
-    const token = bearer.match(/^Bearer\s+(.+)$/i)?.[1];
+    const token = bearer.match(/^Bearer\\s+(.+)$/i)?.[1];
     if (!token) return reply(401, { error: "Connexion requise." });
 
     const supabase = createClient(projectUrl, serviceKey, {
@@ -38,7 +38,7 @@ Deno.serve(async (request: Request) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) {
       return reply(400, { error: "École invalide." });
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       return reply(400, { error: "Adresse e-mail invalide." });
     }
     if (!allowedRoles.has(staffRole)) return reply(400, { error: "Rôle invalide." });
@@ -56,7 +56,7 @@ Deno.serve(async (request: Request) => {
       await supabase.auth.admin.inviteUserByEmail(email);
     if (inviteError || !invitation.user) {
       return reply(409, {
-        error: "Invitation impossible. Vérifiez que cette adresse n’a pas déjà un compte Supabase et que l’envoi d’e-mails est configuré."
+        error: "Invitation impossible. Vérifiez l’adresse saisie ou contactez l’assistance."
       });
     }
 
@@ -66,8 +66,12 @@ Deno.serve(async (request: Request) => {
       staff_role: staffRole
     }, { onConflict: "school_id,user_id" });
     if (roleError) {
+      // Compensation : ne pas laisser un compte invité sans rôle scolaire enregistré.
+      const { error: cleanupError } = await supabase.auth.admin.deleteUser(invitation.user.id);
       return reply(500, {
-        error: "Le compte a été invité, mais son rôle n’a pas pu être enregistré. Contactez l’administrateur."
+        error: cleanupError
+          ? "L’invitation n’a pas pu être finalisée. Aucun accès à l’établissement n’a été accordé ; contactez l’assistance."
+          : "L’invitation n’a pas pu être finalisée. Aucun accès à l’établissement n’a été accordé."
       });
     }
 
