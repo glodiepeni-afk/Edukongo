@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const allowedRoles = new Set(["Enseignant", "Surveillant", "Secrétaire", "Caissier"]);
+const allowedRoles = new Set(["Enseignant", "Surveillant", "Secrétaire", "Caissier", "Directeur des études"]);
 const headers = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
