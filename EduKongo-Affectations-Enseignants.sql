@@ -26,6 +26,30 @@ create unique index if not exists edukongo_teacher_assignment_active_unique
 create index if not exists edukongo_teacher_assignment_lookup
   on public.edukongo_teacher_assignments (school_id,user_id,active);
 
+-- Une rétrogradation ou un retrait de rôle révoque les affectations actives.
+create or replace function public.edukongo_revoke_teacher_assignments_on_staff_change()
+returns trigger
+language plpgsql security definer set search_path = '' as $
+begin
+  if tg_op='DELETE' or (old.staff_role='Enseignant' and new.staff_role<>'Enseignant') then
+    update public.edukongo_teacher_assignments
+      set active=false,revoked_at=now()
+    where school_id=old.school_id and user_id=old.user_id and active;
+  end if;
+  if tg_op='DELETE' then return old; end if;
+  return new;
+end $;
+
+drop trigger if exists edukongo_revoke_teacher_assignments_role on public.edukongo_staff;
+create trigger edukongo_revoke_teacher_assignments_role
+after update of staff_role on public.edukongo_staff
+for each row execute function public.edukongo_revoke_teacher_assignments_on_staff_change();
+
+drop trigger if exists edukongo_revoke_teacher_assignments_delete on public.edukongo_staff;
+create trigger edukongo_revoke_teacher_assignments_delete
+after delete on public.edukongo_staff
+for each row execute function public.edukongo_revoke_teacher_assignments_on_staff_change();
+
 alter table public.edukongo_teacher_assignments enable row level security;
 revoke all on public.edukongo_teacher_assignments from public, anon, authenticated;
 
