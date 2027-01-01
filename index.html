@@ -3833,7 +3833,7 @@ function schoolEnrollment(container){
   const showSignup=()=>{
     mode="signup";
     accountBox.replaceChildren($("h3",{textContent:"1. Créer votre compte directeur"}),
-      $("p",{className:"sub",textContent:"Créez votre compte directeur avec votre adresse e-mail et un mot de passe. Aucune validation manuelle par e-mail ne sera demandée lorsque le réglage du service sera désactivé. Votre établissement devra ensuite être approuvé par le propriétaire EduKongo."}),
+      $("p",{className:"sub",textContent:"Créez votre compte directeur avec votre adresse e-mail et un mot de passe. Votre adresse devra être validée par le propriétaire EduKongo avant votre première connexion. Votre établissement devra ensuite être approuvé séparément."}),
       form(async()=>{
         if(busy)return;
         if(!email.reportValidity())return;
@@ -3850,7 +3850,7 @@ function schoolEnrollment(container){
           }else{
             mode="signin";
             confirm.value="";
-            status.textContent="Le compte a été créé, mais la confirmation par e-mail est encore exigée par le service de connexion. EduKongo ne peut pas encore transmettre la demande. Le réglage de confirmation doit d’abord être désactivé par l’administrateur.";
+            status.textContent="Votre compte a été créé. Votre adresse e-mail doit maintenant être validée par le propriétaire EduKongo avant toute connexion. Vous pourrez ensuite envoyer votre demande d’établissement.";
             showSignin();
           }
         }catch(e){status.textContent=e.message||"La création du compte a échoué."}
@@ -3873,7 +3873,7 @@ function schoolEnrollment(container){
   };
   container.replaceChildren($("section",{className:"enrollment-intro"},
     $("h2",{textContent:"Inscription d’une école"}),
-    $("p",{textContent:"Créez votre compte directeur, envoyez la demande de votre établissement, puis attendez la validation du propriétaire EduKongo. La confirmation de l’adresse e-mail n’est pas utilisée comme autorisation d’inscription."})),
+    $("p",{textContent:"Créez votre compte directeur, envoyez la demande de votre établissement, puis attendez la validation du propriétaire EduKongo. Votre adresse e-mail et votre établissement font l’objet de deux validations distinctes par le propriétaire."})),
     accountBox,status,area);
   showSignup();
 }
@@ -4150,12 +4150,12 @@ function platformAdmin(container){
       const result=await ownerEmailAction("list");
       emailAccountRows=Array.isArray(result.users)?result.users:[];
       const rows=emailAccountRows.map(u=>{
-        const approved=!!u.email_confirmed_at;
+        const approved=!!u.email_confirmed_at;\n        const rejected=!!u.banned_until&&new Date(u.banned_until).getTime()>Date.now();
         return $("article",{className:"admin-request-card"},
           $("div",{className:"admin-request-meta"},$("strong",{textContent:u.email||"Adresse indisponible"}),
-            $("span",{className:"admin-status-pill "+(approved?"status-approved":"status-pending"),textContent:approved?"E-mail validé":"Validation en attente"})),
+            $("span",{className:"admin-status-pill "+(rejected?"status-rejected":approved?"status-approved":"status-pending"),textContent:rejected?"Refusé — accès bloqué":approved?"E-mail validé":"Validation en attente"})),
           $("p",{className:"sub",textContent:"Inscription : "+(u.created_at?new Date(u.created_at).toLocaleString("fr-FR"):"Date indisponible")}),
-          ...(!approved?[btn("Valider l’adresse e-mail",async()=>{
+          ...(!approved||rejected?[btn(rejected?"Réexaminer et autoriser":"Valider l’adresse e-mail",async()=>{
             if(busy||!confirm("Valider l’adresse "+u.email+" ? Cette action autorisera sa connexion Supabase."))return;
             busy=true;status.textContent="Validation de l’adresse en cours…";
             try{await ownerEmailAction("approve",u.id);await renderEmailValidations();status.textContent="Adresse validée."}
@@ -4180,7 +4180,8 @@ function platformAdmin(container){
     const active=schoolRows.filter(x=>x.status!=="suspended").length;
     const suspended=schoolRows.length-active;
     const sections=[
-      ["emails","Validation des e-mails","Examiner et valider les nouvelles adresses avant leur première connexion.","✉"],\n      ["schools","Écoles & demandes","Valider les inscriptions, gérer les établissements et leurs directeurs.","🏫"],
+      ["emails","Validation des e-mails","Examiner et valider les nouvelles adresses avant leur première connexion.","✉"],
+      ["schools","Écoles & demandes","Valider les inscriptions, gérer les établissements et leurs directeurs.","🏫"],
       ["plans","Abonnements","Créer et gérer les formules et leurs conditions.","▤"],
       ["manual_mtn","Paiements MTN","Examiner les demandes de paiement mobile avant validation.","▣"],
       ["messages","Messages aux établissements","Publier les informations et alertes destinées aux utilisateurs.","✉"],
@@ -4222,7 +4223,8 @@ function platformAdmin(container){
         $("div",{className:"owner-page-title"},$("span",{className:"admin-eyebrow",textContent:"ADMINISTRATION CENTRALE"}),$("h2",{textContent:current[1]}))
       );
     }
-    if(activeTab==="emails")renderEmailValidations();\n    else if(activeTab==="schools")renderSchools();
+    if(activeTab==="emails")renderEmailValidations();
+    else if(activeTab==="schools")renderSchools();
     else if(activeTab==="manual_mtn")renderManualPayments();
     else if(activeTab==="plans")renderPlans();
     else if(activeTab==="messages")renderAnnouncements();
