@@ -170,3 +170,12 @@ test("un trop-perçu reste visible au lieu de disparaître dans le solde nul", (
   assert.equal(receipt.balance, 0);
   assert.equal(receipt.overpayment, 2000);
 });
+
+test("une note manquante ne masque pas un poids invalide dans une évaluation suivante", () => {
+  assert.throws(() => calculateWeightedAverage({
+    scores: [
+      { value: null, weight: 1 },
+      { value: 12, weight: 0 }
+    ]
+  }), RangeError);
+});
