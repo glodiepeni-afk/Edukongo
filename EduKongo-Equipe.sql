@@ -70,29 +70,55 @@ begin
   return public.edukongo_staff_read(p_school);
 end $$;
 
+create table if not exists public.edukongo_payment_write_authorizations (
+  transaction_id bigint not null,
+  school_id uuid not null references public.edukongo_schools(id) on delete cascade,
+  primary key(transaction_id,school_id)
+);
+alter table public.edukongo_payment_write_authorizations enable row level security;
+revoke all on public.edukongo_payment_write_authorizations from public, anon, authenticated;
+
+create or replace function public.edukongo_guard_school_payment_changes()
+returns trigger language plpgsql security definer set search_path = '' as $
+begin
+  if coalesce(old.data->'payments','[]'::jsonb) is not distinct from coalesce(new.data->'payments','[]'::jsonb) then
+    return new;
+  end if;
+  delete from public.edukongo_payment_write_authorizations
+    where transaction_id=txid_current() and school_id=new.id;
+  if found then return new; end if;
+  raise exception 'Les paiements doivent être enregistrés par la confirmation sécurisée de la caisse' using errcode='42501';
+end $;
+revoke all on function public.edukongo_guard_school_payment_changes() from public, anon, authenticated;
+drop trigger if exists edukongo_guard_school_payment_changes on public.edukongo_schools;
+create trigger edukongo_guard_school_payment_changes
+before update on public.edukongo_schools
+for each row execute function public.edukongo_guard_school_payment_changes();
+
 create or replace function public.edukongo_cashier_payment_confirm(p_school uuid,p_payment jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $
 declare
   r text; school_data jsonb; current_version bigint; current_payments jsonb;
   existing jsonb; confirmed jsonb; updated_payments jsonb;
   payment_id text; student_id text; payment_amount numeric; receipt_no bigint;
-  duplicate_numbers boolean; payment_date date;
+  duplicate_numbers boolean; payment_date date; is_school_admin boolean:=false; access_allowed boolean:=true;
 begin
   select m.staff_role into r from public.edukongo_staff m
     where m.school_id=p_school and m.user_id=(select auth.uid()) for key share;
-  if r is distinct from 'Caissier' then raise exception 'Accès réservé au caissier' using errcode='42501'; end if;
+  select exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) into is_school_admin;
+  if r is distinct from 'Caissier' and not is_school_admin then raise exception 'Accès réservé au caissier ou à la direction' using errcode='42501'; end if;
   if p_payment is null or jsonb_typeof(p_payment)<>'object' or length(p_payment::text)>524288 then raise exception 'Paiement invalide'; end if;
   if exists(select 1 from jsonb_object_keys(p_payment) as keys(key) where key not in ('id','sid','amount','motif','date','attachment','status')) then
     raise exception 'Champ de paiement interdit' using errcode='42501';
   end if;
-  if p_payment ? 'status' and p_payment->>'status' is distinct from 'local_unverified' then
-    raise exception 'Statut de paiement fourni par le client interdit' using errcode='42501';
+  if p_payment->>'status' is distinct from 'local_unverified' then
+    raise exception 'Seuls les paiements locaux non validés peuvent être confirmés' using errcode='42501';
   end if;
   payment_id:=nullif(btrim(p_payment->>'id'),''); student_id:=nullif(btrim(p_payment->>'sid'),'');
   if payment_id is null or length(payment_id)>128 or student_id is null or length(student_id)>128 then raise exception 'Identifiant de paiement ou d’élève invalide'; end if;
   if jsonb_typeof(p_payment->'amount')<>'number' then raise exception 'Montant invalide'; end if;
   payment_amount:=(p_payment->>'amount')::numeric;
-  if payment_amount<=0 or payment_amount>100000000 then raise exception 'Montant hors limites'; end if;
+  if payment_amount<=0 or payment_amount>100000000 or payment_amount<>trunc(payment_amount) then raise exception 'Montant hors limites'; end if;
   if coalesce(p_payment->>'date','') !~ '^\d{4}-\d{2}-\d{2}
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare result jsonb;
@@ -150,6 +176,10 @@ commit;
 
   select s.data,s.version into school_data,current_version from public.edukongo_schools s where s.id=p_school for update;
   if not found then raise exception 'École introuvable'; end if;
+  if to_regprocedure('public.edukongo_school_access_check(uuid)') is not null then
+    execute 'select coalesce((public.edukongo_school_access_check($1)->>''allowed'')::boolean,false)' into access_allowed using p_school;
+    if not access_allowed then raise exception 'Accès de l’établissement suspendu' using errcode='42501'; end if;
+  end if;
   if not exists(select 1 from jsonb_array_elements(coalesce(school_data->'students','[]'::jsonb)) st where st->>'id'=student_id) then
     raise exception 'Élève introuvable dans cet établissement' using errcode='23503';
   end if;
@@ -559,7 +589,11 @@ commit;
     select coalesce(jsonb_agg(case when p->>'id'=payment_id then confirmed else p end order by ord),'[]'::jsonb)
       into updated_payments from jsonb_array_elements(current_payments) with ordinality as entries(p,ord);
   end if;
+  insert into public.edukongo_payment_write_authorizations(transaction_id,school_id) values(txid_current(),p_school);
   update public.edukongo_schools set data=jsonb_set(school_data,'{payments}',updated_payments,true),version=current_version+1 where id=p_school;
+  if is_school_admin then
+    return jsonb_build_object('role','Directeur','data',jsonb_set(school_data,'{payments}',updated_payments,true),'version',current_version+1);
+  end if;
   return public.edukongo_staff_read(p_school);
 end $;
 
