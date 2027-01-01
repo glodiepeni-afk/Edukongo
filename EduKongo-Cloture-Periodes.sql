@@ -29,12 +29,12 @@ begin
     -- ni déplacés dans une autre classe. Les autres champs personnels restent modifiables.
     if jsonb_typeof(c -> 'students') = 'array' then
       for sid in select jsonb_array_elements_text(c -> 'students') loop
-        select s into old_student
-          from jsonb_array_elements(coalesce(old.data -> 'students', '[]'::jsonb)) s
-          where s ->> 'id' = sid limit 1;
-        select s into new_student
-          from jsonb_array_elements(coalesce(new.data -> 'students', '[]'::jsonb)) s
-          where s ->> 'id' = sid limit 1;
+        select elem.student into old_student
+          from jsonb_array_elements(coalesce(old.data -> 'students', '[]'::jsonb)) as elem(student)
+          where elem.student ->> 'id' = sid limit 1;
+        select elem.student into new_student
+          from jsonb_array_elements(coalesce(new.data -> 'students', '[]'::jsonb)) as elem(student)
+          where elem.student ->> 'id' = sid limit 1;
         if old_student is null or new_student is null then
           raise exception 'Élève d’une période clôturée : suppression interdite.';
         end if;
