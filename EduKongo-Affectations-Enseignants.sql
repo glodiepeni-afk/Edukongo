@@ -478,11 +478,7 @@ begin
       ) then raise exception 'Identifiant de reçu dupliqué'; end if;
 
       select coalesce(max(
-        case when coalesce(p->>'no','') ~ '^[0-9]+$' then (p->>'no')::bigint else 0 end
-      ),0) into v_next_payment_no
-      from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
-      v_normalized_payments:='[]'::jsonb;
-
+        case when coalesce(p->>'no','') ~ '^[0-9]+$'
       for v_payment in select value from jsonb_array_elements(p_patch->'payments') loop then (p->>'no')::bigint else 0 end
       ),0) into v_next_payment_no
       from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
