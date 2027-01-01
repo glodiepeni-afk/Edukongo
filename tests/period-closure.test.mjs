@@ -16,8 +16,8 @@ const close = db => {
 
 test("le bulletin affiche la même année scolaire que les clôtures", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /ANNÉE SCOLAIRE "\+schoolYear\(\)\.replace\("-"," – "\)/);
-  assert.match(html, /textContent:schoolYear\(\)\.replace\("-"," – "\)/);
+  assert.ok(html.includes('textContent:"ANNÉE SCOLAIRE "+schoolYear().replace("-", " – ")'));
+  assert.ok(html.includes('textContent:schoolYear().replace("-", " – ")'));
 });
 
 test("période ouverte : une note manquante laisse la moyenne incomplète", () => {
