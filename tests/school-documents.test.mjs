@@ -81,13 +81,14 @@ test("les matières explicitement dispensées sont exclues du calcul", () => {
 
 test("un reçu sans confirmation et numéro serveur reste provisoire", () => {
   const receipt = buildReceiptDocument({
-    payment: { amount: 5000, motif: "Scolarité", date: "2026-12-29" },
+    payment: { amount: 5000, status: "pending", receiptNumber: "TEMP-0001", motif: "Scolarité", date: "2026-12-29" },
     student: { name: "Élève A", cls: "3e" },
     school: "École test",
     amountDue: 15000,
     paidBefore: 2000
   });
   assert.equal(receipt.receiptNumber, null);
+  assert.equal(receipt.issueStatus, "pending");
   assert.equal(receipt.isConfirmed, false);
   assert.equal(receipt.isQuittance, false);
   assert.equal(receipt.paidTotal, 7000);
@@ -140,6 +141,9 @@ test("un paiement annulé ne produit jamais une quittance", () => {
 test("les montants nuls, négatifs et les soldes incohérents sont rejetés", () => {
   assert.throws(() => buildReceiptDocument({
     payment: { amount: 0 }
+  }), RangeError);
+  assert.throws(() => buildReceiptDocument({
+    payment: { amount: "10" }
   }), RangeError);
   assert.throws(() => buildReceiptDocument({
     payment: { amount: 10 },
