@@ -33,3 +33,21 @@ test("l'enregistrement du modèle part de la configuration existante pour prése
   assert.match(reports, /return current/);
   assert.match(reports, /updateDocumentConfiguration\(base/);
 });
+
+test("le modèle des reçus est enregistré par établissement et synchronisable", () => {
+  const { flat, unflat } = new Function(`${block("const flat=d=>", "const stableJson=")}\\nreturn {flat,unflat};`)();
+  const receipt = createDocumentConfiguration("receipt", "recu-simple", { label: "Quittance personnalisée", footer: "Document à conserver" });
+  const data = { students: [], grades: [], payments: [], attendance: {}, schoolProfile: { documents: { receipt } } };
+  assert.deepEqual(unflat(flat(data)).schoolProfile.documents.receipt, receipt);
+});
+
+test("les reçus utilisent le modèle configuré sans modifier leur numéro officiel", () => {
+  const fees = block("function fees(){", "async function backup(){");
+  assert.match(fees, /createDocumentConfiguration\("receipt","recu-simple"\)/);
+  assert.match(fees, /updateDocumentConfiguration\(base/);
+  assert.match(fees, /model\.label\.toLocaleUpperCase/);
+  assert.match(fees, /String\(p\.no\)\.padStart\(4,"0"\)/);
+  assert.match(fees, /enabled\("receiptNumber"\)/);
+  assert.match(fees, /model\.footer\|\|"Merci de conserver ce reçu\."/);
+  assert.match(fees, /role==="Directeur"\?\[receiptModelPanel\(\)\]/);
+});
