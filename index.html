@@ -2982,10 +2982,11 @@ async function installStaff(container){
     const entitlement=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_school_access_check",{p_school_id:m.id});
     try{rawStore.setItem("edukongo.trial."+m.id,JSON.stringify(entitlement));rawStore.setItem("edukongo.active.trial",JSON.stringify({school_id:m.id,...entitlement}))}catch{}
     if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 2 600 FCFA.");
+    let approvedAssignments=[];
     if(m.role==="Enseignant"){
       try{
-        const approved=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_teacher_assignments_self",{p_school:m.id});
-        if(!Array.isArray(approved))throw Error("Réponse invalide");
+        approvedAssignments=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_teacher_assignments_self",{p_school:m.id});
+        if(!Array.isArray(approvedAssignments))throw Error("Réponse invalide");
       }catch{
         throw Error("L’accès enseignant nécessite l’activation préalable des nouvelles règles de sécurité par la direction.");
       }
@@ -2999,11 +3000,59 @@ async function installStaff(container){
     if(!codeInfo){const cs=crypto.randomUUID();codeInfo={salt:cs,hash:await derive(code,cs)}}
     const localKey=await deriveVaultKey(code,codeInfo.salt),accountSalt=crypto.randomUUID(),
       account={nom:mail,prenom:"Personnel",role:m.role,salt:accountSalt,hash:await derive(password,accountSalt)},
-      data={...snapshot.data,incidents:Array.isArray(snapshot.data.incidents)?snapshot.data.incidents:[],events:Array.isArray(snapshot.data.events)?snapshot.data.events:[]};
-    const localRaw=rawStore.getItem(prefix+KEY);
-    if(!previous||!localRaw||JSON.parse(localRaw)?.kind!=="edukongo-aes-gcm"){
+      dataSeed={...snapshot.data,incidents:Array.isArray(snapshot.data.incidents)?snapshot.data.incidents:[],events:Array.isArray(snapshot.data.events)?snapshot.data.events:[]};
+    let data=dataSeed;
+    const localRaw=rawStore.getItem(prefix+KEY),baseKey="edukongo.base.staff."+binding;
+    if(m.role==="Enseignant"){
+      const allowedIds=new Set((snapshot.data.students??[]).map(st=>String(st.id)));
+      const studentById=new Map((snapshot.data.students??[]).map(st=>[String(st.id),st]));
+      const allowedSubjects=new Map();
+      for(const a of approvedAssignments){
+        const cls=String(a.class??"").trim().toLocaleLowerCase("fr"),subject=String(a.subject??"").trim().toLocaleLowerCase("fr");
+        if(!allowedSubjects.has(cls))allowedSubjects.set(cls,new Set());
+        allowedSubjects.get(cls).add(subject);
+      }
+      const scopeLocal=source=>{
+        const attendance=Object.fromEntries(Object.entries(source?.attendance??{}).map(([day,rows])=>[
+          day,Object.fromEntries(Object.entries(rows??{}).filter(([sid])=>allowedIds.has(String(sid))))
+        ]));
+        const subjectAttendance=Object.fromEntries(Object.entries(source?.subjectAttendance??{}).filter(([key])=>{
+          const parts=String(key).split("|"),cls=(parts[1]??"").trim().toLocaleLowerCase("fr"),subject=(parts[2]??"").trim().toLocaleLowerCase("fr");
+          return !!allowedSubjects.get(cls)?.has(subject);
+        }).map(([key,rows])=>[key,Object.fromEntries(Object.entries(rows??{}).filter(([sid])=>{
+          const student=studentById.get(String(sid)),parts=String(key).split("|");
+          return allowedIds.has(String(sid))&&student&&String(student.cls??"").trim().toLocaleLowerCase("fr")===(parts[1]??"").trim().toLocaleLowerCase("fr");
+        }))]));
+        const grades=(source?.grades??[]).filter(g=>{
+          const student=studentById.get(String(g.sid)),cls=String(student?.cls??"").trim().toLocaleLowerCase("fr"),
+            subject=String(g.subject??"").trim().toLocaleLowerCase("fr");
+          return allowedIds.has(String(g.sid))&&!!allowedSubjects.get(cls)?.has(subject);
+        });
+        return {
+          school:snapshot.data.school,students:snapshot.data.students??[],grades,attendance,subjectAttendance,
+          payments:[],incidents:[],events:[],parentMessages:[],
+          subjects:snapshot.data.subjects??{},teachers:snapshot.data.teachers??{},
+          schoolProfile:snapshot.data.schoolProfile??{}
+        };
+      };
+      let localEncrypted=false;try{localEncrypted=JSON.parse(localRaw??"null")?.kind==="edukongo-aes-gcm"}catch{}
+      if(previous&&localEncrypted){
+        try{
+          const localData=scopeLocal(await unseal(JSON.parse(localRaw),localKey));
+          rawStore.setItem(prefix+"edukongo.teacher.recovery",JSON.stringify(await seal(localData,localKey)));
+          const baseRaw=rawStore.getItem(prefix+baseKey);
+          let baseEncrypted=false;try{baseEncrypted=JSON.parse(baseRaw??"null")?.kind==="edukongo-aes-gcm"}catch{}
+          if(baseEncrypted){
+            const baseData=scopeLocal(await unseal(JSON.parse(baseRaw),localKey));
+            data=merge3(baseData,localData,dataSeed,"remote");
+          }
+        }catch{data=dataSeed}
+      }
       rawStore.setItem(prefix+KEY,JSON.stringify(await seal(data,localKey)));
-      rawStore.setItem(prefix+"edukongo.base.staff."+binding,JSON.stringify(await seal(data,localKey)));
+      rawStore.setItem(prefix+baseKey,JSON.stringify(await seal(dataSeed,localKey)));
+    }else if(!previous||!localRaw||!(()=>{try{return JSON.parse(localRaw)?.kind==="edukongo-aes-gcm"}catch{return false}})()){
+      rawStore.setItem(prefix+KEY,JSON.stringify(await seal(data,localKey)));
+      rawStore.setItem(prefix+baseKey,JSON.stringify(await seal(data,localKey)));
     }
     rawStore.setItem(prefix+CODE,JSON.stringify(codeInfo));
     rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
