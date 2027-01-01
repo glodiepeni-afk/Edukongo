@@ -60,3 +60,12 @@ test("les reçus utilisent le modèle configuré sans modifier leur numéro offi
   assert.match(fees, /model\.footer\|\|"Merci de conserver ce reçu\."/);
   assert.match(fees, /role==="Directeur"\?\[receiptModelPanel\(\)\]/);
 });
+
+test("les paiements locaux non confirmés ne sont jamais comptés comme encaissés", () => {
+  assert.match(html, /const paymentIsCounted=p=>p\?\.status===undefined\|\|p\?\.status==="server_confirmed"/);
+  const balances = block("function balances(){", "function fees(){");
+  assert.match(balances, /paymentIsCounted\(p\)/);
+  assert.match(html, /filter\(paymentIsCounted\)\.reduce/);
+  assert.match(html, /status==="local_unverified"\?"Non validé"/);
+  assert.doesNotMatch(html, /no:Math\.max\(0,\.\.\.db\.payments/);
+});
