@@ -39,6 +39,7 @@ Les tests SQL s'exécutent dans une base PostgreSQL temporaire, jamais sur le pr
 - révocation immédiate côté serveur ;
 - révocation automatique lors d'un changement de rôle ;
 - conservation des protections des périodes clôturées.
+- refus des écritures croisées : le surveillant ne peut pas modifier la caisse, le caissier ne peut pas modifier les inscriptions et le secrétariat ne peut pas modifier les notes.
 
 Le scénario SQL des périodes clôturées conserve ses 18 vérifications existantes. Un scénario complémentaire valide le cloisonnement des affectations, la révocation et la conservation des données.
 
