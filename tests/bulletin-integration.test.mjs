@@ -19,3 +19,10 @@ test("le bulletin utilise le modèle sans décision ni rang inventés", () => {
   assert.match(reports, /!complete\?"Non calculé"/);
   assert.doesNotMatch(reports, /Admis\(e\)/);
 });
+
+test("aucune mention nationale n'est déduite avec des seuils universels non vérifiés", () => {
+  const reports = block("function reports(){", "function balances(){");
+  assert.doesNotMatch(reports, /const mention\s*=|Très bien|Passable|Insuffisant/);
+  assert.doesNotMatch(reports, /cell\("Mention"/);
+  assert.match(reports, /À décider par le conseil de classe/);
+});
