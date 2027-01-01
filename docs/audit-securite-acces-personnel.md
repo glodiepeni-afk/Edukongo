@@ -102,6 +102,8 @@ Un reçu déjà enregistré est traité comme immuable par ce parcours : une syn
 
 Cette règle concerne le parcours de synchronisation du personnel de caisse. Elle ne doit pas être présentée comme une numérotation universelle pour tous les parcours de paiement tant que les autres parcours d'encaissement n'ont pas été alignés et testés.
 
+Lors de l'import avec fusion d'une sauvegarde, les numéros de reçus existants sont désormais conservés tels quels. Si la fusion détecte deux paiements distincts portant le même numéro, elle est interrompue avec un avertissement au lieu de renuméroter silencieusement les reçus. Cela évite qu'une opération de restauration change les références déjà remises aux familles.
+
 ## Validation des présences de surveillance
 
 Les présences envoyées par le rôle Surveillant sont contrôlées avant toute fusion : date au format attendu, identifiant d'élève existant, statut booléen et, pour les présences par matière, classe et matière connues ainsi qu'appartenance de l'élève à cette classe. Un catalogue de matières mal formé est traité comme invalide plutôt que de provoquer une lecture non contrôlée.
