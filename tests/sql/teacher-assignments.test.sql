@@ -60,7 +60,7 @@ end $$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
 
-do $
+do $scope$
 declare snap jsonb; v bigint; result jsonb; denied boolean:=false; self_scope jsonb;
 begin
   self_scope:=public.edukongo_teacher_assignments_self('10000000-0000-0000-0000-0000000000a1');
@@ -118,12 +118,7 @@ begin
       (public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint,
       '{"attendance":{"2026-01-03":{"b1":true}}}');
   exception when insufficient_privilege then denied:=true; end;
-  if not denied then raise exception 'ECHEC : présence d’une autre classe acceptée'; end if;
-end $$;
-
-select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
-select public.edukongo_teacher_assignment_manage(
- '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Mathématiques',false);
+  if not denied then raise exception 'ECHEC : présence d’une autre classe acceptée'; end if;\nend $scope$;\n\nselect set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);\nselect public.edukongo_teacher_assignment_manage(\n '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Mathématiques',false);
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
 
 do $$
@@ -142,13 +137,14 @@ begin
 end $$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e2',false);
-do $
-declare denied boolean:=false;
+do $unassigned$
+declare snap jsonb;
 begin
-  begin perform public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
-  exception when insufficient_privilege then denied:=true; end;
-  if not denied then raise exception 'ECHEC : compte non affecté autorisé'; end if;
-end $;
+  snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  if jsonb_array_length(snap->'data'->'students')<>0
+     or jsonb_array_length(public.edukongo_teacher_assignments_self('10000000-0000-0000-0000-0000000000a1'))<>0
+  then raise exception 'ECHEC : un compte sans affectation reçoit des données'; end if;
+end $unassigned$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
 select public.edukongo_teacher_assignment_manage(
@@ -158,14 +154,14 @@ select public.edukongo_staff_manage(
 select public.edukongo_staff_manage(
  '10000000-0000-0000-0000-0000000000a1','autre-prof@test.invalid','Enseignant');
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e2',false);
-do $
+do $rolechange$
 declare snap jsonb;
 begin
   snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
   if jsonb_array_length(snap->'data'->'students')<>0 then
     raise exception 'ECHEC : une ancienne affectation a été réactivée après changement de rôle';
   end if;
-end $;
+end $rolechange$;
 
 reset role;
 select 'OK : affectations, cloisonnement des lectures/écritures, révocation et conservation des données' as result;
