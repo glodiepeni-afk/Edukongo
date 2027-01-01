@@ -79,7 +79,7 @@ test("les matières explicitement dispensées sont exclues du calcul", () => {
   assert.equal(result.subjectCount, 1);
 });
 
-test("un reçu sans confirmation et numéro serveur reste provisoire", () => {
+test("un reçu sans confirmation et numéro serveur reste provisoire et ne gonfle pas le cumul", () => {
   const receipt = buildReceiptDocument({
     payment: { amount: 5000, status: "pending", receiptNumber: "TEMP-0001", motif: "Scolarité", date: "2026-12-29" },
     student: { name: "Élève A", cls: "3e" },
@@ -91,8 +91,8 @@ test("un reçu sans confirmation et numéro serveur reste provisoire", () => {
   assert.equal(receipt.issueStatus, "pending");
   assert.equal(receipt.isConfirmed, false);
   assert.equal(receipt.isQuittance, false);
-  assert.equal(receipt.paidTotal, 7000);
-  assert.equal(receipt.balance, 8000);
+  assert.equal(receipt.paidTotal, 2000);
+  assert.equal(receipt.balance, 13000);
   assert.equal(receipt.currency, "XAF");
 });
 
@@ -123,9 +123,10 @@ test("un paiement confirmé sans numéro serveur n'est pas présenté comme reç
   });
   assert.equal(receipt.isConfirmed, false);
   assert.equal(receipt.receiptNumber, null);
+  assert.equal(receipt.paidTotal, 1000);
 });
 
-test("un paiement annulé ne produit jamais une quittance", () => {
+test("un paiement annulé ne produit jamais une quittance ni un cumul encaissé", () => {
   const receipt = buildReceiptDocument({
     payment: {
       amount: 1000,
@@ -137,6 +138,8 @@ test("un paiement annulé ne produit jamais une quittance", () => {
   assert.equal(receipt.isConfirmed, false);
   assert.equal(receipt.isQuittance, false);
   assert.equal(receipt.receiptNumber, null);
+  assert.equal(receipt.paidTotal, 0);
+  assert.equal(receipt.balance, 1000);
 });
 
 test("les montants nuls, négatifs et les soldes incohérents sont rejetés", () => {
@@ -156,7 +159,6 @@ test("les montants nuls, négatifs et les soldes incohérents sont rejetés", ()
   }), RangeError);
 });
 
-
 test("un poids invalide est rejeté même si la note est absente", () => {
   assert.throws(() => calculateWeightedAverage({
     scores: [{ value: null, weight: 0 }]
@@ -166,7 +168,7 @@ test("un poids invalide est rejeté même si la note est absente", () => {
   }), RangeError);
 });
 
-test("un trop-perçu reste visible au lieu de disparaître dans le solde nul", () => {
+test("un trop-perçu reste visible et ne devient pas une quittance de solde exacte", () => {
   const receipt = buildReceiptDocument({
     payment: { amount: 7000, status: "confirmed", receiptNumber: "EKO-2026-00044" },
     amountDue: 15000,
@@ -174,6 +176,7 @@ test("un trop-perçu reste visible au lieu de disparaître dans le solde nul", (
   });
   assert.equal(receipt.balance, 0);
   assert.equal(receipt.overpayment, 2000);
+  assert.equal(receipt.isQuittance, false);
 });
 
 test("une note manquante ne masque pas un poids invalide dans une évaluation suivante", () => {
