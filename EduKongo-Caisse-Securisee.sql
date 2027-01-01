@@ -11,7 +11,7 @@ declare
   v_sid text; v_grade jsonb; access_allowed boolean:=true;
 begin
   select m.staff_role into r from public.edukongo_staff m
-  where m.school_id=p_school and m.user_id=(select auth.uid());
+  where m.school_id=p_school and m.user_id=(select auth.uid()) for share;
   if r is null then raise exception 'Accès refusé' using errcode='42501'; end if;
   if to_regprocedure('public.edukongo_school_access_check(uuid)') is not null then
     execute 'select coalesce((public.edukongo_school_access_check($1)->>''allowed'')::boolean,false)' into access_allowed using p_school;
