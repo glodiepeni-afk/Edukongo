@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const source = html.slice(html.indexOf("const flat=d=>"), html.indexOf("async function chooseSyncPolicy"));
-const { merge3 } = new Function("notify", `${source}\nreturn {merge3};`)(() => {});
+const { merge3 } = new Function("notify", "schoolYear", `${source}\nreturn {merge3};`)(() => {}, () => "2026-2027");
 const copy = v => JSON.parse(JSON.stringify(v));
 const base = { students: [], attendance: {}, payments: [], grades: [{ sid: "s", term: "1", subject: "Maths", composition: 10 }], schoolProfile: { fees: { A: 1 } } };
 const closure = { subjects: [{ name: "Maths", coef: 1 }], students: ["s"] };
@@ -65,9 +65,9 @@ test("les scripts de l'application sont syntaxiquement valides", () => {
 test("une saisie refusée est conservée et signalée, sans doublon", async () => {
   const store = new Map(), alerts = [];
   const body = html.slice(html.indexOf("const flat=d=>"), html.indexOf("const refusedLine="));
-  const app = new Function("activeSchool", "readPrivate", "writePrivate", "today", "byId", "alert", "localStorage", "vaultKey",
+  const app = new Function("activeSchool", "readPrivate", "writePrivate", "today", "byId", "alert", "localStorage", "vaultKey", "schoolYear",
     `${body}\nreturn {merge3,keepRefused};`)("e1", async (_, k) => store.get(k), async (_, k, v) => store.set(k, v),
-    () => "2027-01-01", () => ({ name: "Élève" }), m => alerts.push(m), {}, true);
+    () => "2027-01-01", () => ({ name: "Élève" }), m => alerts.push(m), {}, true, () => "2026-2027");
   const offline = copy(base);
   offline.grades[0].composition = 20;
   app.merge3(base, offline, director);
@@ -96,8 +96,20 @@ test("les saisies refusées sont réellement chiffrées sur l'appareil", async (
 test("coffre verrouillé : aucune saisie écrite en clair", async () => {
   const body = html.slice(html.indexOf("const flat=d=>"), html.indexOf("const refusedLine="));
   let writes = 0;
-  const app = new Function("activeSchool", "vaultKey", "writePrivate", `${body}\nreturn {merge3,keepRefused};`)("e1", null, async () => writes++);
+  const app = new Function("activeSchool", "vaultKey", "writePrivate", "schoolYear", `${body}\nreturn {merge3,keepRefused};`)("e1", null, async () => writes++, () => "2026-2027");
   app.merge3.refused = [{ sid: "s" }];
   await assert.rejects(app.keepRefused(), /Coffre verrouillé/);
   assert.equal(writes, 0);
+});
+
+test("une ancienne clôture ne bloque pas une note legacy sans année scolaire", () => {
+  const old = { students: [], attendance: {}, payments: [], grades: [
+    { sid: "s", term: "1", subject: "Maths", composition: 10 }
+  ], schoolProfile: {} };
+  const local = copy(old);
+  local.grades[0].composition = 18;
+  const remote = copy(old);
+  remote.schoolProfile.closures = { "2025-2026|A|1": closure };
+  const merged = merge3(old, local, remote);
+  assert.equal(merged.grades[0].composition, 18);
 });
