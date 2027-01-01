@@ -52,3 +52,12 @@ Après installation, la direction devra attribuer explicitement les classes et m
 ## Limites de l'audit
 
 Cette correction traite le périmètre enseignant décrit ci-dessus. Elle ne constitue pas une certification de tous les rôles ni de tous les flux de la plateforme. Les autres autorisations devront être examinées séparément avant une mise en service générale.
+
+
+## Rôle distinct — Directeur des études
+
+Le rôle « Directeur des études » est séparé du rôle « Directeur d’établissement ». Il peut consulter les informations pédagogiques nécessaires (élèves avec données scolaires limitées, notes, matières, calendrier et organisation des cours) et gérer les affectations enseignant / classe / matière. Il ne reçoit pas les paiements et ne peut pas administrer les comptes du personnel, les abonnements, les paramètres généraux ou les fonctions de propriétaire.
+
+Les affectations sont contrôlées côté serveur. Le rôle ne peut pas s'accorder lui-même des droits : il doit être attribué par le directeur de l'établissement. La vue pédagogique est en lecture seule pour les autres données ; les actions d'approbation et de révocation passent par les fonctions dédiées. La migration complémentaire `EduKongo-Directeur-Etudes.sql` doit être exécutée après les scripts de gestion du personnel et d'affectations enseignants.
+
+Cette séparation est implémentée sur la branche de travail ; elle n'est pas encore activée sur les établissements tant que la migration n'a pas été appliquée.
