@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const openpay=readFileSync(new URL("../supabase/functions/edukongo-openpay-start/index.ts",import.meta.url),"utf8");
+const manual=readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts",import.meta.url),"utf8");
+const sql=readFileSync(new URL("../EduKongo-Tarifs-2027.sql",import.meta.url),"utf8");
+
+test("les forfaits affichés respectent les tarifs actuels",()=>{
+  assert.match(html,/Trimestriel · 1 600 FCFA \/ 90 jours/);
+  assert.match(html,/Annuel · 2 600 FCFA \/ 12 mois/);
+  assert.doesNotMatch(html,/Trimestriel · 2 600 FCFA|Annuel · 5 200 FCFA/);
+});
+
+test("OpenPay et paiement manuel acceptent uniquement les nouveaux tarifs",()=>{
+  assert.match(openpay,/\[1600, 2600\]\.includes\(amount\)/);
+  assert.match(manual,/\[1600, 2600\]\.includes\(amount\)/);
+});
+
+test("les nouveaux paiements conservent le type de forfait et les anciens restent interprétables",()=>{
+  assert.match(sql,/add column if not exists plan_code text/);
+  assert.match(sql,/v_plan:=case when p_amount=1600 then 'quarterly' else 'yearly' end/);
+  assert.match(sql,/if v_order\.plan_code='yearly' then/);
+  assert.match(sql,/Anciennes demandes déjà enregistrées avant l'introduction de plan_code/);
+});
