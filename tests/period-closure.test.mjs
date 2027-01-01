@@ -14,6 +14,12 @@ const close = db => {
   return app;
 };
 
+test("le bulletin affiche la même année scolaire que les clôtures", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /ANNÉE SCOLAIRE "\+schoolYear\(\)\.replace\("-"," – "\)/);
+  assert.match(html, /textContent:schoolYear\(\)\.replace\("-"," – "\)/);
+});
+
 test("période ouverte : une note manquante laisse la moyenne incomplète", () => {
   assert.equal(build(school([grade("Maths", { composition: "" }), grade("EPS")])).average("s", "1"), null);
   assert.equal(build(school([grade("Maths")])).average("s", "1"), null);
