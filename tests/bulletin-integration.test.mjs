@@ -92,7 +92,7 @@ test("un enregistrement synchronisé ne devient officiel qu’après confirmatio
   assert.match(fees, /confirmed\.status!=="server_confirmed"/);
   assert.match(fees, /Number\.isSafeInteger\(Number\(confirmed\.receiptNumber\?\?confirmed\.no\)\)/);
   assert.match(fees, /Le serveur n’a pas confirmé le paiement ni attribué de numéro officiel/);
-  assert.match(fees, /p\.status==="local_unverified"\?"Non validé"/);
+  assert.match(fees, /p\.status!==undefined&&p\.status!=="server_confirmed"\?"Non validé"/);
   assert.match(fees, /payments\(\)\.filter\(paymentIsCounted\)\.reduce/);
 });
 
@@ -101,6 +101,6 @@ test("les paiements locaux non confirmés ne sont jamais comptés comme encaiss�
   const balances = block("function balances(){", "function fees(){");
   assert.match(balances, /paymentIsCounted\(p\)/);
   assert.match(html, /filter\(paymentIsCounted\)\.reduce/);
-  assert.match(html, /status==="local_unverified"\?"Non validé"/);
+  assert.match(html, /p\.status!==undefined&&p\.status!=="server_confirmed"\?"Non validé"/);
   assert.doesNotMatch(html, /no:Math\.max\(0,\.\.\.db\.payments/);
 });
