@@ -358,8 +358,10 @@ begin
   raw:=public.test_school_data();
   if jsonb_array_length(raw->'payments')<>2
      or not exists (select 1 from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-existing')
-     or not exists (select 1 from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-test-1' and p->>'no'='2') then
-    raise exception 'ECHEC : paiement non conservé ou numéro serveur non attribué';
+     or not exists (select 1 from jsonb_array_elements(raw->'payments') p
+       where p->>'id'='payment-test-1' and p->>'no'='2'
+         and p->>'status'='server_confirmed' and nullif(p->>'confirmedAt','') is not null) then
+    raise exception 'ECHEC : paiement non conservé, non confirmé côté serveur ou numéro non attribué';
   end if;
 end; $cashier_merge$;
 
