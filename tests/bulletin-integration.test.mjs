@@ -45,9 +45,13 @@ test("les reçus utilisent le modèle configuré sans modifier leur numéro offi
   const fees = block("function fees(){", "async function backup(){");
   assert.match(fees, /createDocumentConfiguration\("receipt","recu-simple"\)/);
   assert.match(fees, /updateDocumentConfiguration\(base/);
-  assert.match(fees, /model\.label\.toLocaleUpperCase/);
-  assert.match(fees, /String\(p\.no\)\.padStart\(4,"0"\)/);
-  assert.match(fees, /enabled\("receiptNumber"\)/);
+  assert.match(fees, /ENREGISTREMENT NON VALIDÉ · NON OFFICIEL/);
+  assert.match(fees, /FICHE INTERNE DE PAIEMENT/);
+  assert.match(fees, /ne constitue pas une quittance officielle/);
+  assert.match(fees, /Reçu officiel indisponible/);
+  assert.match(fees, /status:"local_unverified"/);
+  assert.doesNotMatch(fees, /Imprimer le reçu/);
+  assert.doesNotMatch(fees, /String\(p\.no\)\.padStart\(4,"0"\)/);
   assert.match(fees, /enabled=key=>\["receiptNumber","amount"\]\.includes\(key\)\|\|model\.fields\[key\]!==false/);
   assert.doesNotMatch(fees, /receiptNumber:"Numéro du reçu",date:/);
   assert.match(fees, /model\.footer\|\|"Merci de conserver ce reçu\."/);
