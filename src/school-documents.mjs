@@ -131,7 +131,7 @@ export function buildReceiptDocument({
   if (!payment || typeof payment !== "object") {
     throw new TypeError("Un paiement existant est requis.");
   }
-  const amount = Number(payment.amount);
+  const amount = payment.amount;
   if (!finite(amount) || amount <= 0) {
     throw new RangeError("Le montant encaissé doit être strictement positif.");
   }
@@ -152,14 +152,15 @@ export function buildReceiptDocument({
   const balance = amountDue === null
     ? null
     : roundTo(Math.max(0, amountDue - paidTotal), 2);
-  const hasServerNumber = typeof payment.receiptNumber === "string"
+  const hasServerNumber = status === "confirmed"
+    && typeof payment.receiptNumber === "string"
     && payment.receiptNumber.trim().length > 0;
 
   return {
     receiptNumber: hasServerNumber ? payment.receiptNumber.trim() : null,
     issueStatus: status,
-    isConfirmed: status === "confirmed" && hasServerNumber,
-    isQuittance: status === "confirmed" && hasServerNumber
+    isConfirmed: hasServerNumber,
+    isQuittance: hasServerNumber
       && amountDue !== null && balance === 0,
     amount,
     currency,
