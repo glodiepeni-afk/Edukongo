@@ -2248,7 +2248,8 @@ function fees(){
 async function backup(){
   const file=$("input",{type:"file",accept:".json"}),merge=$("input",{type:"checkbox",checked:true,disabled:role!=="Directeur"});
   file.onchange=async()=>{try{
-    const loaded=JSON.parse(await file.files[0].text()),d=loaded?.kind==="edukongo-aes-gcm"?await unseal(loaded,vaultKey):loaded;
+    const loaded=JSON.parse(await file.files[0].text()),rawData=loaded?.kind==="edukongo-aes-gcm"?await unseal(loaded,vaultKey):loaded;
+    const d=role==="Enseignant"?makeTeacherScope(db).filter(rawData):rawData;
     if(!valid(d))throw 0;
     if(merge.checked&&!locked){
       if(!!db.demo!==!!d.demo){alert("Effacez d’abord les données d’exemple.");return}
