@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 
 const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const sql=readFileSync(new URL("../EduKongo-Affectations-Enseignants.sql",import.meta.url),"utf8");
+const studiesSql=readFileSync(new URL("../EduKongo-Directeur-Etudes.sql",import.meta.url),"utf8");
+const invite=readFileSync(new URL("../supabase/functions/edukongo-invite-staff/index.ts",import.meta.url),"utf8");
 
 test("la connexion enseignant exige la vérification serveur des affectations",()=>{
   assert.match(html,/edukongo_teacher_assignments_self/);
@@ -53,4 +55,12 @@ test("le directeur des études dispose d'un rôle pédagogique distinct et limit
   assert.match(html,/const staffWritable=\{[^;]*"Directeur des études":\[\]\}/);
   assert.match(sql,/m\.staff_role='Directeur des études'/);
   assert.match(sql,/'Directeur des études' then/);
+});
+
+
+test("le rôle Directeur des études est autorisé par la migration et l’invitation",()=>{
+  assert.match(studiesSql,/staff_role in \('Enseignant','Surveillant','Secrétaire','Caissier','Directeur des études'\)/);
+  assert.match(studiesSql,/edukongo_director_studies_read/);
+  assert.match(invite,/allowedRoles = new Set\(\[[^\]]*"Directeur des études"\]\)/);
+  assert.match(sql,/m\.staff_role='Directeur des études'/);
 });
