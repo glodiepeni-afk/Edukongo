@@ -469,8 +469,8 @@ begin
         public.edukongo_merge_staff_records(coalesce(d->'students','[]'::jsonb),p_patch->'students'),true);
     end if;
     if r='Caissier' and p_patch ? 'payments' then
-      -- Les reçus déjà enregistrés sont immuables. Les nouveaux numéros sont
-      -- attribués ici, sous le verrou de version de l'établissement.
+      -- Les reçus déjà enregistrés sont immuables.
+      -- Les nouveaux numéros sont attribués ici, sous le verrou de version de l'établissement.
       if exists (
         select 1 from jsonb_array_elements(p_patch->'payments') p
         where nullif(btrim(p->>'id'),'') is not null
