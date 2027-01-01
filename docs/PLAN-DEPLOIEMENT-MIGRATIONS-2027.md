@@ -26,6 +26,8 @@ Ce document accompagne la PR #42. Il ne constitue pas une autorisation d'exécut
 
 Les scripts académiques et de personnel restent à installer selon leurs propres prérequis : `EduKongo-Cloture-Periodes.sql` dépend de la table des écoles et de son champ de données; `EduKongo-Affectations-Enseignants.sql` dépend de `EduKongo-Equipe.sql` et doit être installé après le verrou des périodes lorsqu'il est retenu; `EduKongo-Directeur-Etudes.sql` dépend de l'équipe et des affectations. Les scripts historiques `EduKongo-Admin-Discipline.sql` et `EduKongo-Calendrier-Enseignants.sql` restent à installer selon leurs propres prérequis. Leur ordre relatif doit être confirmé sur une copie du schéma réellement utilisé avant toute installation.
 
+10. `EduKongo-Caisse-Securisee.sql` : à appliquer après `EduKongo-Equipe.sql`, `EduKongo-Affectations-Enseignants.sql` et `EduKongo-Directeur-Etudes.sql`. Il conserve les restrictions d'affectation des enseignants, retire l'écriture générique des paiements pour le Caissier, protège l'historique contre les modifications directes et ajoute la confirmation atomique commune à la Direction et au Caissier. À déployer uniquement avec la version applicative correspondante.
+
 ### Point de vigilance OpenPay
 
 Le callback actuel lance le traitement en arrière-plan et répond immédiatement. Si la vérification distante ou l'application SQL échoue après cet accusé de réception, l'échec est journalisé, mais le code examiné ne montre pas de file durable ni de mécanisme explicite de nouvelle tentative. La validation serveur empêche l'activation sur une notification non vérifiée, mais elle ne garantit pas à elle seule qu'un paiement réel sera finalement rapproché. Avant production, prévoir et tester une réconciliation des commandes en attente avec l'état réel OpenPay, ainsi qu'un mécanisme de reprise idempotent. Ne pas modifier le statut d'une commande ou d'un abonnement historique pendant cette vérification.
@@ -43,7 +45,7 @@ Le callback actuel lance le traitement en arrière-plan et répond immédiatemen
 
 ## État des vérifications disponibles
 
-La CI de la PR #42 a validé le commit documentaire `69eb8a50c02a1b7ec6ca56ace18b3c257875d3fa` (exécution GitHub Actions `53170780599`) : 108 tests automatisés, la compilation et les tests SQL jetables pour les protections de clôture et d'affectations. Le script SQL de test (`tests/sql/run.sh`) ne rejoue pas l'ensemble des migrations ni la migration tarifaire sur un schéma complet. Ces tests ne prouvent pas à eux seuls la compatibilité avec le schéma réel existant, ni le bon fonctionnement de toutes les migrations propriétaire et paiement sur les données de production.
+La CI de la PR #42 a validé le commit `9c2e066bba79e3b45070d56f88bc024ec4a07b96` (exécution GitHub Actions `53219147463`) : 116 tests Node réussis, compilation de production réussie et tests SQL sur des bases PostgreSQL jetables. Le contrôle SQL inclut maintenant la confirmation des paiements, les droits Caissier/Direction, les écritures directes refusées, l'idempotence et des appels simultanés entre deux caissiers. Ces tests ne remplacent pas une répétition de la migration sur une copie représentative du schéma réel.
 
 Aucune migration de ce plan ne doit être exécutée sur le projet réel sur la seule base du résultat de cette CI.
 
@@ -71,3 +73,13 @@ Aucune migration de ce plan ne doit être exécutée sur le projet réel sur la 
 - Une suite SQL isolée doit d'abord créer le schéma préalable attendu, appliquer les quatre scripts de paiement dans l'ordre documenté, puis vérifier les signatures RPC, les droits, les contraintes, les forfaits actuels et les cas historiques. Elle doit aussi vérifier qu'aucune ligne historique n'est modifiée.
 - Cette validation doit être réalisée sur une base jetable ou une copie anonymisée. Aucun test de migration ne doit être lancé sur le projet réel.
 
+
+
+## État de la migration de caisse — 1er janvier 2027
+
+- Le script `EduKongo-Caisse-Securisee.sql` est préparé dans la branche de la PR #42. Il doit être appliqué après les migrations de personnel et d'affectations.
+- La synchronisation de Direction conserve les paiements déjà présents sur le serveur et transmet les nouveaux enregistrements locaux par l'opération dédiée. La synchronisation Caissier utilise le même parcours.
+- Le verrou serveur sérialise les encaissements d'un même établissement. Les identifiants stables rendent les reprises idempotentes ; les numéros historiques restent inchangés et les collisions suspendent les nouvelles émissions.
+- Les mises à jour directes de l'historique des paiements sont bloquées. Les paiements locaux historiques absents du serveur restent conservés sur leur appareil et ne sont pas transformés automatiquement en quittances officielles.
+- CI réussie sur le commit `9c2e066bba79e3b45070d56f88bc024ec4a07b96` : 116 tests Node, compilation et tests SQL jetables, y compris concurrence multi-caissiers.
+- La migration n'a pas été appliquée au projet réel. Avant production : sauvegarde vérifiable, répétition sur copie représentative, vérification des anciens numéros et déploiement coordonné de la migration et de l'application.
