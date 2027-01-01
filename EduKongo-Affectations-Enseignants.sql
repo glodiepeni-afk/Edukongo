@@ -533,11 +533,87 @@ begin
       v_data:=jsonb_set(v_data,'{incidents}',
         public.edukongo_merge_staff_records(coalesce(d->'incidents','[]'::jsonb),p_patch->'incidents'),true);
     end if;
-    if r in ('Surveillant','Secrétaire') then
+    if r='Surveillant' then
       foreach k in array array['attendance','subjectAttendance'] loop
         if p_patch ? k then
           for v_day,v_day_data in select key,value from jsonb_each(p_patch->k) loop
             if jsonb_typeof(v_day_data)<>'object' then raise exception 'Format de présence invalide'; end if;
+            if k='attendance' then
+              if v_day !~ '^\\d{4}-\\d{2}-\\d{2}
+  end if;
+
+  update public.edukongo_schools s set data=v_data,version=s.version+1
+  where s.id=p_school and s.version=p_version;
+  get diagnostics affected = row_count;
+  if affected<>1 then raise exception 'Conflit de version. Relancez la synchronisation.' using errcode='40001'; end if;
+  return public.edukongo_staff_read(p_school);
+end $$;
+
+revoke all on function public.edukongo_teacher_assignments_list(uuid) from public, anon;
+revoke all on function public.edukongo_teacher_assignments_self(uuid) from public, anon;
+revoke all on function public.edukongo_teacher_assignment_manage(uuid,text,text,text,boolean) from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+grant execute on function public.edukongo_teacher_assignments_list(uuid) to authenticated;
+grant execute on function public.edukongo_teacher_assignments_self(uuid) to authenticated;
+grant execute on function public.edukongo_teacher_assignment_manage(uuid,text,text,text,boolean) to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+
+commit;
+ then raise exception 'Date de présence invalide'; end if;
+            else
+              if split_part(v_day,'|',1) !~ '^\\d{4}-\\d{2}-\\d{2}
+  end if;
+
+  update public.edukongo_schools s set data=v_data,version=s.version+1
+  where s.id=p_school and s.version=p_version;
+  get diagnostics affected = row_count;
+  if affected<>1 then raise exception 'Conflit de version. Relancez la synchronisation.' using errcode='40001'; end if;
+  return public.edukongo_staff_read(p_school);
+end $$;
+
+revoke all on function public.edukongo_teacher_assignments_list(uuid) from public, anon;
+revoke all on function public.edukongo_teacher_assignments_self(uuid) from public, anon;
+revoke all on function public.edukongo_teacher_assignment_manage(uuid,text,text,text,boolean) from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+grant execute on function public.edukongo_teacher_assignments_list(uuid) to authenticated;
+grant execute on function public.edukongo_teacher_assignments_self(uuid) to authenticated;
+grant execute on function public.edukongo_teacher_assignment_manage(uuid,text,text,text,boolean) to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+
+commit;
+
+                 or nullif(split_part(v_day,'|',2),'') is null
+                 or nullif(split_part(v_day,'|',3),'') is null
+                 or split_part(v_day,'|',4)<>'' then
+                raise exception 'Clé de présence par matière invalide';
+              end if;
+              if not exists (
+                select 1 from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+                where lower(btrim(coalesce(st->>'cls','')))=lower(btrim(split_part(v_day,'|',2)))
+              ) or not exists (
+                select 1 from jsonb_array_elements_text(coalesce(d->'subjects'->split_part(v_day,'|',2),'[]'::jsonb)) sub
+                where lower(btrim(sub))=lower(btrim(split_part(v_day,'|',3)))
+              ) then raise exception 'Classe ou matière de présence introuvable'; end if;
+            end if;
+
+            for v_sid,v_grade in select key,value from jsonb_each(v_day_data) loop
+              if jsonb_typeof(v_grade)<>'boolean' then raise exception 'Statut de présence invalide'; end if;
+              if k='attendance' then
+                if not exists (
+                  select 1 from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+                  where st->>'id'=v_sid
+                ) then raise exception 'Élève de présence introuvable'; end if;
+              elsif not exists (
+                select 1 from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+                where st->>'id'=v_sid
+                  and lower(btrim(coalesce(st->>'cls','')))=lower(btrim(split_part(v_day,'|',2)))
+              ) then raise exception 'Élève hors classe pour cette matière'; end if;
+            end loop;
+
             v_keep:=coalesce(v_data->k->v_day,'{}'::jsonb);
             if jsonb_typeof(v_keep)<>'object' then v_keep:='{}'::jsonb; end if;
             v_data:=jsonb_set(v_data,array[k,v_day],v_keep||v_day_data,true);
