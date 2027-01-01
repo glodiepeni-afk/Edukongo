@@ -233,7 +233,8 @@ begin
 
     out_data := out_data || jsonb_build_object(
       'students',v_students,'grades',v_grades,'attendance',v_attendance,
-      'subjectAttendance',v_subject_attendance,'subjects',v_subjects,'teachers',v_teachers
+      'subjectAttendance',v_subject_attendance,'subjects',v_subjects,'teachers',v_teachers,
+      'schoolProfile',jsonb_build_object('closures',coalesce(d#>'{schoolProfile,closures}','{}'::jsonb))
     );
   elsif r in ('Enseignant','Surveillant','Secrétaire') then
     out_data := out_data || jsonb_build_object('attendance',coalesce(d->'attendance','{}'::jsonb),
