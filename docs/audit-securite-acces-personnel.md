@@ -92,3 +92,12 @@ et contrôlée, et non être déduites d'une copie locale incomplète.
 ## Révocation lors du retrait du personnel
 
 Le déclencheur distingue explicitement la suppression d'un membre du personnel du changement de rôle. Dans les deux cas, les affectations actives correspondantes sont révoquées sans supprimer leur historique. Un scénario PostgreSQL temporaire vérifie désormais qu'aucune affectation ne reste active après la suppression du membre.
+
+
+## Protection des reçus et numérotation
+
+Pour les paiements enregistrés par le rôle Caissier, le numéro de reçu est attribué côté serveur au moment de l'écriture, en s'appuyant sur la version courante de l'établissement. Deux appareils qui créent un paiement simultanément ne peuvent donc pas faire confirmer chacun un même prochain numéro : l'un des envois doit d'abord résoudre le conflit de version puis être réessayé.
+
+Un reçu déjà enregistré est traité comme immuable par ce parcours : une synchronisation ultérieure ne peut pas modifier son montant, son élève, sa date ou ses autres informations. Les nouveaux paiements exigent un identifiant stable, un élève existant et un montant strictement positif. Le numéro déjà confirmé par le serveur est conservé lors d'une nouvelle tentative provenant d'un appareil qui aurait encore une copie locale plus ancienne.
+
+Cette règle concerne le parcours de synchronisation du personnel de caisse. Elle ne doit pas être présentée comme une numérotation universelle pour tous les parcours de paiement tant que les autres parcours d'encaissement n'ont pas été alignés et testés.
