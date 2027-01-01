@@ -3255,20 +3255,28 @@ function staffSync(){
       const merged=merge3(baseline,db,remote.data,policy);await keepRefused();
       const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
       const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
-      let saved;
+      let saved,syncBase;
       if(role==="Caissier"){
         saved=remote;
-        const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified");
+        const serverPayments=Array.isArray(remote.data.payments)?remote.data.payments:[];
+        const serverPaymentIds=new Set(serverPayments.map(payment=>String(payment?.id??"")).filter(Boolean));
+        const localLegacyPayments=(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id))));
+        const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified"||
+          (payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))))
+          .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"local_unverified"}});
         for(const payment of pendingPayments){
           saved=await call("edukongo_cashier_payment_confirm",{p_school:cfg.id,p_payment:payment});
           if(!valid(saved.data)||saved.role!=="Caissier")throw Error("Réponse de confirmation de caisse invalide.");
         }
+        syncBase=saved.data;
+        saved={...saved,data:{...syncBase,payments:[...(syncBase.payments??[]),...localLegacyPayments]}};
       }else{
         saved=role==="Enseignant"&&!remote.data.students.length?remote:
           await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
+        syncBase=saved.data;
       }
       if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
-      db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";persistSession();
+      db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,syncBase);markSyncTime();pass.value="";persistSession();
       autoSyncHandler=()=>sync(true);
       if(!automatic){status.textContent="Synchronisation réussie.";dashboard()}
       return true;
