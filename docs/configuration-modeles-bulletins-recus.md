@@ -31,3 +31,11 @@ Avant activation, il reste à mettre en place et tester un parcours serveur déd
 Les paiements locaux non confirmés sont désormais exclus des soldes, des totaux encaissés et des indicateurs financiers. Ils restent visibles dans l’historique avec la mention « Non validé ». Les anciens paiements sans statut sont conservés comme historiques afin de ne pas effacer arbitrairement les encaissements passés.
 
 Le calcul du solde ne doit comptabiliser un paiement que lorsqu’un statut de confirmation autoritatif a été retourné par le serveur ; un paiement local, en attente ou annulé ne réduit pas le reste à payer. Un trop-perçu reste affiché séparément et ne transforme pas automatiquement le document en quittance de solde exacte.
+
+
+### Contrôle final de la confirmation en caisse — 1er janvier 2027
+- Correction d’un faux positif dans l’interface : la simple présence d’un paiement après synchronisation ne suffit plus à annoncer qu’il est confirmé.
+- L’interface exige maintenant un statut `server_confirmed` et un numéro officiel positif avant d’ouvrir une quittance officielle.
+- Les enregistrements locaux non validés sont explicitement étiquetés « Non validé » dans l’historique ; leur montant n’est pas présenté comme encaissé dans le total de la classe.
+- Test de régression ajouté. Le parcours serveur actuel ne délivrant pas encore cette confirmation autoritative, les paiements restent non validés et aucune quittance officielle n’est activée.
+- Aucune donnée historique n’est modifiée ; aucune migration réelle ni aucun déploiement n’est effectué.
