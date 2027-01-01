@@ -135,13 +135,30 @@ begin
 end $$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e2',false);
-do $$
+do $
 declare denied boolean:=false;
 begin
   begin perform public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
   exception when insufficient_privilege then denied:=true; end;
   if not denied then raise exception 'ECHEC : compte non affecté autorisé'; end if;
-end $$;
+end $;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
+select public.edukongo_teacher_assignment_manage(
+ '10000000-0000-0000-0000-0000000000a1','autre-prof@test.invalid','B','Mathématiques',true);
+select public.edukongo_staff_manage(
+ '10000000-0000-0000-0000-0000000000a1','autre-prof@test.invalid','Caissier');
+select public.edukongo_staff_manage(
+ '10000000-0000-0000-0000-0000000000a1','autre-prof@test.invalid','Enseignant');
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e2',false);
+do $
+declare snap jsonb;
+begin
+  snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  if jsonb_array_length(snap->'data'->'students')<>0 then
+    raise exception 'ECHEC : une ancienne affectation a été réactivée après changement de rôle';
+  end if;
+end $;
 
 reset role;
 select 'OK : affectations, cloisonnement des lectures/écritures, révocation et conservation des données' as result;
