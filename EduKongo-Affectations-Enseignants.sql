@@ -326,7 +326,7 @@ begin
             and lower(btrim(a.subject_name))=lower(btrim(coalesce(g->>'subject','')))
         )
       );
-      v_data:=jsonb_set(v_data,'{grades}',v_keep||p_patch->'grades',true);
+      v_data:=jsonb_set(v_data,'{grades}',v_keep||(p_patch->'grades'),true);
     end if;
 
     foreach k in array array['attendance','subjectAttendance'] loop
