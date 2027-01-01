@@ -3158,6 +3158,14 @@ function staffSync(){
     try{
       const remote=await call("edukongo_staff_read",{p_school:cfg.id});
       if(remote.role!==role||!valid(remote.data))throw Error("Votre rôle a changé ou votre accès a été retiré. Contactez le directeur.");
+      let teacherScope=null;
+      if(role==="Enseignant"){
+        const approved=await call("edukongo_teacher_assignments_self",{p_school:cfg.id});
+        if(!Array.isArray(approved))throw Error("Vérification des affectations indisponible.");
+        teacherScope=makeTeacherScope(remote.data);
+        db=teacherScope.filter(db);
+        rawStore.setItem("edukongo.tenant."+cfg.id+".edukongo.teacher.scope.verifiedAt",String(Date.now()));
+      }
       try{
         let deviceId=localStorage.getItem("edukongo.platform.device.id");
         if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem("edukongo.platform.device.id",deviceId)}
@@ -3167,6 +3175,13 @@ function staffSync(){
       }catch(deviceError){console.warn("Suivi appareil du personnel indisponible :",deviceError)}
       const baseKey="edukongo.base.staff."+cfg.binding;
       let base;try{base=await readPrivate(localStorage,baseKey)}catch{}
+      if(teacherScope&&valid(base))base=teacherScope.filter(base);
+      if(teacherScope){
+        try{
+          const refusedKey="edukongo.refused."+cfg.id,refused=await readPrivate(localStorage,refusedKey);
+          if(Array.isArray(refused))await writePrivate(localStorage,refusedKey,refused.filter(row=>teacherScope.allowsGrade(row.grade)));
+        }catch{}
+      }
       const baseline=valid(base)?base:{students:[],attendance:{},grades:[],payments:[],incidents:[],events:[]},
         conflicts=syncConflicts(baseline,db,remote.data);
       if(automatic&&conflicts.length)throw Error("Conflit avec une modification du serveur. Ouvrez Synchronisation pour choisir la version à garder.");
@@ -3175,7 +3190,8 @@ function staffSync(){
       const merged=merge3(baseline,db,remote.data,policy);await keepRefused();
       const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
       const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
-      const saved=await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
+      const saved=role==="Enseignant"&&!remote.data.students.length?remote:
+        await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
       if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
       db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";persistSession();
       autoSyncHandler=()=>sync(true);
