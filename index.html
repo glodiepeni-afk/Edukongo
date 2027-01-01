@@ -2764,7 +2764,7 @@ views.Synchronisation=()=>{
       const orphanedConfirmed=(merged.payments??[]).filter(payment=>payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id))))
         .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"legacy_local_unverified"}});
       const localLegacyPayments=[
-        ...(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
+        ...(merged.payments??[]).filter(payment=>(payment?.status===undefined||payment?.status==="legacy_local_unverified")&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
         ...orphanedConfirmed
       ];
       const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified");
@@ -3266,7 +3266,7 @@ function staffSync(){
         const orphanedConfirmed=(merged.payments??[]).filter(payment=>payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id))))
           .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"legacy_local_unverified"}});
         const localLegacyPayments=[
-          ...(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
+          ...(merged.payments??[]).filter(payment=>(payment?.status===undefined||payment?.status==="legacy_local_unverified")&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
           ...orphanedConfirmed
         ];
         const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified");
