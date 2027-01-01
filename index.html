@@ -2267,9 +2267,20 @@ async function backup(){
     if(merge.checked&&!locked){
       if(!!db.demo!==!!d.demo){alert("Effacez d’abord les données d’exemple.");return}
       const join=(a,b,key)=>[...new Map([...a,...b].map(x=>[key(x),x])).values()];
+      const mergedPayments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,x.no].join("|"));
+      const receiptNumbers=new Set();
+      for(const payment of mergedPayments){
+        const receiptNo=Number(payment.no);
+        if(!Number.isSafeInteger(receiptNo)||receiptNo<=0)continue;
+        if(receiptNumbers.has(receiptNo)){
+          alert("Fusion impossible : deux paiements portent le même numéro de reçu. Les numéros officiels ne seront pas modifiés. Vérifiez les sauvegardes avant de réessayer.");
+          return;
+        }
+        receiptNumbers.add(receiptNo);
+      }
       db.students=join(db.students,d.students,x=>x.id);
       db.grades=join(db.grades,d.grades,x=>[x.sid,x.schoolYear??"legacy",x.term,x.subject.toLowerCase()].join("|"));
-      db.payments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,x.no].join("|")).map((x,i)=>({...x,no:i+1}));
+      db.payments=mergedPayments;
       for(const f of ["attendance","subjectAttendance"])for(const k in d[f])(db[f]??={})[k]={...db[f][k],...d[f][k]};
       for(const k in d.subjects)(db.subjects??={})[k]=[...new Set([...subjectsOf(k),...d.subjects[k]])];
       db.incidents=[...new Map([...(db.incidents??[]),...(d.incidents??[])].map(x=>[x.id,x])).values()];
