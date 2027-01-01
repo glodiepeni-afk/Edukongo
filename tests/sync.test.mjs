@@ -33,6 +33,33 @@ test("une suppression locale est conservée si le serveur n’a pas changé",()=
   const base=seed(),local=copy(base),remote=copy(base);local.grades=[];
   assert.equal(merge3(base,local,remote,"remote").grades.length,0);
 });
+test("deux années scolaires d'une même matière restent distinctes en synchronisation",()=>{
+  const base=seed(),local=copy(base),remote=copy(base);
+  base.grades=[];
+  local.grades=[{sid:"s1",schoolYear:"2025-2026",term:"1",subject:"Mathématiques",note:12}];
+  remote.grades=[{sid:"s1",schoolYear:"2026-2027",term:"1",subject:"Mathématiques",note:15}];
+  assert.equal(syncConflicts(base,local,remote).length,0);
+  const merged=merge3(base,local,remote);
+  assert.equal(merged.grades.length,2);
+  assert.deepEqual(merged.grades.map(g=>g.schoolYear).sort(),["2025-2026","2026-2027"]);
+});
+
+test("les notes historiques sans année conservent une identité legacy",()=>{
+  const base=seed(),local=copy(base),remote=copy(base);
+  base.grades=[];
+  local.grades=[{sid:"s1",term:"1",subject:"Mathématiques",note:10}];
+  remote.grades=[{sid:"s1",schoolYear:"2026-2027",term:"1",subject:"Mathématiques",note:15}];
+  assert.equal(syncConflicts(base,local,remote).length,0);
+  const merged=merge3(base,local,remote);
+  assert.equal(merged.grades.length,2);
+  assert.ok(merged.grades.some(g=>!g.schoolYear));
+  assert.ok(merged.grades.some(g=>g.schoolYear==="2026-2027"));
+});
+
+test("l'import fusionné des sauvegardes distingue les années scolaires",()=>{
+  assert.match(html,/x=>\[x\.sid,x\.schoolYear\?\?"legacy",x\.term,x\.subject\.toLowerCase\(\)\]\.join\("\\| "\)/);
+});
+
 test("l’ordre des propriétés JSON ne crée pas de conflit",()=>{
   const base=seed(),local=copy(base),remote=copy(base);
   remote.students[0]={cls:"3e",name:"Élève A",id:"s1"};
