@@ -473,6 +473,7 @@ begin
       -- attribués ici, sous le verrou de version de l'établissement.
       if exists (
         select 1 from jsonb_array_elements(p_patch->'payments') p
+        where nullif(btrim(p->>'id'),'') is not null
         group by p->>'id' having count(*)>1
       ) then raise exception 'Identifiant de reçu dupliqué'; end if;
 
@@ -521,13 +522,22 @@ commit;
       v_normalized_payments:='[]'::jsonb;
 
       for v_payment in select value from jsonb_array_elements(p_patch->'payments') loop
-        if nullif(btrim(v_payment->>'id'),'') is null then
-          raise exception 'Identifiant de reçu manquant';
+        if nullif(btrim(v_payment->>'id'),'') is not null then
+          select p into v_existing_payment
+          from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p
+          where p->>'id'=v_payment->>'id'
+          limit 1;
+        else
+          -- Compatibilité avec les reçus historiques sans identifiant,
+          -- à condition que leur ancienne clé (élève/date/numéro) soit complète.
+          select p into v_existing_payment
+          from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p
+          where nullif(btrim(p->>'id'),'') is null
+            and p->>'sid'=v_payment->>'sid'
+            and p->>'date'=v_payment->>'date'
+            and p->>'no'=v_payment->>'no'
+          limit 1;
         end if;
-        select p into v_existing_payment
-        from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p
-        where p->>'id'=v_payment->>'id'
-        limit 1;
 
         if found then
           if (v_existing_payment-'no')<>(v_payment-'no') then
@@ -537,6 +547,9 @@ commit;
           -- le numéro déjà confirmé par le serveur reste la référence.
           v_payment:=jsonb_set(v_payment,'{no}',coalesce(v_existing_payment->'no','null'::jsonb),true);
         else
+          if nullif(btrim(v_payment->>'id'),'') is null then
+            raise exception 'Identifiant de reçu manquant pour un nouveau paiement';
+          end if;
           if jsonb_typeof(v_payment->'amount')<>'number'
              or (v_payment->>'amount')::numeric<=0
              or not exists (
