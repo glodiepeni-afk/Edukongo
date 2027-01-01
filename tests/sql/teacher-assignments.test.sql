@@ -387,6 +387,37 @@ begin
   end if;
 end; $cashier_repeat$;
 
+-- La direction utilise la même validation serveur pour enregistrer un paiement.
+select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
+do $director_cashier_rpc$
+declare result jsonb;
+begin
+  result:=public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
+    '{"id":"payment-director-1","sid":"a2","amount":300,"date":"2026-01-03","status":"local_unverified"}');
+  if result->>'role'<>'Directeur'
+     or not exists(select 1 from jsonb_array_elements(result->'data'->'payments') p
+       where p->>'id'='payment-director-1' and p->>'status'='server_confirmed' and p->>'no'='3') then
+    raise exception 'ECHEC : confirmation de caisse indisponible pour la direction';
+  end if;
+end; $director_cashier_rpc$;
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e5',false);
+
+-- Une mise à jour directe par la direction ne peut pas injecter un faux reçu.
+select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
+do $direct_payment_guard$
+declare denied boolean:=false;
+begin
+  begin
+    update public.edukongo_schools
+      set data=jsonb_set(data,'{payments}',(data->'payments')||jsonb_build_array(
+        jsonb_build_object('id','direct-forgery','sid','a1','amount',1,'status','server_confirmed','no',999)
+      ),true)
+      where id='10000000-0000-0000-0000-0000000000a1';
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : écriture directe de paiements par la direction autorisée'; end if;
+end; $direct_payment_guard$;
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e5',false);
+
 -- Le chemin générique ne peut plus injecter ou modifier des paiements.
 do $cashier_generic_write_block$
 declare v bigint; denied boolean:=false;
@@ -422,6 +453,8 @@ end; $cashier_input_validation$;
 -- Le jeu de données est préparé hors du rôle authentifié : l'utilisateur ne peut
 -- pas modifier directement la table, et le test doit injecter un état historique.
 reset role;
+insert into public.edukongo_payment_write_authorizations(transaction_id,school_id)
+values(txid_current(),'10000000-0000-0000-0000-0000000000a1');
 update public.edukongo_schools
 set data=jsonb_set(data,'{payments}',(data->'payments')||jsonb_build_array(
   jsonb_build_object('id','payment-duplicate-test','sid','a1','amount',25,'date','2026-01-03','no',2)
