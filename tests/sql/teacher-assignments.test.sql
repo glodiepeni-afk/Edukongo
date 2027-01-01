@@ -67,6 +67,14 @@ begin
   if jsonb_array_length(self_scope)<>1 or self_scope->0->>'subject'<>'Mathématiques' then
     raise exception 'ECHEC : l’enseignant ne reçoit pas uniquement ses affectations';
   end if;
+  denied:=false;
+  begin perform public.edukongo_teacher_assignments_list('10000000-0000-0000-0000-0000000000a1');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : la liste de gestion est accessible à un enseignant'; end if;
+  denied:=false;
+  begin perform count(*) from public.edukongo_teacher_assignments;
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : lecture directe des affectations autorisée'; end if;
   snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
   if jsonb_array_length(snap->'data'->'students')<>2 then raise exception 'ECHEC : élèves hors classe ou manquants'; end if;
   if jsonb_array_length(snap->'data'->'grades')<>2 then raise exception 'ECHEC : notes hors matière ou manquantes'; end if;
