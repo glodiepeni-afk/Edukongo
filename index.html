@@ -4379,6 +4379,7 @@ function platformAdmin(container){
           $("span",{className:"admin-status-pill "+(r.status==="approved"?"status-approved":r.status==="rejected"?"status-rejected":"status-pending"),
             textContent:({pending_owner_review:"À vérifier",approved:"Approuvé",rejected:"Refusé"}[r.status]??r.status)})),
         $("p",{textContent:"Établissement : identifiant confidentiel"}),
+        $("p",{textContent:"Forfait : "+(r.plan_code==="yearly"?"Annuel · 12 mois":r.plan_code==="quarterly"?"Trimestriel · 90 jours":Number(r.amount)===5200?"Ancien annuel · 12 mois":"Ancien trimestriel · 90 jours")}),
         $("p",{textContent:"Montant : "+r.amount+" FCFA · Opérateur : "+(r.provider==="AIRTEL"?"Airtel Money":"MTN Mobile Money")}),
         $("p",{textContent:"Téléphone payeur : "+r.customer_phone}),
         $("p",{textContent:"Référence de transaction : "+r.transaction_reference}),
