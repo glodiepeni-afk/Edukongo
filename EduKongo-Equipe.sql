@@ -79,13 +79,13 @@ declare
   duplicate_numbers boolean; payment_date date;
 begin
   select m.staff_role into r from public.edukongo_staff m
-    where m.school_id=p_school and m.user_id=(select auth.uid());
+    where m.school_id=p_school and m.user_id=(select auth.uid()) for key share;
   if r is distinct from 'Caissier' then raise exception 'Accès réservé au caissier' using errcode='42501'; end if;
   if p_payment is null or jsonb_typeof(p_payment)<>'object' or length(p_payment::text)>524288 then raise exception 'Paiement invalide'; end if;
-  if exists(select 1 from jsonb_object_keys(p_payment) k where k not in ('id','sid','amount','motif','date','attachment','status')) then
+  if exists(select 1 from jsonb_object_keys(p_payment) as keys(key) where key not in ('id','sid','amount','motif','date','attachment','status')) then
     raise exception 'Champ de paiement interdit' using errcode='42501';
   end if;
-  if p_payment ? 'status' and p_payment->>'status'<>'local_unverified' then
+  if p_payment ? 'status' and p_payment->>'status' is distinct from 'local_unverified' then
     raise exception 'Statut de paiement fourni par le client interdit' using errcode='42501';
   end if;
   payment_id:=nullif(btrim(p_payment->>'id'),''); student_id:=nullif(btrim(p_payment->>'sid'),'');
@@ -324,7 +324,7 @@ commit;
     end if;
   end if;
 
-  select count(*)>count(distinct receipt_no) into duplicate_numbers
+  select count(*)>count(distinct numbered.receipt_no) into duplicate_numbers
   from (
     select case
       when p->>'status'='server_confirmed' then
@@ -434,10 +434,10 @@ commit;
  then (p->>'no')::bigint end
       else null end as receipt_no
     from jsonb_array_elements(current_payments) p
-  ) numbered where receipt_no>0;
+  ) numbered where numbered.receipt_no>0;
   if duplicate_numbers then raise exception 'Numéros de reçus déjà en doublon : émission suspendue' using errcode='23505'; end if;
 
-  select coalesce(max(receipt_no),0)+1 into receipt_no
+  select coalesce(max(numbered.receipt_no),0)+1 into receipt_no
   from (
     select case
       when p->>'status'='server_confirmed' then
@@ -547,7 +547,7 @@ commit;
  then (p->>'no')::bigint end
       else null end as receipt_no
     from jsonb_array_elements(current_payments) p
-  ) numbered where receipt_no>0;
+  ) numbered where numbered.receipt_no>0;
   if receipt_no<=0 then raise exception 'Séquence de reçus épuisée'; end if;
 
   confirmed:=jsonb_build_object('id',payment_id,'sid',student_id,'amount',payment_amount,
