@@ -2238,7 +2238,20 @@ function fees(){
       form(async()=>{
         if(!who.value||!amount.value||Number(amount.value)<=0)return notify("Sélectionnez un élève et un montant valide.","error");
         const attachment=await paymentEvidence.read();const p={id:uid(),no:Math.max(0,...db.payments.map(p=>Number(p.no)||0))+1,sid:who.value,amount:+amount.value,motif:motif.value.trim()||"Paiement scolaire",date:today(),attachment};
-        db.payments.push(p);await save(false);amount.value="";drawHistory();notify("Paiement enregistré dans la classe "+activeClass+".");open(p);
+        db.payments.push(p);await save(false);amount.value="";
+        if(navigator.onLine&&autoSyncHandler){
+          window.clearTimeout(autoSyncTimer);
+          try{
+            await autoSyncHandler();
+            const confirmed=db.payments.find(item=>item.id===p.id);
+            if(!confirmed)throw Error("Le reçu n’a pas été confirmé par le serveur.");
+            drawHistory();notify("Paiement confirmé et reçu numéroté par l’établissement.");open(confirmed);
+          }catch(error){
+            drawHistory();notify("Paiement conservé sur cet appareil. Le reçu officiel sera disponible après synchronisation.","error");
+          }
+        }else{
+          drawHistory();notify("Paiement conservé sur cet appareil. Le reçu officiel sera disponible après synchronisation.");
+        }
       },"Enregistrer un paiement",field("Élève de la classe "+activeClass,who),field("Montant (FCFA)",amount),field("Motif",motif),paymentEvidence.element),
       $("h3",{textContent:"Historique des paiements · Classe "+activeClass}),history,
       btn("Voir le reste à payer",balances,"noprint"));
