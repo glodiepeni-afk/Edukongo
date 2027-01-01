@@ -23,7 +23,7 @@ insert into public.edukongo_schools(id,name,data) values
     "schoolProfile":{}}'),
  ('20000000-0000-0000-0000-000000000002','Other',
   '{"students":[],"attendance":{},"payments":[],"grades":[],"schoolProfile":{}}');
-select split_part(:'k','|',1) as current_year \\gset
+select split_part(:'k','|',1) as current_year \gset
 update public.edukongo_schools
 set data=jsonb_set(data,'{grades}',data->'grades'||jsonb_build_array(
   jsonb_build_object('sid','s','schoolYear',:'current_year','term','1','subject','Maths','composition',13)))
