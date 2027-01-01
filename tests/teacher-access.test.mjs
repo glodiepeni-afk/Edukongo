@@ -20,6 +20,7 @@ test("les copies locales enseignant sont filtrées et leur accès hors ligne exp
   assert.match(html,/teacherScope=makeTeacherScope\(remote\.data\)/);
   assert.match(html,/teacherScope\.filter\(db\)/);
   assert.match(html,/role==="Enseignant"\?makeTeacherScope\(db\)\.filter\(rawData\)/);
+  assert.match(html,/teacherScope\.filter\(recovery\)/);
   assert.match(html,/const allowsGrade=g=>/);
   assert.match(html,/async function restoreVaultSession/);
   assert.match(html,/if\(account\?\.role==="Enseignant"\)/);
