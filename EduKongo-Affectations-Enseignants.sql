@@ -31,12 +31,17 @@ create or replace function public.edukongo_revoke_teacher_assignments_on_staff_c
 returns trigger
 language plpgsql security definer set search_path = '' as $revoke$
 begin
-  if tg_op='DELETE' or (old.staff_role='Enseignant' and new.staff_role<>'Enseignant') then
+  -- Séparer explicitement les événements évite toute lecture de NEW lors d'une suppression.
+  if tg_op='DELETE' then
+    update public.edukongo_teacher_assignments
+      set active=false,revoked_at=now()
+    where school_id=old.school_id and user_id=old.user_id and active;
+    return old;
+  elsif tg_op='UPDATE' and old.staff_role='Enseignant' and new.staff_role<>'Enseignant' then
     update public.edukongo_teacher_assignments
       set active=false,revoked_at=now()
     where school_id=old.school_id and user_id=old.user_id and active;
   end if;
-  if tg_op='DELETE' then return old; end if;
   return new;
 end $revoke$;
 
