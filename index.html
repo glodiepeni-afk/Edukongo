@@ -2037,6 +2037,8 @@ function students(){
 }
 function grades(){
    if(needStudents())return;
+   const refusedBox=$("details",{className:"noprint",hidden:true});
+   readPrivate(localStorage,"edukongo.refused."+activeSchool).then(rows=>{if(!rows?.length)return;refusedBox.hidden=false;refusedBox.replaceChildren($("summary",{textContent:"Saisies refusées après clôture ("+rows.length+")"}),...rows.map(r=>$("p",{textContent:refusedLine(r)})))}).catch(()=>{});
    const cls=classSelect(),term=termSelect(),subject=$("select"),coef=input({type:"number",min:1,max:10,value:1}),list=$("div");
    const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(m=>$("option",{value:m,textContent:m})));
    const draw=()=>list.replaceChildren(table(["Élève","Devoir 1 /20","Devoir 2 /20","Devoir 3 /20","Composition /20","Moyenne matière","Situation"],inClass(cls.value).map(st=>{
@@ -2058,7 +2060,7 @@ function grades(){
        db.grades.push({sid,term:term.value,subject:sub,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...marked,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
      }
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
-   },"Enregistrer les notes",field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
+   },"Enregistrer les notes",refusedBox,field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
  }
 function reports(){
   if(needStudents())return;
@@ -2511,12 +2513,21 @@ function merge3(base,local,remote,preference="local"){
   // Les clôtures ne disparaissent jamais ; celles du serveur figent ses notes.
   const closures={...local.schoolProfile?.closures,...remote.schoolProfile?.closures};
   if(Object.keys(closures).length)d.schoolProfile={...d.schoolProfile,closures};
-  let refused=false;
+  const refused=[];
   for(const[key,c]of Object.entries(remote.schoolProfile?.closures??{})){const term=key.split("|")[2],inPeriod=g=>g.term===term&&!!c.students?.includes(g.sid),kept=remote.grades.filter(inPeriod);
-    if(!sameValue(d.grades.filter(inPeriod),kept)){refused=true;d.grades=[...d.grades.filter(g=>!inPeriod(g)),...kept]}}
-  if(refused)notify("Des notes saisies pour une période clôturée n’ont pas été envoyées. Les notes officielles sont conservées, vos autres saisies aussi.","error");
+    const mine=d.grades.filter(inPeriod);if(!sameValue(mine,kept)){refused.push(...mine.filter(g=>!kept.some(k=>sameValue(k,g))));d.grades=[...d.grades.filter(g=>!inPeriod(g)),...kept]}}
+  merge3.refused=refused;
   return d;
 }
+// Les saisies refusées sont gardées (chiffrées) avant que les notes officielles les remplacent.
+async function keepRefused(){
+  const rows=merge3.refused??[];if(!rows.length)return;
+  const key="edukongo.refused."+activeSchool,old=(await readPrivate(localStorage,key))??[];
+  const fresh=rows.filter(g=>!old.some(o=>sameValue(o.grade,g))).map(g=>({date:today(),student:byId(g.sid)?.name??g.sid,grade:g}));
+  if(fresh.length)await writePrivate(localStorage,key,[...old,...fresh]);
+  alert("Période clôturée : "+rows.length+" saisie(s) de notes refusée(s). Les notes officielles sont conservées. Vos saisies refusées sont gardées sur cet appareil, dans la rubrique Notes.");
+}
+const refusedLine=r=>r.student+" · "+r.grade.subject+" · trimestre "+r.grade.term+" · devoirs "+(r.grade.devoirs??[]).map(v=>v===""?"—":v).join(" / ")+" · composition "+(r.grade.composition===""?"—":r.grade.composition)+" ("+r.date+")";
 async function chooseSyncPolicy(base,local,remote){
   if(!valid(base))return "local";
   const conflicts=syncConflicts(base,local,remote);
@@ -2668,7 +2679,7 @@ views.Synchronisation=()=>{
       if(automatic&&conflicts.length)throw Error("Conflit avec une modification du serveur. Ouvrez Synchronisation pour choisir la version à garder.");
       const policy=automatic?"local":await chooseSyncPolicy(base,db,row.data);
       if(!policy)return false;
-      const merged=merge3(baseline,db,row.data,policy);merged.school=name;
+      const merged=merge3(baseline,db,row.data,policy);merged.school=name;await keepRefused();
       const sent=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&version=eq."+row.version,
         {method:"PATCH",body:JSON.stringify({data:merged,version:row.version+1})});
       if(!sent.length)throw Error("Une autre personne a modifié les données. Ouvrez Synchronisation pour résoudre le conflit.");
@@ -3085,7 +3096,7 @@ function staffSync(){
       if(automatic&&conflicts.length)throw Error("Conflit avec une modification du serveur. Ouvrez Synchronisation pour choisir la version à garder.");
       const policy=automatic?"local":await chooseSyncPolicy(base,db,remote.data);
       if(!policy)return false;
-      const merged=merge3(baseline,db,remote.data,policy);
+      const merged=merge3(baseline,db,remote.data,policy);await keepRefused();
       const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
       const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
       if(role==="Enseignant"){

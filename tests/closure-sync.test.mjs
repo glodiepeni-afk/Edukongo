@@ -35,3 +35,20 @@ test("les scripts de l'application sont syntaxiquement valides", () => {
   assert.ok(scripts.length > 0);
   for (const [, code] of scripts) assert.doesNotThrow(() => new Function(code));
 });
+
+
+test("une saisie refusée est conservée et signalée, sans doublon", async () => {
+  const store = new Map(), alerts = [];
+  const body = html.slice(html.indexOf("const flat=d=>"), html.indexOf("const refusedLine="));
+  const app = new Function("activeSchool", "readPrivate", "writePrivate", "today", "byId", "alert", "localStorage",
+    `${body}\nreturn {merge3,keepRefused};`)("e1", async (_, k) => store.get(k), async (_, k, v) => store.set(k, v),
+    () => "2027-01-01", () => ({ name: "Élève" }), m => alerts.push(m), {});
+  const offline = copy(base);
+  offline.grades[0].composition = 20;
+  app.merge3(base, offline, director);
+  await app.keepRefused();
+  await app.keepRefused();
+  assert.equal(store.get("edukongo.refused.e1").length, 1);
+  assert.equal(store.get("edukongo.refused.e1")[0].grade.composition, 20);
+  assert.equal(alerts.length, 2);
+});
