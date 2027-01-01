@@ -11,7 +11,7 @@ begin
     if new_c -> k is distinct from c then
       raise exception 'Une clôture ne peut être ni supprimée ni modifiée.';
     end if;
-    continue when split_part(k, '|', 1) <> annee || '-' || (annee + 1);
+    continue when split_part(k, '|', 1) <> (annee::text || '-' || (annee + 1)::text);
     select coalesce(jsonb_agg(g order by g), '[]') into avant from jsonb_array_elements(coalesce(old.data->'grades','[]')) g
       where g->>'term' = split_part(k,'|',3) and (c->'students') ? (g->>'sid');
     select coalesce(jsonb_agg(g order by g), '[]') into apres from jsonb_array_elements(coalesce(new.data->'grades','[]')) g
