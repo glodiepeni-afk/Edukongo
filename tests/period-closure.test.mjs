@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const lines = readFileSync(new URL("../index.html", import.meta.url), "utf8").split("\n");
 const names = ["subjectResult", "schoolYear", "closureKey", "closureOf", "expectedSubjects", "periodRows", "average"];
 const source = names.map(n => lines.find(l => l.trimStart().startsWith(`const ${n}=`))).join("\n");
-const build = db => new Function("db", "byId", `${source}\nreturn {average,closureKey};`)(db, () => ({ cls: "A" }));
+const build = db => new Function("db", "byId", `${source}\nreturn {average,closureKey,schoolYear};`)(db, () => ({ cls: "A" }));
 const grade = (subject, extra = {}) => ({ sid: "s", term: "1", subject, coef: 1, devoirs: [12, 12, 12], composition: 12, ...extra });
 const school = (grades, subjects = ["Maths", "EPS"]) => ({ grades, subjects: { A: subjects }, schoolProfile: {} });
 const close = db => {
@@ -13,6 +13,19 @@ const close = db => {
   db.schoolProfile.closures = { [app.closureKey("A", "1")]: { subjects: [{ name: "Maths", coef: 1 }, { name: "EPS", coef: 1 }] } };
   return app;
 };
+
+test("l'année scolaire bascule au 1er septembre, pas au 1er janvier", () => {
+  const app = build(school([]));
+  assert.equal(app.schoolYear(new Date(2026, 7, 31)), "2025-2026");
+  assert.equal(app.schoolYear(new Date(2026, 8, 1)), "2026-2027");
+  assert.equal(app.schoolYear(new Date(2027, 0, 1)), "2026-2027");
+});
+
+test("les clés de clôture distinguent deux années scolaires", () => {
+  const app = build(school([]));
+  assert.equal(app.closureKey("A", "1"), app.schoolYear() + "|A|1");
+  assert.notEqual("2025-2026|A|1", "2026-2027|A|1");
+});
 
 test("le bulletin affiche la même année scolaire que les clôtures", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
