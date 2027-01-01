@@ -118,7 +118,12 @@ begin
       (public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint,
       '{"attendance":{"2026-01-03":{"b1":true}}}');
   exception when insufficient_privilege then denied:=true; end;
-  if not denied then raise exception 'ECHEC : présence d’une autre classe acceptée'; end if;\nend $scope$;\n\nselect set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);\nselect public.edukongo_teacher_assignment_manage(\n '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Mathématiques',false);
+  if not denied then raise exception 'ECHEC : présence d’une autre classe acceptée'; end if;
+end $scope$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
+select public.edukongo_teacher_assignment_manage(
+ '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Mathématiques',false);
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
 
 do $$
