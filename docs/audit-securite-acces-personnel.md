@@ -1,52 +1,54 @@
-# Audit de sécurité — accès du personnel
+# Audit et correction — accès du personnel
 
 Date : 1er janvier 2027  
-Périmètre : branche `claude/bulletins-integres`, lecture seule du modèle existant.  
-Statut : audit effectué ; correction fonctionnelle différée pour éviter une restriction erronée ou une perte de données.
+Périmètre : accès du personnel, lecture/écriture des données scolaires, synchronisation et copies locales.  
+État : correction implémentée sur la branche de travail et validée sur une base PostgreSQL temporaire. Aucune migration n'a été appliquée en production.
 
-## Résumé
+## Constat initial
 
-**Point critique à traiter avant d'ouvrir largement les accès du personnel en ligne : les droits des enseignants ne sont pas actuellement limités côté serveur à leurs classes et matières autorisées.**
+L'ancien contrôle permettait aux comptes enseignants de recevoir les notes et matières de l'établissement et d'envoyer des collections sans vérifier leur classe ni leur matière. Le nom de professeur affiché dans les bulletins était un texte libre, pas une identité de compte authentifié.
 
-L'application possède un libellé de professeur par couple classe/matière, mais ce libellé est un nom libre destiné à l'affichage. Il ne constitue pas une preuve d'identité et ne peut pas être utilisé pour autoriser un compte connecté.
+## Correction réalisée sur la branche
 
-## Constats vérifiés
+- La direction peut approuver et révoquer chaque couple enseignant / classe / matière dans « Personnel en ligne ».
+- Chaque affectation est liée à l'identifiant du compte authentifié et à l'établissement. Les noms affichés dans les bulletins ne servent jamais de preuve d'autorisation.
+- Un enseignant ne reçoit que les élèves des classes affectées, les notes des matières attribuées et les présences correspondantes.
+- Les modifications de notes et de présences sont contrôlées côté serveur. Les tentatives hors classe ou hors matière sont refusées, même si elles contournent l'interface.
+- Un enseignant ne peut plus modifier le catalogue des matières ni les affectations.
+- Un compte sans affectation active ne reçoit aucune donnée scolaire. La connexion enseignant est bloquée si les nouvelles règles serveur ne sont pas installées.
+- Le retrait du rôle enseignant ou du compte révoque automatiquement ses affectations actives.
+- Les périodes clôturées conservent leur protection existante.
 
-1. La fonction de lecture du personnel renvoie actuellement aux comptes ayant le rôle « Enseignant » la liste des élèves ainsi que l'ensemble des notes, matières et libellés de professeurs de l'établissement.
-2. La fonction d'écriture autorise actuellement un enseignant à envoyer les collections complètes de notes, présences, présences par matière et matières. Elle ne vérifie pas la classe, la matière ni l'identité du professeur affecté.
-3. Le modèle applicatif `teachers` associe une classe et une matière à un texte libre (nom du professeur). Il n'existe pas, dans le modèle vérifié, de relation fiable entre un compte authentifié et les classes/matières approuvées pour ce compte.
-4. Les restrictions locales de navigation et les copies hors ligne ne remplacent pas un contrôle d'autorisation côté serveur. Un contrôle uniquement dans l'interface ne sécuriserait pas les données.
+## Copies locales et fonctionnement hors ligne
 
-## Décision de prudence
+Les copies locales des enseignants sont filtrées au prochain accès en ligne selon les affectations actives. Les modifications hors ligne encore dans le périmètre autorisé sont fusionnées avec la dernière version du serveur lorsque la base de synchronisation locale existe. Une copie chiffrée limitée au périmètre autorisé est conservée pour la récupération en cas de conflit.
 
-Aucune modification automatique des notes, des affectations, des comptes ou des données scolaires n'est effectuée dans cet audit. Aucun changement n'est appliqué à la base de production.
+L'accès hors ligne d'un enseignant exige une validation en ligne datant de moins de 24 heures. Cela réduit la durée pendant laquelle un appareil déconnecté peut conserver une ancienne autorisation. Un appareil déjà ouvert et déconnecté ne peut toutefois pas recevoir une révocation instantanée : la protection est réévaluée à la prochaine reconnexion ou à la prochaine ouverture de session.
 
-Il serait dangereux de déduire l'identité d'un enseignant à partir de son nom affiché : deux personnes peuvent avoir le même nom, le nom peut être modifié et une affectation peut être obsolète. Il serait également dangereux de filtrer les notes sans connaître précisément les identifiants de classe et le format historique des données.
+## Tests réalisés
 
-## Correction recommandée — étape distincte
+Les tests SQL s'exécutent dans une base PostgreSQL temporaire, jamais sur le projet de production. Ils couvrent notamment :
 
-Avant de réactiver des droits enseignants fins, mettre en place un registre d'affectations approuvées côté serveur, lié à l'identifiant du compte authentifié et à l'établissement. Chaque affectation doit porter une classe et une matière normalisées, son état (en attente, approuvée, révoquée), ainsi que l'identité et la date de validation par la direction.
+- accès autorisé à la classe et à la matière attribuées ;
+- refus d'une autre classe et d'une autre matière ;
+- filtrage des présences générales et par matière ;
+- refus de modification du catalogue des matières ;
+- conservation des notes hors périmètre ;
+- absence de données pour un enseignant sans affectation ;
+- révocation immédiate côté serveur ;
+- révocation automatique lors d'un changement de rôle ;
+- conservation des protections des périodes clôturées.
 
-Les fonctions serveur devront ensuite :
+Le scénario SQL des périodes clôturées conserve ses 18 vérifications existantes. Un scénario complémentaire valide le cloisonnement des affectations, la révocation et la conservation des données.
 
-- retourner uniquement les élèves des classes affectées ;
-- retourner uniquement les notes des élèves de ces classes et des matières affectées ;
-- n'accepter que les modifications de notes correspondant à ces mêmes affectations ;
-- refuser toute tentative de modifier le catalogue des matières ou les affectations depuis un compte enseignant ;
-- appliquer les mêmes contrôles aux présences et aux présences par matière ;
-- préserver les années scolaires, les périodes clôturées et les enregistrements historiques ;
-- refuser par défaut les identifiants inconnus, les classes ou matières non approuvées et les demandes ambiguës.
+## Mise en service — étape manuelle obligatoire
 
-L'interface de direction devra permettre d'approuver et de révoquer les affectations. Les changements devront être accompagnés de tests SQL exécutés sur une base temporaire : accès autorisé, classe non affectée, matière non affectée, autre établissement, révocation, modification de notes clôturées et synchronisation hors ligne.
+Le nouveau fichier `EduKongo-Affectations-Enseignants.sql` doit être exécuté séparément dans chaque projet scolaire, après `EduKongo-Equipe.sql`. Il ne migre ni ne reclasse les données historiques et n'accorde aucune affectation automatiquement.
 
-## Conditions de validation
+Après installation, la direction devra attribuer explicitement les classes et matières à chaque enseignant dans « Personnel en ligne ». Les enseignants existants sans affectation resteront sans accès aux données scolaires jusqu'à cette validation.
 
-- Aucun accès à des données hors affectation, même en appelant directement les fonctions serveur.
-- Aucun changement de données historiques lors de l'installation de la migration.
-- Aucun accès accordé sur la seule base d'un nom de professeur.
-- Tests automatisés positifs et négatifs réussis sur une base temporaire.
-- Revue du comportement hors ligne et des conflits avant toute mise en service.
+**Aucune base de production n'a été modifiée, aucun déploiement n'a été effectué et la PR n'a pas été fusionnée.**
 
-## Limites de cet audit
+## Limites de l'audit
 
-Cet audit établit un défaut dans les autorisations du rôle enseignant du script examiné. Il ne prétend pas certifier l'ensemble des rôles, de toutes les fonctions serveur ni des paramètres de production. Les autres rôles doivent faire l'objet d'une revue séparée avant une mise en service générale.
+Cette correction traite le périmètre enseignant décrit ci-dessus. Elle ne constitue pas une certification de tous les rôles ni de tous les flux de la plateforme. Les autres autorisations devront être examinées séparément avant une mise en service générale.
