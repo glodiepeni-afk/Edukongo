@@ -39,9 +39,13 @@ test("le bulletin affiche la même année scolaire que les clôtures", () => {
 });
 
 test("les moyennes courantes ignorent les notes explicitement rattachées à une autre année", () => {
+  const app = build(school([]));
+  const currentYear = app.schoolYear();
+  const start = Number(currentYear.slice(0, 4));
+  const previousYear = (start - 1) + "-" + start;
   const current = build(school([
-    grade("Maths", { schoolYear: "2026-2027", devoirs: [15, 15, 15], composition: 15 }),
-    grade("Maths", { schoolYear: "2025-2026", devoirs: [5, 5, 5], composition: 5 })
+    grade("Maths", { schoolYear: currentYear, devoirs: [15, 15, 15], composition: 15 }),
+    grade("Maths", { schoolYear: previousYear, devoirs: [5, 5, 5], composition: 5 })
   ], ["Maths"]));
   assert.equal(current.average("s", "1"), 15);
 });
