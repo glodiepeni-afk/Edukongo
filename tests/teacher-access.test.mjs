@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const sql=readFileSync(new URL("../EduKongo-Affectations-Enseignants.sql",import.meta.url),"utf8");
+
+test("la connexion enseignant exige la vérification serveur des affectations",()=>{
+  assert.match(html,/edukongo_teacher_assignments_self/);
+  assert.match(html,/activation préalable des nouvelles règles de sécurité/);
+});
+
+test("un enseignant ne peut plus envoyer le catalogue des matières ou les événements",()=>{
+  assert.match(html,/const staffWritable=\{Enseignant:\["grades","attendance","subjectAttendance"\]/);
+  assert.doesNotMatch(html,/const staffWritable=\{Enseignant:\[[^\]]*["']subjects["']/);
+});
+
+test("les copies locales enseignant sont filtrées et leur accès hors ligne expire",()=>{
+  assert.match(html,/const scopeLocal=source=>/);
+  assert.match(html,/const gradeAllowed=g=>/);
+  assert.match(html,/edukongo\.teacher\.scope\.verifiedAt/);
+  assert.match(html,/age>24\*60\*60\*1000/);
+  assert.match(html,/edukongo\.refused\."/);
+});
+
+test("les règles serveur limitent les lectures et écritures à l'affectation active",()=>{
+  assert.match(sql,/create table if not exists public\.edukongo_teacher_assignments/);
+  assert.match(sql,/alter table public\.edukongo_teacher_assignments enable row level security/);
+  assert.match(sql,/create or replace function public\.edukongo_teacher_assignments_self/);
+  assert.match(sql,/create or replace function public\.edukongo_teacher_assignment_manage/);
+  assert.match(sql,/Note hors affectation autorisée/);
+  assert.match(sql,/Présence hors classe autorisée/);
+  assert.match(sql,/Présence de matière hors affectation autorisée/);
+  assert.match(sql,/Aucune affectation active pour ce compte/);
+});
+
+test("les affectations sont révoquées lors du retrait du rôle enseignant",()=>{
+  assert.match(sql,/edukongo_revoke_teacher_assignments_on_staff_change/);
+  assert.match(sql,/after update of staff_role on public\.edukongo_staff/);
+  assert.match(sql,/after delete on public\.edukongo_staff/);
+});
