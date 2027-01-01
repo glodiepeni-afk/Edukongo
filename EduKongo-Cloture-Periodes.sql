@@ -50,10 +50,12 @@ begin
     select coalesce(jsonb_agg(g order by g), '[]'::jsonb) into avant
       from jsonb_array_elements(coalesce(old.data -> 'grades', '[]'::jsonb)) g
       where g ->> 'term' = split_part(k, '|', 3)
+        and (g ->> 'schoolYear' is null or g ->> 'schoolYear' = split_part(k, '|', 1))
         and (c -> 'students') ? (g ->> 'sid');
     select coalesce(jsonb_agg(g order by g), '[]'::jsonb) into apres
       from jsonb_array_elements(coalesce(new.data -> 'grades', '[]'::jsonb)) g
       where g ->> 'term' = split_part(k, '|', 3)
+        and (g ->> 'schoolYear' is null or g ->> 'schoolYear' = split_part(k, '|', 1))
         and (c -> 'students') ? (g ->> 'sid');
     if avant is distinct from apres then
       raise exception 'Période clôturée : les notes ne peuvent plus être modifiées.';
