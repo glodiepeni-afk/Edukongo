@@ -16,7 +16,9 @@ test("un enseignant ne peut plus envoyer le catalogue des matières ou les évé
 });
 
 test("les copies locales enseignant sont filtrées et leur accès hors ligne expire",()=>{
-  assert.match(html,/const scopeLocal=source=>/);
+  assert.match(html,/function makeTeacherScope\(remote\)/);
+  assert.match(html,/teacherScope=makeTeacherScope\(remote\.data\)/);
+  assert.match(html,/teacherScope\.filter\(db\)/);
   assert.match(html,/const gradeAllowed=g=>/);
   assert.match(html,/edukongo\.teacher\.scope\.verifiedAt/);
   assert.match(html,/age>24\*60\*60\*1000/);
