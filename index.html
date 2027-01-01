@@ -2759,10 +2759,25 @@ views.Synchronisation=()=>{
       const policy=automatic?"local":await chooseSyncPolicy(base,db,row.data);
       if(!policy)return false;
       const merged=merge3(baseline,db,row.data,policy);merged.school=name;await keepRefused();
+      const serverPayments=Array.isArray(row.data.payments)?row.data.payments:[];
+      const serverPaymentIds=new Set(serverPayments.map(payment=>String(payment?.id??"")).filter(Boolean));
+      const localLegacyPayments=(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id))));
+      const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified"||
+        (payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))))
+        .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"local_unverified"}});
+      const serverSnapshot={...merged,payments:serverPayments};
       const sent=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&version=eq."+row.version,
-        {method:"PATCH",body:JSON.stringify({data:merged,version:row.version+1})});
+        {method:"PATCH",body:JSON.stringify({data:serverSnapshot,version:row.version+1})});
       if(!sent.length)throw Error("Une autre personne a modifié les données. Ouvrez Synchronisation pour résoudre le conflit.");
-      db=merged;await save(false,false);await writePrivate(localStorage,baseKey,merged);
+      let canonical=serverSnapshot;
+      for(const payment of pendingPayments){
+        const confirmation=await call("/rest/v1/rpc/edukongo_cashier_payment_confirm",
+          {method:"POST",body:JSON.stringify({p_school:sid,p_payment:payment})});
+        if(confirmation?.role!=="Directeur"||!valid(confirmation.data))throw Error("La confirmation officielle d’un paiement n’a pas abouti.");
+        canonical=confirmation.data;
+      }
+      db={...canonical,payments:[...(canonical.payments??[]),...localLegacyPayments]};
+      await save(false,false);await writePrivate(localStorage,baseKey,canonical);
       cfg={url:host,key:publicKey,id:sid,mail:mail.value.trim(),binding};
       localStorage.setItem(CLOUD,JSON.stringify(cfg));persistCloudSession();markSyncTime();pass.value="";
       try{
