@@ -62,7 +62,7 @@ select public.expect('enseignant : note avant clôture', true,
    jsonb_build_object('sid','s-old','term','1','subject','Maths','composition',8),
    jsonb_build_object('sid','s-other','term','1','subject','Maths','composition',9),
    jsonb_build_object('sid','s','schoolYear',split_part(current_setting('t.k'),'|',1),'term','1','subject','Maths','composition',13),
-   jsonb_build_object('sid','s','schoolYear',((split_part(current_setting('t.k'),'|',1)::int - 1)::text || '-' || split_part(current_setting('t.k'),'|',1)),'term','1','subject','Maths','composition',7)
+   jsonb_build_object('sid','s','schoolYear',((split_part(split_part(current_setting('t.k'),'|',1),'-',1)::int - 1)::text || '-' || split_part(split_part(current_setting('t.k'),'|',1),'-',1)),'term','1','subject','Maths','composition',7)
  ))::text));
 select public.expect('enseignant : clôturer', false,
  public.w('{"schoolProfile":{"closures":{}}}'), 'Champ interdit');
@@ -108,7 +108,7 @@ select public.expect('enseignant : période ouverte', true,
    jsonb_build_object('sid','s-old','term','1','subject','Maths','composition',8),
    jsonb_build_object('sid','s-other','term','1','subject','Maths','composition',9),
    jsonb_build_object('sid','s','schoolYear',split_part(current_setting('t.k'),'|',1),'term','1','subject','Maths','composition',13),
-   jsonb_build_object('sid','s','schoolYear',((split_part(current_setting('t.k'),'|',1)::int - 1)::text || '-' || split_part(current_setting('t.k'),'|',1)),'term','1','subject','Maths','composition',7),
+   jsonb_build_object('sid','s','schoolYear',((split_part(split_part(current_setting('t.k'),'|',1),'-',1)::int - 1)::text || '-' || split_part(split_part(current_setting('t.k'),'|',1),'-',1)),'term','1','subject','Maths','composition',7),
    jsonb_build_object('sid','s','term','2','subject','Maths','composition',9)
  ))::text));
 
