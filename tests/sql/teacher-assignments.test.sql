@@ -364,14 +364,19 @@ begin
 end; $cashier_merge$;
 
 -- Une collision déjà présente dans l'historique bloque toute nouvelle émission.
+-- Le jeu de données est préparé hors du rôle authentifié : l'utilisateur ne peut
+-- pas modifier directement la table, et le test doit injecter un état historique.
+reset role;
+update public.edukongo_schools
+set data=jsonb_set(data,'{payments}',(data->'payments')||jsonb_build_array(
+  jsonb_build_object('id','payment-duplicate-test','sid','a1','amount',25,'date','2026-01-03','no',2)
+))
+where id='10000000-0000-0000-0000-0000000000a1';
+set role authenticated;
+
 do $cashier_collision_guard$
 declare v bigint; denied boolean:=false;
 begin
-  update public.edukongo_schools
-  set data=jsonb_set(data,'{payments}',(data->'payments')||jsonb_build_array(
-    jsonb_build_object('id','payment-duplicate-test','sid','a1','amount',25,'date','2026-01-03','no',2)
-  ))
-  where id='10000000-0000-0000-0000-0000000000a1';
   v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
   begin
     perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
