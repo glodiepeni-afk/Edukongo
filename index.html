@@ -2068,7 +2068,8 @@ function reports(){
   const teacher=(c,m)=>db.teachers?.[c+"|"+m]??"";
   const cell=(label,value)=>$("div",{className:"bulletin-cell"},$("span",{textContent:label}),$("strong",{textContent:value||"—"}));
   const mention=a=>a>=16?"Très bien":a>=14?"Bien":a>=12?"Assez bien":a>=10?"Passable":"Insuffisant";
-  const term=termSelect(),year=select([schoolYear(),...new Set([...db.grades.map(g=>g.schoolYear).filter(y=>/^\\d{4}-\\d{4}$/.test(y??"")),...Object.keys(db.schoolProfile?.closures??{}).map(k=>k.split("|")[0]).filter(y=>/^\\d{4}-\\d{4}$/.test(y))])].filter(y=>y!==schoolYear()).sort((a,b)=>b.localeCompare(a)).map(y=>[y,y.replace("-", " – ")]).reduce((a,x)=>a.concat(x),[[schoolYear(),schoolYear().replace("-", " – ")]])),root=$("div",{className:"class-hub"});
+  const yearOptions=()=>{const found=new Set([schoolYear()]);for(const g of db.grades)if(/^\d{4}-\d{4}$/.test(g.schoolYear??""))found.add(g.schoolYear);for(const k of Object.keys(db.schoolProfile?.closures??{})){const y=k.split("|")[0];if(/^\d{4}-\d{4}$/.test(y))found.add(y)}return[schoolYear(),...[...found].filter(y=>y!==schoolYear()).sort((a,b)=>b.localeCompare(a))].map(y=>[y,y.replace("-", " – ")])};
+  const term=termSelect(),year=select(yearOptions()),root=$("div",{className:"class-hub"});
   let activeClass="";
   // Modèle propre à l'établissement, synchronisé avec son profil.
   const TOGGLES={teacher:"Enseignant",homework:"Devoirs",composition:"Composition",coefficient:"Coefficient",rank:"Rang",appreciation:"Appréciation"};
