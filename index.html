@@ -2761,10 +2761,13 @@ views.Synchronisation=()=>{
       const merged=merge3(baseline,db,row.data,policy);merged.school=name;await keepRefused();
       const serverPayments=Array.isArray(row.data.payments)?row.data.payments:[];
       const serverPaymentIds=new Set(serverPayments.map(payment=>String(payment?.id??"")).filter(Boolean));
-      const localLegacyPayments=(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id))));
-      const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified"||
-        (payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))))
+      const orphanedConfirmed=(merged.payments??[]).filter(payment=>payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id))))
         .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"local_unverified"}});
+      const localLegacyPayments=[
+        ...(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
+        ...orphanedConfirmed
+      ];
+      const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified");
       const serverSnapshot={...merged,payments:serverPayments};
       const sent=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&version=eq."+row.version,
         {method:"PATCH",body:JSON.stringify({data:serverSnapshot,version:row.version+1})});
@@ -3260,10 +3263,13 @@ function staffSync(){
         saved=remote;
         const serverPayments=Array.isArray(remote.data.payments)?remote.data.payments:[];
         const serverPaymentIds=new Set(serverPayments.map(payment=>String(payment?.id??"")).filter(Boolean));
-        const localLegacyPayments=(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id))));
-        const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified"||
-          (payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))))
+        const orphanedConfirmed=(merged.payments??[]).filter(payment=>payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id))))
           .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"local_unverified"}});
+        const localLegacyPayments=[
+          ...(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
+          ...orphanedConfirmed
+        ];
+        const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified");
         for(const payment of pendingPayments){
           saved=await call("edukongo_cashier_payment_confirm",{p_school:cfg.id,p_payment:payment});
           if(!valid(saved.data)||saved.role!=="Caissier")throw Error("Réponse de confirmation de caisse invalide.");
