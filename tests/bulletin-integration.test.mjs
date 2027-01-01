@@ -80,6 +80,13 @@ test("la synchronisation de direction ne réécrit jamais directement l’histor
   assert.match(director, /writePrivate\(localStorage,baseKey,canonical\)/);
 });
 
+test("les reçus locaux orphelins restent non validés et ne sont pas réémis automatiquement", () => {
+  assert.match(html, /orphanedConfirmed/);
+  assert.match(html, /status:"legacy_local_unverified"/);
+  assert.match(html, /payment\?\.status==="local_unverified"/);
+  assert.match(html, /p\.status!==undefined&&p\.status!=="server_confirmed"\?"Non validé"/);
+});
+
 test("un enregistrement synchronisé ne devient officiel qu’après confirmation serveur et numéro positif", () => {
   const fees = block("function fees(){", "async function backup(){");
   assert.match(fees, /confirmed\.status!=="server_confirmed"/);
