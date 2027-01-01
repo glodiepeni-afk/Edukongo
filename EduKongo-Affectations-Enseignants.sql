@@ -61,6 +61,10 @@ begin
   if not exists (
     select 1 from public.edukongo_school_admins a
     where a.school_id=p_school and a.user_id=(select auth.uid())
+  ) and not exists (
+    select 1 from public.edukongo_staff m
+    where m.school_id=p_school and m.user_id=(select auth.uid())
+      and m.staff_role='Directeur des études'
   ) then raise exception 'Accès refusé' using errcode='42501'; end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -102,6 +106,10 @@ begin
   if not exists (
     select 1 from public.edukongo_school_admins a
     where a.school_id=p_school and a.user_id=(select auth.uid())
+  ) and not exists (
+    select 1 from public.edukongo_staff m
+    where m.school_id=p_school and m.user_id=(select auth.uid())
+      and m.staff_role='Directeur des études'
   ) then raise exception 'Accès refusé' using errcode='42501'; end if;
   if p_active is null or p_email is null or p_class is null or p_subject is null
      or length(btrim(p_class))=0 or length(btrim(p_subject))=0 then
@@ -236,6 +244,23 @@ begin
       'students',v_students,'grades',v_grades,'attendance',v_attendance,
       'subjectAttendance',v_subject_attendance,'subjects',v_subjects,'teachers',v_teachers,
       'schoolProfile',jsonb_build_object('closures',coalesce(d#>'{schoolProfile,closures}','{}'::jsonb))
+    );
+  elsif r='Directeur des études' then
+    -- Vue pédagogique en lecture : aucune donnée financière ni administrative privée.
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id',st->'id','name',st->'name','cls',st->'cls',
+      'birthDate',st->'birthDate','potential',st->'potential','remark',st->'remark'
+    )),'[]'::jsonb) into v_students
+    from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st;
+    out_data := out_data || jsonb_build_object(
+      'students',v_students,'grades',coalesce(d->'grades','[]'::jsonb),
+      'subjects',coalesce(d->'subjects','{}'::jsonb),
+      'teachers',coalesce(d->'teachers','{}'::jsonb),
+      'events',coalesce(d->'events','[]'::jsonb),
+      'schoolProfile',jsonb_build_object(
+        'closures',coalesce(d#>'{schoolProfile,closures}','{}'::jsonb),
+        'timetable',coalesce(d#>'{schoolProfile,timetable}','{}'::jsonb)
+      )
     );
   elsif r in ('Enseignant','Surveillant','Secrétaire') then
     out_data := out_data || jsonb_build_object('attendance',coalesce(d->'attendance','{}'::jsonb),
