@@ -4136,7 +4136,7 @@ function platformAdmin(container){
   };
   let emailAccountRows=[];
   async function ownerEmailAction(action,userId){
-    const response=await fetch(cfg.url.replace(/\\/$/,"")+"/functions/v1/edukongo-owner-email-review",{
+    const response=await fetch(cfg.url.replace(/\/$/,"")+"/functions/v1/edukongo-owner-email-review",{
       method:"POST",headers:{apikey:cfg.key,Authorization:"Bearer "+token,"Content-Type":"application/json"},
       body:JSON.stringify({action,user_id:userId})
     });
