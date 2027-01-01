@@ -3012,6 +3012,11 @@ async function installStaff(container){
         if(!allowedSubjects.has(cls))allowedSubjects.set(cls,new Set());
         allowedSubjects.get(cls).add(subject);
       }
+      const gradeAllowed=g=>{
+        const student=studentById.get(String(g?.sid)),cls=String(student?.cls??"").trim().toLocaleLowerCase("fr"),
+          subject=String(g?.subject??"").trim().toLocaleLowerCase("fr");
+        return allowedIds.has(String(g?.sid))&&!!allowedSubjects.get(cls)?.has(subject);
+      };
       const scopeLocal=source=>{
         const attendance=Object.fromEntries(Object.entries(source?.attendance??{}).map(([day,rows])=>[
           day,Object.fromEntries(Object.entries(rows??{}).filter(([sid])=>allowedIds.has(String(sid))))
@@ -3023,11 +3028,7 @@ async function installStaff(container){
           const student=studentById.get(String(sid)),parts=String(key).split("|");
           return allowedIds.has(String(sid))&&student&&String(student.cls??"").trim().toLocaleLowerCase("fr")===(parts[1]??"").trim().toLocaleLowerCase("fr");
         }))]));
-        const grades=(source?.grades??[]).filter(g=>{
-          const student=studentById.get(String(g.sid)),cls=String(student?.cls??"").trim().toLocaleLowerCase("fr"),
-            subject=String(g.subject??"").trim().toLocaleLowerCase("fr");
-          return allowedIds.has(String(g.sid))&&!!allowedSubjects.get(cls)?.has(subject);
-        });
+        const grades=(source?.grades??[]).filter(gradeAllowed);
         return {
           school:snapshot.data.school,students:snapshot.data.students??[],grades,attendance,subjectAttendance,
           payments:[],incidents:[],events:[],parentMessages:[],
@@ -3050,6 +3051,13 @@ async function installStaff(container){
       }
       rawStore.setItem(prefix+KEY,JSON.stringify(await seal(data,localKey)));
       rawStore.setItem(prefix+baseKey,JSON.stringify(await seal(dataSeed,localKey)));
+      try{
+        const refusedKey="edukongo.refused."+m.id,refusedRaw=rawStore.getItem(refusedKey);
+        if(refusedRaw){
+          const stored=JSON.parse(refusedRaw),rows=stored?.kind==="edukongo-aes-gcm"?await unseal(stored,localKey):stored;
+          rawStore.setItem(refusedKey,JSON.stringify(await seal(Array.isArray(rows)?rows.filter(row=>gradeAllowed(row.grade)):[],localKey)));
+        }
+      }catch{}
     }else if(!previous||!localRaw||!(()=>{try{return JSON.parse(localRaw)?.kind==="edukongo-aes-gcm"}catch{return false}})()){
       rawStore.setItem(prefix+KEY,JSON.stringify(await seal(data,localKey)));
       rawStore.setItem(prefix+baseKey,JSON.stringify(await seal(data,localKey)));
