@@ -33,6 +33,19 @@ test("le bulletin affiche la même année scolaire que les clôtures", () => {
   assert.ok(html.includes('textContent:schoolYear().replace("-", " – ")'));
 });
 
+test("les moyennes courantes ignorent les notes explicitement rattachées à une autre année", () => {
+  const current = build(school([
+    grade("Maths", { schoolYear: "2026-2027", devoirs: [15, 15, 15], composition: 15 }),
+    grade("Maths", { schoolYear: "2025-2026", devoirs: [5, 5, 5], composition: 5 })
+  ]));
+  assert.equal(current.average("s", "1"), 15);
+});
+
+test("une note historique sans année reste consultable comme donnée legacy", () => {
+  const legacy = build(school([grade("Maths", { devoirs: [11, 11, 11], composition: 11 })]));
+  assert.equal(legacy.average("s", "1"), 11);
+});
+
 test("période ouverte : une note manquante laisse la moyenne incomplète", () => {
   assert.equal(build(school([grade("Maths", { composition: "" }), grade("EPS")])).average("s", "1"), null);
   assert.equal(build(school([grade("Maths")])).average("s", "1"), null);
