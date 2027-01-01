@@ -1,0 +1,140 @@
+\set ON_ERROR_STOP on
+\i tests/sql/stubs.sql
+\i EduKongo-Supabase.sql
+\i EduKongo-Equipe.sql
+\i EduKongo-Cloture-Periodes.sql
+\i EduKongo-Affectations-Enseignants.sql
+
+insert into auth.users(id,email) values
+ ('00000000-0000-0000-0000-0000000000d1','direction@test.invalid'),
+ ('00000000-0000-0000-0000-0000000000e1','prof@test.invalid'),
+ ('00000000-0000-0000-0000-0000000000e2','autre-prof@test.invalid');
+
+insert into public.edukongo_schools(id,name,data) values
+ ('10000000-0000-0000-0000-0000000000a1','École test',
+  '{"students":[
+     {"id":"a1","name":"Élève A1","cls":"A"},
+     {"id":"a2","name":"Élève A2","cls":"A"},
+     {"id":"b1","name":"Élève B1","cls":"B"}],
+    "subjects":{"A":["Mathématiques","Français"],"B":["Mathématiques"]},
+    "teachers":{"A|Mathématiques":"Prof A","A|Français":"Prof B"},
+    "grades":[
+      {"sid":"a1","subject":"Mathématiques","term":"1","note":10},
+      {"sid":"a1","subject":"Français","term":"1","note":11},
+      {"sid":"a2","subject":"Mathématiques","term":"1","note":12},
+      {"sid":"b1","subject":"Mathématiques","term":"1","note":13}],
+    "attendance":{"2026-01-01":{"a1":true,"a2":false,"b1":true}},
+    "subjectAttendance":{
+      "2026-01-01|A|Mathématiques":{"a1":true,"a2":false},
+      "2026-01-01|A|Français":{"a1":false},
+      "2026-01-01|B|Mathématiques":{"b1":true}},
+    "payments":[],"schoolProfile":{}}');
+
+insert into public.edukongo_school_admins(school_id,user_id) values
+ ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000d1');
+insert into public.edukongo_staff(school_id,user_id,staff_role) values
+ ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e1','Enseignant'),
+ ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e2','Enseignant');
+
+set role authenticated;
+select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
+select public.edukongo_teacher_assignment_manage(
+ '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Mathématiques',true);
+
+do $$
+declare failed boolean:=false;
+begin
+  begin
+    perform public.edukongo_teacher_assignment_manage(
+      '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Physique',true);
+  exception when others then failed:=true; end;
+  if not failed then raise exception 'ECHEC : matière inexistante acceptée'; end if;
+end $$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
+
+do $$
+declare snap jsonb; v bigint; result jsonb; denied boolean:=false;
+begin
+  snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  if jsonb_array_length(snap->'data'->'students')<>2 then raise exception 'ECHEC : élèves hors classe ou manquants'; end if;
+  if jsonb_array_length(snap->'data'->'grades')<>2 then raise exception 'ECHEC : notes hors matière ou manquantes'; end if;
+  if (snap->'data'->'attendance'->'2026-01-01') ? 'b1' then raise exception 'ECHEC : présence autre classe visible'; end if;
+  if jsonb_object_length(snap->'data'->'subjectAttendance')<>1
+     or not ((snap->'data'->'subjectAttendance'->'2026-01-01|A|Mathématiques') ? 'a1')
+  then raise exception 'ECHEC : présence d’une autre matière visible'; end if;
+
+  v:=(snap->>'version')::bigint;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"grades":[{"sid":"a1","subject":"Français","note":19}]}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : écriture dans une matière non affectée acceptée'; end if;
+
+  denied:=false;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"grades":[{"sid":"b1","subject":"Mathématiques","note":19}]}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : écriture dans une classe non affectée acceptée'; end if;
+
+  denied:=false;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"subjectAttendance":{"2026-01-01|A|Français":{"a1":true}}}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : présence dans une matière non affectée acceptée'; end if;
+
+  denied:=false;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"subjects":{"A":["Autre"]}}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : modification du catalogue des matières acceptée'; end if;
+
+  result:=public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+    '{"grades":[{"sid":"a1","subject":"Mathématiques","term":"1","note":15},{"sid":"a2","subject":"Mathématiques","term":"1","note":16}],
+      "attendance":{"2026-01-02":{"a1":true,"a2":true}},
+      "subjectAttendance":{"2026-01-02|A|Mathématiques":{"a1":true,"a2":true}}}');
+  if jsonb_array_length(result->'data'->'grades')<>2 then raise exception 'ECHEC : la réponse expose des notes hors affectation'; end if;
+  if (select count(*) from jsonb_array_elements(
+      (select data->'grades' from public.edukongo_schools where id='10000000-0000-0000-0000-0000000000a1')) g)<>4
+  then raise exception 'ECHEC : les notes des autres matières/classes ont été supprimées'; end if;
+
+  denied:=false;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',
+      (public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint,
+      '{"attendance":{"2026-01-03":{"b1":true}}}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : présence d’une autre classe acceptée'; end if;
+end $$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
+select public.edukongo_teacher_assignment_manage(
+ '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Mathématiques',false);
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
+
+do $$
+declare snap jsonb; denied boolean:=false;
+begin
+  snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  if jsonb_array_length(snap->'data'->'students')<>0 then raise exception 'ECHEC : accès conservé après révocation'; end if;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',
+      (snap->>'version')::bigint,'{"grades":[]}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : écriture permise après révocation'; end if;
+end $$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e2',false);
+do $$
+declare denied boolean:=false;
+begin
+  begin perform public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : compte non affecté autorisé'; end if;
+end $$;
+
+reset role;
+select 'OK : affectations, cloisonnement des lectures/écritures, révocation et conservation des données' as result;
