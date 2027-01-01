@@ -74,6 +74,24 @@ begin
   return result;
 end $$;
 
+create or replace function public.edukongo_teacher_assignments_self(p_school uuid)
+returns jsonb
+language plpgsql security definer set search_path = '' as $
+declare result jsonb;
+begin
+  if not exists (
+    select 1 from public.edukongo_staff m
+    where m.school_id=p_school and m.user_id=(select auth.uid()) and m.staff_role='Enseignant'
+  ) then raise exception 'Accès refusé' using errcode='42501'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'class',a.class_name,'subject',a.subject_name,'approved_at',a.approved_at
+  ) order by lower(a.class_name),lower(a.subject_name)), '[]'::jsonb)
+  into result
+  from public.edukongo_teacher_assignments a
+  where a.school_id=p_school and a.user_id=(select auth.uid()) and a.active;
+  return result;
+end $;
+
 create or replace function public.edukongo_teacher_assignment_manage(
   p_school uuid,p_email text,p_class text,p_subject text,p_active boolean
 )
@@ -359,10 +377,12 @@ begin
 end $$;
 
 revoke all on function public.edukongo_teacher_assignments_list(uuid) from public, anon;
+revoke all on function public.edukongo_teacher_assignments_self(uuid) from public, anon;
 revoke all on function public.edukongo_teacher_assignment_manage(uuid,text,text,text,boolean) from public, anon;
 revoke all on function public.edukongo_staff_read(uuid) from public, anon;
 revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
 grant execute on function public.edukongo_teacher_assignments_list(uuid) to authenticated;
+grant execute on function public.edukongo_teacher_assignments_self(uuid) to authenticated;
 grant execute on function public.edukongo_teacher_assignment_manage(uuid,text,text,text,boolean) to authenticated;
 grant execute on function public.edukongo_staff_read(uuid) to authenticated;
 grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
