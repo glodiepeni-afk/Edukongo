@@ -23,6 +23,8 @@ test("les nouveaux paiements conservent le type de forfait et les anciens resten
   assert.match(sql,/v_plan:=case when p_amount=1600 then 'quarterly' else 'yearly' end/);
   assert.match(sql,/if v_order\.plan_code='yearly' then/);
   assert.match(sql,/Anciennes demandes déjà enregistrées avant l'introduction de plan_code/);
+  assert.match(sql,/v_period:=case when v\.amount=5200 then interval '12 months' else interval '3 months' end/);
+  assert.match(sql,/v_order\.amount=5200 then interval '12 months' else interval '3 months'/);
 });
 
 test("une référence de paiement manuel ne peut financer deux demandes",()=>{
