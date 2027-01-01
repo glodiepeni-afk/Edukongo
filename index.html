@@ -1776,11 +1776,11 @@ const termSelect=()=>select([["1","Trimestre 1"],["2","Trimestre 2"],["3","Trime
 const needStudents=()=>db.students.length?false:(show($("p",{textContent:"Inscrivez d’abord un élève dans l’onglet Élèves."})),true);
 const subjectResult=g=>{const marks=Array.isArray(g.devoirs)?g.devoirs.slice(0,3):null;const complete=marks&&marks.length===3&&marks.every(v=>v!==""&&v!==null&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=20)&&g.composition!==""&&g.composition!==null&&Number.isFinite(Number(g.composition))&&Number(g.composition)>=0&&Number(g.composition)<=20;return complete?(marks.reduce((a,v)=>a+Number(v),0)+Number(g.composition))/4:(g.note!==undefined&&Number.isFinite(Number(g.note))?Number(g.note):null)};
  const schoolYear=(d=new Date())=>{const y=d.getFullYear()-(d.getMonth()<8?1:0);return y+"-"+(y+1)};
-const closureKey=(cls,term)=>schoolYear()+"|"+cls+"|"+term;
-const closureOf=(cls,term)=>db.schoolProfile?.closures?.[closureKey(cls,term)];
-const expectedSubjects=(cls,term)=>{const found=new Map((db.subjects?.[cls]??[]).map(n=>[n.toLowerCase(),{name:n,coef:1}]));for(const g of db.grades)if(g.term===term&&(!g.schoolYear||g.schoolYear===schoolYear())&&byId(g.sid)?.cls===cls)found.set(g.subject.toLowerCase(),{name:g.subject,coef:g.coef??1});return[...found.values()]};
-const periodRows=(sid,term)=>{const cls=byId(sid)?.cls,closed=closureOf(cls,term),blank=v=>v===""||v==null;return(closed?.subjects??expectedSubjects(cls,term)).map(e=>{const matches=db.grades.filter(x=>x.sid===sid&&x.term===term&&x.subject.toLowerCase()===e.name.toLowerCase()&&(!x.schoolYear||x.schoolYear===schoolYear()));const g=matches.find(x=>x.schoolYear===schoolYear())??matches[0]??{sid,term,subject:e.name,coef:e.coef,devoirs:["","",""],composition:""};if(!closed||g.dispense||g.absenceJustifiee||(!Array.isArray(g.devoirs)&&g.note!=null))return g;return{...g,devoirs:[0,1,2].map(k=>blank(g.devoirs?.[k])?0:g.devoirs[k]),composition:blank(g.composition)?0:g.composition}})};
-const average=(sid,term)=>{const rows=periodRows(sid,term).filter(g=>!g.dispense&&!g.absenceJustifiee).map(g=>({result:subjectResult(g),coef:Number(g.coef)||1}));if(!rows.length||rows.some(x=>x.result===null))return null;return rows.reduce((a,x)=>a+x.result*x.coef,0)/rows.reduce((a,x)=>a+x.coef,0)};
+const closureKey=(cls,term,year=schoolYear())=>year+"|"+cls+"|"+term;
+const closureOf=(cls,term,year=schoolYear())=>db.schoolProfile?.closures?.[closureKey(cls,term,year)];
+const expectedSubjects=(cls,term,year=schoolYear())=>{const found=new Map((db.subjects?.[cls]??[]).map(n=>[n.toLowerCase(),{name:n,coef:1}]));for(const g of db.grades)if(g.term===term&&(g.schoolYear===year||(!g.schoolYear&&year===schoolYear()))&&byId(g.sid)?.cls===cls)found.set(g.subject.toLowerCase(),{name:g.subject,coef:g.coef??1});return[...found.values()]};
+const periodRows=(sid,term,year=schoolYear())=>{const cls=byId(sid)?.cls,closed=closureOf(cls,term,year),blank=v=>v===""||v==null;return(closed?.subjects??expectedSubjects(cls,term,year)).map(e=>{const matches=db.grades.filter(x=>x.sid===sid&&x.term===term&&x.subject.toLowerCase()===e.name.toLowerCase()&&(x.schoolYear===year||(!x.schoolYear&&year===schoolYear())));const g=matches.find(x=>x.schoolYear===year)??matches[0]??{sid,term,subject:e.name,coef:e.coef,devoirs:["","",""],composition:""};if(!closed||g.dispense||g.absenceJustifiee||(!Array.isArray(g.devoirs)&&g.note!=null))return g;return{...g,devoirs:[0,1,2].map(k=>blank(g.devoirs?.[k])?0:g.devoirs[k]),composition:blank(g.composition)?0:g.composition}})};
+const average=(sid,term,year=schoolYear())=>{const rows=periodRows(sid,term,year).filter(g=>!g.dispense&&!g.absenceJustifiee).map(g=>({result:subjectResult(g),coef:Number(g.coef)||1}));if(!rows.length||rows.some(x=>x.result===null))return null;return rows.reduce((a,x)=>a+x.result*x.coef,0)/rows.reduce((a,x)=>a+x.coef,0)};
 function applySchoolTheme(){
   const color=db.schoolProfile?.accentColor;
   if(/^#[0-9a-f]{6}$/i.test(color??""))document.documentElement.style.setProperty("--board",color);
@@ -2068,7 +2068,7 @@ function reports(){
   const teacher=(c,m)=>db.teachers?.[c+"|"+m]??"";
   const cell=(label,value)=>$("div",{className:"bulletin-cell"},$("span",{textContent:label}),$("strong",{textContent:value||"—"}));
   const mention=a=>a>=16?"Très bien":a>=14?"Bien":a>=12?"Assez bien":a>=10?"Passable":"Insuffisant";
-  const term=termSelect(),root=$("div",{className:"class-hub"});
+  const term=termSelect(),year=select([schoolYear(),...new Set([...db.grades.map(g=>g.schoolYear).filter(y=>/^\\d{4}-\\d{4}$/.test(y??"")),...Object.keys(db.schoolProfile?.closures??{}).map(k=>k.split("|")[0]).filter(y=>/^\\d{4}-\\d{4}$/.test(y))])].filter(y=>y!==schoolYear()).sort((a,b)=>b.localeCompare(a)).map(y=>[y,y.replace("-", " – ")]).reduce((a,x)=>a.concat(x),[[schoolYear(),schoolYear().replace("-", " – ")]])),root=$("div",{className:"class-hub"});
   let activeClass="";
   // Modèle propre à l'établissement, synchronisé avec son profil.
   const TOGGLES={teacher:"Enseignant",homework:"Devoirs",composition:"Composition",coefficient:"Coefficient",rank:"Rang",appreciation:"Appréciation"};
@@ -2085,20 +2085,20 @@ function reports(){
         db.schoolProfile={...before,documents:{...before?.documents,bulletin:config}};await save(false);notify("Modèle enregistré.");draw()
       }catch(e){db.schoolProfile=before;notify(e.message||"Modèle non enregistré.","error")}}))};
   const bulletin=st=>{
-    const avg=average(st.id,term.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value)).filter(x=>x!==null),
-      notes=periodRows(st.id,term.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
+    const avg=average(st.id,term.value,year.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value,year.value)).filter(x=>x!==null),
+      notes=periodRows(st.id,term.value,year.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
       rank=ranked.filter(x=>avg!==null&&x>avg).length+1,
       status=avg===null?"Résultats incomplets":"À décider par le conseil de classe",
       complete=ranked.length===inClass(st.cls).length;
     return $("article",{className:"official-document bulletin-document"},
-      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+schoolYear().replace("-", " – ")})),
+      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+year.value.replace("-", " – ")})),
       schoolDocHeader(),
       $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:model().label.toLocaleUpperCase("fr-FR")}),$("p",{textContent:"Trimestre "+term.value+" · Édité le "+today()})),
       $("div",{className:"document-info-grid"},
         $("div",{className:"document-info"},$("span",{textContent:"Nom et prénom"}),$("strong",{textContent:st.name})),
         $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:st.cls})),
         $("div",{className:"document-info"},$("span",{textContent:"Effectif"}),$("strong",{textContent:String(inClass(st.cls).length)+" élèves"})),
-        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:schoolYear().replace("-", " – ")}))),
+        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:year.value.replace("-", " – ")}))),
       $("h3",{className:"bulletin-section-title",textContent:"01 · Résultats par matière"}),
       notes.length?pick(["Matière","Enseignant","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20","Coef."],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":Number(v).toLocaleString("fr-FR")):["—","—","—"]),g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR"),g.dispense?"Dispensé":g.absenceJustifiee?"Absence justifiée":subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
       $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),...(shown("rank")?[cell("Rang",avg===null||!complete?"Non calculé":rank+" / "+ranked.length)]:[]),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
@@ -2115,12 +2115,12 @@ function reports(){
     }
     const students=inClass(activeClass),who=select(students.map(st=>[st.id,st.name])),out=$("div",{className:"bulletin"});
     const templatePanel=modelPanel(),closing=$("div",{className:"noprint"});
-    const drawClosing=()=>{const done=closureOf(activeClass,term.value);closing.replaceChildren(done?$("p",{textContent:"Période clôturée le "+done.date+" : les notes manquantes comptent pour zéro."}):btn("Clôturer officiellement la période",async()=>{
-      const subjects=expectedSubjects(activeClass,term.value);if(!subjects.length)return notify("Aucune matière à clôturer.","error");
+    const drawClosing=()=>{const done=closureOf(activeClass,term.value,year.value);closing.replaceChildren(done?$("p",{textContent:"Période clôturée le "+done.date+" : les notes manquantes comptent pour zéro."}):year.value!==schoolYear()?$("p",{className:"form-hint",textContent:"Période historique non clôturée : consultation uniquement."}):btn("Clôturer officiellement la période",async()=>{
+      const subjects=expectedSubjects(activeClass,term.value,year.value);if(!subjects.length)return notify("Aucune matière à clôturer.","error");
       if(!confirm("Clôturer le trimestre "+term.value+" de la classe "+activeClass+" ? Les notes manquantes compteront pour zéro et la saisie sera bloquée."))return;
-      const before=db.schoolProfile;db.schoolProfile={...before,closures:{...before?.closures,[closureKey(activeClass,term.value)]:{date:today(),subjects,students:inClass(activeClass).map(x=>x.id)}}};
+      const before=db.schoolProfile;db.schoolProfile={...before,closures:{...before?.closures,[closureKey(activeClass,term.value,year.value)]:{date:today(),subjects,students:inClass(activeClass).map(x=>x.id)}}};
       try{await save(false);draw();notify("Période clôturée.")}catch(e){db.schoolProfile=before}}))};
-    drawClosing();term.addEventListener("change",drawClosing);
+    drawClosing();term.addEventListener("change",drawClosing);year.addEventListener("change",drawClosing);
     const settings=$("details",{className:"noprint"});
     const edit=()=>{
       const names=[...new Set([...subjectsOf(activeClass),...db.grades.filter(g=>byId(g.sid)?.cls===activeClass).map(g=>g.subject)])].sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
@@ -2132,9 +2132,9 @@ function reports(){
     const printClass=()=>detailPage(btn("Imprimer les bulletins de la classe "+activeClass,()=>window.print(),"noprint"),
       ...students.map(st=>$("div",{className:"bulletin class-bulletin"},bulletin(st))));
     const back=btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back");
-    const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Trimestre",term),
+    const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Année scolaire",year),field("Trimestre",term),
       btn("Imprimer le bulletin",()=>window.print(),"primary"),btn("Bulletins de toute la classe",printClass));
-    who.onchange=drawBulletin;term.onchange=drawBulletin;edit();drawBulletin();
+    who.onchange=drawBulletin;term.onchange=()=>{drawClosing();drawBulletin()};year.onchange=()=>{drawClosing();drawBulletin()};edit();drawBulletin();
     root.replaceChildren(back,$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[closing,templatePanel,settings]:[]),out);
   };
   show(root);draw();
