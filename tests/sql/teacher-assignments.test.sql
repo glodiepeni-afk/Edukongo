@@ -67,7 +67,7 @@ begin
   if jsonb_array_length(snap->'data'->'students')<>2 then raise exception 'ECHEC : élèves hors classe ou manquants'; end if;
   if jsonb_array_length(snap->'data'->'grades')<>2 then raise exception 'ECHEC : notes hors matière ou manquantes'; end if;
   if (snap->'data'->'attendance'->'2026-01-01') ? 'b1' then raise exception 'ECHEC : présence autre classe visible'; end if;
-  if jsonb_object_length(snap->'data'->'subjectAttendance')<>1
+  if (select count(*) from jsonb_object_keys(snap->'data'->'subjectAttendance'))<>1
      or not ((snap->'data'->'subjectAttendance'->'2026-01-01|A|Mathématiques') ? 'a1')
   then raise exception 'ECHEC : présence d’une autre matière visible'; end if;
 
