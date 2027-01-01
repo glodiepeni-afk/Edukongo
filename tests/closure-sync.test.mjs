@@ -41,6 +41,20 @@ test("la synchronisation conserve deux années scolaires pour le même élève e
   assert.deepEqual(merged.grades.map(g => g.schoolYear).sort(), ["2025-2026", "2026-2027"]);
 });
 
+test("une clôture courante ne bloque pas la synchronisation des notes d'une année antérieure identifiée", () => {
+  const base = { students: [], attendance: {}, payments: [], grades: [
+    { sid: "s", term: "1", subject: "Maths", schoolYear: "2025-2026", composition: 10 },
+    { sid: "s", term: "1", subject: "Maths", schoolYear: "2026-2027", composition: 12 }
+  ], schoolProfile: {} };
+  const local = copy(base);
+  local.grades[0].composition = 14;
+  const remote = copy(base);
+  remote.schoolProfile.closures = { "2026-2027|A|1": closure };
+  const merged = merge3(base, local, remote);
+  assert.equal(merged.grades.find(g => g.schoolYear === "2025-2026").composition, 14);
+  assert.equal(merged.grades.find(g => g.schoolYear === "2026-2027").composition, 12);
+});
+
 test("les scripts de l'application sont syntaxiquement valides", () => {
   const scripts = [...html.matchAll(/^<script>\n([\s\S]*?)^<\/script>/gm)];
   assert.ok(scripts.length > 0);
