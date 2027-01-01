@@ -56,6 +56,19 @@ test("refuse les champs et rubriques non autorisés", () => {
   assert.throws(() => createDocumentConfiguration("receipt", "bulletin-annuel"));
 });
 
+test("refuse les options visuelles inconnues ou de mauvais type", () => {
+  const config = createDocumentConfiguration("receipt", "recu-simple");
+  assert.throws(() => updateDocumentConfiguration(config, {
+    style: { orientation: "diagonal" }
+  }), TypeError);
+  assert.throws(() => updateDocumentConfiguration(config, {
+    style: { showLogo: "yes" }
+  }), TypeError);
+  assert.throws(() => updateDocumentConfiguration(config, {
+    style: { injectHtml: true }
+  }), TypeError);
+});
+
 test("les configurations invalides sont rejetées", () => {
   const config = createDocumentConfiguration("receipt", "recu-simple");
   assert.equal(validateDocumentConfiguration(config), true);
