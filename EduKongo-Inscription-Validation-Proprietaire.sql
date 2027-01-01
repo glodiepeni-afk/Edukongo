@@ -1,8 +1,7 @@
 -- EduKongo : autoriser l'envoi d'une demande d'établissement sans confirmation e-mail.
--- Pré-requis indispensable :
--- Dans Supabase Dashboard > Authentication > Sign In / Providers > Email,
--- désactiver "Confirm email". Cette option n'est pas modifiable depuis le SQL.
--- La création du compte renverra alors une session immédiatement après inscription.
+-- La confirmation e-mail Auth doit rester activée.
+-- Le propriétaire valide les adresses depuis la console EduKongo avant connexion.
+-- Cette fonction ne modifie pas les paramètres de confirmation e-mail.
 --
 -- La validation du propriétaire reste obligatoire : cette fonction ne crée PAS
 -- l'établissement et ne donne aucun accès scolaire. Seule la RPC propriétaire
