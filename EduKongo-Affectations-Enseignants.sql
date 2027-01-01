@@ -179,12 +179,22 @@ create or replace function public.edukongo_merge_staff_records(p_existing jsonb,
 returns jsonb language sql immutable set search_path = '' as $merge$
   with old_rows as (
     select value as row_data, ordinality::bigint as old_pos,
-      coalesce(value->>'id',concat('legacy:',value->>'sid',':',value->>'date',':',value->>'no')) as record_key
+      case
+        when nullif(btrim(value->>'id'),'') is not null then 'id:'||btrim(value->>'id')
+        when coalesce(nullif(btrim(value->>'sid'),''),nullif(btrim(value->>'date'),''),nullif(btrim(value->>'no'),'')) is not null
+          then 'legacy:'||concat_ws(':',nullif(btrim(value->>'sid'),''),nullif(btrim(value->>'date'),''),nullif(btrim(value->>'no'),''))
+        else 'old-unkeyed:'||ordinality::text
+      end as record_key
     from jsonb_array_elements(case when jsonb_typeof(p_existing)='array' then p_existing else '[]'::jsonb end)
       with ordinality
   ), new_rows as (
     select value as row_data, ordinality::bigint as new_pos,
-      coalesce(value->>'id',concat('legacy:',value->>'sid',':',value->>'date',':',value->>'no')) as record_key
+      case
+        when nullif(btrim(value->>'id'),'') is not null then 'id:'||btrim(value->>'id')
+        when coalesce(nullif(btrim(value->>'sid'),''),nullif(btrim(value->>'date'),''),nullif(btrim(value->>'no'),'')) is not null
+          then 'legacy:'||concat_ws(':',nullif(btrim(value->>'sid'),''),nullif(btrim(value->>'date'),''),nullif(btrim(value->>'no'),''))
+        else 'new-unkeyed:'||ordinality::text
+      end as record_key
     from jsonb_array_elements(case when jsonb_typeof(p_incoming)='array' then p_incoming else '[]'::jsonb end)
       with ordinality
   ), keys as (
