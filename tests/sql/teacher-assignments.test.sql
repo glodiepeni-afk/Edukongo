@@ -378,5 +378,22 @@ begin
   end if;
 end; $attendance_merge$;
 
+-- Deux enregistrements sans identifiant stable ne doivent jamais être fusionnés
+-- artificiellement sous une même clé legacy vide.
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e6',false);
+do $unkeyed_merge$
+declare v bigint; raw jsonb;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+    '{"students":[{"name":"Dossier sans identifiant X"},{"name":"Dossier sans identifiant Y"}]}');
+  raw:=public.test_school_data();
+  if jsonb_array_length(raw->'students')<>5
+     or not exists (select 1 from jsonb_array_elements(raw->'students') s where s->>'name'='Dossier sans identifiant X')
+     or not exists (select 1 from jsonb_array_elements(raw->'students') s where s->>'name'='Dossier sans identifiant Y') then
+    raise exception 'ECHEC : des dossiers sans identifiant stable ont été fusionnés ou perdus';
+  end if;
+end; $unkeyed_merge$;
+
 reset role;
 select 'OK : affectations, cloisonnement des lectures/écritures, révocation et conservation des données' as result;
