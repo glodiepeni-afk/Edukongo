@@ -1,7 +1,7 @@
 -- Verrou serveur des périodes clôturées.
 -- Protège toutes les clôtures conservées, pas uniquement l'année courante.
--- Les notes historiques n'ayant pas encore de champ année scolaire fiable,
--- la protection est volontairement conservatrice pour un même élève et trimestre.
+-- Les notes sans année (format historique) restent protégées de façon conservatrice.
+-- Les nouvelles notes explicitement datées sont protégées dans leur année de clôture.
 create or replace function public.edukongo_guard_closures() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
