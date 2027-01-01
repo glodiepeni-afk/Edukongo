@@ -61,6 +61,15 @@ test("les reçus utilisent le modèle configuré sans modifier leur numéro offi
   assert.match(fees, /role==="Directeur"\?\[receiptModelPanel\(\)\]/);
 });
 
+test("un enregistrement synchronisé ne devient officiel qu’après confirmation serveur et numéro positif", () => {
+  const fees = block("function fees(){", "async function backup(){");
+  assert.match(fees, /confirmed\.status!=="server_confirmed"/);
+  assert.match(fees, /Number\.isSafeInteger\(Number\(confirmed\.receiptNumber\?\?confirmed\.no\)\)/);
+  assert.match(fees, /Le serveur n’a pas confirmé le paiement ni attribué de numéro officiel/);
+  assert.match(fees, /p\.status==="local_unverified"\?"Non validé"/);
+  assert.match(fees, /payments\(\)\.filter\(paymentIsCounted\)\.reduce/);
+});
+
 test("les paiements locaux non confirmés ne sont jamais comptés comme encaissés", () => {
   assert.match(html, /const paymentIsCounted=p=>p\?\.status===undefined\|\|p\?\.status==="server_confirmed"/);
   const balances = block("function balances(){", "function fees(){");
