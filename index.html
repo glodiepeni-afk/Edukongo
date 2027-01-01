@@ -2639,7 +2639,7 @@ views.Synchronisation=()=>{
     if(db.demo||locked)throw Error("Retirez les données d’exemple avant de synchroniser.");
     const host=url.value.trim().replace(/\/$/,""),sid=String(cfg.id??"").trim().toLowerCase(),publicKey=key.value.trim();
     if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(sid))
-      throw Error("Vérifiez l’adresse Supabase et l’identifiant UUID de l’école.");
+      throw Error("Vérifiez les paramètres de synchronisation de l’établissement.");
     busy=true;if(!automatic)status.textContent="Connexion au serveur…";
     try{
       const call=async(path,options={},anonymous=false)=>{
@@ -2648,7 +2648,7 @@ views.Synchronisation=()=>{
           if(!session&&pass.value)session=await cloudAuth(host,publicKey,mail.value.trim(),pass.value);
           if(session&&session.expires_at<Date.now()+30000){session=await renewCloudAuth(host,publicKey,session);persistCloudSession()}
           if(session)persistCloudSession();
-          if(!session?.access_token)throw Error("Connectez le compte Supabase dans Synchronisation pour activer l’envoi automatique.");
+          if(!session?.access_token)throw Error("Reconnectez le compte de synchronisation dans les paramètres de l’établissement pour activer l’envoi automatique.");
         }
         let res=await make();
         if(res.status===401&&!anonymous&&session?.refresh_token){session=await renewCloudAuth(host,publicKey,session);res=await make()}
@@ -2708,7 +2708,7 @@ views.Synchronisation=()=>{
 views["Comptes élèves"]=()=>{
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
   if(role!=="Directeur"||!cfg.id||!cfg.binding){
-    show($("h2",{textContent:"Portail élèves et parents"}),$("p",{textContent:"Associez d’abord cette école à Supabase dans la rubrique Synchronisation."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
+    show($("h2",{textContent:"Portail élèves et parents"}),$("p",{textContent:"La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
   }
   const password=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div"),credentials=$("section",{className:"notice",hidden:true});
   let token="",busy=false,accounts=[],parents=[],selectedClass=null,mode="students";
@@ -2811,7 +2811,7 @@ views["Comptes élèves"]=()=>{
   };
   const renderLogin=()=>show(
     $("h2",{textContent:"Accès au portail élèves et parents"}),
-    $("p",{textContent:"Connectez-vous avec le mot de passe Supabase du directeur pour accéder ensuite aux pages de gestion des comptes."}),
+    $("p",{textContent:"Connectez-vous avec le mot de passe du compte directeur pour accéder aux pages de gestion des comptes."}),
     form(async()=>{
       if(busy)return;busy=true;status.textContent="Vérification du compte directeur…";
       try{
@@ -2820,7 +2820,7 @@ views["Comptes élèves"]=()=>{
         renderChoice();
       }catch(e){status.textContent=e.message}
       finally{busy=false}
-    },"Se connecter",field("Mot de passe Supabase du directeur",visibleSecret(password))),
+    },"Se connecter",field("Mot de passe du compte directeur",visibleSecret(password))),
     status);
   renderLogin();
 };
@@ -2859,7 +2859,7 @@ views.Restrictions=()=>{
       return $("label",{},box," "+n)}))));
 };
 const staffWritable={Enseignant:["grades","attendance","subjectAttendance","subjects","events"],Surveillant:["attendance","subjectAttendance","incidents"],"Secrétaire":["students"],Caissier:["payments"]};
-const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Adresse Supabase non valide.");return h};
+const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Les paramètres de synchronisation sont invalides.");return h};
 const cloudRequest=async(host,key,token,path,body)=>{
   const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   const result=await res.json().catch(()=>null);
@@ -2947,9 +2947,9 @@ const cloudAuth=async(h,k,email,password)=>{
   return session;
 };
 const renewCloudAuth=async(h,k,session)=>{
-  if(!session?.refresh_token)throw Error("Reconnectez-vous à Supabase pour reprendre l’envoi automatique.");
+  if(!session?.refresh_token)throw Error("Reconnectez votre compte de synchronisation pour reprendre l’envoi automatique.");
   const next=await cloudRequest(h,k,"","/auth/v1/token?grant_type=refresh_token",{refresh_token:session.refresh_token});
-  if(!next.access_token)throw Error("Session Supabase expirée. Reconnectez-vous pour synchroniser.");
+  if(!next.access_token)throw Error("Votre session a expiré. Reconnectez-vous pour reprendre la synchronisation.");
   next.expires_at=next.expires_at?next.expires_at*1000:Date.now()+Number(next.expires_in??3600)*1000;return next;
 };
 const cloudLogin=async(h,k,email,password)=>(await cloudAuth(h,k,email,password)).access_token;
@@ -3855,7 +3855,7 @@ function closeAuth(){
 function schoolEnrollment(container){
   const cfg=centralCloud();
   if(!cfg){container.append($("p",{textContent:"La configuration Supabase doit être renseignée par l’administrateur."}));return}
-  const email=input({type:"email",autocomplete:"email",placeholder:"exemple@ecole.com"}),
+  const email=input({type:"email",autocomplete:"email",placeholder:"Adresse e-mail de l’établissement"}),
     pass=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"8 caractères minimum"}),
     confirm=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"Répétez le mot de passe"}),
     status=$("p",{role:"status",className:"auth-status"}),area=$("div"),accountBox=$("section",{className:"enrollment-account"});
@@ -3925,7 +3925,6 @@ function schoolEnrollment(container){
     accountBox,status,area);
   showSignup();
 }
-const ownerEmail="glodiepeni@gmail.com";
 function platformAdmin(container){
   const cfg=centralCloud();
   if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
@@ -3985,7 +3984,7 @@ function platformAdmin(container){
     const q=plain(query.trim());
     const rows=schoolRows.filter(x=>plain(x.name+" "+(x.admin_emails??[]).join(" ")+" "+(x.status??"")).includes(q));
     const cards=rows.map(s=>{
-      const mail=input({type:"email",placeholder:"directeur@ecole.cg"});
+      const mail=input({type:"email",placeholder:"Adresse e-mail du responsable"});
       const admins=Array.isArray(s.admin_emails)?s.admin_emails:[];
       return $("article",{className:"admin-school"},
         $("div",{className:"admin-school-head"},
@@ -4248,7 +4247,7 @@ function platformAdmin(container){
       return button;
     });
     content.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage propriétaire · "+ownerEmail+" · Choisissez une rubrique pour l’ouvrir dans sa propre page."})),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage de la plateforme · Choisissez une rubrique pour l’ouvrir dans sa propre page."})),
       $("div",{className:"owner-overview-grid"},
         card("Écoles actives",String(active)),card("Écoles suspendues",String(suspended)),
         card("Messages",String(announcements.length)),card("Formules",String(plans.length)),
@@ -4286,10 +4285,9 @@ function platformAdmin(container){
   loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
     $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · SÉCURISÉ"}),
     $("h2",{textContent:"Administration centrale EduKongo"}),
-    $("p",{textContent:"Connectez-vous avec le compte propriétaire autorisé. L’adresse "+ownerEmail+" est préremplie ; la validation des droits est effectuée par Supabase."}),
+    $("p",{textContent:"Connectez-vous avec votre compte autorisé. Vos droits seront vérifiés avant l’ouverture de cet espace."}),
     form(async()=>{
       if(busy)return;
-      if(email.value.trim().toLowerCase()!==ownerEmail){status.textContent="Cette console est réservée au compte propriétaire "+ownerEmail+".";return}
       busy=true;status.textContent="Vérification de l’identité et des droits…";
       try{
         token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);
@@ -4300,7 +4298,7 @@ function platformAdmin(container){
         const dashboardIdentity=$("div",{});
         dashboardIdentity.append($("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE PROPRIÉTAIRE"}));
         dashboardIdentity.append($("h2",{textContent:"EduKongo · Administration centrale"}));
-        dashboardIdentity.append($("p",{textContent:"Connecté en tant que "+ownerEmail+" · Données centralisées Supabase"}));
+        dashboardIdentity.append($("p",{textContent:"Accès propriétaire vérifié · Espace d’administration sécurisé"}));
         dashboardHeader.append(dashboardIdentity);
         const dashboardActions=$("div",{className:"admin-header-actions"});
         dashboardActions.append(refreshButton);
@@ -4629,7 +4627,6 @@ function renderCompany(){
   [...nav.children].forEach(b=>b.setAttribute("aria-current","false"));
   const contact=(label,content)=>$("div",{className:"company-contact"},$("strong",{textContent:label}),content);
   const whatsapp=$("a",{href:"https://wa.me/242065060611",target:"_blank",rel:"noopener noreferrer",textContent:"065060611"});
-  const email=$("a",{href:"mailto:glodiepeni@gmail.com",textContent:"glodiepeni@gmail.com"});
   const tabs=[
     ["presentation","Présentation",()=>[
       $("h3",{textContent:"EduKongo"}),
@@ -4653,7 +4650,7 @@ function renderCompany(){
       $("p",{textContent:"Ces projets illustrent les domaines de création de l’entreprise : éducation, bien-être, divertissement, sport et services numériques. Certains sont encore en cours d’amélioration et d’évolution."}),
       $("p",{textContent:"Les informations d’immatriculation et le statut juridique ne sont pas renseignés dans cette version de l’application."}),
       $("h3",{textContent:"Nous contacter"}),
-      $("div",{className:"company-contacts"},contact("WhatsApp",whatsapp),contact("E-mail",email),contact("Adresse",$("span",{textContent:"33 rue des chants Nkombo, Brazzaville, République du Congo 🇨🇬"})))
+      $("div",{className:"company-contacts"},contact("WhatsApp",whatsapp),)
     ]],
     ["conditions","Conditions d’utilisation",()=>[
       $("h3",{textContent:"Conditions générales d’utilisation"}),$("p",{textContent:"Version 1.0 · Mise à jour : 24 décembre 2026"}),
@@ -4671,7 +4668,7 @@ function renderCompany(){
       $("h3",{textContent:"Données et confidentialité"}),
       $("p",{textContent:"Les données saisies peuvent comprendre des informations sur les élèves, les responsables, le personnel, les résultats scolaires, les présences et les paiements."}),
       $("p",{textContent:"Stockage local : une partie des données est enregistrée dans le navigateur et sur l’appareil de l’établissement. Les personnes ayant accès à cet appareil ou à sa session peuvent potentiellement accéder aux informations."}),
-      $("p",{textContent:"Synchronisation : si le directeur configure un projet Supabase, les données de l’école peuvent être synchronisées avec ce service. L’établissement doit contrôler la configuration, les accès et les autorisations de ce service."}),
+      $("p",{textContent:"Synchronisation : si le directeur active le service de synchronisation en ligne, les données de l’école peuvent être transmises et conservées sur un espace distant. L’établissement doit contrôler les accès et les autorisations associés."}),
       $("p",{textContent:"Sauvegardes : les exports proposés par l’application sont chiffrés avec le code de l’école. Conservez ce code séparément et dans un endroit sûr ; sans lui, la restauration peut être impossible."}),
       $("p",{textContent:"Minimisation : ne saisissez que les informations nécessaires à la gestion scolaire. Ne partagez pas les fichiers de sauvegarde, les mots de passe ou les codes de l’école avec des personnes non autorisées."}),
       $("p",{textContent:"Les responsables de l’établissement doivent informer les personnes concernées et respecter les obligations légales applicables. Pour une demande relative aux données, contactez l’établissement ou Francis Glodi compagnie."})
@@ -4689,7 +4686,7 @@ function renderCompany(){
         ["Comment sauvegarder les données ?","Ouvrez Sauvegarde et choisissez l’export chiffré. Gardez le fichier et le code de l’école en lieu sûr."],
         ["Comment changer d’appareil ?","Exportez une sauvegarde depuis l’ancien appareil, puis restaurez-la sur le nouvel appareil avec le code de l’école. Si la synchronisation est configurée, reconnectez également l’espace."],
         ["Comment personnaliser les drapeaux ?","Ouvrez Paramètres, puis choisissez un drapeau. Il s’affiche seul en fond de votre tableau de bord."],
-        ["Qui contacter en cas de difficulté ?","Contactez Francis Glodi compagnie par WhatsApp au 065060611 ou par e-mail à glodiepeni@gmail.com."]
+        ["Qui contacter en cas de difficulté ?","Contactez Francis Glodi compagnie par WhatsApp au 065060611."]
       ].map(([q,v])=>$("details",{className:"faq-item"},$("summary",{textContent:q}),$("p",{textContent:v})))
     ]]
   ];
