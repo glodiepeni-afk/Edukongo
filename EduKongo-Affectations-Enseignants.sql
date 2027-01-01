@@ -82,18 +82,8 @@ begin
       where lower(btrim(coalesce(st->>'cls','')))=lower(btrim(p_class))
     ) then raise exception 'Classe inconnue pour cet établissement'; end if;
 
-    if not exists (
-      select 1 from jsonb_array_elements(coalesce(school_data->'subjects'->btrim(p_class),'[]'::jsonb)) sb
-      where lower(btrim(sb#>>'{}'))=lower(btrim(p_subject))
-    ) and not exists (
-      select 1
-      from jsonb_array_elements(coalesce(school_data->'grades','[]'::jsonb)) g
-      join jsonb_array_elements(coalesce(school_data->'students','[]'::jsonb)) st
-        on st->>'id'=g->>'sid'
-      where lower(btrim(coalesce(st->>'cls','')))=lower(btrim(p_class))
-        and lower(btrim(coalesce(g->>'subject','')))=lower(btrim(p_subject))
-    ) then raise exception 'Matière inconnue pour cette classe'; end if;
-
+    -- Le choix explicite du directeur constitue l'approbation de la matière.
+    -- Les lignes de notes ne seront visibles que si leur matière correspond exactement.
     insert into public.edukongo_teacher_assignments
       (school_id,user_id,class_name,subject_name,active,approved_by,approved_at,revoked_at)
     values (p_school,target,btrim(p_class),btrim(p_subject),true,(select auth.uid()),now(),null)
