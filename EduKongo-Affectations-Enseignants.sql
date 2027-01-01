@@ -175,7 +175,12 @@ begin
         where k=any(student_ids)
       ),'{}'::jsonb) filtered
       from jsonb_each(coalesce(d->'subjectAttendance','{}'::jsonb)) x(day_key,day_data)
-      where jsonb_typeof(day_data)='object'
+      where jsonb_typeof(day_data)='object' and exists (
+        select 1 from public.edukongo_teacher_assignments a
+        where a.school_id=p_school and a.user_id=(select auth.uid()) and a.active
+          and lower(btrim(a.class_name))=lower(btrim(split_part(day_key,'|',2)))
+          and lower(btrim(a.subject_name))=lower(btrim(split_part(day_key,'|',3)))
+      )
     ) q;
 
     select coalesce(jsonb_object_agg(class_name,subjects),'{}'::jsonb) into v_subjects
@@ -296,7 +301,25 @@ begin
             if not (v_sid=any(v_student_ids)) then
               raise exception 'Présence hors classe autorisée' using errcode='42501';
             end if;
+            if k='subjectAttendance' and not exists (
+              select 1
+              from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+              join public.edukongo_teacher_assignments a
+                on a.school_id=p_school and a.user_id=(select auth.uid()) and a.active
+              where st->>'id'=v_sid
+                and lower(btrim(a.class_name))=lower(btrim(split_part(v_day,'|',2)))
+                and lower(btrim(a.subject_name))=lower(btrim(split_part(v_day,'|',3)))
+                and lower(btrim(coalesce(st->>'cls','')))=lower(btrim(split_part(v_day,'|',2)))
+            ) then
+              raise exception 'Présence de matière hors affectation autorisée' using errcode='42501';
+            end if;
           end loop;
+          if k='subjectAttendance' and not exists (
+            select 1 from public.edukongo_teacher_assignments a
+            where a.school_id=p_school and a.user_id=(select auth.uid()) and a.active
+              and lower(btrim(a.class_name))=lower(btrim(split_part(v_day,'|',2)))
+              and lower(btrim(a.subject_name))=lower(btrim(split_part(v_day,'|',3)))
+          ) then raise exception 'Matière hors affectation autorisée' using errcode='42501'; end if;
           select coalesce(jsonb_object_agg(key,value),'{}'::jsonb) into v_keep
           from jsonb_each(coalesce(v_data->k->v_day,'{}'::jsonb))
           where not (key=any(v_student_ids));
