@@ -96,7 +96,7 @@ before update on public.edukongo_schools
 for each row execute function public.edukongo_guard_school_payment_changes();
 
 create or replace function public.edukongo_cashier_payment_confirm(p_school uuid,p_payment jsonb)
-returns jsonb language plpgsql security definer set search_path = '' as $
+returns jsonb language plpgsql security definer set search_path = '' as $cashier$
 declare
   r text; school_data jsonb; current_version bigint; current_payments jsonb;
   existing jsonb; confirmed jsonb; updated_payments jsonb;
@@ -595,7 +595,7 @@ commit;
     return jsonb_build_object('role','Directeur','data',jsonb_set(school_data,'{payments}',updated_payments,true),'version',current_version+1);
   end if;
   return public.edukongo_staff_read(p_school);
-end $;
+end $cashier$;
 
 revoke all on function public.edukongo_cashier_payment_confirm(uuid,jsonb) from public, anon;
 grant execute on function public.edukongo_cashier_payment_confirm(uuid,jsonb) to authenticated;
