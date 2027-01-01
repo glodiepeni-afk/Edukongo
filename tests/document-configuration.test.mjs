@@ -61,3 +61,23 @@ test("les configurations invalides sont rejetées", () => {
   assert.equal(validateDocumentConfiguration(config), true);
   assert.throws(() => updateDocumentConfiguration(config, { labels: { amount: 42 } }));
 });
+
+test("chaque modèle du catalogue produit une configuration valide", () => {
+  for (const kind of ["bulletin", "receipt"]) {
+    for (const preset of listDocumentPresets(kind)) {
+      const config = createDocumentConfiguration(kind, preset.id);
+      assert.equal(config.kind, kind);
+      assert.equal(config.presetId, preset.id);
+      assert.equal(validateDocumentConfiguration(config), true);
+    }
+  }
+});
+
+test("les catalogues retournés ne peuvent pas modifier les modèles internes", () => {
+  const first = listDocumentPresets("bulletin");
+  first[0].sections.push("payments");
+  first[0].label = "Modèle altéré";
+  const second = listDocumentPresets("bulletin");
+  assert.equal(second[0].label, "Bulletin trimestriel");
+  assert.ok(!second[0].sections.includes("payments"));
+});
