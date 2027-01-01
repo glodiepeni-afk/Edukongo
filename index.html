@@ -2067,7 +2067,6 @@ function reports(){
   const classNames=orderedClasses().filter(c=>inClass(c).length);
   const teacher=(c,m)=>db.teachers?.[c+"|"+m]??"";
   const cell=(label,value)=>$("div",{className:"bulletin-cell"},$("span",{textContent:label}),$("strong",{textContent:value||"—"}));
-  const mention=a=>a>=16?"Très bien":a>=14?"Bien":a>=12?"Assez bien":a>=10?"Passable":"Insuffisant";
   const yearOptions=()=>{const found=new Set([schoolYear()]);for(const g of db.grades)if(/^\d{4}-\d{4}$/.test(g.schoolYear??""))found.add(g.schoolYear);for(const k of Object.keys(db.schoolProfile?.closures??{})){const y=k.split("|")[0];if(/^\d{4}-\d{4}$/.test(y))found.add(y)}return[schoolYear(),...[...found].filter(y=>y!==schoolYear()).sort((a,b)=>b.localeCompare(a))].map(y=>[y,y.replace("-", " – ")])};
   const term=termSelect(),year=select(yearOptions()),root=$("div",{className:"class-hub"});
   let activeClass="";
@@ -2102,7 +2101,7 @@ function reports(){
         $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:year.value.replace("-", " – ")}))),
       $("h3",{className:"bulletin-section-title",textContent:"01 · Résultats par matière"}),
       notes.length?pick(["Matière","Enseignant","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20","Coef."],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":Number(v).toLocaleString("fr-FR")):["—","—","—"]),g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR"),g.dispense?"Dispensé":g.absenceJustifiee?"Absence justifiée":subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
-      $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),...(shown("rank")?[cell("Rang",avg===null||!complete?"Non calculé":rank+" / "+ranked.length)]:[]),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
+      $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),...(shown("rank")?[cell("Rang",avg===null||!complete?"Non calculé":rank+" / "+ranked.length)]:[]),cell("Décision",status)),
       $("div",{className:"bulletin-comment",hidden:!shown("appreciation")},$("strong",{textContent:"02 · Appréciation générale"}),$("p",{textContent:st.remark||"Aucune observation pédagogique n’a été renseignée."})),
       $("div",{className:"bulletin-signature-grid",hidden:!model().sections.includes("signatures")},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le directeur / La directrice"}),$("span",{textContent:"Date, signature et cachet"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le parent / tuteur"}),$("span",{textContent:"Pris connaissance le :"}))),
       $("div",{className:"document-footer"},$("span",{textContent:model().footer||"Document établi par "+(db.school||"l’établissement")+"."}),$("span",{textContent:"EduKongo · Suivi scolaire"})));
