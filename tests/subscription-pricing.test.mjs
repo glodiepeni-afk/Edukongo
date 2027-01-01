@@ -66,3 +66,18 @@ test("la console propriétaire distingue les nouveaux forfaits des anciennes dem
   assert.match(html,/r\.plan_code==="quarterly"\?"Trimestriel · 90 jours"/);
   assert.match(html,/Number\(r\.amount\)===5200\?"Ancien annuel · 12 mois"/);
 });
+
+test("les RPC de paiement SECURITY DEFINER ont des droits explicites et minimaux",()=>{
+  assert.match(sql,/revoke all on function public\\.edukongo_payment_create_order\\(uuid,text,text,integer\\)\\s+from public, anon, authenticated/i);
+  assert.match(sql,/grant execute on function public\\.edukongo_payment_create_order\\(uuid,text,text,integer\\)\\s+to authenticated/i);
+  assert.match(sql,/revoke all on function public\\.edukongo_manual_payment_create\\(uuid,text,text,text,text,text,integer\\)\\s+from public, anon, authenticated/i);
+  assert.match(sql,/grant execute on function public\\.edukongo_manual_payment_create\\(uuid,text,text,text,text,text,integer\\)\\s+to authenticated/i);
+  assert.match(sql,/revoke all on function public\\.edukongo_manual_payment_verify\\(uuid,text\\)\\s+from public, anon, authenticated/i);
+  assert.match(sql,/grant execute on function public\\.edukongo_manual_payment_verify\\(uuid,text\\)\\s+to authenticated/i);
+  assert.match(sql,/revoke all on function public\\.edukongo_manual_payment_owner_decide\\(uuid,boolean,text\\)\\s+from public, anon, authenticated/i);
+  assert.match(sql,/grant execute on function public\\.edukongo_manual_payment_owner_decide\\(uuid,boolean,text\\)\\s+to authenticated/i);
+  assert.match(sql,/revoke all on function public\\.edukongo_manual_payment_owner_list\\(\\)\\s+from public, anon, authenticated/i);
+  assert.match(sql,/grant execute on function public\\.edukongo_manual_payment_owner_list\\(\\)\\s+to authenticated/i);
+  assert.match(sql,/revoke all on function public\\.edukongo_payment_apply_callback\\(text,text,integer,text,jsonb\\)\\s+from public, anon, authenticated/i);
+  assert.match(sql,/grant execute on function public\\.edukongo_payment_apply_callback\\(text,text,integer,text,jsonb\\)\\s+to service_role/i);
+});
