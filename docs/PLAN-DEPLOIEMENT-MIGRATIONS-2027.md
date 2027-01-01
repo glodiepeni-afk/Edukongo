@@ -46,3 +46,28 @@ Le callback actuel lance le traitement en arrière-plan et répond immédiatemen
 La CI de la PR #42 a validé le commit documentaire `69eb8a50c02a1b7ec6ca56ace18b3c257875d3fa` (exécution GitHub Actions `53170780599`) : 108 tests automatisés, la compilation et les tests SQL jetables pour les protections de clôture et d'affectations. Le script SQL de test (`tests/sql/run.sh`) ne rejoue pas l'ensemble des migrations ni la migration tarifaire sur un schéma complet. Ces tests ne prouvent pas à eux seuls la compatibilité avec le schéma réel existant, ni le bon fonctionnement de toutes les migrations propriétaire et paiement sur les données de production.
 
 Aucune migration de ce plan ne doit être exécutée sur le projet réel sur la seule base du résultat de cette CI.
+
+## Audit ciblé des paiements — 1er janvier 2027
+
+### Résultat du contrôle du callback
+
+- Le traitement est lancé avec `EdgeRuntime.waitUntil`, puis la requête reçoit immédiatement un accusé HTTP 200.
+- La fonction vérifie la transaction auprès d'OpenPay avant d'appeler la procédure serveur qui met à jour le paiement et l'abonnement.
+- Les erreurs de vérification distante ou d'application SQL sont journalisées après l'accusé de réception. Le code examiné ne persiste pas ces échecs dans une file de reprise.
+- Aucun mécanisme de réconciliation planifiée ou de reprise idempotente n'a été identifié dans les fichiers de paiement examinés. Le contrat OpenPay concernant les nouvelles tentatives de notification n'a pas été confirmé indépendamment.
+- En conséquence, un paiement réel peut nécessiter une vérification manuelle si le traitement différé échoue. Ne pas considérer le simple accusé HTTP comme une preuve d'activation ou de rapprochement final.
+
+### Incohérence historique à résoudre avant la migration tarifaire
+
+- Les scripts initiaux `EduKongo-OpenPay.sql` et `EduKongo-Paiement-MTN-Manuel.sql` limitent les montants acceptés par leurs contraintes à 1 600, 2 600 et 4 800 FCFA.
+- La migration tarifaire conserve pourtant une règle de compatibilité indiquant que les demandes historiques à 5 200 FCFA sont annuelles.
+- La migration tarifaire ne modifie pas les contraintes de montant existantes. Sur une installation créée exactement avec les scripts examinés, une demande à 5 200 FCFA n'aurait donc pas pu être enregistrée par ces tables.
+- Cette différence peut refléter une évolution du schéma réel ou une autre version historique, mais les fichiers seuls ne permettent pas de le confirmer. Avant toute migration, comparer les contraintes et les montants historiques réels sur une copie représentative, puis définir une règle documentée. Ne pas modifier ni reclasser automatiquement les paiements existants.
+
+### Validation manquante
+
+- Le script `tests/sql/run.sh` ne charge pas les scripts OpenPay, MTN manuel, Airtel et tarifs dans leur ordre complet.
+- La CI actuelle valide les tests Node, la compilation et les tests SQL de clôture/affectations, mais ne démontre pas l'exécution intégrale de la migration tarifaire sur un schéma de paiement représentatif.
+- Une suite SQL isolée doit d'abord créer le schéma préalable attendu, appliquer les quatre scripts de paiement dans l'ordre documenté, puis vérifier les signatures RPC, les droits, les contraintes, les forfaits actuels et les cas historiques. Elle doit aussi vérifier qu'aucune ligne historique n'est modifiée.
+- Cette validation doit être réalisée sur une base jetable ou une copie anonymisée. Aucun test de migration ne doit être lancé sur le projet réel.
+
