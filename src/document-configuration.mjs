@@ -27,9 +27,15 @@ function copy(value) { return JSON.parse(JSON.stringify(value)); }
 
 function validateCommon(config, kind) {
   if (!config || typeof config !== "object" || Array.isArray(config)) throw new TypeError("Une configuration de document est requise.");
+  const allowedKeys = new Set(["kind", "id", "label", "sections", "fields", "labels", "style", "presetId", "version"]);
+  if (Object.keys(config).some(key => !allowedKeys.has(key))) throw new TypeError("La configuration contient une propriété inconnue.");
   if (config.kind !== kind) throw new TypeError("Le type de document ne correspond pas à la configuration.");
+  if (!Number.isInteger(config.version) || config.version < 1) throw new TypeError("La version du modèle est invalide.");
+  if (typeof config.presetId !== "string" || !listDocumentPresets(kind).some(preset => preset.id === config.presetId)) {
+    throw new TypeError("Le modèle d'origine est invalide.");
+  }
   if (typeof config.id !== "string" || !/^[a-z0-9][a-z0-9-]{2,63}$/.test(config.id)) throw new TypeError("Identifiant de modèle invalide.");
-  if (typeof config.label !== "string" || !config.label.trim()) throw new TypeError("Le nom du modèle est obligatoire.");
+  if (typeof config.label !== "string" || !config.label.trim() || config.label.length > 120) throw new TypeError("Le nom du modèle est obligatoire et limité à 120 caractères.");
   if (!Array.isArray(config.sections) || config.sections.length === 0 || config.sections.some(x => !SECTION_SETS[kind].has(x)) || new Set(config.sections).size !== config.sections.length) throw new TypeError("Les rubriques du document sont invalides.");
   if (!config.fields || typeof config.fields !== "object" || Array.isArray(config.fields)) throw new TypeError("Les champs du document doivent être configurés.");
   const allowed = kind === "bulletin" ? BULLETIN_FIELDS : RECEIPT_FIELDS;
@@ -90,9 +96,14 @@ export function validateDocumentConfiguration(config) {
 export function updateDocumentConfiguration(config, changes = {}) {
   validateDocumentConfiguration(config);
   if (!changes || typeof changes !== "object" || Array.isArray(changes)) throw new TypeError("Les modifications doivent être un objet.");
+  const editableKeys = new Set(["label", "sections", "fields", "labels", "style"]);
+  if (Object.keys(changes).some(key => !editableKeys.has(key))) {
+    throw new TypeError("L'identité et la version du modèle ne sont pas modifiables directement.");
+  }
   const next = {
     ...copy(config),
     ...copy(changes),
+    version: config.version + 1,
     fields: { ...copy(config.fields), ...(changes.fields ? copy(changes.fields) : {}) },
     labels: { ...copy(config.labels || {}), ...(changes.labels ? copy(changes.labels) : {}) },
     style: { ...copy(config.style || {}), ...(changes.style ? copy(changes.style) : {}) }
