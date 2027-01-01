@@ -356,7 +356,8 @@ language plpgsql security definer set search_path = '' as $$
 declare
   r text; allowed text[]; k text; val jsonb; expected text; affected integer;
   d jsonb; v_student_ids text[]; v_data jsonb; v_keep jsonb; v_day text; v_day_data jsonb;
-  v_sid text; v_grade jsonb;
+  v_sid text; v_grade jsonb; v_payment jsonb; v_existing_payment jsonb;
+  v_normalized_payments jsonb; v_next_payment_no bigint;
 begin
   select m.staff_role into r from public.edukongo_staff m
   where m.school_id=p_school and m.user_id=(select auth.uid());
@@ -468,8 +469,90 @@ begin
         public.edukongo_merge_staff_records(coalesce(d->'students','[]'::jsonb),p_patch->'students'),true);
     end if;
     if r='Caissier' and p_patch ? 'payments' then
+      -- Les reçus déjà enregistrés sont immuables. Les nouveaux numéros sont
+      -- attribués ici, sous le verrou de version de l'établissement.
+      if exists (
+        select 1 from jsonb_array_elements(p_patch->'payments') p
+        group by p->>'id' having count(*)>1
+      ) then raise exception 'Identifiant de reçu dupliqué'; end if;
+
+      select coalesce(max(
+        case when coalesce(p->>'no','') ~ '^[0-9]+
+    if r='Surveillant' and p_patch ? 'incidents' then
+      v_data:=jsonb_set(v_data,'{incidents}',
+        public.edukongo_merge_staff_records(coalesce(d->'incidents','[]'::jsonb),p_patch->'incidents'),true);
+    end if;
+    if r in ('Surveillant','Secrétaire') then
+      foreach k in array array['attendance','subjectAttendance'] loop
+        if p_patch ? k then
+          for v_day,v_day_data in select key,value from jsonb_each(p_patch->k) loop
+            if jsonb_typeof(v_day_data)<>'object' then raise exception 'Format de présence invalide'; end if;
+            v_keep:=coalesce(v_data->k->v_day,'{}'::jsonb);
+            if jsonb_typeof(v_keep)<>'object' then v_keep:='{}'::jsonb; end if;
+            v_data:=jsonb_set(v_data,array[k,v_day],v_keep||v_day_data,true);
+          end loop;
+        end if;
+      end loop;
+    end if;
+  end if;
+
+  update public.edukongo_schools s set data=v_data,version=s.version+1
+  where s.id=p_school and s.version=p_version;
+  get diagnostics affected = row_count;
+  if affected<>1 then raise exception 'Conflit de version. Relancez la synchronisation.' using errcode='40001'; end if;
+  return public.edukongo_staff_read(p_school);
+end $$;
+
+revoke all on function public.edukongo_teacher_assignments_list(uuid) from public, anon;
+revoke all on function public.edukongo_teacher_assignments_self(uuid) from public, anon;
+revoke all on function public.edukongo_teacher_assignment_manage(uuid,text,text,text,boolean) from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+grant execute on function public.edukongo_teacher_assignments_list(uuid) to authenticated;
+grant execute on function public.edukongo_teacher_assignments_self(uuid) to authenticated;
+grant execute on function public.edukongo_teacher_assignment_manage(uuid,text,text,text,boolean) to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+
+commit;
+ then (p->>'no')::bigint else 0 end
+      ),0) into v_next_payment_no
+      from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
+      v_normalized_payments:='[]'::jsonb;
+
+      for v_payment in select value from jsonb_array_elements(p_patch->'payments') loop
+        if nullif(btrim(v_payment->>'id'),'') is null then
+          raise exception 'Identifiant de reçu manquant';
+        end if;
+        select p into v_existing_payment
+        from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p
+        where p->>'id'=v_payment->>'id'
+        limit 1;
+
+        if found then
+          if (v_existing_payment-'no')<>(v_payment-'no') then
+            raise exception 'Un reçu enregistré ne peut pas être modifié';
+          end if;
+          -- Un appareil peut encore présenter son ancien numéro après un conflit :
+          -- le numéro déjà confirmé par le serveur reste la référence.
+          v_payment:=jsonb_set(v_payment,'{no}',coalesce(v_existing_payment->'no','null'::jsonb),true);
+        else
+          if jsonb_typeof(v_payment->'amount')<>'number'
+             or (v_payment->>'amount')::numeric<=0
+             or not exists (
+               select 1 from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+               where st->>'id'=v_payment->>'sid'
+             ) then
+            raise exception 'Paiement invalide ou élève introuvable';
+          end if;
+          v_next_payment_no:=v_next_payment_no+1;
+          v_payment:=jsonb_set(v_payment,'{no}',to_jsonb(v_next_payment_no),true);
+        end if;
+        v_normalized_payments:=v_normalized_payments||jsonb_build_array(v_payment);
+      end loop;
+
       v_data:=jsonb_set(v_data,'{payments}',
-        public.edukongo_merge_staff_records(coalesce(d->'payments','[]'::jsonb),p_patch->'payments'),true);
+        public.edukongo_merge_staff_records(coalesce(d->'payments','[]'::jsonb),v_normalized_payments),true);
     end if;
     if r='Surveillant' and p_patch ? 'incidents' then
       v_data:=jsonb_set(v_data,'{incidents}',
