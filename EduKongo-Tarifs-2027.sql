@@ -67,6 +67,14 @@ begin
       and created_at>now()-interval '15 minutes') then
     raise exception 'Une demande est déjà en cours. Réessayez dans quelques minutes.';
   end if;
+  -- Sérialise les demandes portant sur une même référence opérateur.
+  -- Une référence déjà déclarée ne peut pas servir à financer une seconde école/demande.
+  perform pg_advisory_xact_lock(hashtextextended(
+    'edukongo-manual-payment:'||p_provider||':'||lower(trim(p_reference)),0));
+  if exists(select 1 from public.edukongo_manual_payment_requests
+    where provider=p_provider and lower(trim(transaction_reference))=lower(trim(p_reference))) then
+    raise exception 'Cette référence de transaction a déjà été déclarée. Vérifiez le reçu auprès de l’opérateur.';
+  end if;
   v_plan:=case when p_amount=1600 then 'quarterly' else 'yearly' end;
   insert into public.edukongo_manual_payment_requests(
     school_id,created_by,requester_email,customer_phone,provider,transaction_reference,
@@ -88,6 +96,15 @@ begin
   select * into v from public.edukongo_manual_payment_requests where id=p_request_id for update;
   if not found then raise exception 'Demande introuvable'; end if;
   if v.status<>'pending_owner_review' then raise exception 'Cette demande n’est plus en attente'; end if;
+  -- Dernière barrière lors de l'approbation, y compris pour les demandes historiques.
+  perform pg_advisory_xact_lock(hashtextextended(
+    'edukongo-manual-payment:'||v.provider||':'||lower(trim(v.transaction_reference)),0));
+  if exists(select 1 from public.edukongo_manual_payment_requests
+    where id<>v.id and provider=v.provider
+      and lower(trim(transaction_reference))=lower(trim(v.transaction_reference))
+      and status='approved') then
+    raise exception 'Cette référence a déjà été utilisée pour un paiement approuvé.';
+  end if;
   if v.plan_code='yearly' then
     v_period:=interval '12 months'; v_plan:='Abonnement annuel';
   elsif v.plan_code='quarterly' then
