@@ -29,6 +29,16 @@ update public.edukongo_schools
 set data=jsonb_set(data,'{grades}',data->'grades'||jsonb_build_array(
   jsonb_build_object('sid','s','schoolYear',split_part(current_setting('t.k'),'|',1),'term','1','subject','Maths','composition',13)))
 where id='10000000-0000-0000-0000-000000000001';
+do $
+declare actual_year text; expected_year text;
+begin
+  select data->'grades'->4->>'schoolYear' into actual_year
+    from public.edukongo_schools where id='10000000-0000-0000-0000-000000000001';
+  expected_year := split_part(current_setting('t.k'),'|',1);
+  if actual_year is distinct from expected_year then
+    raise exception 'Année du test incorrecte : % au lieu de %', actual_year, expected_year;
+  end if;
+end $;
 
 insert into public.edukongo_school_admins values
  ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000d');
