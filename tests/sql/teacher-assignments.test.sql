@@ -46,7 +46,7 @@ declare failed boolean:=false;
 begin
   begin
     perform public.edukongo_teacher_assignment_manage(
-      '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Physique',true);
+      '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','Classe inconnue','Physique',true);
   exception when others then failed:=true; end;
   if not failed then raise exception 'ECHEC : matière inexistante acceptée'; end if;
 end $$;
