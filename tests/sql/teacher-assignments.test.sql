@@ -71,7 +71,7 @@ begin
       '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Physique',true);
   exception when others then failed:=true; end;
   if not failed then raise exception 'ECHEC : matière absente du catalogue acceptée'; end if;
-end $;
+end; $;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e3',false);
 do $studies$
@@ -113,7 +113,7 @@ begin
       '10000000-0000-0000-0000-0000000000a1','autre-prof@test.invalid','Caissier');
   exception when insufficient_privilege then denied:=true; end;
   if not denied then raise exception 'ECHEC : administration du personnel autorisée au directeur des études'; end if;
-end $studies$;
+end; $studies$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
 
@@ -187,7 +187,7 @@ begin
       '{"attendance":{"2026-01-03":{"b1":true}}}');
   exception when insufficient_privilege then denied:=true; end;
   if not denied then raise exception 'ECHEC : présence d’une autre classe acceptée'; end if;
-end $scope$;
+end; $scope$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
 select public.edukongo_teacher_assignment_manage(
@@ -217,7 +217,7 @@ begin
   if jsonb_array_length(snap->'data'->'students')<>0
      or jsonb_array_length(public.edukongo_teacher_assignments_self('10000000-0000-0000-0000-0000000000a1'))<>0
   then raise exception 'ECHEC : un compte sans affectation reçoit des données'; end if;
-end $unassigned$;
+end; $unassigned$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
 select public.edukongo_teacher_assignment_manage(
@@ -234,7 +234,7 @@ begin
   if jsonb_array_length(snap->'data'->'students')<>0 then
     raise exception 'ECHEC : une ancienne affectation a été réactivée après changement de rôle';
   end if;
-end $rolechange$;
+end; $rolechange$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e4',false);
 do $surveillant$
@@ -248,7 +248,7 @@ begin
      or jsonb_array_length(snap->'data'->'grades')<>0 then
     raise exception 'ECHEC : données privées ou notes exposées au surveillant';
   end if;
-end $surveillant$;
+end; $surveillant$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e5',false);
 do $cashier$
@@ -262,7 +262,7 @@ begin
      or jsonb_array_length(snap->'data'->'grades')<>0 then
     raise exception 'ECHEC : données privées ou notes exposées au caissier';
   end if;
-end $cashier$;
+end; $cashier$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e6',false);
 do $secretary$
@@ -273,7 +273,7 @@ begin
      or not ((snap->'data'->'students'->0) ? 'guardianPhone') then
     raise exception 'ECHEC : les informations d’inscription ne sont pas disponibles au secrétariat';
   end if;
-end $secretary$;
+end; $secretary$;
 
 -- Vérifie que les autres rôles ne peuvent pas écrire dans les domaines voisins.
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e4',false);
@@ -285,7 +285,7 @@ begin
     perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,'{"payments":[]}');
   exception when insufficient_privilege then denied:=true; end;
   if not denied then raise exception 'ECHEC : le surveillant peut modifier la caisse'; end if;
-end $surveillant_write$;
+end; $surveillant_write$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e5',false);
 do $cashier_write$
@@ -296,7 +296,7 @@ begin
     perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,'{"students":[]}');
   exception when insufficient_privilege then denied:=true; end;
   if not denied then raise exception 'ECHEC : le caissier peut modifier les inscriptions'; end if;
-end $cashier_write$;
+end; $cashier_write$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e6',false);
 do $secretary_write$
@@ -308,7 +308,7 @@ begin
       '{"grades":[{"sid":"a1","subject":"Mathématiques","term":"1","note":20}]}');
   exception when insufficient_privilege then denied:=true; end;
   if not denied then raise exception 'ECHEC : le secrétariat peut modifier les notes'; end if;
-end $secretary_write$;
+end; $secretary_write$;
 
 reset role;
 select 'OK : affectations, cloisonnement des lectures/écritures, révocation et conservation des données' as result;
