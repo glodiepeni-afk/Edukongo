@@ -425,7 +425,7 @@ begin
     perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
       '{"attendance":{"2026-01-04":{"a1":"present"}}}');
   exception when others then denied:=true; end;
-  if not denied then raise exception 'ECHEC : statut de présence non booléen accepté'; end;
+  if not denied then raise exception 'ECHEC : statut de présence non booléen accepté'; end if;
 end; $attendance_scope$;
 
 
