@@ -4134,12 +4134,48 @@ function platformAdmin(container){
       $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucun appareil enregistré pour le moment. Les appareils seront ajoutés lors de leur prochaine synchronisation."})]))
     );
   };
+  let emailAccountRows=[];
+  async function ownerEmailAction(action,userId){
+    const response=await fetch(cfg.url.replace(/\\/$/,"")+"/functions/v1/edukongo-owner-email-review",{
+      method:"POST",headers:{apikey:cfg.key,Authorization:"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({action,user_id:userId})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||result.error)throw Error(result.error||"Opération de validation impossible.");
+    return result;
+  }
+  const renderEmailValidations=async()=>{
+    content.replaceChildren($("p",{textContent:"Chargement des comptes inscrits…"}));
+    try{
+      const result=await ownerEmailAction("list");
+      emailAccountRows=Array.isArray(result.users)?result.users:[];
+      const rows=emailAccountRows.map(u=>{
+        const approved=!!u.email_confirmed_at;
+        return $("article",{className:"admin-request-card"},
+          $("div",{className:"admin-request-meta"},$("strong",{textContent:u.email||"Adresse indisponible"}),
+            $("span",{className:"admin-status-pill "+(approved?"status-approved":"status-pending"),textContent:approved?"E-mail validé":"Validation en attente"})),
+          $("p",{className:"sub",textContent:"Inscription : "+(u.created_at?new Date(u.created_at).toLocaleString("fr-FR"):"Date indisponible")}),
+          ...(!approved?[btn("Valider l’adresse e-mail",async()=>{
+            if(busy||!confirm("Valider l’adresse "+u.email+" ? Cette action autorisera sa connexion Supabase."))return;
+            busy=true;status.textContent="Validation de l’adresse en cours…";
+            try{await ownerEmailAction("approve",u.id);await renderEmailValidations();status.textContent="Adresse validée."}
+            catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+          })]:[])
+        );
+      });
+      content.replaceChildren(
+        $("div",{className:"admin-section-heading"},$("h3",{textContent:"Validation des adresses e-mail"}),
+          $("p",{textContent:"Validez ici les nouvelles adresses. La validation confirme l’adresse dans le service de connexion ; elle ne donne pas automatiquement accès à un établissement."})),
+        $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucun compte enregistré."})]))
+      );
+    }catch(e){content.replaceChildren($("p",{className:"notice",textContent:"Impossible de charger les comptes : "+e.message}))}
+  };
   const renderOverview=()=>{
     const pending=requestRows.filter(x=>x.status==="pending").length;
     const active=schoolRows.filter(x=>x.status!=="suspended").length;
     const suspended=schoolRows.length-active;
     const sections=[
-      ["schools","Écoles & demandes","Valider les inscriptions, gérer les établissements et leurs directeurs.","🏫"],
+      ["emails","Validation des e-mails","Examiner et valider les nouvelles adresses avant leur première connexion.","✉"],\n      ["schools","Écoles & demandes","Valider les inscriptions, gérer les établissements et leurs directeurs.","🏫"],
       ["plans","Abonnements","Créer et gérer les formules et leurs conditions.","▤"],
       ["manual_mtn","Paiements MTN","Examiner les demandes de paiement mobile avant validation.","▣"],
       ["messages","Messages aux établissements","Publier les informations et alertes destinées aux utilisateurs.","✉"],
@@ -4169,7 +4205,7 @@ function platformAdmin(container){
     );
   };
   function renderTab(){
-    const tabs=[["overview","Vue générale"],["schools","Écoles & demandes"],["plans","Abonnements"],["manual_mtn","Paiements MTN"],["messages","Messages aux établissements"],["maintenance","Maintenance"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
+    const tabs=[["overview","Vue générale"],["emails","Validation des e-mails"],["schools","Écoles & demandes"],["plans","Abonnements"],["manual_mtn","Paiements MTN"],["messages","Messages aux établissements"],["maintenance","Maintenance"],["devices","Appareils & sync"],["audit","Sécurité & journal"]];
     const current=tabs.find(([id])=>id===activeTab)||tabs[0];
     tabBar.hidden=activeTab!=="overview";
     stats.hidden=activeTab!=="overview";
@@ -4181,7 +4217,7 @@ function platformAdmin(container){
         $("div",{className:"owner-page-title"},$("span",{className:"admin-eyebrow",textContent:"ADMINISTRATION CENTRALE"}),$("h2",{textContent:current[1]}))
       );
     }
-    if(activeTab==="schools")renderSchools();
+    if(activeTab==="emails")renderEmailValidations();\n    else if(activeTab==="schools")renderSchools();
     else if(activeTab==="manual_mtn")renderManualPayments();
     else if(activeTab==="plans")renderPlans();
     else if(activeTab==="messages")renderAnnouncements();
