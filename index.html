@@ -3045,7 +3045,7 @@ async function installStaff(container){
   const open=async(host,publicKey,mail,password,m,token,code)=>{
     const entitlement=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_school_access_check",{p_school_id:m.id});
     try{rawStore.setItem("edukongo.trial."+m.id,JSON.stringify(entitlement));rawStore.setItem("edukongo.active.trial",JSON.stringify({school_id:m.id,...entitlement}))}catch{}
-    if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 2 600 FCFA.");
+    if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 1 600 FCFA.");
     let approvedAssignments=[];
     if(m.role==="Enseignant"){
       try{
@@ -4996,7 +4996,7 @@ function route(){
       if(role==="Directeur"){
         home.replaceChildren($("section",{className:"auth-panel"},
           $("h2",{textContent:"Abonnement requis"}),
-          $("p",{textContent:"La période gratuite de 3 mois est terminée. Les accès de l’établissement sont suspendus. Réglez 2 600 FCFA pour 3 mois afin de rétablir les accès."}),
+          $("p",{textContent:"La période gratuite de 3 mois est terminée. Les accès de l’établissement sont suspendus. Réglez 1 600 FCFA pour 3 mois afin de rétablir les accès."}),
           btn("Payer l’abonnement",()=>navigate("#/rubrique/Abonnement"))));
       }else{
         home.replaceChildren($("section",{className:"auth-panel"},
