@@ -21,7 +21,7 @@ L'ancien contrôle permettait aux comptes enseignants de recevoir les notes et m
 
 ## Copies locales et fonctionnement hors ligne
 
-Les copies locales des enseignants sont filtrées au prochain accès en ligne selon les affectations actives. Les modifications hors ligne encore dans le périmètre autorisé sont fusionnées avec la dernière version du serveur lorsque la base de synchronisation locale existe. Une copie chiffrée limitée au périmètre autorisé est conservée pour la récupération en cas de conflit.
+Les copies locales des enseignants sont filtrées à chaque synchronisation en ligne selon les affectations actives, et les copies de notes refusées sont également filtrées. Les modifications hors ligne encore dans le périmètre autorisé sont fusionnées avec la dernière version du serveur lorsque la base de synchronisation locale existe ; en cas de conflit, la version serveur est prioritaire et une copie chiffrée limitée au périmètre autorisé est conservée localement. L'interface de restauration manuelle de cette copie n'est pas encore exposée.
 
 L'accès hors ligne d'un enseignant exige une validation en ligne datant de moins de 24 heures. Cela réduit la durée pendant laquelle un appareil déconnecté peut conserver une ancienne autorisation. Un appareil déjà ouvert et déconnecté ne peut toutefois pas recevoir une révocation instantanée : la protection est réévaluée à la prochaine reconnexion ou à la prochaine ouverture de session.
 
