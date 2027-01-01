@@ -358,10 +358,21 @@ begin
   raw:=public.test_school_data();
   if jsonb_array_length(raw->'payments')<>2
      or not exists (select 1 from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-existing')
-     or not exists (select 1 from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-test-1') then
-    raise exception 'ECHEC : enregistrement du paiement non conservé';
+     or not exists (select 1 from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-test-1' and p->>'no'='2') then
+    raise exception 'ECHEC : paiement non conservé ou numéro serveur non attribué';
   end if;
 end; $cashier_merge$;
+
+do $cashier_immutable$
+declare v bigint; denied boolean:=false;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"payments":[{"id":"payment-existing","sid":"a2","amount":999,"date":"2026-01-01","no":1}]}');
+  exception when raise_exception then denied:=true; end;
+  if not denied then raise exception 'ECHEC : modification d’un reçu déjà enregistré autorisée'; end if;
+end; $cashier_immutable$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e4',false);
 do $attendance_merge$
