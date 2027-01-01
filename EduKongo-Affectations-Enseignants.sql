@@ -159,7 +159,7 @@ returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   r text; d jsonb; v bigint; n text; out_data jsonb;
-  student_ids text[]; v_students jsonb; v_grades jsonb;
+  student_ids text[]; v_students jsonb; v_basic_students jsonb; v_grades jsonb;
   v_attendance jsonb; v_subject_attendance jsonb; v_subjects jsonb; v_teachers jsonb;
 begin
   select m.staff_role into r from public.edukongo_staff m
@@ -170,7 +170,11 @@ begin
   from public.edukongo_schools s where s.id=p_school;
   if not found then raise exception 'École introuvable'; end if;
 
-  out_data := jsonb_build_object('school',n,'students',coalesce(d->'students','[]'::jsonb),
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',st->'id','name',st->'name','cls',st->'cls'
+  )),'[]'::jsonb) into v_basic_students
+  from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st;
+  out_data := jsonb_build_object('school',n,'students',v_basic_students,
     'attendance','{}'::jsonb,'subjectAttendance','{}'::jsonb,'grades','[]'::jsonb,'payments','[]'::jsonb);
 
   if r='Enseignant' then
@@ -183,7 +187,9 @@ begin
         and lower(btrim(a.class_name))=lower(btrim(coalesce(st->>'cls','')))
     );
 
-    select coalesce(jsonb_agg(st),'[]'::jsonb) into v_students
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id',st->'id','name',st->'name','cls',st->'cls'
+    )),'[]'::jsonb) into v_students
     from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
     where st->>'id'=any(student_ids);
 
@@ -268,7 +274,8 @@ begin
   end if;
 
   if r in ('Secrétaire') then
-    out_data := out_data || jsonb_build_object('grades',coalesce(d->'grades','[]'::jsonb),
+    out_data := out_data || jsonb_build_object('students',coalesce(d->'students','[]'::jsonb),
+      'grades',coalesce(d->'grades','[]'::jsonb),
       'subjects',coalesce(d->'subjects','{}'::jsonb),'teachers',coalesce(d->'teachers','{}'::jsonb));
   end if;
   if r='Surveillant' then
