@@ -3051,6 +3051,7 @@ async function installStaff(container){
       }
       rawStore.setItem(prefix+KEY,JSON.stringify(await seal(data,localKey)));
       rawStore.setItem(prefix+baseKey,JSON.stringify(await seal(dataSeed,localKey)));
+      rawStore.setItem(prefix+"edukongo.teacher.scope.verifiedAt",String(Date.now()));
       try{
         const refusedKey="edukongo.refused."+m.id,refusedRaw=rawStore.getItem(refusedKey);
         if(refusedRaw){
@@ -3779,6 +3780,13 @@ const writePrivate=async(storage,key,value)=>storage.setItem(key,JSON.stringify(
 const readPrivate=async(storage,key)=>{const raw=storage.getItem(key);if(!raw)return null;const value=JSON.parse(raw);return value?.kind==="edukongo-aes-gcm"?await unseal(value):value};
 const saveSessionVaultKey=async key=>sessionStorage.setItem("edukongo.vault.session",bytesToBase64(new Uint8Array(await crypto.subtle.exportKey("raw",key))));
 async function unlockSchoolData(code,account){
+  if(account?.role==="Enseignant"){
+    const scopePrefix=activeSchool==="legacy"?"":"edukongo.tenant."+activeSchool+".",
+      verifiedAt=Number(rawStore.getItem(scopePrefix+"edukongo.teacher.scope.verifiedAt")||0),
+      age=Date.now()-verifiedAt;
+    if(!verifiedAt||age<0||age>24*60*60*1000)
+      throw Error("Reconnectez-vous à internet pour actualiser vos classes et matières autorisées avant d’ouvrir l’espace enseignant hors ligne.");
+  }
   let storedCode=readCode();
   if(!storedCode){if(account?.role!=="Directeur")throw Error("Le directeur doit initialiser le code de l’école.");if(code.length<6||!await setCode(code))throw Error("Code de l’école invalide.");storedCode=readCode()}
   if(!code||await derive(code,storedCode.salt)!==storedCode.hash)throw Error("Code de l’école incorrect.");
