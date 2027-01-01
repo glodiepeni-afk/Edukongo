@@ -30,6 +30,7 @@ export function calculateWeightedAverage({
 
   let weightedTotal = 0;
   let totalWeight = 0;
+  let complete = true;
   for (const score of scores) {
     if (!score || typeof score !== "object") {
       throw new TypeError("Chaque évaluation doit préciser une note et un poids.");
@@ -39,7 +40,8 @@ export function calculateWeightedAverage({
       throw new RangeError("Chaque poids doit être un nombre strictement positif.");
     }
     if (value === null || value === undefined || value === "") {
-      return { value: null, complete: false, totalWeight: null };
+      complete = false;
+      continue;
     }
     if (!finite(value) || value < 0 || value > scale) {
       throw new RangeError(`Chaque note doit être comprise entre 0 et ${scale}.`);
@@ -48,6 +50,7 @@ export function calculateWeightedAverage({
     totalWeight += weight;
   }
 
+  if (!complete) return { value: null, complete: false, totalWeight: null };
   return {
     value: roundTo(weightedTotal / totalWeight, precision),
     complete: true,
