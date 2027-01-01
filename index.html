@@ -4160,6 +4160,11 @@ function platformAdmin(container){
             busy=true;status.textContent="Validation de l’adresse en cours…";
             try{await ownerEmailAction("approve",u.id);await renderEmailValidations();status.textContent="Adresse validée."}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
+          }),btn("Refuser",async()=>{
+            if(busy||!confirm("Refuser et bloquer la connexion du compte "+u.email+" ? Le compte ne sera pas supprimé."))return;
+            busy=true;status.textContent="Refus de la demande…";
+            try{await ownerEmailAction("reject",u.id);await renderEmailValidations();status.textContent="Compte bloqué."}
+            catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
           })]:[])
         );
       });
