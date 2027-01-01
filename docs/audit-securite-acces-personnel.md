@@ -13,6 +13,7 @@ L'ancien contrôle permettait aux comptes enseignants de recevoir les notes et m
 - La direction peut approuver et révoquer chaque couple enseignant / classe / matière dans « Personnel en ligne ».
 - Chaque affectation est liée à l'identifiant du compte authentifié et à l'établissement. Les noms affichés dans les bulletins ne servent jamais de preuve d'autorisation.
 - Un enseignant ne reçoit que les élèves des classes affectées, les notes des matières attribuées et les présences correspondantes.
+- Les enseignants, surveillants et caissiers ne reçoivent que l'identifiant, le nom et la classe des élèves ; les coordonnées des responsables légaux ne leur sont pas transmises. Le secrétariat conserve les informations nécessaires aux inscriptions.
 - Les modifications de notes et de présences sont contrôlées côté serveur. Les tentatives hors classe ou hors matière sont refusées, même si elles contournent l'interface.
 - Un enseignant ne peut plus modifier le catalogue des matières ni les affectations.
 - Un compte sans affectation active ne reçoit aucune donnée scolaire. La connexion enseignant est bloquée si les nouvelles règles serveur ne sont pas installées.
