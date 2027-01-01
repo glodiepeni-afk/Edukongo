@@ -3154,7 +3154,7 @@ views["Personnel en ligne"]=()=>{
     };
     const teacherRows=list.filter(x=>x.role==="Enseignant");
     const classNames=[...new Set([...db.students.map(x=>x.cls).filter(Boolean),...Object.keys(db.subjects??{})])].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
-    const subjectsForClass=c=>[...new Set([...(Array.isArray(db.subjects?.[c])?db.subjects[c]:[]),...db.grades.filter(g=>db.students.some(st=>st.id===g.sid&&st.cls===c)).map(g=>g.subject).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"fr"));
+    const subjectsForClass=c=>[...new Set([...subjectsOf(c),...(db.grades.filter(g=>db.students.some(st=>st.id===g.sid&&st.cls===c)).map(g=>g.subject).filter(Boolean))])].sort((a,b)=>a.localeCompare(b,"fr"));
     const assignmentTeacher=select(teacherRows.map(x=>[x.email,x.email]));
     const assignmentClass=select(classNames.map(x=>[x,x]));
     const assignmentSubject=select(subjectsForClass(classNames[0]??"").map(x=>[x,x]));
