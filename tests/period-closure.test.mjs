@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const lines = readFileSync(new URL("../index.html", import.meta.url), "utf8").split("\n");
 const names = ["subjectResult", "schoolYear", "closureKey", "closureOf", "expectedSubjects", "periodRows", "average"];
 const source = names.map(n => lines.find(l => l.trimStart().startsWith(`const ${n}=`))).join("\n");
-const build = db => new Function("db", "byId", `${source}\nreturn {average,closureKey,schoolYear};`)(db, () => ({ cls: "A" }));
+const build = db => new Function("db", "byId", `${source}\nreturn {average,closureKey,closureOf,periodRows,schoolYear};`)(db, () => ({ cls: "A" }));
 const grade = (subject, extra = {}) => ({ sid: "s", term: "1", subject, coef: 1, devoirs: [12, 12, 12], composition: 12, ...extra });
 const school = (grades, subjects = ["Maths", "EPS"]) => ({ grades, subjects: { A: subjects }, schoolProfile: {} });
 const close = db => {
@@ -53,6 +53,31 @@ test("les moyennes courantes ignorent les notes explicitement rattachées à une
 test("une note historique sans année reste consultable comme donnée legacy", () => {
   const legacy = build(school([grade("Maths", { devoirs: [11, 11, 11], composition: 11 })], ["Maths"]));
   assert.equal(legacy.average("s", "1"), 11);
+});
+
+test("les bulletins permettent de retrouver une clôture d'une année antérieure", () => {
+  const db = school([]);
+  const app = build(db);
+  const oldYear = "2025-2026";
+  const closure = { date: "2026-06-30", students: ["s"], subjects: [{ name: "Maths", coef: 1 }] };
+  db.schoolProfile.closures = { [app.closureKey("A", "1", oldYear)]: closure };
+  assert.equal(app.closureOf("A", "1", oldYear), closure);
+});
+
+test("les archives n'importent ni les notes legacy ni les matières courantes", () => {
+  const app = build(school([
+    grade("Maths", { schoolYear: "2025-2026", devoirs: [12, 12, 12], composition: 12 }),
+    grade("EPS", { devoirs: [18, 18, 18], composition: 18 })
+  ], ["Maths", "EPS"]));
+  const rows = app.periodRows("s", "1", "2025-2026");
+  assert.deepEqual(rows.map(g => g.subject), ["Maths"]);
+  assert.equal(app.average("s", "1", "2025-2026"), 12);
+});
+
+test("le bulletin propose les années présentes dans les notes et les clôtures", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.includes("const yearOptions=()=>"));
+  assert.ok(html.includes('field("Année scolaire",year)'));
 });
 
 test("période ouverte : une note manquante laisse la moyenne incomplète", () => {
