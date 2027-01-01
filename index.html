@@ -1955,7 +1955,7 @@ function openStudentDossier(id,back="Incidents"){
     $("small",{textContent:"Saisi par "+(x.recordedBy||"le personnel scolaire")}))));
   else parts.push($("p",{textContent:"Aucun incident consigné pour cet élève."}));
   if(allowed(role).includes("Notes"))parts.push($("h3",{textContent:"Notes"}),table(["Trimestre","Matière","Note"],db.grades.filter(x=>x.sid===id).map(x=>[x.term,x.subject,String(x.note)])));
-  if(allowed(role).includes("Frais"))parts.push($("h3",{textContent:"Paiements"}),table(["Reçu","Motif","Montant FCFA","Date"],db.payments.filter(x=>x.sid===id).map(x=>[x.status==="local_unverified"?"Non validé":String(x.no??"—"),x.motif,String(x.amount),x.date])));
+  if(allowed(role).includes("Frais"))parts.push($("h3",{textContent:"Paiements"}),table(["Reçu","Motif","Montant FCFA","Date"],db.payments.filter(x=>x.sid===id).map(x=>[x.status!==undefined&&x.status!=="server_confirmed"?"Non validé":String(x.no??"—"),x.motif,String(x.amount),x.date])));
   parts.push(btn("Imprimer le dossier",()=>print(),"primary"));
   show(...parts);window.scrollTo(0,0);
 }function schoolIdentity(){
@@ -2244,7 +2244,7 @@ function fees(){
       detailPage(btn("← Retour à la classe "+activeClass,()=>render(),"noprint"),actions,doc);
     };
     const payments=()=>db.payments.filter(p=>ids.has(p.sid)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-    const drawHistory=()=>history.replaceChildren(payments().length?table(["N°","Élève","Montant","Motif","Date",""],payments().map(p=>[p.status==="local_unverified"?"Non validé":String(p.no??"—"),byId(p.sid)?.name??"Élève inconnu",money(p.amount),p.motif,p.date,btn("Voir le détail",()=>open(p))])):$("p",{className:"document-empty",textContent:"Aucun paiement enregistré pour cette classe."}));
+    const drawHistory=()=>history.replaceChildren(payments().length?table(["N°","Élève","Montant","Motif","Date",""],payments().map(p=>[p.status!==undefined&&p.status!=="server_confirmed"?"Non validé":String(p.no??"—"),byId(p.sid)?.name??"Élève inconnu",money(p.amount),p.motif,p.date,btn("Voir le détail",()=>open(p))])):$("p",{className:"document-empty",textContent:"Aucun paiement enregistré pour cette classe."}));
     drawHistory();
     page.replaceChildren(btn("← Toutes les classes",()=>{activeClass="";render()},"route-back"),
       $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE FINANCIER PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+payments().length+" paiements enregistrés · Total encaissé : "+money(payments().filter(paymentIsCounted).reduce((n,p)=>n+(Number(p.amount)||0),0))})),
@@ -2507,7 +2507,7 @@ views.Recherche=()=>{
       parts.push($("p",{textContent:`Présences : ${days.filter(d=>d[st.id]===true).length}. Absences : ${days.filter(d=>d[st.id]===false).length}.`}))}
     if(can("Notes")||can("Bulletins"))parts.push(table(["Trimestre","Matière","Note sur 20"],db.grades.filter(g=>g.sid===st.id).map(g=>[g.term,g.subject,String(g.note)])),
       $("p",{textContent:["1","2","3"].map(t=>{const a=average(st.id,t);return `Moyenne T${t} : ${a===null?"aucune":a.toFixed(2)}`}).join(". ")}));
-    if(can("Frais"))parts.push(table(["Reçu","Motif","Montant (FCFA)","Date"],db.payments.filter(p=>p.sid===st.id).map(p=>[p.status==="local_unverified"?"Non validé":String(p.no??"—"),p.motif,String(p.amount),p.date])));
+    if(can("Frais"))parts.push(table(["Reçu","Motif","Montant (FCFA)","Date"],db.payments.filter(p=>p.sid===st.id).map(p=>[p.status!==undefined&&p.status!=="server_confirmed"?"Non validé":String(p.no??"—"),p.motif,String(p.amount),p.date])));
     if(can("Incidents"))parts.push(table(["Date","Motif","Faits observés","Suite donnée"],db.incidents.filter(x=>x.sid===st.id).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>[x.date,x.category,x.description,x.action])));
     detailPage(...parts)};
   q.oninput=()=>{found.hidden=false;const words=plain(q.value).split(/\s+/).filter(Boolean);sheet.replaceChildren();
@@ -2762,7 +2762,7 @@ views.Synchronisation=()=>{
       const serverPayments=Array.isArray(row.data.payments)?row.data.payments:[];
       const serverPaymentIds=new Set(serverPayments.map(payment=>String(payment?.id??"")).filter(Boolean));
       const orphanedConfirmed=(merged.payments??[]).filter(payment=>payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id))))
-        .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"local_unverified"}});
+        .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"legacy_local_unverified"}});
       const localLegacyPayments=[
         ...(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
         ...orphanedConfirmed
@@ -3264,7 +3264,7 @@ function staffSync(){
         const serverPayments=Array.isArray(remote.data.payments)?remote.data.payments:[];
         const serverPaymentIds=new Set(serverPayments.map(payment=>String(payment?.id??"")).filter(Boolean));
         const orphanedConfirmed=(merged.payments??[]).filter(payment=>payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id))))
-          .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"local_unverified"}});
+          .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"legacy_local_unverified"}});
         const localLegacyPayments=[
           ...(merged.payments??[]).filter(payment=>payment?.status===undefined&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
           ...orphanedConfirmed
