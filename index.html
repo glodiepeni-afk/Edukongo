@@ -3183,6 +3183,7 @@ views["Personnel en ligne"]=()=>{
         btn(a.active?"Révoquer":"Réactiver",()=>setAssignment(a.email,a.class,a.subject,!a.active))
       ])):$("p",{textContent:"Aucune affectation enregistrée."}));
     area.replaceChildren(
+      assignmentPanel,
       $("h3",{textContent:"Demandes en attente ("+pending.length+")"}),
       table(["E-mail","Rôle","",""],pending.map(x=>{const r=select(Object.keys(staffWritable).map(n=>[n,n]));
         return[x.email,r,btn("Approuver",()=>change(x.email,r.value)),btn("Refuser",()=>reject(x.email))]})),
