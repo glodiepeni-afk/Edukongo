@@ -2627,7 +2627,7 @@ const CLOUD="edukongo.cloud.v2";
 views.Synchronisation=()=>{
   if(role!=="Directeur"){staffSync();return}
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
-  const url=input({type:"url",value:centralCloud()?.url??cfg.url??"",placeholder:"https://projet.supabase.co"}),
+  const url=input({type:"url",value:centralCloud()?.url??cfg.url??"",placeholder:"Adresse fournie par l’établissement"}),
     key=input({value:centralCloud()?.key??cfg.key??"",placeholder:"Clé publique du projet"}),
     mail=input({type:"email",autocomplete:"off",placeholder:"Saisissez l’e-mail du directeur"}),
     pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
@@ -2702,7 +2702,7 @@ views.Synchronisation=()=>{
   };
   if(session?.refresh_token&&cfg.binding)autoSyncHandler=()=>sync(true);
   show($("p",{textContent:"L’identifiant de l’école est conservé en arrière-plan et n’est jamais affiché dans cet écran."}),
-     form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
+     form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé de connexion publique",key)]),field("E-mail Supabase",mail),field("Mot de passe du compte",visibleSecret(pass))),status);
  };
 
 views["Comptes élèves"]=()=>{
@@ -2955,7 +2955,7 @@ const renewCloudAuth=async(h,k,session)=>{
 const cloudLogin=async(h,k,email,password)=>(await cloudAuth(h,k,email,password)).access_token;
 async function installStaff(container){
   let saved={};try{saved=JSON.parse(rawStore.getItem("edukongo.staff.connection"))??{}}catch{}
-  const url=input({type:"url",value:centralCloud()?.url??saved.url??"",placeholder:"https://projet.supabase.co"}),
+  const url=input({type:"url",value:centralCloud()?.url??saved.url??"",placeholder:"Adresse fournie par l’établissement"}),
     key=input({value:centralCloud()?.key??saved.key??"",placeholder:"Clé publique"}),
     email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),vaultCode=input({type:"password",minLength:6,autocomplete:"off",className:"code-entry-input",placeholder:"Code de l’école"}),
     status=$("p",{role:"status"}),step=$("div");
@@ -3055,7 +3055,7 @@ async function installStaff(container){
   });
   container.replaceChildren($("h2",{textContent:"Connexion du personnel"}),
     $("p",{textContent:"Connectez-vous avec votre e-mail et votre mot de passe. Votre rôle détermine les données disponibles dans votre espace."}),
-    form(connect,"Se connecter",...(centralCloud()?[]:[field("Projet Supabase",url),field("Clé publique",key)]),field("E-mail",email),field("Mot de passe",visibleSecret(pass)),field("Code de chiffrement local",visibleSecret(vaultCode))),field("Nom de votre école (pour créer un compte)",joinName),signup,offline,step,status);
+    form(connect,"Se connecter",...(centralCloud()?[]:[field("Service de synchronisation",url),field("Clé publique",key)]),field("E-mail",email),field("Mot de passe",visibleSecret(pass)),field("Code de chiffrement local",visibleSecret(vaultCode))),field("Nom de votre école (pour créer un compte)",joinName),signup,offline,step,status);
 }
 function staffSync(){
   let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.staff.cloud"))??{}}catch{}
@@ -3159,7 +3159,7 @@ views["Personnel en ligne"]=()=>{
       table(["E-mail","Rôle","",""],pending.map(x=>{const r=select(Object.keys(staffWritable).map(n=>[n,n]));
         return[x.email,r,btn("Approuver",()=>change(x.email,r.value)),btn("Refuser",()=>reject(x.email))]})),
       $("h3",{textContent:"Inviter un membre par e-mail"}),
-      $("p",{textContent:"Supabase créera son compte et lui enverra un lien de confirmation."}),
+      $("p",{textContent:"Une invitation sera envoyée à cette adresse pour confirmer le compte."}),
       form(invite,"Envoyer l’invitation",field("Adresse e-mail",inviteEmail),field("Rôle",inviteRole)),
       $("h3",{textContent:"Attribuer un rôle à un compte existant"}),
       form(()=>change(email.value.trim(),kind.value),"Autoriser",field("E-mail confirmé du personnel",email),field("Rôle",kind)),
@@ -3172,7 +3172,7 @@ views["Personnel en ligne"]=()=>{
         btn("Retirer tous les accès",()=>{if(confirm("Retirer définitivement l’accès de "+x.email+" à cette école, sur tous ses appareils ?"))change(x.email,null)})
       ])):$("p",{textContent:"Aucun appareil du personnel enregistré pour le moment."}));
   };
-  show($("p",{textContent:"Les comptes doivent avoir une adresse confirmée dans Supabase. Attribuez ensuite un rôle pour cette école."}),
+  show($("p",{textContent:"Les comptes du personnel doivent utiliser une adresse e-mail confirmée. Attribuez ensuite un rôle pour cette école."}),
     form(async()=>{
       if(busy)return;busy=true;
       try{token=await cloudLogin(cloudHost(cfg.url),cfg.key,cfg.mail,pass.value);await refresh();pass.value="";status.textContent="Personnel chargé."}
@@ -3229,8 +3229,8 @@ views["Abonnement"]=()=>{
     key=cfg.key??centralCloud()?.key??"",schoolId=cfg.id??"";
   const panel=$("div");
   const load=async()=>{
-    if(!host||!key||!schoolId||!cfg.binding){status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";return}
-    if(!session){status.textContent="Connectez-vous avec les identifiants Supabase du directeur pour consulter l’abonnement.";return}
+    if(!host||!key||!schoolId||!cfg.binding){status.textContent="La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.";return}
+    if(!session){status.textContent="Connectez-vous avec les identifiants du compte directeur pour consulter l’abonnement.";return}
     try{
       const data=await cloudRequest(host,key,session.access_token,"/rest/v1/rpc/edukongo_school_subscription_get",{p_school_id:schoolId});
       const sub=data?.subscription;
@@ -3248,13 +3248,13 @@ views["Abonnement"]=()=>{
     }catch(e){status.textContent=e.message}
   };
   const connect=btn("Vérifier mon abonnement",async()=>{
-    if(busy)return;busy=true;status.textContent="Connexion sécurisée à Supabase…";
+    if(busy)return;busy=true;status.textContent="Vérification sécurisée du compte…";
     try{session=await cloudAuth(host,key,email.value.trim(),password.value);password.value="";await load()}
     catch(e){status.textContent=e.message}finally{busy=false}
   });
   const pay=form(async()=>{
     if(busy)return;
-    if(!host||!key||!schoolId||!cfg.binding)throw Error("Associez d’abord cette école à Supabase dans Synchronisation.");
+    if(!host||!key||!schoolId||!cfg.binding)throw Error("La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.");
     if(!/^242[0-9]{9}$/.test(phone.value.replace(/[\s+()-]/g,"")))throw Error("Saisissez un numéro au format 242XXXXXXXXX.");
     busy=true;status.textContent="Connexion au service de paiement…";
     try{
@@ -3279,7 +3279,7 @@ views["Abonnement"]=()=>{
   const manualStatus=$("p",{role:"status"});
   const manualRequest=form(async()=>{
     if(busy)return;
-    if(!host||!key||!schoolId||!cfg.binding)throw Error("Associez d’abord cette école à Supabase dans Synchronisation.");
+    if(!host||!key||!schoolId||!cfg.binding)throw Error("La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.");
     const cleanPhone=manualPhone.value.replace(/[\s+()-]/g,"");
     if(!/^242[0-9]{9}$/.test(cleanPhone))throw Error("Saisissez le numéro de téléphone au format 242XXXXXXXXX.");
     if(manualReference.value.trim().length<4)throw Error("Saisissez la référence exacte de la transaction.");
@@ -3326,10 +3326,10 @@ views["Abonnement"]=()=>{
     $("p",{className:"notice",textContent:"La vérification de l’e-mail ne confirme pas le paiement. L’accès ne sera rétabli qu’après contrôle du reçu et approbation manuelle du propriétaire."}),
     manualRequest,manualVerify,manualStatus);
   show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Choisissez le forfait trimestriel à 2 600 FCFA pour 90 jours ou le forfait annuel à 5 200 FCFA pour 12 mois. OpenPay et le paiement manuel MTN/Airtel restent disponibles."})),
-    $("div",{className:"admin-request-card"},field("E-mail Supabase du directeur",email),field("Mot de passe Supabase",visibleSecret(password)),connect),
+    $("div",{className:"admin-request-card"},field("Adresse e-mail du compte directeur",email),field("Mot de passe du compte",visibleSecret(password)),connect),
     $("h3",{textContent:"Paiement automatique OpenPay"}),pay,status,panel,btn("Actualiser l’abonnement et les reçus",load),
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
-  if(!host||!key||!schoolId||!cfg.binding)status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";
+  if(!host||!key||!schoolId||!cfg.binding)status.textContent="La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.";
 };
 const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]};
 const home=document.getElementById("home"),PINS="edukongo.pins";let win=document.getElementById("win");
@@ -3854,7 +3854,7 @@ function closeAuth(){
 }
 function schoolEnrollment(container){
   const cfg=centralCloud();
-  if(!cfg){container.append($("p",{textContent:"La configuration Supabase doit être renseignée par l’administrateur."}));return}
+  if(!cfg){container.append($("p",{textContent:"Le service de synchronisation doit être configuré par l’administrateur."}));return}
   const email=input({type:"email",autocomplete:"email",placeholder:"Adresse e-mail de l’établissement"}),
     pass=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"8 caractères minimum"}),
     confirm=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"Répétez le mot de passe"}),
@@ -3927,7 +3927,7 @@ function schoolEnrollment(container){
 }
 function platformAdmin(container){
   const cfg=centralCloud();
-  if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
+  if(!cfg){container.append($("p",{textContent:"Service de synchronisation non configuré."}));return}
   const email=input({type:"email",autocomplete:"off",placeholder:"Adresse e-mail administrateur"}),
     pass=input({type:"password",autocomplete:"current-password"}),
     status=$("p",{role:"status",className:"admin-status"}),
@@ -4077,7 +4077,7 @@ function platformAdmin(container){
       }catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
     };
     content.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Maintenance générale du site"}),$("p",{textContent:"Les boutons ci-dessous commandent un état centralisé dans Supabase. Tous les téléphones, tablettes et ordinateurs qui utilisent le site ou l’application récupèrent le même état automatiquement lorsqu’ils sont en ligne."})),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Maintenance générale du site"}),$("p",{textContent:"Les boutons ci-dessous commandent l’état général de la plateforme. Les appareils connectés récupèrent automatiquement le même état."})),
       $("div",{className:"owner-notice"},$("strong",{textContent:maintenanceState.enabled?"ÉTAT ACTUEL : SITE BLOQUÉ":"ÉTAT ACTUEL : SITE DÉBLOQUÉ"}),$("p",{textContent:maintenanceState.enabled?"Les utilisateurs voient la page de maintenance. Votre accès propriétaire reste disponible pour débloquer le site.":"Le site est accessible normalement sur les appareils connectés."})),
       field("Message affiché pendant le blocage",message),
       $("div",{className:"owner-maintenance-actions"},
@@ -4176,7 +4176,7 @@ function platformAdmin(container){
     });
     content.replaceChildren(
       $("div",{className:"admin-section-heading"},$("h3",{textContent:"Appareils et synchronisation"}),
-        $("p",{textContent:deviceTrackingAvailable?"Les appareils apparaissent après une synchronisation réussie depuis un espace directeur ou personnel. Un appareil est considéré actif s’il a envoyé un signal au cours des 10 dernières minutes.":"Le suivi des appareils doit être activé dans Supabase en exécutant EduKongo-Platform-Devices.sql."})),
+        $("p",{textContent:deviceTrackingAvailable?"Les appareils apparaissent après une synchronisation réussie depuis un espace directeur ou personnel. Un appareil est considéré actif s’il a envoyé un signal au cours des 10 dernières minutes.":"Le suivi des appareils n’est pas encore activé. Contactez l’assistance technique."})),
       $("div",{className:"owner-overview-grid"},card("Appareils connus",String(deviceRows.length)),card("Actifs récemment",String(deviceRows.filter(d=>now-new Date(d.last_seen).getTime()<10*60*1000).length))),
       $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucun appareil enregistré pour le moment. Les appareils seront ajoutés lors de leur prochaine synchronisation."})]))
     );
@@ -4204,7 +4204,7 @@ function platformAdmin(container){
             $("span",{className:"admin-status-pill "+(rejected?"status-rejected":approved?"status-approved":"status-pending"),textContent:rejected?"Refusé — accès bloqué":approved?"E-mail validé":"Validation en attente"})),
           $("p",{className:"sub",textContent:"Inscription : "+(u.created_at?new Date(u.created_at).toLocaleString("fr-FR"):"Date indisponible")}),
           ...(!approved||rejected?[btn(rejected?"Réexaminer et autoriser":"Valider l’adresse e-mail",async()=>{
-            if(busy||!confirm("Valider l’adresse "+u.email+" ? Cette action autorisera sa connexion Supabase."))return;
+            if(busy||!confirm("Valider l’adresse "+u.email+" ? Cette action autorisera sa connexion à EduKongo."))return;
             busy=true;status.textContent="Validation de l’adresse en cours…";
             try{await ownerEmailAction("approve",u.id);await renderEmailValidations();status.textContent="Adresse validée."}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
@@ -4255,7 +4255,7 @@ function platformAdmin(container){
       ),
       $("div",{className:"admin-section-heading"},$("h3",{textContent:"Rubriques d’administration"}),$("p",{textContent:"Chaque rubrique s’ouvre séparément. Utilisez le bouton de retour pour revenir à ce tableau de bord."})),
       $("div",{className:"owner-section-grid"},...tiles),
-      $("div",{className:"owner-notice"},$("strong",{textContent:"Données centralisées"}),$("p",{textContent:"Les opérations continuent d’utiliser les services sécurisés Supabase existants. Cette organisation change la navigation, pas les données ni les autorisations."}))
+      $("div",{className:"owner-notice"},$("strong",{textContent:"Données centralisées"}),$("p",{textContent:"Les opérations continuent d’utiliser les services sécurisés de la plateforme. Cette organisation change la navigation, pas les données ni les autorisations."}))
     );
   };
   function renderTab(){
@@ -4292,7 +4292,7 @@ function platformAdmin(container){
       try{
         token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);
         const allowedOwner=await rpc("edukongo_platform_owner_check");
-        if(allowedOwner!==true)throw Error("Ce compte n’est pas enregistré comme propriétaire dans Supabase. Exécutez le script EduKongo-Platform-Owner.sql après avoir créé ce compte Auth.");
+        if(allowedOwner!==true)throw Error("Ce compte ne dispose pas des droits d’administration centrale. Vérifiez que le compte autorisé a bien été activé.");
         await refresh();pass.value="";
         const dashboardHeader=$("div",{className:"admin-dashboard-header"});
         const dashboardIdentity=$("div",{});
@@ -4314,7 +4314,7 @@ function platformAdmin(container){
         renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
         document.title="Administration propriétaire · EduKongo";
       }catch(e){token="";status.textContent=e.message;pass.value=""}finally{busy=false}
-    },"Ouvrir le centre propriétaire",field("Compte propriétaire",email),field("Mot de passe Supabase",visibleSecret(pass))),
+    },"Ouvrir le centre propriétaire",field("Compte propriétaire",email),field("Mot de passe du compte",visibleSecret(pass))),
     status
   );
   container.replaceChildren(loginCard);
@@ -4515,8 +4515,8 @@ function renderAuthPage(mode){
 }
 
 function studentPortal(){
-  const cfg=centralCloud()??{},url=input({type:"url",value:cfg.url??"",placeholder:"https://projet.supabase.co"}),
-    key=input({value:cfg.key??"",placeholder:"Clé publique Supabase"}),
+  const cfg=centralCloud()??{},url=input({type:"url",value:cfg.url??"",placeholder:"Adresse fournie par l’établissement"}),
+    key=input({value:cfg.key??"",placeholder:"Clé de connexion publique"}),
     email=input({type:"email",autocomplete:"username",placeholder:"Adresse e-mail"}),
     password=input({type:"password",autocomplete:"current-password",placeholder:"Mot de passe"}),
     term=select([["","Toutes les notes"],["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]),
@@ -4616,7 +4616,7 @@ function studentPortal(){
         else status.textContent="Bienvenue dans votre espace élève.";
       }catch(e){session=null;accountKind=null;status.textContent=e.message||"Connexion impossible. Vérifiez vos identifiants et votre connexion."}
       finally{busy=false}
-    },"Se connecter",...(centralCloud()?[]:[field("Adresse du projet Supabase",url),field("Clé publique Supabase",key)]),
+    },"Se connecter",...(centralCloud()?[]:[field("Adresse du service de synchronisation",url),field("Clé de connexion publique",key)]),
       field("Adresse e-mail",email),field("Mot de passe",visibleSecret(password)),field("Période",term)),
     status,result));
   term.onchange=()=>{if(session)loadCurrent().catch(e=>status.textContent=e.message)};
