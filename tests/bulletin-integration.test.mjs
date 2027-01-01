@@ -61,6 +61,15 @@ test("les reçus utilisent le modèle configuré sans modifier leur numéro offi
   assert.match(fees, /role==="Directeur"\?\[receiptModelPanel\(\)\]/);
 });
 
+test("la synchronisation de caisse passe par la confirmation dédiée et non par l’écriture générale", () => {
+  const sync = html.slice(html.indexOf('const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));'));
+  assert.match(sync, /role==="Caissier"/);
+  assert.match(sync, /edukongo_cashier_payment_confirm/);
+  assert.match(sync, /status==="local_unverified"/);
+  assert.match(sync, /else\{\s*saved=role==="Enseignant"/);
+  assert.doesNotMatch(sync.slice(0,sync.indexOf('else{')), /edukongo_staff_write/);
+});
+
 test("un enregistrement synchronisé ne devient officiel qu’après confirmation serveur et numéro positif", () => {
   const fees = block("function fees(){", "async function backup(){");
   assert.match(fees, /confirmed\.status!=="server_confirmed"/);
