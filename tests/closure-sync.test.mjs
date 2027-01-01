@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const source = html.slice(html.indexOf("const flat=d=>"), html.indexOf("async function chooseSyncPolicy"));
+const { merge3 } = new Function("notify", `${source}\nreturn {merge3};`)(() => {});
+const copy = v => JSON.parse(JSON.stringify(v));
+const base = { students: [], attendance: {}, payments: [], grades: [{ sid: "s", term: "1", subject: "Maths", composition: 10 }], schoolProfile: { fees: { A: 1 } } };
+const closure = { subjects: [{ name: "Maths", coef: 1 }], students: ["s"] };
+const director = copy(base);
+director.schoolProfile.closures = { "2026-2027|A|1": closure };
+
+test("un appareil resté hors ligne ne modifie ni la clôture ni les notes", () => {
+  const offline = copy(base);
+  offline.grades[0].composition = 20;
+  offline.attendance = { "2027-01-01": { s: true } };
+  const merged = merge3(base, offline, director);
+  assert.equal(merged.grades[0].composition, 10);
+  assert.deepEqual(merged.schoolProfile.closures["2026-2027|A|1"], closure);
+  assert.equal(merged.attendance["2027-01-01"].s, true);
+});
+
+test("des frais ou un modèle modifiés ailleurs n'écrasent pas la clôture", () => {
+  const other = copy(base);
+  other.schoolProfile = { fees: { A: 2 }, documents: { bulletin: { footer: "x" } } };
+  const merged = merge3(base, other, director);
+  assert.equal(merged.schoolProfile.fees.A, 2);
+  assert.equal(merged.schoolProfile.documents.bulletin.footer, "x");
+  assert.ok(merged.schoolProfile.closures["2026-2027|A|1"]);
+});
