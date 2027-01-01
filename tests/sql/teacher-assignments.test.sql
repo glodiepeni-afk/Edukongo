@@ -71,7 +71,7 @@ begin
       '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Physique',true);
   exception when others then failed:=true; end;
   if not failed then raise exception 'ECHEC : matière absente du catalogue acceptée'; end if;
-end; $;
+end; $$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e3',false);
 do $studies$
