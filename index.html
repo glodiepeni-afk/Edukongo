@@ -2291,7 +2291,7 @@ function calendar(){
   const eventTitle=input({maxLength:120,placeholder:"Ex. Composition de mathématiques"}),
     eventClass=select(orderedClasses().map(c=>[c,c])),
     eventSubject=input({maxLength:80,placeholder:"Matière"}),
-    eventType=select([["Devoir","Devoir"],["Composition","Composition"],["Examen","Examen"],["Autre","Autre"]]),
+    eventType=select([["Devoir","Devoir"],["Composition","Composition","Situation"],["Examen","Examen"],["Autre","Autre"]]),
     eventDate=input({type:"date",value:today()}),
     description=$("textarea",{rows:3,maxLength:1800,placeholder:"Sujet ou consignes à communiquer au directeur."}),
     subjectFile=input({type:"file",accept:".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png,.webp"});
