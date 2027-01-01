@@ -3502,7 +3502,47 @@ views["Abonnement"]=()=>{
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
   if(!host||!key||!schoolId||!cfg.binding)status.textContent="La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.";
 };
-const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Directeur des études":["Classes","Synchronisation","Recherche","Bulletins","Calendrier et examens","Personnel en ligne","Sauvegarde","Aide","Notifications"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]};
+views["Suivi pédagogique"]=()=>{
+  const term=termSelect(),cls=select([["*","Toutes les classes"],...orderedClasses().map(c=>[c,c])]),out=$("div"),
+    year=schoolYear();
+  const draw=()=>{
+    const chosen=cls.value,students=db.students.filter(st=>!chosen||chosen==="*"||st.cls===chosen),
+      rows=students.map(st=>({student:st,avg:average(st.id,term.value,year)})),
+      completed=rows.filter(x=>x.avg!==null),missing=rows.length-completed.length,
+      overall=completed.length?completed.reduce((sum,x)=>sum+x.avg,0)/completed.length:null;
+    const classRows=orderedClasses().filter(c=>chosen==="*"||c===chosen).map(c=>{
+      const members=inClass(c),marks=members.map(st=>average(st.id,term.value,year)).filter(x=>x!==null),
+        avg=marks.length?marks.reduce((sum,x)=>sum+x,0)/marks.length:null;
+      return[c,String(members.length),String(marks.length),avg===null?"Non calculée":avg.toFixed(2)+" / 20"];
+    });
+    const subjectRows=chosen!=="*"&&chosen?expectedSubjects(chosen,term.value,year).map(subject=>{
+      const values=students.map(st=>periodRows(st.id,term.value,year).find(g=>g.subject.toLowerCase()===subject.name.toLowerCase()))
+        .filter(Boolean).map(subjectResult).filter(x=>x!==null);
+      return[subject.name,String(values.length),values.length? (values.reduce((a,b)=>a+b,0)/values.length).toFixed(2)+" / 20":"Non calculée"];
+    }):[];
+    out.replaceChildren(
+      $("div",{className:"cards"},
+        card("Élèves concernés",String(rows.length)),
+        card("Moyennes calculées",String(completed.length)),
+        card("Résultats à compléter",String(missing)),
+        card("Moyenne générale",overall===null?"—":overall.toFixed(2)+" / 20")),
+      $("h3",{textContent:"Résultats par classe"}),
+      classRows.length?table(["Classe","Effectif","Moyennes calculées","Moyenne de classe"],classRows):$("p",{textContent:"Aucune classe ne contient d’élève."}),
+      ...(chosen!=="*"&&chosen?[$("h3",{textContent:"Résultats par matière · "+chosen}),
+        subjectRows.length?table(["Matière","Résultats disponibles","Moyenne"],subjectRows):$("p",{textContent:"Aucune matière n’est définie pour cette classe."})]:[]),
+      $("h3",{textContent:"Suivi individuel"}),
+      rows.length?table(["Élève","Classe","Moyenne","État"],rows.sort((a,b)=>(b.avg??-1)-(a.avg??-1)).map(x=>[
+        x.student.name,x.student.cls,x.avg===null?"—":x.avg.toFixed(2)+" / 20",x.avg===null?"À compléter":"Calculée"
+      ])):$("p",{textContent:"Aucun élève à afficher."})
+    );
+  };
+  term.onchange=cls.onchange=draw;
+  show($("h2",{textContent:"Suivi pédagogique"}),
+    $("p",{className:"sub",textContent:"Consultation des résultats scolaires · Année "+year+" · Aucune modification des notes depuis cet espace."}),
+    field("Période",term),field("Classe",cls),out);
+  draw();
+};
+const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Directeur des études":["Suivi pédagogique","Classes","Synchronisation","Recherche","Bulletins","Calendrier et examens","Personnel en ligne","Sauvegarde","Aide","Notifications"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]};
 const home=document.getElementById("home"),PINS="edukongo.pins";let win=document.getElementById("win");
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const paths={Classes:'<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/>',Menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',Notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
@@ -3590,6 +3630,7 @@ const HOME_ROLES={
   Enseignant:["Votre classe, vos notes et vos présences.",["Présences","Notes","Emploi du temps"]],
   Caissier:["Suivez les paiements et les reçus.",["Frais","Recherche"]],
   "Secrétaire":["Gérez les inscriptions et les documents.",["Élèves","Bulletins","Calendrier et examens"]],
+  "Directeur des études":["Suivez les résultats, les classes et les affectations pédagogiques.",["Suivi pédagogique","Bulletins","Personnel en ligne"]],
   Surveillant:["Veillez aux présences et à la discipline.",["Présences","Incidents","Emploi du temps"]]
 };
 function homeBanner(){
