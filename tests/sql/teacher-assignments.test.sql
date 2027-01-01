@@ -5,6 +5,7 @@
 \i EduKongo-Cloture-Periodes.sql
 \i EduKongo-Affectations-Enseignants.sql
 \i EduKongo-Directeur-Etudes.sql
+\i EduKongo-Caisse-Securisee.sql
 
 insert into auth.users(id,email) values
  ('00000000-0000-0000-0000-0000000000d1','direction@test.invalid'),
@@ -469,7 +470,7 @@ begin
   begin
     perform public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
       '{"id":"payment-after-collision","sid":"a2","amount":50,"date":"2026-01-04","status":"local_unverified"}');
-  exception when raise_exception then
+  exception when unique_violation then
     denied:=position('Numéros de reçus déjà en doublon' in sqlerrm)>0;
   end;
   if not denied then raise exception 'ECHEC : nouvelle émission autorisée malgré des reçus en doublon'; end if;
@@ -482,7 +483,7 @@ begin
   begin
     perform public.edukongo_cashier_payment_confirm('10000000-0000-0000-0000-0000000000a1',
       '{"id":"payment-existing","sid":"a2","amount":999,"date":"2026-01-01","status":"local_unverified"}');
-  exception when raise_exception then denied:=true; end;
+  exception when unique_violation then denied:=true; end;
   if not denied then raise exception 'ECHEC : modification d’un reçu déjà enregistré autorisée'; end if;
 end; $cashier_immutable$;
 
