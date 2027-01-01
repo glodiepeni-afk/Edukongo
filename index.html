@@ -2081,7 +2081,7 @@ function reports(){
     sign=$("input",{type:"checkbox",checked:m.sections.includes("signatures")});
     return $("details",{className:"noprint"},$("summary",{textContent:"Modèle de bulletin de l’établissement"}),field("Titre",label),field("Pied de page",footer),...boxes,$("label",{},sign," Signatures"),
       btn("Enregistrer le modèle",async()=>{const before=db.schoolProfile;try{
-        const config=window.EduDocs.updateDocumentConfiguration(window.EduDocs.createDocumentConfiguration("bulletin","bulletin-trimestriel"),{label:label.value.trim(),footer:footer.value.trim(),sections:["identity","grades","summary",...(sign.checked?["signatures"]:[])],fields:Object.fromEntries(boxes.map(b=>[b.firstChild.dataset.field,b.firstChild.checked]))});
+        const current=model(),base=(()=>{try{window.EduDocs.validateDocumentConfiguration(current);return current}catch{return window.EduDocs.createDocumentConfiguration("bulletin","bulletin-trimestriel")}})(),config=window.EduDocs.updateDocumentConfiguration(base,{label:label.value.trim(),footer:footer.value.trim(),sections:["identity","grades","summary",...(sign.checked?["signatures"]:[])],fields:Object.fromEntries(boxes.map(b=>[b.firstChild.dataset.field,b.firstChild.checked]))});
         db.schoolProfile={...before,documents:{...before?.documents,bulletin:config}};await save(false);notify("Modèle enregistré.");draw()
       }catch(e){db.schoolProfile=before;notify(e.message||"Modèle non enregistré.","error")}}))};
   const bulletin=st=>{
