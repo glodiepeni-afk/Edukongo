@@ -2244,10 +2244,10 @@ function fees(){
       detailPage(btn("← Retour à la classe "+activeClass,()=>render(),"noprint"),actions,doc);
     };
     const payments=()=>db.payments.filter(p=>ids.has(p.sid)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-    const drawHistory=()=>history.replaceChildren(payments().length?table(["N°","Élève","Montant","Motif","Date",""],payments().map(p=>[String(p.no),byId(p.sid)?.name??"Élève inconnu",money(p.amount),p.motif,p.date,btn("Voir le détail",()=>open(p))])):$("p",{className:"document-empty",textContent:"Aucun paiement enregistré pour cette classe."}));
+    const drawHistory=()=>history.replaceChildren(payments().length?table(["N°","Élève","Montant","Motif","Date",""],payments().map(p=>[p.status==="local_unverified"?"Non validé":String(p.no??"—"),byId(p.sid)?.name??"Élève inconnu",money(p.amount),p.motif,p.date,btn("Voir le détail",()=>open(p))])):$("p",{className:"document-empty",textContent:"Aucun paiement enregistré pour cette classe."}));
     drawHistory();
     page.replaceChildren(btn("← Toutes les classes",()=>{activeClass="";render()},"route-back"),
-      $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE FINANCIER PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+payments().length+" paiements enregistrés · Total encaissé : "+money(payments().reduce((n,p)=>n+(Number(p.amount)||0),0))})),
+      $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE FINANCIER PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+payments().length+" paiements enregistrés · Total encaissé : "+money(payments().filter(paymentIsCounted).reduce((n,p)=>n+(Number(p.amount)||0),0))})),
       ...(role==="Directeur"?[receiptModelPanel()]:[]),
       form(async()=>{
         if(!who.value||!amount.value||Number(amount.value)<=0)return notify("Sélectionnez un élève et un montant valide.","error");
@@ -2258,7 +2258,7 @@ function fees(){
           try{
             await autoSyncHandler();
             const confirmed=db.payments.find(item=>item.id===p.id);
-            if(!confirmed)throw Error("Le reçu n’a pas été confirmé par le serveur.");
+            if(!confirmed||confirmed.status!=="server_confirmed"||!Number.isSafeInteger(Number(confirmed.receiptNumber??confirmed.no))||Number(confirmed.receiptNumber??confirmed.no)<=0)throw Error("Le serveur n’a pas confirmé le paiement ni attribué de numéro officiel.");
             drawHistory();notify("Paiement confirmé et reçu numéroté par l’établissement.");open(confirmed);
           }catch(error){
             drawHistory();notify("Paiement conservé sur cet appareil. Le reçu officiel sera disponible après synchronisation.","error");
