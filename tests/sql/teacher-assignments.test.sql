@@ -15,7 +15,7 @@ insert into auth.users(id,email) values
 insert into public.edukongo_schools(id,name,data) values
  ('10000000-0000-0000-0000-0000000000a1','École test',
   '{"students":[
-     {"id":"a1","name":"Élève A1","cls":"A"},
+     {"id":"a1","name":"Élève A1","cls":"A","guardianPhone":"donnée-privée-test"},
      {"id":"a2","name":"Élève A2","cls":"A"},
      {"id":"b1","name":"Élève B1","cls":"B"}],
     "subjects":{"A":["Mathématiques","Français"],"B":["Mathématiques"]},
