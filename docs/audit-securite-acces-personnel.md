@@ -60,4 +60,8 @@ Le rôle « Directeur des études » est séparé du rôle « Directeur d’éta
 
 Les affectations sont contrôlées côté serveur. Le rôle ne peut pas s'accorder lui-même des droits : il doit être attribué par le directeur de l'établissement. La vue pédagogique est en lecture seule pour les autres données ; les actions d'approbation et de révocation passent par les fonctions dédiées. La migration complémentaire `EduKongo-Directeur-Etudes.sql` doit être exécutée après les scripts de gestion du personnel et d'affectations enseignants.
 
+Le rôle dispose désormais d'un tableau « Suivi pédagogique » en lecture seule : effectifs, moyennes par classe, résultats par matière et suivi individuel par trimestre. Les notes et données d'évaluation ne peuvent pas être modifiées depuis cet espace. Les affectations des enseignants restent la seule opération de gestion pédagogique disponible dans « Personnel en ligne ».
+
+Le test PostgreSQL temporaire applique aussi la migration du rôle et vérifie que le directeur des études peut consulter les données pédagogiques et gérer les affectations, mais ne peut ni modifier les notes ni administrer les comptes du personnel. Il vérifie également que des champs privés de responsables légaux ne sont pas renvoyés.
+
 Cette séparation est implémentée sur la branche de travail ; elle n'est pas encore activée sur les établissements tant que la migration n'a pas été appliquée.
