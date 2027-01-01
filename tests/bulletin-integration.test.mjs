@@ -26,3 +26,10 @@ test("aucune mention nationale n'est déduite avec des seuils universels non vé
   assert.doesNotMatch(reports, /cell\("Mention"/);
   assert.match(reports, /À décider par le conseil de classe/);
 });
+
+test("l'enregistrement du modèle part de la configuration existante pour préserver ses options", () => {
+  const reports = block("function reports(){", "function balances(){");
+  assert.match(reports, /validateDocumentConfiguration\(current\)/);
+  assert.match(reports, /return current/);
+  assert.match(reports, /updateDocumentConfiguration\(base/);
+});
