@@ -3798,6 +3798,15 @@ async function unlockSchoolData(code,account){
 }
 async function restoreVaultSession(){
   const raw=sessionStorage.getItem("edukongo.vault.session");if(!raw)return false;
+  const account=readAccounts()[0];
+  if(account?.role==="Enseignant"){
+    const scopePrefix=activeSchool==="legacy"?"":"edukongo.tenant."+activeSchool+".",
+      verifiedAt=Number(rawStore.getItem(scopePrefix+"edukongo.teacher.scope.verifiedAt")||0),
+      age=Date.now()-verifiedAt;
+    if(!verifiedAt||age<0||age>24*60*60*1000){
+      sessionStorage.removeItem("edukongo.vault.session");return false;
+    }
+  }
   try{vaultKey=await crypto.subtle.importKey("raw",base64ToBytes(raw),"AES-GCM",true,["encrypt","decrypt"]);
     const stored=localStorage.getItem(KEY);if(stored){const value=JSON.parse(stored);if(value?.kind==="edukongo-aes-gcm")db=await unseal(value,vaultKey)}
 
@@ -4903,6 +4912,7 @@ async function boot(){
   // de la page, mais disparaît à la fermeture de la session du navigateur.
   const unlocked=await restoreVaultSession();
   const account=readAccounts()[0];
+  if(account?.role==="Enseignant"&&!unlocked)location.hash="#/connexion/staff";
   const ready=sessionStorage.getItem("edukongo.staff.ready");
   if(ready)sessionStorage.removeItem("edukongo.staff.ready");
   // Toute session locale dont le coffre a été déverrouillé est restaurée,
