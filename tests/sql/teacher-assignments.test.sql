@@ -455,6 +455,7 @@ end; $cashier_input_validation$;
 -- Le jeu de données est préparé hors du rôle authentifié : l'utilisateur ne peut
 -- pas modifier directement la table, et le test doit injecter un état historique.
 reset role;
+begin;
 insert into public.edukongo_payment_write_authorizations(transaction_id,school_id)
 values(txid_current(),'10000000-0000-0000-0000-0000000000a1');
 update public.edukongo_schools
@@ -462,6 +463,7 @@ set data=jsonb_set(data,'{payments}',(data->'payments')||jsonb_build_array(
   jsonb_build_object('id','payment-duplicate-test','sid','a1','amount',25,'date','2026-01-03','no',2)
 ))
 where id='10000000-0000-0000-0000-0000000000a1';
+commit;
 set role authenticated;
 
 do $cashier_collision_guard$
