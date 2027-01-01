@@ -551,7 +551,13 @@ begin
                 select 1 from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
                 where lower(btrim(coalesce(st->>'cls','')))=lower(btrim(split_part(v_day,'|',2)))
               ) or not exists (
-                select 1 from jsonb_array_elements_text(coalesce(d->'subjects'->split_part(v_day,'|',2),'[]'::jsonb)) sub
+                select 1 from jsonb_array_elements_text(
+                  case
+                    when jsonb_typeof(d->'subjects'->split_part(v_day,'|',2))='array'
+                      then d->'subjects'->split_part(v_day,'|',2)
+                    else '[]'::jsonb
+                  end
+                ) sub
                 where lower(btrim(sub))=lower(btrim(split_part(v_day,'|',3)))
               ) then raise exception 'Classe ou matière de présence introuvable'; end if;
             end if;
