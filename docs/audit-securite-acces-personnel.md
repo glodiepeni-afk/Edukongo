@@ -67,3 +67,8 @@ Le rôle dispose désormais d'un tableau « Suivi pédagogique » en lecture seu
 Le test PostgreSQL temporaire applique aussi la migration du rôle et vérifie que le directeur des études peut consulter les données pédagogiques et gérer les affectations, mais ne peut ni modifier les notes ni administrer les comptes du personnel. Il vérifie également que des champs privés de responsables légaux ne sont pas renvoyés.
 
 Cette séparation est implémentée sur la branche de travail ; elle n'est pas encore activée sur les établissements tant que la migration n'a pas été appliquée.
+
+
+## Protection des comptes lors des invitations
+
+Si l'enregistrement du rôle scolaire échoue après l'envoi d'une invitation, le traitement ne supprime jamais le compte global concerné. Un même compte peut être utilisé dans plusieurs établissements ; sa suppression pourrait donc couper des accès légitimes ailleurs. L'échec est signalé sans accorder d'accès à l'établissement ciblé. Un contrôle automatique vérifie que cette suppression globale ne peut pas être réintroduite dans ce parcours.
