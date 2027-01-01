@@ -48,7 +48,7 @@ test("les affectations sont révoquées lors du retrait du rôle enseignant",()=
 
 
 test("le directeur des études dispose d'un rôle pédagogique distinct et limité",()=>{
-  assert.match(html,/"Directeur des études":\["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Notes","Bulletins","Calendrier et examens","Personnel en ligne"/);
+  assert.match(html,/"Directeur des études":\["Classes","Synchronisation","Recherche","Bulletins","Calendrier et examens","Personnel en ligne","Sauvegarde","Aide","Notifications"\]/);
   assert.match(html,/if\(role==="Directeur des études"\)/);
   assert.match(html,/const staffWritable=\{[^;]*"Directeur des études":\[\]\}/);
   assert.match(sql,/m\.staff_role='Directeur des études'/);
