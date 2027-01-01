@@ -22,7 +22,7 @@ create function public.edukongo_platform_owner_audit_write(p_action text,p_targe
 insert into public.edukongo_payment_orders(id,school_id,created_by,amount,currency,provider,phone,status,openpay_reference) values
  ('20000000-0000-0000-0000-0000000000a1','10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000a1',2600,'XAF','MTN','242060000001','pending','OLD-OPENPAY-REF');
 insert into public.edukongo_manual_payment_requests(id,school_id,created_by,requester_email,customer_phone,transaction_reference,amount,provider,status) values
- ('30000000-0000-0000-0000-0000000000a1','10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000a1','director@school.test','242060000001','OLD-MANUAL-REF',2600,'MTN','pending_owner_review');
+ ('30000000-0000-0000-0000-0000000000a1','10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000a1','director@school.test','242060000001', 'OLD-MANUAL-REF',2600,'MTN','rejected');
 \i EduKongo-Tarifs-2027.sql
 do $migration$ begin
  if not exists(select 1 from public.edukongo_payment_orders where id='20000000-0000-0000-0000-0000000000a1' and amount=2600 and status='pending' and plan_code is null) then raise exception 'ECHEC : commande OpenPay historique modifiée ou reclassée'; end if;
