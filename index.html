@@ -3240,8 +3240,18 @@ function staffSync(){
       const merged=merge3(baseline,db,remote.data,policy);await keepRefused();
       const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
       const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
-      const saved=role==="Enseignant"&&!remote.data.students.length?remote:
-        await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
+      let saved;
+      if(role==="Caissier"){
+        saved=remote;
+        const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified");
+        for(const payment of pendingPayments){
+          saved=await call("edukongo_cashier_payment_confirm",{p_school:cfg.id,p_payment:payment});
+          if(!valid(saved.data)||saved.role!=="Caissier")throw Error("Réponse de confirmation de caisse invalide.");
+        }
+      }else{
+        saved=role==="Enseignant"&&!remote.data.students.length?remote:
+          await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
+      }
       if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
       db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";persistSession();
       autoSyncHandler=()=>sync(true);
