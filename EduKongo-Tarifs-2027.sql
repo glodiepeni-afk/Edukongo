@@ -237,14 +237,14 @@ end $function$;
 
 -- Verrouiller explicitement les droits des nouvelles signatures SECURITY DEFINER.
 -- Les fonctions appelées par les utilisateurs sont réservées aux sessions authentifiées.
-revoke all on function public.edukongo_payment_create_order(uuid,text,text,text,integer)
+revoke all on function public.edukongo_payment_create_order(uuid,text,text,integer)
   from public, anon, authenticated;
-grant execute on function public.edukongo_payment_create_order(uuid,text,text,text,integer)
+grant execute on function public.edukongo_payment_create_order(uuid,text,text,integer)
   to authenticated;
 
-revoke all on function public.edukongo_manual_payment_create(uuid,text,text,text,text,text,text,integer)
+revoke all on function public.edukongo_manual_payment_create(uuid,text,text,text,text,text,integer)
   from public, anon, authenticated;
-grant execute on function public.edukongo_manual_payment_create(uuid,text,text,text,text,text,text,integer)
+grant execute on function public.edukongo_manual_payment_create(uuid,text,text,text,text,text,integer)
   to authenticated;
 
 revoke all on function public.edukongo_manual_payment_verify(uuid,text)
