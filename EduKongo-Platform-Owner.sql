@@ -1,7 +1,7 @@
 -- EduKongo : console propriétaire, gestion centralisée et sécurité.
 -- À exécuter dans Supabase SQL Editor APRÈS :
 -- EduKongo-Supabase.sql, EduKongo-Inscriptions.sql et EduKongo-Portail-Eleves.sql.
--- Le compte propriétaire est identifié par son adresse Auth confirmée.
+-- Le propriétaire est autorisé par son identifiant utilisateur confirmé, sans e-mail codé en dur.
 begin;
 
 create table if not exists public.edukongo_platform_owners (
