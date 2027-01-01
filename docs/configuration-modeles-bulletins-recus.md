@@ -48,3 +48,7 @@ Le calcul du solde ne doit comptabiliser un paiement que lorsqu’un statut de c
 - Les paiements historiques restent conservés et leurs numéros sont pris en compte pour éviter toute collision. Les historiques présentant déjà des numéros dupliqués bloquent les nouvelles émissions jusqu’à vérification.
 - Le chemin général d’écriture du personnel refuse désormais toute modification des paiements par un caissier.
 - Cette évolution est préparée dans la branche de travail uniquement. Elle n’est pas active sur le projet réel tant que la migration n’a pas été examinée, approuvée et appliquée.
+
+- Une protection de la fiche de l’établissement bloque aussi les modifications directes de l’historique des paiements, y compris par une synchronisation générale de direction. Seule l’opération de confirmation dédiée peut modifier cet historique.
+- Les reçus locaux confirmés sur un ancien appareil mais absents du serveur sont rétrogradés en « Non validé » et conservés localement ; ils ne sont pas réémis automatiquement.
+- La direction et le caissier passent par la même opération serveur. Les anciennes écritures locales sans statut restent conservées sur l’appareil sans être transformées automatiquement en reçus officiels.
