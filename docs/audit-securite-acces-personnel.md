@@ -101,3 +101,9 @@ Pour les paiements enregistrés par le rôle Caissier, le numéro de reçu est a
 Un reçu déjà enregistré est traité comme immuable par ce parcours : une synchronisation ultérieure ne peut pas modifier son montant, son élève, sa date ou ses autres informations. Les nouveaux paiements exigent un identifiant stable, un élève existant et un montant strictement positif. Le numéro déjà confirmé par le serveur est conservé lors d'une nouvelle tentative provenant d'un appareil qui aurait encore une copie locale plus ancienne.
 
 Cette règle concerne le parcours de synchronisation du personnel de caisse. Elle ne doit pas être présentée comme une numérotation universelle pour tous les parcours de paiement tant que les autres parcours d'encaissement n'ont pas été alignés et testés.
+
+## Validation des présences de surveillance
+
+Les présences envoyées par le rôle Surveillant sont contrôlées avant toute fusion : date au format attendu, identifiant d'élève existant, statut booléen et, pour les présences par matière, classe et matière connues ainsi qu'appartenance de l'élève à cette classe. Un catalogue de matières mal formé est traité comme invalide plutôt que de provoquer une lecture non contrôlée.
+
+Quatre scénarios SQL négatifs vérifient le refus d'un élève inconnu, d'un élève rattaché à une autre classe, d'une matière inconnue et d'un statut de présence non booléen. Les autres présences déjà enregistrées restent préservées lors d'une mise à jour partielle.
