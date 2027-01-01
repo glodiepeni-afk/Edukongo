@@ -4,11 +4,13 @@
 \i EduKongo-Equipe.sql
 \i EduKongo-Cloture-Periodes.sql
 \i EduKongo-Affectations-Enseignants.sql
+\i EduKongo-Directeur-Etudes.sql
 
 insert into auth.users(id,email) values
  ('00000000-0000-0000-0000-0000000000d1','direction@test.invalid'),
  ('00000000-0000-0000-0000-0000000000e1','prof@test.invalid'),
- ('00000000-0000-0000-0000-0000000000e2','autre-prof@test.invalid');
+ ('00000000-0000-0000-0000-0000000000e2','autre-prof@test.invalid'),
+ ('00000000-0000-0000-0000-0000000000e3','etudes@test.invalid');
 
 insert into public.edukongo_schools(id,name,data) values
  ('10000000-0000-0000-0000-0000000000a1','École test',
@@ -34,7 +36,8 @@ insert into public.edukongo_school_admins(school_id,user_id) values
  ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000d1');
 insert into public.edukongo_staff(school_id,user_id,staff_role) values
  ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e1','Enseignant'),
- ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e2','Enseignant');
+ ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e2','Enseignant'),
+ ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e3','Directeur des études');
 
 create function public.test_school_data() returns jsonb
 language sql security definer set search_path='' as $test$
@@ -57,6 +60,48 @@ begin
   exception when others then failed:=true; end;
   if not failed then raise exception 'ECHEC : matière inexistante acceptée'; end if;
 end $$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e3',false);
+do $studies$
+declare snap jsonb; denied boolean:=false; assignments jsonb;
+begin
+  snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  if snap->>'role'<>'Directeur des études' then
+    raise exception 'ECHEC : rôle directeur des études non reconnu';
+  end if;
+  if jsonb_array_length(snap->'data'->'students')<>3
+     or jsonb_array_length(snap->'data'->'grades')<>4 then
+    raise exception 'ECHEC : vue pédagogique incomplète ou trop restreinte';
+  end if;
+  if snap->'data' ? 'payments' and jsonb_array_length(snap->'data'->'payments')<>0 then
+    raise exception 'ECHEC : données financières exposées au directeur des études';
+  end if;
+  if (snap->'data'->'students'->0) ? 'guardianPhone' then
+    raise exception 'ECHEC : donnée privée du responsable légal exposée';
+  end if;
+  assignments:=public.edukongo_teacher_assignments_list('10000000-0000-0000-0000-0000000000a1');
+  if jsonb_array_length(assignments)<>0 then
+    raise exception 'ECHEC : liste d’affectations inattendue au départ';
+  end if;
+  perform public.edukongo_teacher_assignment_manage(
+    '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Mathématiques',true);
+  assignments:=public.edukongo_teacher_assignments_list('10000000-0000-0000-0000-0000000000a1');
+  if jsonb_array_length(assignments)<>1 then
+    raise exception 'ECHEC : le directeur des études ne peut pas gérer les affectations';
+  end if;
+  denied:=false;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',1,
+      '{"grades":[{"sid":"a1","subject":"Mathématiques","term":"1","note":18}]}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : écriture des notes autorisée au directeur des études'; end if;
+  denied:=false;
+  begin
+    perform public.edukongo_staff_manage(
+      '10000000-0000-0000-0000-0000000000a1','autre-prof@test.invalid','Caissier');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : administration du personnel autorisée au directeur des études'; end if;
+end $studies$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
 
