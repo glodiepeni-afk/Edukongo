@@ -478,7 +478,62 @@ begin
       ) then raise exception 'Identifiant de reçu dupliqué'; end if;
 
       select coalesce(max(
-        case when coalesce(p->>'no','') ~ '^[0-9]+
+        case when coalesce(p->>'no','') ~ '^[0-9]+$' then (p->>'no')::bigint else 0 end
+      ),0) into v_next_payment_no
+      from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
+      v_normalized_payments:='[]'::jsonb;
+
+      for v_payment in select value from jsonb_array_elements(p_patch->'payments') loop then (p->>'no')::bigint else 0 end
+      ),0) into v_next_payment_no
+      from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
+      v_normalized_payments:='[]'::jsonb;
+
+      for v_payment in select value from jsonb_array_elements(p_patch->'payments') loop
+        if nullif(btrim(v_payment->>'id'),'') is not null then
+          select p into v_existing_payment
+          from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p
+          where p->>'id'=v_payment->>'id'
+          limit 1;
+        else
+          -- Compatibilité avec les reçus historiques sans identifiant,
+          -- à condition que leur ancienne clé (élève/date/numéro) soit complète.
+          select p into v_existing_payment
+          from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p
+          where nullif(btrim(p->>'id'),'') is null
+            and p->>'sid'=v_payment->>'sid'
+            and p->>'date'=v_payment->>'date'
+            and p->>'no'=v_payment->>'no'
+          limit 1;
+        end if;
+
+        if found then
+          if (v_existing_payment-'no')<>(v_payment-'no') then
+            raise exception 'Un reçu enregistré ne peut pas être modifié';
+          end if;
+          -- Un appareil peut encore présenter son ancien numéro après un conflit :
+          -- le numéro déjà confirmé par le serveur reste la référence.
+          v_payment:=jsonb_set(v_payment,'{no}',coalesce(v_existing_payment->'no','null'::jsonb),true);
+        else
+          if nullif(btrim(v_payment->>'id'),'') is null then
+            raise exception 'Identifiant de reçu manquant pour un nouveau paiement';
+          end if;
+          if jsonb_typeof(v_payment->'amount')<>'number'
+             or (v_payment->>'amount')::numeric<=0
+             or not exists (
+               select 1 from jsonb_array_elements(coalesce(d->'students','[]'::jsonb)) st
+               where st->>'id'=v_payment->>'sid'
+             ) then
+            raise exception 'Paiement invalide ou élève introuvable';
+          end if;
+          v_next_payment_no:=v_next_payment_no+1;
+          v_payment:=jsonb_set(v_payment,'{no}',to_jsonb(v_next_payment_no),true);
+        end if;
+        v_normalized_payments:=v_normalized_payments||jsonb_build_array(v_payment);
+      end loop;
+
+      v_data:=jsonb_set(v_data,'{payments}',
+        public.edukongo_merge_staff_records(coalesce(d->'payments','[]'::jsonb),v_normalized_payments),true);
+    end if;
     if r='Surveillant' and p_patch ? 'incidents' then
       v_data:=jsonb_set(v_data,'{incidents}',
         public.edukongo_merge_staff_records(coalesce(d->'incidents','[]'::jsonb),p_patch->'incidents'),true);
