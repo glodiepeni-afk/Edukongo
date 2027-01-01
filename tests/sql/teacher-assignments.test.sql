@@ -237,6 +237,24 @@ begin
   end if;
 end; $rolechange$;
 
+-- Le retrait complet d'un membre du personnel révoque aussi ses affectations.
+select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
+select public.edukongo_teacher_assignment_manage(
+ '10000000-0000-0000-0000-0000000000a1','autre-prof@test.invalid','B','Mathématiques',true);
+select public.edukongo_staff_manage(
+ '10000000-0000-0000-0000-0000000000a1','autre-prof@test.invalid',null);
+do $staffdelete$
+declare rows jsonb;
+begin
+  rows:=public.edukongo_teacher_assignments_list('10000000-0000-0000-0000-0000000000a1');
+  if exists (
+    select 1 from jsonb_array_elements(rows) a
+    where a->>'class'='B' and a->>'subject'='Mathématiques' and (a->>'active')::boolean
+  ) then
+    raise exception 'ECHEC : une affectation reste active après suppression du compte personnel';
+  end if;
+end; $staffdelete$;
+
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e4',false);
 do $surveillant$
 declare snap jsonb;
