@@ -40,9 +40,9 @@ test("les scripts de l'application sont syntaxiquement valides", () => {
 test("une saisie refusée est conservée et signalée, sans doublon", async () => {
   const store = new Map(), alerts = [];
   const body = html.slice(html.indexOf("const flat=d=>"), html.indexOf("const refusedLine="));
-  const app = new Function("activeSchool", "readPrivate", "writePrivate", "today", "byId", "alert", "localStorage",
+  const app = new Function("activeSchool", "readPrivate", "writePrivate", "today", "byId", "alert", "localStorage", "vaultKey",
     `${body}\nreturn {merge3,keepRefused};`)("e1", async (_, k) => store.get(k), async (_, k, v) => store.set(k, v),
-    () => "2027-01-01", () => ({ name: "Élève" }), m => alerts.push(m), {});
+    () => "2027-01-01", () => ({ name: "Élève" }), m => alerts.push(m), {}, true);
   const offline = copy(base);
   offline.grades[0].composition = 20;
   app.merge3(base, offline, director);
@@ -51,4 +51,28 @@ test("une saisie refusée est conservée et signalée, sans doublon", async () =
   assert.equal(store.get("edukongo.refused.e1").length, 1);
   assert.equal(store.get("edukongo.refused.e1")[0].grade.composition, 20);
   assert.equal(alerts.length, 2);
+});
+test("les saisies refusées sont réellement chiffrées sur l'appareil", async () => {
+  const vault = html.slice(html.indexOf("const bytesToBase64="), html.indexOf("const saveSessionVaultKey="));
+  const newKey = () => crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  const load = key => new Function("vaultKey", `${vault}\nreturn {writePrivate,readPrivate};`)(key);
+  const raw = new Map();
+  const storage = { setItem: (k, v) => raw.set(k, v), getItem: k => raw.get(k) ?? null };
+  const rows = [{ student: "Nom Confidentiel", grade: { composition: 17 } }];
+  const app = load(await newKey());
+  await app.writePrivate(storage, "k", rows);
+  assert.equal(JSON.parse(raw.get("k")).kind, "edukongo-aes-gcm");
+  assert.doesNotMatch(raw.get("k"), /Confidentiel|composition/);
+  assert.deepEqual(await app.readPrivate(storage, "k"), rows);
+  await assert.rejects(load(await newKey()).readPrivate(storage, "k"));
+  await assert.rejects(load(null).readPrivate(storage, "k"));
+});
+
+test("coffre verrouillé : aucune saisie écrite en clair", async () => {
+  const body = html.slice(html.indexOf("const flat=d=>"), html.indexOf("const refusedLine="));
+  let writes = 0;
+  const app = new Function("activeSchool", "vaultKey", "writePrivate", `${body}\nreturn {merge3,keepRefused};`)("e1", null, async () => writes++);
+  app.merge3.refused = [{ sid: "s" }];
+  await assert.rejects(app.keepRefused(), /Coffre verrouillé/);
+  assert.equal(writes, 0);
 });

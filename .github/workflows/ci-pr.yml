@@ -22,3 +22,5 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Exécuter les tests et compiler sans publier
         run: npm run build
+      - name: Vérifier le verrou SQL sur une base jetable
+        run: bash tests/sql/run.sh

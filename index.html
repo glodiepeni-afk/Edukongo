@@ -2522,6 +2522,7 @@ function merge3(base,local,remote,preference="local"){
 // Les saisies refusées sont gardées (chiffrées) avant que les notes officielles les remplacent.
 async function keepRefused(){
   const rows=merge3.refused??[];if(!rows.length)return;
+  if(activeSchool&&!vaultKey)throw Error("Coffre verrouillé : saisies refusées non enregistrées.");
   const key="edukongo.refused."+activeSchool,old=(await readPrivate(localStorage,key))??[];
   const fresh=rows.filter(g=>!old.some(o=>sameValue(o.grade,g))).map(g=>({date:today(),student:byId(g.sid)?.name??g.sid,grade:g}));
   if(fresh.length)await writePrivate(localStorage,key,[...old,...fresh]);
