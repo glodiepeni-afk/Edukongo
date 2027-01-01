@@ -4,11 +4,15 @@ begin;
 
 create or replace function public.edukongo_staff_write(p_school uuid,p_version bigint,p_patch jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare r text; allowed text[]; k text; val jsonb; expected text; affected integer;
+declare r text; allowed text[]; k text; val jsonb; expected text; affected integer; access_allowed boolean:=true;
 begin
   select m.staff_role into r from public.edukongo_staff m
     where m.school_id=p_school and m.user_id=(select auth.uid());
   if r is null then raise exception 'Accès refusé' using errcode='42501'; end if;
+  if to_regprocedure('public.edukongo_school_access_check(uuid)') is not null then
+    execute 'select coalesce((public.edukongo_school_access_check($1)->>''allowed'')::boolean,false)' into access_allowed using p_school;
+    if not access_allowed then raise exception 'Établissement bloqué : abonnement requis pour enregistrer les données.' using errcode='42501'; end if;
+  end if;
   if r='Caissier' and p_patch ? 'payments' then
     raise exception 'Utilisez la confirmation sécurisée de la caisse' using errcode='42501';
   end if;
