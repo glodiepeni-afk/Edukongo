@@ -34,8 +34,8 @@ test("les nouvelles saisies de notes enregistrent explicitement leur année scol
 
 test("le bulletin affiche la même année scolaire que les clôtures", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('textContent:"ANNÉE SCOLAIRE "+schoolYear().replace("-", " – ")'));
-  assert.ok(html.includes('textContent:schoolYear().replace("-", " – ")'));
+  assert.ok(html.includes('textContent:"ANNÉE SCOLAIRE "+year.value.replace("-", " – ")'));
+  assert.ok(html.includes('textContent:year.value.replace("-", " – ")'));
 });
 
 test("les moyennes courantes ignorent les notes explicitement rattachées à une autre année", () => {
