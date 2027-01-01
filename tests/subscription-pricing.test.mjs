@@ -24,3 +24,11 @@ test("les nouveaux paiements conservent le type de forfait et les anciens resten
   assert.match(sql,/if v_order\.plan_code='yearly' then/);
   assert.match(sql,/Anciennes demandes déjà enregistrées avant l'introduction de plan_code/);
 });
+
+test("une référence de paiement manuel ne peut financer deux demandes",()=>{
+  assert.match(sql,/pg_advisory_xact_lock\(hashtextextended\(/);
+  assert.match(sql,/where provider=p_provider and lower\(trim\(transaction_reference\)\)=lower\(trim\(p_reference\)\)/);
+  assert.match(sql,/and status='approved'/);
+  assert.match(sql,/Cette référence de transaction a déjà été déclarée/);
+  assert.match(sql,/Cette référence a déjà été utilisée pour un paiement approuvé/);
+});
