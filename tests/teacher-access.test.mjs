@@ -19,7 +19,9 @@ test("les copies locales enseignant sont filtrées et leur accès hors ligne exp
   assert.match(html,/function makeTeacherScope\(remote\)/);
   assert.match(html,/teacherScope=makeTeacherScope\(remote\.data\)/);
   assert.match(html,/teacherScope\.filter\(db\)/);
-  assert.match(html,/const gradeAllowed=g=>/);
+  assert.match(html,/const allowsGrade=g=>/);
+  assert.match(html,/async function restoreVaultSession/);
+  assert.match(html,/if\(account\?\.role==="Enseignant"\)/);
   assert.match(html,/edukongo\.teacher\.scope\.verifiedAt/);
   assert.match(html,/age>24\*60\*60\*1000/);
   assert.match(html,/edukongo\.refused\."/);
