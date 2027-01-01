@@ -39,6 +39,6 @@ Les scripts historiques `EduKongo-Admin-Discipline.sql` et `EduKongo-Calendrier-
 
 ## État des vérifications disponibles
 
-La CI de la PR #42 a validé 108 tests automatisés, la compilation et les tests SQL jetables pour les protections de clôture et d'affectations. Ces tests ne prouvent pas à eux seuls la compatibilité avec le schéma réel existant, ni le bon fonctionnement de toutes les migrations propriétaire et paiement sur les données de production.
+La CI de la PR #42 a validé le commit documentaire `69eb8a50c02a1b7ec6ca56ace18b3c257875d3fa` (exécution GitHub Actions `53170780599`) : 108 tests automatisés, la compilation et les tests SQL jetables pour les protections de clôture et d'affectations. Le script SQL de test (`tests/sql/run.sh`) ne rejoue pas l'ensemble des migrations ni la migration tarifaire sur un schéma complet. Ces tests ne prouvent pas à eux seuls la compatibilité avec le schéma réel existant, ni le bon fonctionnement de toutes les migrations propriétaire et paiement sur les données de production.
 
 Aucune migration de ce plan ne doit être exécutée sur le projet réel sur la seule base du résultat de cette CI.
