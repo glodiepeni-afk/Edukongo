@@ -33,7 +33,7 @@ insert into public.edukongo_schools(id,name,data) values
       "2026-01-01|A|Mathématiques":{"a1":true,"a2":false},
       "2026-01-01|A|Français":{"a1":false},
       "2026-01-01|B|Mathématiques":{"b1":true}},
-    "payments":[],"schoolProfile":{}}');
+    "payments":[{"id":"payment-existing","sid":"a2","amount":100,"date":"2026-01-01","no":1}],"schoolProfile":{}}');
 
 insert into public.edukongo_school_admins(school_id,user_id) values
  ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000d1');
@@ -356,8 +356,9 @@ begin
   perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
     '{"payments":[{"id":"payment-test-1","sid":"a1","amount":500,"date":"2026-01-02","no":1}]}');
   raw:=public.test_school_data();
-  if jsonb_array_length(raw->'payments')<>1
-     or raw->'payments'->0->>'id'<>'payment-test-1' then
+  if jsonb_array_length(raw->'payments')<>2
+     or not exists (select 1 from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-existing')
+     or not exists (select 1 from jsonb_array_elements(raw->'payments') p where p->>'id'='payment-test-1') then
     raise exception 'ECHEC : enregistrement du paiement non conservé';
   end if;
 end; $cashier_merge$;
