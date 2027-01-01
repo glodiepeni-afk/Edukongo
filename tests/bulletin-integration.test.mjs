@@ -50,6 +50,9 @@ test("les reçus utilisent le modèle configuré sans modifier leur numéro offi
   assert.match(fees, /ne constitue pas une quittance officielle/);
   assert.match(fees, /Reçu officiel indisponible/);
   assert.match(fees, /status:"local_unverified"/);
+  assert.match(fees, /p\.status==="server_confirmed"/);
+  assert.match(fees, /Numéro officiel/);
+  assert.match(fees, /Imprimer la quittance/);
   assert.doesNotMatch(fees, /Imprimer le reçu/);
   assert.doesNotMatch(fees, /String\(p\.no\)\.padStart\(4,"0"\)/);
   assert.match(fees, /enabled=key=>\["receiptNumber","amount"\]\.includes\(key\)\|\|model\.fields\[key\]!==false/);
