@@ -2213,7 +2213,7 @@ function fees(){
     const receiptModel=()=>{const saved=db.schoolProfile?.documents?.receipt;try{window.EduDocs.validateDocumentConfiguration(saved);return saved}catch{return window.EduDocs.createDocumentConfiguration("receipt","recu-simple")}};
     const receiptModelPanel=()=>{
       const current=receiptModel(),label=$("input",{value:current.label,maxLength:120}),footer=$("input",{value:current.footer||"",maxLength:500});
-      const options={receiptNumber:"Numéro du reçu",date:"Date d’émission",student:"Nom de l’élève",class:"Classe",feeLabel:"Motif du règlement",amount:"Montant reçu",currency:"Devise",signatures:"Signatures"};
+      const options={date:"Date d’émission",student:"Nom de l’élève",class:"Classe",feeLabel:"Motif du règlement",currency:"Devise",signatures:"Signatures"};
       const boxes=Object.entries(options).map(([key,title])=>{const check=$("input",{type:"checkbox",checked:current.fields[key]!==false});check.dataset.field=key;return $("label",{},check," "+title)});
       return $("details",{className:"noprint"},$("summary",{textContent:"Personnaliser le modèle des reçus"}),field("Titre du reçu",label),field("Pied de page",footer),...boxes,
         btn("Enregistrer le modèle des reçus",async()=>{const before=db.schoolProfile;try{
@@ -2222,7 +2222,7 @@ function fees(){
         }catch(error){db.schoolProfile=before;notify(error.message||"Modèle non enregistré.","error")}}));
     };
     const open=p=>{
-      const student=byId(p.sid),profile=db.schoolProfile??{},amountText=money(p.amount),model=receiptModel(),enabled=key=>model.fields[key]!==false;
+      const student=byId(p.sid),profile=db.schoolProfile??{},amountText=money(p.amount),model=receiptModel(),enabled=key=>["receiptNumber","amount"].includes(key)||model.fields[key]!==false;
       const doc=$("article",{className:"official-document receipt-document"},
         $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT FINANCIER"}),$("span",{textContent:"ORIGINAL · À CONSERVER"})),
         schoolDocHeader(),
