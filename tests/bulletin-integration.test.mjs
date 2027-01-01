@@ -70,6 +70,16 @@ test("la synchronisation de caisse passe par la confirmation dédiée et non par
   assert.doesNotMatch(sync.slice(0,sync.indexOf('else{')), /edukongo_staff_write/);
 });
 
+test("la synchronisation de direction ne réécrit jamais directement l’historique des paiements", () => {
+  const start=html.indexOf("views.Synchronisation=()=>{");
+  const end=html.indexOf('views["Comptes élèves"]',start);
+  const director=html.slice(start,end);
+  assert.match(director, /const serverSnapshot=\{\.\.\.merged,payments:serverPayments\}/);
+  assert.match(director, /edukongo_cashier_payment_confirm/);
+  assert.match(director, /localLegacyPayments/);
+  assert.match(director, /writePrivate\(localStorage,baseKey,canonical\)/);
+});
+
 test("un enregistrement synchronisé ne devient officiel qu’après confirmation serveur et numéro positif", () => {
   const fees = block("function fees(){", "async function backup(){");
   assert.match(fees, /confirmed\.status!=="server_confirmed"/);
