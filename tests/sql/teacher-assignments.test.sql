@@ -10,7 +10,10 @@ insert into auth.users(id,email) values
  ('00000000-0000-0000-0000-0000000000d1','direction@test.invalid'),
  ('00000000-0000-0000-0000-0000000000e1','prof@test.invalid'),
  ('00000000-0000-0000-0000-0000000000e2','autre-prof@test.invalid'),
- ('00000000-0000-0000-0000-0000000000e3','etudes@test.invalid');
+ ('00000000-0000-0000-0000-0000000000e3','etudes@test.invalid'),
+ ('00000000-0000-0000-0000-0000000000e4','surveillant@test.invalid'),
+ ('00000000-0000-0000-0000-0000000000e5','caissier@test.invalid'),
+ ('00000000-0000-0000-0000-0000000000e6','secretaire@test.invalid');
 
 insert into public.edukongo_schools(id,name,data) values
  ('10000000-0000-0000-0000-0000000000a1','École test',
@@ -37,7 +40,10 @@ insert into public.edukongo_school_admins(school_id,user_id) values
 insert into public.edukongo_staff(school_id,user_id,staff_role) values
  ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e1','Enseignant'),
  ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e2','Enseignant'),
- ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e3','Directeur des études');
+ ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e3','Directeur des études'),
+ ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e4','Surveillant'),
+ ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e5','Caissier'),
+ ('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000e6','Secrétaire');
 
 create function public.test_school_data() returns jsonb
 language sql security definer set search_path='' as $test$
@@ -122,6 +128,9 @@ begin
   if not denied then raise exception 'ECHEC : lecture directe des affectations autorisée'; end if;
   snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
   if jsonb_array_length(snap->'data'->'students')<>2 then raise exception 'ECHEC : élèves hors classe ou manquants'; end if;
+  if (snap->'data'->'students'->0) ? 'guardianPhone' then
+    raise exception 'ECHEC : téléphone du responsable légal exposé à l’enseignant';
+  end if;
   if jsonb_array_length(snap->'data'->'grades')<>2 then raise exception 'ECHEC : notes hors matière ou manquantes'; end if;
   if (snap->'data'->'attendance'->'2026-01-01') ? 'b1' then raise exception 'ECHEC : présence autre classe visible'; end if;
   if (select count(*) from jsonb_object_keys(snap->'data'->'subjectAttendance'))<>1
@@ -220,6 +229,45 @@ begin
     raise exception 'ECHEC : une ancienne affectation a été réactivée après changement de rôle';
   end if;
 end $rolechange$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e4',false);
+do $surveillant$
+declare snap jsonb;
+begin
+  snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  if snap->>'role'<>'Surveillant' or jsonb_array_length(snap->'data'->'students')<>3 then
+    raise exception 'ECHEC : vue de surveillance incorrecte';
+  end if;
+  if (snap->'data'->'students'->0) ? 'guardianPhone'
+     or jsonb_array_length(snap->'data'->'grades')<>0 then
+    raise exception 'ECHEC : données privées ou notes exposées au surveillant';
+  end if;
+end $surveillant$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e5',false);
+do $cashier$
+declare snap jsonb;
+begin
+  snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  if snap->>'role'<>'Caissier' or jsonb_array_length(snap->'data'->'students')<>3 then
+    raise exception 'ECHEC : vue de caisse incorrecte';
+  end if;
+  if (snap->'data'->'students'->0) ? 'guardianPhone'
+     or jsonb_array_length(snap->'data'->'grades')<>0 then
+    raise exception 'ECHEC : données privées ou notes exposées au caissier';
+  end if;
+end $cashier$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e6',false);
+do $secretary$
+declare snap jsonb;
+begin
+  snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  if snap->>'role'<>'Secrétaire'
+     or not ((snap->'data'->'students'->0) ? 'guardianPhone') then
+    raise exception 'ECHEC : les informations d’inscription ne sont pas disponibles au secrétariat';
+  end if;
+end $secretary$;
 
 reset role;
 select 'OK : affectations, cloisonnement des lectures/écritures, révocation et conservation des données' as result;
