@@ -42,7 +42,20 @@ function validateCommon(config, kind) {
       throw new TypeError("Les libellés personnalisés sont invalides.");
     }
   }
-  if (config.style !== undefined && (!config.style || typeof config.style !== "object" || Array.isArray(config.style))) throw new TypeError("Le style doit être un objet.");
+  if (config.style !== undefined) {
+    if (!config.style || typeof config.style !== "object" || Array.isArray(config.style)) {
+      throw new TypeError("Le style doit être un objet.");
+    }
+    for (const [key, value] of Object.entries(config.style)) {
+      if (key === "orientation") {
+        if (!["portrait", "landscape"].includes(value)) throw new TypeError("L'orientation du document est invalide.");
+      } else if (key === "showLogo" || key === "showBorder") {
+        if (typeof value !== "boolean") throw new TypeError("Une option visuelle doit être booléenne.");
+      } else {
+        throw new TypeError("Une option de style n'est pas autorisée.");
+      }
+    }
+  }
   return true;
 }
 
