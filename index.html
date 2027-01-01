@@ -2898,7 +2898,7 @@ views.Restrictions=()=>{
         try{localStorage.setItem(BLOCKS,JSON.stringify(blocks))}catch{alert("Restriction non enregistrée.")}};
       return $("label",{},box," "+n)}))));
 };
-const staffWritable={Enseignant:["grades","attendance","subjectAttendance"],Surveillant:["attendance","subjectAttendance","incidents"],"Secrétaire":["students"],Caissier:["payments"]};
+const staffWritable={Enseignant:["grades","attendance","subjectAttendance"],Surveillant:["attendance","subjectAttendance","incidents"],"Secrétaire":["students"],Caissier:["payments"],"Directeur des études":[]};
 const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Les paramètres de synchronisation sont invalides.");return h};
 const cloudRequest=async(host,key,token,path,body)=>{
   const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
@@ -3222,6 +3222,45 @@ function staffSync(){
     form(()=>sync(false),"Connecter et synchroniser",field("Mot de passe serveur",visibleSecret(pass))),status);
 }
 views["Personnel en ligne"]=()=>{
+  if(role==="Directeur des études"){
+    let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.staff.cloud"))??{}}catch{}
+    if(!cfg.id||!cfg.binding||cfg.role!==role){show($("p",{textContent:"Reconnectez ce compte à l’établissement pour gérer les affectations pédagogiques."}));return}
+    const pass=input({type:"password",autocomplete:"current-password"}),email=input({type:"email",autocomplete:"email",placeholder:"E-mail confirmé de l’enseignant"}),
+      cls=select([...new Set([...db.students.map(s=>s.cls).filter(Boolean),...Object.keys(db.subjects??{})])].sort().map(x=>[x,x])),
+      subject=select([]),status=$("p",{role:"status"}),area=$("div");
+    const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(x=>$("option",{value:x,textContent:x})));
+    cls.onchange=fill;fill();
+    let token="",busy=false;
+    const call=(name,args)=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,args);
+    const refresh=async()=>{
+      const rows=await call("edukongo_teacher_assignments_list",{p_school:cfg.id});
+      area.replaceChildren(
+        $("h3",{textContent:"Approuver une affectation pédagogique"}),
+        $("p",{textContent:"Le directeur des études peut autoriser ou retirer uniquement les couples enseignant, classe et matière. La gestion des comptes, des finances et des paramètres généraux reste réservée à la direction de l’établissement."}),
+        form(async()=>{
+          if(!email.value.trim()||!cls.value||!subject.value)return status.textContent="Renseignez l’enseignant, la classe et la matière.";
+          await call("edukongo_teacher_assignment_manage",{p_school:cfg.id,p_email:email.value.trim(),p_class:cls.value,p_subject:subject.value,p_active:true});
+          await refresh();status.textContent="Affectation pédagogique approuvée.";
+        },"Approuver l’affectation",field("E-mail de l’enseignant",email),field("Classe",cls),field("Matière",subject)),
+        $("h3",{textContent:"Affectations existantes"}),
+        rows.length?table(["Enseignant","Classe","Matière","État",""],rows.map(a=>[
+          a.email,a.class,a.subject,a.active?"Approuvée":"Révoquée",
+          btn(a.active?"Révoquer":"Réactiver",async()=>{
+            if(busy)return;busy=true;
+            try{await call("edukongo_teacher_assignment_manage",{p_school:cfg.id,p_email:a.email,p_class:a.class,p_subject:a.subject,p_active:!a.active});await refresh();status.textContent="Affectation mise à jour."}
+            catch(e){status.textContent=e.message}finally{busy=false}
+          })
+        ])): $("p",{textContent:"Aucune affectation enregistrée."})
+      );
+    };
+    show($("p",{textContent:"Espace pédagogique du directeur des études : suivi des affectations des enseignants, sans accès à l’administration générale ni aux finances."}),
+      form(async()=>{
+        if(busy)return;busy=true;
+        try{token=await cloudLogin(cfg.url,cfg.key,cfg.mail,pass.value);await refresh();pass.value="";status.textContent="Affectations chargées."}
+        catch(e){token="";status.textContent=e.message}finally{busy=false}
+      },"Ouvrir la gestion pédagogique",field("Mot de passe du compte en ligne",visibleSecret(pass))),status,area);
+    return;
+  }
   let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.cloud.v2"))??{}}catch{}
   if(role!=="Directeur"||!cfg.id||!cfg.binding){show($("p",{textContent:"Configurez d’abord la synchronisation de votre école."}));return}
   const pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div");
@@ -3463,7 +3502,7 @@ views["Abonnement"]=()=>{
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
   if(!host||!key||!schoolId||!cfg.binding)status.textContent="La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.";
 };
-const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]};
+const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Directeur des études":["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Notes","Bulletins","Calendrier et examens","Personnel en ligne","Sauvegarde","Aide","Notifications"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]};
 const home=document.getElementById("home"),PINS="edukongo.pins";let win=document.getElementById("win");
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const paths={Classes:'<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/>',Menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',Notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
