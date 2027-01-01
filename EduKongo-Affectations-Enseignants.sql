@@ -181,7 +181,9 @@ returns jsonb language sql immutable set search_path = '' as $merge$
     select value as row_data, ordinality::bigint as old_pos,
       case
         when nullif(btrim(value->>'id'),'') is not null then 'id:'||btrim(value->>'id')
-        when coalesce(nullif(btrim(value->>'sid'),''),nullif(btrim(value->>'date'),''),nullif(btrim(value->>'no'),'')) is not null
+        when nullif(btrim(value->>'sid'),'') is not null
+          and nullif(btrim(value->>'date'),'') is not null
+          and nullif(btrim(value->>'no'),'') is not null
           then 'legacy:'||concat_ws(':',nullif(btrim(value->>'sid'),''),nullif(btrim(value->>'date'),''),nullif(btrim(value->>'no'),''))
         else 'old-unkeyed:'||ordinality::text
       end as record_key
@@ -191,7 +193,9 @@ returns jsonb language sql immutable set search_path = '' as $merge$
     select value as row_data, ordinality::bigint as new_pos,
       case
         when nullif(btrim(value->>'id'),'') is not null then 'id:'||btrim(value->>'id')
-        when coalesce(nullif(btrim(value->>'sid'),''),nullif(btrim(value->>'date'),''),nullif(btrim(value->>'no'),'')) is not null
+        when nullif(btrim(value->>'sid'),'') is not null
+          and nullif(btrim(value->>'date'),'') is not null
+          and nullif(btrim(value->>'no'),'') is not null
           then 'legacy:'||concat_ws(':',nullif(btrim(value->>'sid'),''),nullif(btrim(value->>'date'),''),nullif(btrim(value->>'no'),''))
         else 'new-unkeyed:'||ordinality::text
       end as record_key
