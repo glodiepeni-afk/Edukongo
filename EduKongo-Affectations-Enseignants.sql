@@ -127,14 +127,30 @@ begin
   if not found then raise exception 'École introuvable'; end if;
 
   if p_active then
+    if not (
+      exists (
+        select 1 from jsonb_array_elements(coalesce(school_data->'students','[]'::jsonb)) st
+        where lower(btrim(coalesce(st->>'cls','')))=lower(btrim(p_class))
+      )
+      or coalesce(school_data->'subjects','{}'::jsonb) ? btrim(p_class)
+    ) then
+      raise exception 'Classe inconnue pour cet établissement';
+    end if;
     if not exists (
-      select 1 from jsonb_array_elements(coalesce(school_data->'students','[]'::jsonb)) st
-      where lower(btrim(coalesce(st->>'cls','')))=lower(btrim(p_class))
-    ) and not (coalesce(school_data->'subjects','{}'::jsonb) ? btrim(p_class))
-    then raise exception 'Classe inconnue pour cet établissement'; end if;
+      select 1
+      from jsonb_array_elements_text(
+        case
+          when jsonb_typeof(school_data->'subjects'->btrim(p_class))='array'
+            then school_data->'subjects'->btrim(p_class)
+          else '[]'::jsonb
+        end
+      ) subject_name
+      where lower(btrim(subject_name))=lower(btrim(p_subject))
+    ) then
+      raise exception 'Matière inconnue pour cette classe';
+    end if;
 
-    -- Le choix explicite du directeur constitue l'approbation de la matière.
-    -- Les lignes de notes ne seront visibles que si leur matière correspond exactement.
+    -- La matière doit exister dans le catalogue de la classe avant approbation.
     insert into public.edukongo_teacher_assignments
       (school_id,user_id,class_name,subject_name,active,approved_by,approved_at,revoked_at)
     values (p_school,target,btrim(p_class),btrim(p_subject),true,(select auth.uid()),now(),null)
