@@ -2254,7 +2254,7 @@ async function backup(){
       if(!!db.demo!==!!d.demo){alert("Effacez d’abord les données d’exemple.");return}
       const join=(a,b,key)=>[...new Map([...a,...b].map(x=>[key(x),x])).values()];
       db.students=join(db.students,d.students,x=>x.id);
-      db.grades=join(db.grades,d.grades,x=>[x.sid,x.term,x.subject.toLowerCase()].join("|"));
+      db.grades=join(db.grades,d.grades,x=>[x.sid,x.schoolYear??"legacy",x.term,x.subject.toLowerCase()].join("|"));
       db.payments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,x.no].join("|")).map((x,i)=>({...x,no:i+1}));
       for(const f of ["attendance","subjectAttendance"])for(const k in d[f])(db[f]??={})[k]={...db[f][k],...d[f][k]};
       for(const k in d.subjects)(db.subjects??={})[k]=[...new Set([...subjectsOf(k),...d.subjects[k]])];
@@ -2479,7 +2479,7 @@ views.Recherche=()=>{
 };
 const flat=d=>{const m=new Map(),put=(...k)=>v=>m.set(JSON.stringify(k),v);
   d.students.forEach(x=>put("students",x.id)(x));d.payments.forEach(x=>put("payments",x.id??(String(x.sid)+"|"+String(x.date)+"|"+String(x.no)))(x));
-  d.grades.forEach(x=>put("grades",x.sid,x.term,x.subject)(x));
+  d.grades.forEach(x=>put("grades",x.sid,x.schoolYear??"legacy",x.term,x.subject)(x));
   (d.incidents??[]).forEach(x=>put("incidents",x.id??(String(x.sid)+"|"+String(x.date)+"|"+String(x.category)))(x));
   (d.events??[]).forEach(x=>put("events",x.id)(x));
   (d.parentMessages??[]).forEach(x=>put("parentMessages",x.id??(String(x.sid)+"|"+String(x.createdAt??x.date)))(x));
