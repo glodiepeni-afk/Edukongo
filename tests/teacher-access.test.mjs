@@ -88,3 +88,13 @@ test("une invitation incomplète ne supprime jamais un compte global potentielle
   assert.doesNotMatch(invite,/auth\.admin\.deleteUser/);
   assert.doesNotMatch(invite,/Configuration serveur Supabase incomplète/);
 });
+
+
+test("les reçus de caisse sont immuables et numérotés par le serveur",()=>{
+  assert.match(sql,/Les nouveaux numéros sont\s*attribués ici, sous le verrou de version/);
+  assert.match(sql,/Un reçu enregistré ne peut pas être modifié/);
+  assert.match(sql,/Paiement invalide ou élève introuvable/);
+  assert.match(sql,/v_next_payment_no:=v_next_payment_no\+1/);
+  assert.match(html,/await autoSyncHandler\(\);[\s\S]*const confirmed=db\.payments\.find\(item=>item\.id===p\.id\)/);
+  assert.match(html,/Le reçu officiel sera disponible après synchronisation/);
+});
