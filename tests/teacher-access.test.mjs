@@ -71,5 +71,6 @@ test("le directeur des études dispose d’un tableau de suivi pédagogique en l
   assert.match(html,/"Directeur des études":\["Suivi pédagogique"/);
   assert.match(html,/Aucune modification des notes depuis cet espace/);
   assert.match(html,/function homeBanner|const HOME_ROLES=/);
-  assert.match(html,/"Directeur des études":\["Suivi pédagogique","Bulletins","Personnel en ligne"\]/);
+  assert.match(html,/Suivez les résultats, les classes et les affectations pédagogiques/);
+  assert.match(html,/\["Suivi pédagogique","Bulletins","Personnel en ligne"\]/);
 });
