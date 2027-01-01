@@ -1778,8 +1778,8 @@ const subjectResult=g=>{const marks=Array.isArray(g.devoirs)?g.devoirs.slice(0,3
  const schoolYear=(d=new Date())=>{const y=d.getFullYear()-(d.getMonth()<8?1:0);return y+"-"+(y+1)};
 const closureKey=(cls,term)=>schoolYear()+"|"+cls+"|"+term;
 const closureOf=(cls,term)=>db.schoolProfile?.closures?.[closureKey(cls,term)];
-const expectedSubjects=(cls,term)=>{const found=new Map((db.subjects?.[cls]??[]).map(n=>[n.toLowerCase(),{name:n,coef:1}]));for(const g of db.grades)if(g.term===term&&byId(g.sid)?.cls===cls)found.set(g.subject.toLowerCase(),{name:g.subject,coef:g.coef??1});return[...found.values()]};
-const periodRows=(sid,term)=>{const cls=byId(sid)?.cls,closed=closureOf(cls,term),blank=v=>v===""||v==null;return(closed?.subjects??expectedSubjects(cls,term)).map(e=>{const g=db.grades.find(x=>x.sid===sid&&x.term===term&&x.subject.toLowerCase()===e.name.toLowerCase())??{sid,term,subject:e.name,coef:e.coef,devoirs:["","",""],composition:""};if(!closed||g.dispense||g.absenceJustifiee||(!Array.isArray(g.devoirs)&&g.note!=null))return g;return{...g,devoirs:[0,1,2].map(k=>blank(g.devoirs?.[k])?0:g.devoirs[k]),composition:blank(g.composition)?0:g.composition}})};
+const expectedSubjects=(cls,term)=>{const found=new Map((db.subjects?.[cls]??[]).map(n=>[n.toLowerCase(),{name:n,coef:1}]));for(const g of db.grades)if(g.term===term&&(!g.schoolYear||g.schoolYear===schoolYear())&&byId(g.sid)?.cls===cls)found.set(g.subject.toLowerCase(),{name:g.subject,coef:g.coef??1});return[...found.values()]};
+const periodRows=(sid,term)=>{const cls=byId(sid)?.cls,closed=closureOf(cls,term),blank=v=>v===""||v==null;return(closed?.subjects??expectedSubjects(cls,term)).map(e=>{const matches=db.grades.filter(x=>x.sid===sid&&x.term===term&&x.subject.toLowerCase()===e.name.toLowerCase()&&(!x.schoolYear||x.schoolYear===schoolYear()));const g=matches.find(x=>x.schoolYear===schoolYear())??matches[0]??{sid,term,subject:e.name,coef:e.coef,devoirs:["","",""],composition:""};if(!closed||g.dispense||g.absenceJustifiee||(!Array.isArray(g.devoirs)&&g.note!=null))return g;return{...g,devoirs:[0,1,2].map(k=>blank(g.devoirs?.[k])?0:g.devoirs[k]),composition:blank(g.composition)?0:g.composition}})};
 const average=(sid,term)=>{const rows=periodRows(sid,term).filter(g=>!g.dispense&&!g.absenceJustifiee).map(g=>({result:subjectResult(g),coef:Number(g.coef)||1}));if(!rows.length||rows.some(x=>x.result===null))return null;return rows.reduce((a,x)=>a+x.result*x.coef,0)/rows.reduce((a,x)=>a+x.coef,0)};
 function applySchoolTheme(){
   const color=db.schoolProfile?.accentColor;
@@ -2042,7 +2042,7 @@ function grades(){
    const cls=classSelect(),term=termSelect(),subject=$("select"),coef=input({type:"number",min:1,max:10,value:1}),list=$("div");
    const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(m=>$("option",{value:m,textContent:m})));
    const draw=()=>list.replaceChildren(table(["Élève","Devoir 1 /20","Devoir 2 /20","Devoir 3 /20","Composition /20","Moyenne matière","Situation"],inClass(cls.value).map(st=>{
-     const old=db.grades.find(g=>g.sid===st.id&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase());
+     const matches=db.grades.filter(g=>g.sid===st.id&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase()&&(!g.schoolYear||g.schoolYear===schoolYear()));const old=matches.find(g=>g.schoolYear===schoolYear())??matches[0];
      if(old)coef.value=old.coef??1;
      const values=[...(Array.isArray(old?.devoirs)?old.devoirs:[]),null,null,null].slice(0,3);
      const inputs=["d1","d2","d3","composition"].map((part,i)=>{const n=$("input",{type:"number",min:0,max:20,step:"0.25",placeholder:"—",value:part==="composition"?(old?.composition??""):(values[i]??"")});n.dataset.gradePart=part;n.dataset.sid=st.id;return n});
@@ -2054,10 +2054,10 @@ function grades(){
    show(form(async()=>{const sub=subject.value.trim();if(!sub)return;
      if(closureOf(cls.value,term.value))return notify("Période clôturée : saisie bloquée.","error");
      const grouped=new Map();list.querySelectorAll("[data-grade-part]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.gradePart]=n.type==="checkbox"?n.checked:n.value;grouped.set(n.dataset.sid,row)});
-     for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");const marked={...(row.dispense?{dispense:true}:{}),...(row.absenceJustifiee?{absenceJustifiee:true}:{})};if(vals.every(v=>v==="")&&!Object.keys(marked).length&&!db.grades.some(g=>g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()&&(g.dispense||g.absenceJustifiee)))continue;
-       const old=db.grades.find(g=>g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase());
-       db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
-       db.grades.push({sid,term:term.value,subject:sub,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...marked,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
+     for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");const marked={...(row.dispense?{dispense:true}:{}),...(row.absenceJustifiee?{absenceJustifiee:true}:{})};if(vals.every(v=>v==="")&&!Object.keys(marked).length&&!db.grades.some(g=>g.sid===sid&&g.term===term.value&&(!g.schoolYear||g.schoolYear===schoolYear())&&g.subject.toLowerCase()===sub.toLowerCase()&&(g.dispense||g.absenceJustifiee)))continue;
+       const old=db.grades.find(g=>g.sid===sid&&g.term===term.value&&g.schoolYear===schoolYear()&&g.subject.toLowerCase()===sub.toLowerCase());
+       db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.schoolYear===schoolYear()&&g.subject.toLowerCase()===sub.toLowerCase()));
+       db.grades.push({sid,schoolYear:schoolYear(),term:term.value,subject:sub,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...marked,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
      }
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
    },"Enregistrer les notes",refusedBox,field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
@@ -2514,7 +2514,7 @@ function merge3(base,local,remote,preference="local"){
   const closures={...local.schoolProfile?.closures,...remote.schoolProfile?.closures};
   if(Object.keys(closures).length)d.schoolProfile={...d.schoolProfile,closures};
   const refused=[];
-  for(const[key,c]of Object.entries(remote.schoolProfile?.closures??{})){const term=key.split("|")[2],inPeriod=g=>g.term===term&&!!c.students?.includes(g.sid),kept=remote.grades.filter(inPeriod);
+  for(const[key,c]of Object.entries(remote.schoolProfile?.closures??{})){const [year,,term]=key.split("|"),inPeriod=g=>g.term===term&&(!g.schoolYear||g.schoolYear===year)&&!!c.students?.includes(g.sid),kept=remote.grades.filter(inPeriod);
     const mine=d.grades.filter(inPeriod);if(!sameValue(mine,kept)){refused.push(...mine.filter(g=>!kept.some(k=>sameValue(k,g))));d.grades=[...d.grades.filter(g=>!inPeriod(g)),...kept]}}
   merge3.refused=refused;
   return d;
