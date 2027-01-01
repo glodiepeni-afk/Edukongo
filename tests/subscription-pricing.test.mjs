@@ -6,6 +6,7 @@ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const openpay=readFileSync(new URL("../supabase/functions/edukongo-openpay-start/index.ts",import.meta.url),"utf8");
 const manual=readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts",import.meta.url),"utf8");
 const sql=readFileSync(new URL("../EduKongo-Tarifs-2027.sql",import.meta.url),"utf8");
+const callback=readFileSync(new URL("../supabase/functions/edukongo-openpay-callback/index.ts",import.meta.url),"utf8");
 
 test("les forfaits affichés respectent les tarifs actuels",()=>{
   assert.match(html,/Trimestriel · 1 600 FCFA \/ 90 jours/);
@@ -44,4 +45,9 @@ test("la confirmation de paiement affiche le forfait réellement activé, sans c
 test("les anciennes signatures RPC sans montant ne restent pas appelables par les clients",()=>{
   assert.match(sql,/revoke all on function public\.edukongo_payment_create_order\(uuid,text,text\)\s+from public, anon, authenticated/i);
   assert.match(sql,/revoke all on function public\.edukongo_manual_payment_create\(uuid,text,text,text,text,text\)\s+from public, anon, authenticated/i);
+});
+
+test("les horodatages des signatures OpenPay acceptent bien les chiffres décimaux",()=>{
+  assert.match(callback,/!\/\^\[0-9\]\+\$\//);
+  assert.doesNotMatch(callback,/\\\\d\+/);
 });
