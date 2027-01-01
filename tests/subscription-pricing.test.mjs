@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const openpay=readFileSync(new URL("../supabase/functions/edukongo-openpay-start/index.ts",import.meta.url),"utf8");
 const manual=readFileSync(new URL("../supabase/functions/edukongo-manual-mtn/index.ts",import.meta.url),"utf8");
+const edge=manual;
 const sql=readFileSync(new URL("../EduKongo-Tarifs-2027.sql",import.meta.url),"utf8");
 const callback=readFileSync(new URL("../supabase/functions/edukongo-openpay-callback/index.ts",import.meta.url),"utf8");
 
