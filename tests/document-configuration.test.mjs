@@ -94,3 +94,23 @@ test("les catalogues retournés ne peuvent pas modifier les modèles internes", 
   assert.equal(second[0].label, "Bulletin trimestriel");
   assert.ok(!second[0].sections.includes("payments"));
 });
+
+
+test("les mises à jour versionnent le modèle sans permettre de changer son identité", () => {
+  const config = createDocumentConfiguration("bulletin", "bulletin-trimestriel");
+  const updated = updateDocumentConfiguration(config, { label: "Bulletin T1" });
+  assert.equal(config.version, 1);
+  assert.equal(updated.version, 2);
+  assert.equal(updated.id, config.id);
+  assert.equal(updated.presetId, config.presetId);
+  assert.throws(() => updateDocumentConfiguration(config, { id: "autre-modele" }), TypeError);
+  assert.throws(() => updateDocumentConfiguration(config, { version: 99 }), TypeError);
+  assert.throws(() => updateDocumentConfiguration(config, { presetId: "recu-simple" }), TypeError);
+});
+
+test("refuse les propriétés inconnues et les versions invalides", () => {
+  const config = createDocumentConfiguration("receipt", "recu-simple");
+  assert.throws(() => validateDocumentConfiguration({ ...config, injected: true }), TypeError);
+  assert.throws(() => validateDocumentConfiguration({ ...config, version: 0 }), TypeError);
+  assert.throws(() => validateDocumentConfiguration({ ...config, label: " ".repeat(121) }), TypeError);
+});
