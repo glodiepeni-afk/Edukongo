@@ -60,9 +60,13 @@ end $$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
 
-do $$
-declare snap jsonb; v bigint; result jsonb; denied boolean:=false;
+do $
+declare snap jsonb; v bigint; result jsonb; denied boolean:=false; self_scope jsonb;
 begin
+  self_scope:=public.edukongo_teacher_assignments_self('10000000-0000-0000-0000-0000000000a1');
+  if jsonb_array_length(self_scope)<>1 or self_scope->0->>'subject'<>'Mathématiques' then
+    raise exception 'ECHEC : l’enseignant ne reçoit pas uniquement ses affectations';
+  end if;
   snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
   if jsonb_array_length(snap->'data'->'students')<>2 then raise exception 'ECHEC : élèves hors classe ou manquants'; end if;
   if jsonb_array_length(snap->'data'->'grades')<>2 then raise exception 'ECHEC : notes hors matière ou manquantes'; end if;
@@ -126,6 +130,9 @@ do $$
 declare snap jsonb; denied boolean:=false;
 begin
   snap:=public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+  if jsonb_array_length(public.edukongo_teacher_assignments_self('10000000-0000-0000-0000-0000000000a1'))<>0 then
+    raise exception 'ECHEC : affectation personnelle encore active après révocation';
+  end if;
   if jsonb_array_length(snap->'data'->'students')<>0 then raise exception 'ECHEC : accès conservé après révocation'; end if;
   begin
     perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',
