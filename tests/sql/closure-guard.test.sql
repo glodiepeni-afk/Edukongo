@@ -23,10 +23,11 @@ insert into public.edukongo_schools(id,name,data) values
     "schoolProfile":{}}'),
  ('20000000-0000-0000-0000-000000000002','Other',
   '{"students":[],"attendance":{},"payments":[],"grades":[],"schoolProfile":{}}');
-select split_part(:'k','|',1) as current_year \gset
+select set_config('t.k', :'k', false);
+select set_config('t.kh', :'kh', false);
 update public.edukongo_schools
 set data=jsonb_set(data,'{grades}',data->'grades'||jsonb_build_array(
-  jsonb_build_object('sid','s','schoolYear',:'current_year','term','1','subject','Maths','composition',13)))
+  jsonb_build_object('sid','s','schoolYear',split_part(current_setting('t.k'),'|',1),'term','1','subject','Maths','composition',13)))
 where id='10000000-0000-0000-0000-000000000001';
 
 insert into public.edukongo_school_admins values
@@ -57,8 +58,6 @@ create function public.w(patch text) returns text language sql as $$
    '10000000-0000-0000-0000-000000000001',patch)
 $$;
 
-select set_config('t.k', :'k', false);
-select set_config('t.kh', :'kh', false);
 set role authenticated;
 set t.uid='00000000-0000-0000-0000-00000000000e';
 
