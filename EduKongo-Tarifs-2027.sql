@@ -234,6 +234,41 @@ begin
   return v;
 end $function$;
 
+
+-- Verrouiller explicitement les droits des nouvelles signatures SECURITY DEFINER.
+-- Les fonctions appelées par les utilisateurs sont réservées aux sessions authentifiées.
+revoke all on function public.edukongo_payment_create_order(uuid,text,text,text,integer)
+  from public, anon, authenticated;
+grant execute on function public.edukongo_payment_create_order(uuid,text,text,text,integer)
+  to authenticated;
+
+revoke all on function public.edukongo_manual_payment_create(uuid,text,text,text,text,text,text,integer)
+  from public, anon, authenticated;
+grant execute on function public.edukongo_manual_payment_create(uuid,text,text,text,text,text,text,integer)
+  to authenticated;
+
+revoke all on function public.edukongo_manual_payment_verify(uuid,text)
+  from public, anon, authenticated;
+grant execute on function public.edukongo_manual_payment_verify(uuid,text)
+  to authenticated;
+
+revoke all on function public.edukongo_manual_payment_owner_decide(uuid,boolean,text)
+  from public, anon, authenticated;
+grant execute on function public.edukongo_manual_payment_owner_decide(uuid,boolean,text)
+  to authenticated;
+
+revoke all on function public.edukongo_manual_payment_owner_list()
+  from public, anon, authenticated;
+grant execute on function public.edukongo_manual_payment_owner_list()
+  to authenticated;
+
+-- Seul le rôle serveur peut appliquer un retour de paiement OpenPay.
+-- La fonction modifie les commandes et les abonnements sans identité utilisateur.
+revoke all on function public.edukongo_payment_apply_callback(text,text,integer,text,jsonb)
+  from public, anon, authenticated;
+grant execute on function public.edukongo_payment_apply_callback(text,text,integer,text,jsonb)
+  to service_role;
+
 -- Désactiver les anciennes signatures RPC qui ne reçoivent pas le montant.
 -- Sans ce retrait, un client authentifié pourrait encore appeler les anciennes
 -- fonctions et contourner les nouveaux tarifs et contrôles anti-réutilisation.
