@@ -212,6 +212,28 @@ begin
   return jsonb_build_object('success',true,'status','pending_owner_review');
 end $function$;
 
+
+-- Exposer le code de forfait à la console propriétaire. Le montant seul ne suffit
+-- plus à distinguer un ancien trimestre à 2 600 FCFA du nouvel abonnement annuel.
+create or replace function public.edukongo_manual_payment_owner_list()
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $function$
+declare v jsonb;
+begin
+  if not public.edukongo_platform_owner_check() then
+    raise exception 'Accès propriétaire refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at asc),'[]'::jsonb) into v
+  from (
+    select id,school_id,created_by,requester_email,customer_phone,transaction_reference,
+      amount,plan_code,currency,status,verified_at,created_at,review_note
+    from public.edukongo_manual_payment_requests
+    where status in ('pending_owner_review','approved','rejected')
+    order by created_at desc limit 100
+  ) x;
+  return v;
+end $function$;
+
 -- Désactiver les anciennes signatures RPC qui ne reçoivent pas le montant.
 -- Sans ce retrait, un client authentifié pourrait encore appeler les anciennes
 -- fonctions et contourner les nouveaux tarifs et contrôles anti-réutilisation.
