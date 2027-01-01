@@ -27,6 +27,11 @@ test("les clés de clôture distinguent deux années scolaires", () => {
   assert.notEqual("2025-2026|A|1", "2026-2027|A|1");
 });
 
+test("les nouvelles saisies de notes enregistrent explicitement leur année scolaire", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.includes('db.grades.push({sid,schoolYear:schoolYear(),term:term.value,subject:sub'));
+});
+
 test("le bulletin affiche la même année scolaire que les clôtures", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(html.includes('textContent:"ANNÉE SCOLAIRE "+schoolYear().replace("-", " – ")'));
