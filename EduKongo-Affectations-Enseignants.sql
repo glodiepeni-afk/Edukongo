@@ -521,12 +521,20 @@ begin
         end if;
 
         if found then
-          if (v_existing_payment-'no')<>(v_payment-'no') then
+          -- Le serveur protège les données financières, mais fait autorité pour
+          -- l'état de confirmation et l'heure de validation.
+          if (v_existing_payment-'no'-'status'-'confirmedAt')
+             <> (v_payment-'no'-'status'-'confirmedAt') then
             raise exception 'Un reçu enregistré ne peut pas être modifié';
           end if;
-          -- Un appareil peut encore présenter son ancien numéro après un conflit :
-          -- le numéro déjà confirmé par le serveur reste la référence.
           v_payment:=jsonb_set(v_payment,'{no}',coalesce(v_existing_payment->'no','null'::jsonb),true);
+          v_payment:=jsonb_set(v_payment,'{status}','"server_confirmed"'::jsonb,true);
+          v_payment:=jsonb_set(v_payment,'{confirmedAt}',
+            case
+              when jsonb_typeof(v_existing_payment->'confirmedAt')='string'
+                then v_existing_payment->'confirmedAt'
+              else to_jsonb(now())
+            end,true);
         else
           if nullif(btrim(v_payment->>'id'),'') is null then
             raise exception 'Identifiant de reçu manquant pour un nouveau paiement';
@@ -541,6 +549,8 @@ begin
           end if;
           v_next_payment_no:=v_next_payment_no+1;
           v_payment:=jsonb_set(v_payment,'{no}',to_jsonb(v_next_payment_no),true);
+          v_payment:=jsonb_set(v_payment,'{status}','"server_confirmed"'::jsonb,true);
+          v_payment:=jsonb_set(v_payment,'{confirmedAt}',to_jsonb(now()),true);
         end if;
         v_normalized_payments:=v_normalized_payments||jsonb_build_array(v_payment);
       end loop;
