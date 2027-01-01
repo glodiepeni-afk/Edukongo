@@ -477,12 +477,12 @@ begin
         group by p->>'id' having count(*)>1
       ) then raise exception 'Identifiant de reçu dupliqué'; end if;
 
-      -- Aucun nouveau reçu tant que l'historique contient des numéros positifs dupliqués.
+      -- Refuser toute nouvelle émission si l'historique contient déjà des numéros
+      -- positifs en doublon. Aucun reçu existant n'est renuméroté automatiquement.
       if exists (
         select 1
         from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p
         where coalesce(p->>'no','') ~ '^[0-9]+
-      from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
       v_normalized_payments:='[]'::jsonb;
 
       for v_payment in select value from jsonb_array_elements(p_patch->'payments') loop
@@ -614,9 +614,10 @@ commit;
         raise exception 'Numéros de reçus déjà en doublon. Aucune nouvelle numérotation ne sera effectuée avant vérification.';
       end if;
 
+      -- Ignorer les numéros invalides ou hors plage bigint lors du calcul du maximum.
       select coalesce(max(
-        case when coalesce(p->>'no','') ~ '^[0-9]+
-      from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
+        case
+          when coalesce(p->>'no','') ~ '^[0-9]+
       v_normalized_payments:='[]'::jsonb;
 
       for v_payment in select value from jsonb_array_elements(p_patch->'payments') loop
@@ -741,9 +742,11 @@ grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to auth
 
 commit;
 
-          and (p->>'no')::numeric between 1 and 9223372036854775807
-          then (p->>'no')::bigint else 0 end
-      ),0) into v_next_payment_no
+           and (p->>'no')::numeric between 1 and 9223372036854775807
+          then (p->>'no')::numeric
+          else 0
+        end
+      ),0)::bigint into v_next_payment_no
       from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
       v_normalized_payments:='[]'::jsonb;
 
