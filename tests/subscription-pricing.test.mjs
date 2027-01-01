@@ -40,3 +40,8 @@ test("la confirmation de paiement affiche le forfait réellement activé, sans c
   assert.match(html,/decision\?\.plan\?\?"Abonnement activé"/);
   assert.doesNotMatch(html,/\[2600,5200\]\.includes\(Number\(r\.amount\)\)/);
 });
+
+test("les anciennes signatures RPC sans montant ne restent pas appelables par les clients",()=>{
+  assert.match(sql,/revoke all on function public\.edukongo_payment_create_order\(uuid,text,text\)\s+from public, anon, authenticated/i);
+  assert.match(sql,/revoke all on function public\.edukongo_manual_payment_create\(uuid,text,text,text,text,text\)\s+from public, anon, authenticated/i);
+});
