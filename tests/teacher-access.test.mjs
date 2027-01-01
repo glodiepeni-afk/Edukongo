@@ -80,3 +80,10 @@ test("le directeur des études dispose d’un tableau de suivi pédagogique en l
   assert.match(html,/Suivez les résultats, les classes et les affectations pédagogiques/);
   assert.match(html,/\["Suivi pédagogique","Bulletins","Personnel en ligne"\]/);
 });
+
+test("une invitation incomplète est compensée et ne laisse pas de compte orphelin",()=>{
+  assert.match(invite,/if \(roleError\) \{/);
+  assert.match(invite,/auth\.admin\.deleteUser\(invitation\.user\.id\)/);
+  assert.match(invite,/Aucun accès à l’établissement n’a été accordé/);
+  assert.doesNotMatch(invite,/Configuration serveur Supabase incomplète/);
+});
