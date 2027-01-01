@@ -57,7 +57,7 @@ test("les notes historiques sans année conservent une identité legacy",()=>{
 });
 
 test("l'import fusionné des sauvegardes distingue les années scolaires",()=>{
-  assert.match(html,/x=>\[x\.sid,x\.schoolYear\?\?"legacy",x\.term,x\.subject\.toLowerCase\(\)\]\.join\("\\| "\)/);
+  assert.ok(html.includes('x=>[x.sid,x.schoolYear??"legacy",x.term,x.subject.toLowerCase()].join("|")'));
 });
 
 test("l’ordre des propriétés JSON ne crée pas de conflit",()=>{
