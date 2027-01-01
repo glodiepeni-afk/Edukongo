@@ -477,12 +477,13 @@ begin
         group by p->>'id' having count(*)>1
       ) then raise exception 'Identifiant de reçu dupliqué'; end if;
 
-      -- Refuser toute nouvelle émission si l'historique contient déjà des
-      -- numéros positifs en double : ne jamais masquer une collision ancienne.
+      -- Aucun nouveau reçu tant que l'historique contient des numéros positifs dupliqués.
       if exists (
         select 1
         from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p
         where coalesce(p->>'no','') ~ '^[0-9]+
+      from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
+      v_normalized_payments:='[]'::jsonb;
 
       for v_payment in select value from jsonb_array_elements(p_patch->'payments') loop
         if nullif(btrim(v_payment->>'id'),'') is not null then
@@ -615,6 +616,8 @@ commit;
 
       select coalesce(max(
         case when coalesce(p->>'no','') ~ '^[0-9]+
+      from jsonb_array_elements(coalesce(d->'payments','[]'::jsonb)) p;
+      v_normalized_payments:='[]'::jsonb;
 
       for v_payment in select value from jsonb_array_elements(p_patch->'payments') loop
         if nullif(btrim(v_payment->>'id'),'') is not null then
