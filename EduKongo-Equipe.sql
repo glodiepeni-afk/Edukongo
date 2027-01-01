@@ -49,11 +49,13 @@ begin
   select m.staff_role into r from public.edukongo_staff m
     where m.school_id=p_school and m.user_id=(select auth.uid());
   if r is null then raise exception 'Accès refusé' using errcode='42501'; end if;
+  if r='Caissier' and p_patch ? 'payments' then
+    raise exception 'Utilisez la confirmation sécurisée de la caisse' using errcode='42501';
+  end if;
   allowed := case r
     when 'Enseignant' then array['grades','attendance','subjectAttendance','subjects']
     when 'Surveillant' then array['attendance','subjectAttendance']
     when 'Secrétaire' then array['students']
-    when 'Caissier' then array['payments']
     else array[]::text[] end;
   if p_patch is null or jsonb_typeof(p_patch)<>'object' then raise exception 'Données invalides'; end if;
   for k,val in select key,value from jsonb_each(p_patch) loop
@@ -67,6 +69,502 @@ begin
   if affected<>1 then raise exception 'Conflit de version. Relancez la synchronisation.' using errcode='40001'; end if;
   return public.edukongo_staff_read(p_school);
 end $$;
+
+create or replace function public.edukongo_cashier_payment_confirm(p_school uuid,p_payment jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $
+declare
+  r text; school_data jsonb; current_version bigint; current_payments jsonb;
+  existing jsonb; confirmed jsonb; updated_payments jsonb;
+  payment_id text; student_id text; payment_amount numeric; receipt_no bigint;
+  duplicate_numbers boolean; payment_date date;
+begin
+  select m.staff_role into r from public.edukongo_staff m
+    where m.school_id=p_school and m.user_id=(select auth.uid());
+  if r is distinct from 'Caissier' then raise exception 'Accès réservé au caissier' using errcode='42501'; end if;
+  if p_payment is null or jsonb_typeof(p_payment)<>'object' or length(p_payment::text)>524288 then raise exception 'Paiement invalide'; end if;
+  if exists(select 1 from jsonb_object_keys(p_payment) k where k not in ('id','sid','amount','motif','date','attachment','status')) then
+    raise exception 'Champ de paiement interdit' using errcode='42501';
+  end if;
+  if p_payment ? 'status' and p_payment->>'status'<>'local_unverified' then
+    raise exception 'Statut de paiement fourni par le client interdit' using errcode='42501';
+  end if;
+  payment_id:=nullif(btrim(p_payment->>'id'),''); student_id:=nullif(btrim(p_payment->>'sid'),'');
+  if payment_id is null or length(payment_id)>128 or student_id is null or length(student_id)>128 then raise exception 'Identifiant de paiement ou d’élève invalide'; end if;
+  if jsonb_typeof(p_payment->'amount')<>'number' then raise exception 'Montant invalide'; end if;
+  payment_amount:=(p_payment->>'amount')::numeric;
+  if payment_amount<=0 or payment_amount>100000000 then raise exception 'Montant hors limites'; end if;
+  if coalesce(p_payment->>'date','') !~ '^\d{4}-\d{2}-\d{2}
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare result jsonb;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'role',m.staff_role)), '[]'::jsonb)
+    into result from public.edukongo_staff m join auth.users u on u.id=m.user_id where m.school_id=p_school;
+  return result;
+end $$;
+
+create or replace function public.edukongo_staff_manage(p_school uuid,p_email text,p_role text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare target uuid;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  if p_role is not null and p_role not in ('Enseignant','Surveillant','Secrétaire','Caissier') then
+    raise exception 'Rôle invalide';
+  end if;
+  select u.id into target from auth.users u where lower(u.email)=lower(trim(p_email)) and u.email_confirmed_at is not null;
+  if target is null then raise exception 'Compte confirmé introuvable'; end if;
+  if exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=target) then
+    raise exception 'Ce compte est administrateur de l’école';
+  end if;
+  if p_role is null then
+    delete from public.edukongo_staff where school_id=p_school and user_id=target;
+  else
+    insert into public.edukongo_staff(school_id,user_id,staff_role) values(p_school,target,p_role)
+      on conflict (school_id,user_id) do update set staff_role=excluded.staff_role;
+  end if;
+  return true;
+end $$;
+
+revoke all on function public.edukongo_my_staff() from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+revoke all on function public.edukongo_staff_list(uuid) from public, anon;
+revoke all on function public.edukongo_staff_manage(uuid,text,text) from public, anon;
+grant execute on function public.edukongo_my_staff() to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+grant execute on function public.edukongo_staff_list(uuid) to authenticated;
+grant execute on function public.edukongo_staff_manage(uuid,text,text) to authenticated;
+commit;
+-- Les comptes du personnel doivent exister et avoir une adresse confirmée dans Supabase Auth.
+-- Le directeur autorise ensuite leur adresse depuis EduKongo > Restrictions > Personnel en ligne.
+-- Chaque appel vérifie l’école et le rôle sur le serveur.
+-- Les appareils hors ligne conservent leur dernière copie locale jusqu’à son effacement.
+ then raise exception 'Date de paiement invalide'; end if;
+  payment_date:=(p_payment->>'date')::date;
+  if length(coalesce(p_payment->>'motif','Paiement scolaire'))>200 then raise exception 'Motif trop long'; end if;
+
+  select s.data,s.version into school_data,current_version from public.edukongo_schools s where s.id=p_school for update;
+  if not found then raise exception 'École introuvable'; end if;
+  if not exists(select 1 from jsonb_array_elements(coalesce(school_data->'students','[]'::jsonb)) st where st->>'id'=student_id) then
+    raise exception 'Élève introuvable dans cet établissement' using errcode='23503';
+  end if;
+  current_payments:=coalesce(school_data->'payments','[]'::jsonb);
+  if jsonb_typeof(current_payments)<>'array' then raise exception 'Historique des paiements invalide'; end if;
+  select p into existing from jsonb_array_elements(current_payments) p where p->>'id'=payment_id limit 1;
+  if existing is not null then
+    if existing->>'sid' is distinct from student_id or
+       (case when existing->>'amount' ~ '^-?[0-9]+(\.[0-9]+)?
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare result jsonb;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'role',m.staff_role)), '[]'::jsonb)
+    into result from public.edukongo_staff m join auth.users u on u.id=m.user_id where m.school_id=p_school;
+  return result;
+end $$;
+
+create or replace function public.edukongo_staff_manage(p_school uuid,p_email text,p_role text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare target uuid;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  if p_role is not null and p_role not in ('Enseignant','Surveillant','Secrétaire','Caissier') then
+    raise exception 'Rôle invalide';
+  end if;
+  select u.id into target from auth.users u where lower(u.email)=lower(trim(p_email)) and u.email_confirmed_at is not null;
+  if target is null then raise exception 'Compte confirmé introuvable'; end if;
+  if exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=target) then
+    raise exception 'Ce compte est administrateur de l’école';
+  end if;
+  if p_role is null then
+    delete from public.edukongo_staff where school_id=p_school and user_id=target;
+  else
+    insert into public.edukongo_staff(school_id,user_id,staff_role) values(p_school,target,p_role)
+      on conflict (school_id,user_id) do update set staff_role=excluded.staff_role;
+  end if;
+  return true;
+end $$;
+
+revoke all on function public.edukongo_my_staff() from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+revoke all on function public.edukongo_staff_list(uuid) from public, anon;
+revoke all on function public.edukongo_staff_manage(uuid,text,text) from public, anon;
+grant execute on function public.edukongo_my_staff() to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+grant execute on function public.edukongo_staff_list(uuid) to authenticated;
+grant execute on function public.edukongo_staff_manage(uuid,text,text) to authenticated;
+commit;
+-- Les comptes du personnel doivent exister et avoir une adresse confirmée dans Supabase Auth.
+-- Le directeur autorise ensuite leur adresse depuis EduKongo > Restrictions > Personnel en ligne.
+-- Chaque appel vérifie l’école et le rôle sur le serveur.
+-- Les appareils hors ligne conservent leur dernière copie locale jusqu’à son effacement.
+ then (existing->>'amount')::numeric end) is distinct from payment_amount then
+      raise exception 'Cet identifiant de paiement existe déjà avec des données différentes' using errcode='23505';
+    end if;
+    if existing->>'status'='server_confirmed' and
+       coalesce(case when existing->>'receiptNumber' ~ '^[0-9]+
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare result jsonb;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'role',m.staff_role)), '[]'::jsonb)
+    into result from public.edukongo_staff m join auth.users u on u.id=m.user_id where m.school_id=p_school;
+  return result;
+end $$;
+
+create or replace function public.edukongo_staff_manage(p_school uuid,p_email text,p_role text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare target uuid;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  if p_role is not null and p_role not in ('Enseignant','Surveillant','Secrétaire','Caissier') then
+    raise exception 'Rôle invalide';
+  end if;
+  select u.id into target from auth.users u where lower(u.email)=lower(trim(p_email)) and u.email_confirmed_at is not null;
+  if target is null then raise exception 'Compte confirmé introuvable'; end if;
+  if exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=target) then
+    raise exception 'Ce compte est administrateur de l’école';
+  end if;
+  if p_role is null then
+    delete from public.edukongo_staff where school_id=p_school and user_id=target;
+  else
+    insert into public.edukongo_staff(school_id,user_id,staff_role) values(p_school,target,p_role)
+      on conflict (school_id,user_id) do update set staff_role=excluded.staff_role;
+  end if;
+  return true;
+end $$;
+
+revoke all on function public.edukongo_my_staff() from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+revoke all on function public.edukongo_staff_list(uuid) from public, anon;
+revoke all on function public.edukongo_staff_manage(uuid,text,text) from public, anon;
+grant execute on function public.edukongo_my_staff() to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+grant execute on function public.edukongo_staff_list(uuid) to authenticated;
+grant execute on function public.edukongo_staff_manage(uuid,text,text) to authenticated;
+commit;
+-- Les comptes du personnel doivent exister et avoir une adresse confirmée dans Supabase Auth.
+-- Le directeur autorise ensuite leur adresse depuis EduKongo > Restrictions > Personnel en ligne.
+-- Chaque appel vérifie l’école et le rôle sur le serveur.
+-- Les appareils hors ligne conservent leur dernière copie locale jusqu’à son effacement.
+ then (existing->>'receiptNumber')::bigint end,
+                case when existing->>'no' ~ '^[0-9]+
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare result jsonb;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'role',m.staff_role)), '[]'::jsonb)
+    into result from public.edukongo_staff m join auth.users u on u.id=m.user_id where m.school_id=p_school;
+  return result;
+end $$;
+
+create or replace function public.edukongo_staff_manage(p_school uuid,p_email text,p_role text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare target uuid;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  if p_role is not null and p_role not in ('Enseignant','Surveillant','Secrétaire','Caissier') then
+    raise exception 'Rôle invalide';
+  end if;
+  select u.id into target from auth.users u where lower(u.email)=lower(trim(p_email)) and u.email_confirmed_at is not null;
+  if target is null then raise exception 'Compte confirmé introuvable'; end if;
+  if exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=target) then
+    raise exception 'Ce compte est administrateur de l’école';
+  end if;
+  if p_role is null then
+    delete from public.edukongo_staff where school_id=p_school and user_id=target;
+  else
+    insert into public.edukongo_staff(school_id,user_id,staff_role) values(p_school,target,p_role)
+      on conflict (school_id,user_id) do update set staff_role=excluded.staff_role;
+  end if;
+  return true;
+end $$;
+
+revoke all on function public.edukongo_my_staff() from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+revoke all on function public.edukongo_staff_list(uuid) from public, anon;
+revoke all on function public.edukongo_staff_manage(uuid,text,text) from public, anon;
+grant execute on function public.edukongo_my_staff() to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+grant execute on function public.edukongo_staff_list(uuid) to authenticated;
+grant execute on function public.edukongo_staff_manage(uuid,text,text) to authenticated;
+commit;
+-- Les comptes du personnel doivent exister et avoir une adresse confirmée dans Supabase Auth.
+-- Le directeur autorise ensuite leur adresse depuis EduKongo > Restrictions > Personnel en ligne.
+-- Chaque appel vérifie l’école et le rôle sur le serveur.
+-- Les appareils hors ligne conservent leur dernière copie locale jusqu’à son effacement.
+ then (existing->>'no')::bigint end,0)>0 then
+      return public.edukongo_staff_read(p_school);
+    end if;
+    if existing->>'status' is distinct from 'local_unverified' then
+      raise exception 'Identifiant déjà utilisé par un paiement historique' using errcode='23505';
+    end if;
+  end if;
+
+  select count(*)>count(distinct receipt_no) into duplicate_numbers
+  from (
+    select case
+      when p->>'status'='server_confirmed' then
+        case when coalesce(p->>'receiptNumber',p->>'no') ~ '^[0-9]+
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare result jsonb;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'role',m.staff_role)), '[]'::jsonb)
+    into result from public.edukongo_staff m join auth.users u on u.id=m.user_id where m.school_id=p_school;
+  return result;
+end $$;
+
+create or replace function public.edukongo_staff_manage(p_school uuid,p_email text,p_role text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare target uuid;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  if p_role is not null and p_role not in ('Enseignant','Surveillant','Secrétaire','Caissier') then
+    raise exception 'Rôle invalide';
+  end if;
+  select u.id into target from auth.users u where lower(u.email)=lower(trim(p_email)) and u.email_confirmed_at is not null;
+  if target is null then raise exception 'Compte confirmé introuvable'; end if;
+  if exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=target) then
+    raise exception 'Ce compte est administrateur de l’école';
+  end if;
+  if p_role is null then
+    delete from public.edukongo_staff where school_id=p_school and user_id=target;
+  else
+    insert into public.edukongo_staff(school_id,user_id,staff_role) values(p_school,target,p_role)
+      on conflict (school_id,user_id) do update set staff_role=excluded.staff_role;
+  end if;
+  return true;
+end $$;
+
+revoke all on function public.edukongo_my_staff() from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+revoke all on function public.edukongo_staff_list(uuid) from public, anon;
+revoke all on function public.edukongo_staff_manage(uuid,text,text) from public, anon;
+grant execute on function public.edukongo_my_staff() to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+grant execute on function public.edukongo_staff_list(uuid) to authenticated;
+grant execute on function public.edukongo_staff_manage(uuid,text,text) to authenticated;
+commit;
+-- Les comptes du personnel doivent exister et avoir une adresse confirmée dans Supabase Auth.
+-- Le directeur autorise ensuite leur adresse depuis EduKongo > Restrictions > Personnel en ligne.
+-- Chaque appel vérifie l’école et le rôle sur le serveur.
+-- Les appareils hors ligne conservent leur dernière copie locale jusqu’à son effacement.
+ then coalesce(p->>'receiptNumber',p->>'no')::bigint end
+      when p->>'status' is null then case when p->>'no' ~ '^[0-9]+
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare result jsonb;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'role',m.staff_role)), '[]'::jsonb)
+    into result from public.edukongo_staff m join auth.users u on u.id=m.user_id where m.school_id=p_school;
+  return result;
+end $$;
+
+create or replace function public.edukongo_staff_manage(p_school uuid,p_email text,p_role text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare target uuid;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  if p_role is not null and p_role not in ('Enseignant','Surveillant','Secrétaire','Caissier') then
+    raise exception 'Rôle invalide';
+  end if;
+  select u.id into target from auth.users u where lower(u.email)=lower(trim(p_email)) and u.email_confirmed_at is not null;
+  if target is null then raise exception 'Compte confirmé introuvable'; end if;
+  if exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=target) then
+    raise exception 'Ce compte est administrateur de l’école';
+  end if;
+  if p_role is null then
+    delete from public.edukongo_staff where school_id=p_school and user_id=target;
+  else
+    insert into public.edukongo_staff(school_id,user_id,staff_role) values(p_school,target,p_role)
+      on conflict (school_id,user_id) do update set staff_role=excluded.staff_role;
+  end if;
+  return true;
+end $$;
+
+revoke all on function public.edukongo_my_staff() from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+revoke all on function public.edukongo_staff_list(uuid) from public, anon;
+revoke all on function public.edukongo_staff_manage(uuid,text,text) from public, anon;
+grant execute on function public.edukongo_my_staff() to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+grant execute on function public.edukongo_staff_list(uuid) to authenticated;
+grant execute on function public.edukongo_staff_manage(uuid,text,text) to authenticated;
+commit;
+-- Les comptes du personnel doivent exister et avoir une adresse confirmée dans Supabase Auth.
+-- Le directeur autorise ensuite leur adresse depuis EduKongo > Restrictions > Personnel en ligne.
+-- Chaque appel vérifie l’école et le rôle sur le serveur.
+-- Les appareils hors ligne conservent leur dernière copie locale jusqu’à son effacement.
+ then (p->>'no')::bigint end
+      else null end as receipt_no
+    from jsonb_array_elements(current_payments) p
+  ) numbered where receipt_no>0;
+  if duplicate_numbers then raise exception 'Numéros de reçus déjà en doublon : émission suspendue' using errcode='23505'; end if;
+
+  select coalesce(max(receipt_no),0)+1 into receipt_no
+  from (
+    select case
+      when p->>'status'='server_confirmed' then
+        case when coalesce(p->>'receiptNumber',p->>'no') ~ '^[0-9]+
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare result jsonb;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'role',m.staff_role)), '[]'::jsonb)
+    into result from public.edukongo_staff m join auth.users u on u.id=m.user_id where m.school_id=p_school;
+  return result;
+end $$;
+
+create or replace function public.edukongo_staff_manage(p_school uuid,p_email text,p_role text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare target uuid;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  if p_role is not null and p_role not in ('Enseignant','Surveillant','Secrétaire','Caissier') then
+    raise exception 'Rôle invalide';
+  end if;
+  select u.id into target from auth.users u where lower(u.email)=lower(trim(p_email)) and u.email_confirmed_at is not null;
+  if target is null then raise exception 'Compte confirmé introuvable'; end if;
+  if exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=target) then
+    raise exception 'Ce compte est administrateur de l’école';
+  end if;
+  if p_role is null then
+    delete from public.edukongo_staff where school_id=p_school and user_id=target;
+  else
+    insert into public.edukongo_staff(school_id,user_id,staff_role) values(p_school,target,p_role)
+      on conflict (school_id,user_id) do update set staff_role=excluded.staff_role;
+  end if;
+  return true;
+end $$;
+
+revoke all on function public.edukongo_my_staff() from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+revoke all on function public.edukongo_staff_list(uuid) from public, anon;
+revoke all on function public.edukongo_staff_manage(uuid,text,text) from public, anon;
+grant execute on function public.edukongo_my_staff() to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+grant execute on function public.edukongo_staff_list(uuid) to authenticated;
+grant execute on function public.edukongo_staff_manage(uuid,text,text) to authenticated;
+commit;
+-- Les comptes du personnel doivent exister et avoir une adresse confirmée dans Supabase Auth.
+-- Le directeur autorise ensuite leur adresse depuis EduKongo > Restrictions > Personnel en ligne.
+-- Chaque appel vérifie l’école et le rôle sur le serveur.
+-- Les appareils hors ligne conservent leur dernière copie locale jusqu’à son effacement.
+ then coalesce(p->>'receiptNumber',p->>'no')::bigint end
+      when p->>'status' is null then case when p->>'no' ~ '^[0-9]+
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare result jsonb;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('email',u.email,'role',m.staff_role)), '[]'::jsonb)
+    into result from public.edukongo_staff m join auth.users u on u.id=m.user_id where m.school_id=p_school;
+  return result;
+end $$;
+
+create or replace function public.edukongo_staff_manage(p_school uuid,p_email text,p_role text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare target uuid;
+begin
+  if not exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=(select auth.uid())) then
+    raise exception 'Accès refusé' using errcode='42501';
+  end if;
+  if p_role is not null and p_role not in ('Enseignant','Surveillant','Secrétaire','Caissier') then
+    raise exception 'Rôle invalide';
+  end if;
+  select u.id into target from auth.users u where lower(u.email)=lower(trim(p_email)) and u.email_confirmed_at is not null;
+  if target is null then raise exception 'Compte confirmé introuvable'; end if;
+  if exists(select 1 from public.edukongo_school_admins a where a.school_id=p_school and a.user_id=target) then
+    raise exception 'Ce compte est administrateur de l’école';
+  end if;
+  if p_role is null then
+    delete from public.edukongo_staff where school_id=p_school and user_id=target;
+  else
+    insert into public.edukongo_staff(school_id,user_id,staff_role) values(p_school,target,p_role)
+      on conflict (school_id,user_id) do update set staff_role=excluded.staff_role;
+  end if;
+  return true;
+end $$;
+
+revoke all on function public.edukongo_my_staff() from public, anon;
+revoke all on function public.edukongo_staff_read(uuid) from public, anon;
+revoke all on function public.edukongo_staff_write(uuid,bigint,jsonb) from public, anon;
+revoke all on function public.edukongo_staff_list(uuid) from public, anon;
+revoke all on function public.edukongo_staff_manage(uuid,text,text) from public, anon;
+grant execute on function public.edukongo_my_staff() to authenticated;
+grant execute on function public.edukongo_staff_read(uuid) to authenticated;
+grant execute on function public.edukongo_staff_write(uuid,bigint,jsonb) to authenticated;
+grant execute on function public.edukongo_staff_list(uuid) to authenticated;
+grant execute on function public.edukongo_staff_manage(uuid,text,text) to authenticated;
+commit;
+-- Les comptes du personnel doivent exister et avoir une adresse confirmée dans Supabase Auth.
+-- Le directeur autorise ensuite leur adresse depuis EduKongo > Restrictions > Personnel en ligne.
+-- Chaque appel vérifie l’école et le rôle sur le serveur.
+-- Les appareils hors ligne conservent leur dernière copie locale jusqu’à son effacement.
+ then (p->>'no')::bigint end
+      else null end as receipt_no
+    from jsonb_array_elements(current_payments) p
+  ) numbered where receipt_no>0;
+  if receipt_no<=0 then raise exception 'Séquence de reçus épuisée'; end if;
+
+  confirmed:=jsonb_build_object('id',payment_id,'sid',student_id,'amount',payment_amount,
+    'motif',coalesce(nullif(btrim(p_payment->>'motif'),''),'Paiement scolaire'),
+    'date',payment_date,'status','server_confirmed','receiptNumber',receipt_no,'no',receipt_no,'confirmedAt',clock_timestamp());
+  if p_payment ? 'attachment' then confirmed:=confirmed||jsonb_build_object('attachment',p_payment->'attachment'); end if;
+  if existing is null then updated_payments:=current_payments||jsonb_build_array(confirmed);
+  else
+    select coalesce(jsonb_agg(case when p->>'id'=payment_id then confirmed else p end order by ord),'[]'::jsonb)
+      into updated_payments from jsonb_array_elements(current_payments) with ordinality as entries(p,ord);
+  end if;
+  update public.edukongo_schools set data=jsonb_set(school_data,'{payments}',updated_payments,true),version=current_version+1 where id=p_school;
+  return public.edukongo_staff_read(p_school);
+end $;
+
+revoke all on function public.edukongo_cashier_payment_confirm(uuid,jsonb) from public, anon;
+grant execute on function public.edukongo_cashier_payment_confirm(uuid,jsonb) to authenticated;
 
 create or replace function public.edukongo_staff_list(p_school uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
