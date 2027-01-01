@@ -25,21 +25,6 @@ insert into public.edukongo_schools(id,name,data) values
   '{"students":[],"attendance":{},"payments":[],"grades":[],"schoolProfile":{}}');
 select set_config('t.k', :'k', false);
 select set_config('t.kh', :'kh', false);
-update public.edukongo_schools
-set data=jsonb_set(data,'{grades}',data->'grades'||jsonb_build_array(
-  jsonb_build_object('sid','s','schoolYear',split_part(current_setting('t.k'),'|',1),'term','1','subject','Maths','composition',13)))
-where id='10000000-0000-0000-0000-000000000001';
-do $debug$
-declare actual_year text; expected_year text;
-begin
-  select data->'grades'->4->>'schoolYear' into actual_year
-    from public.edukongo_schools where id='10000000-0000-0000-0000-000000000001';
-  expected_year := split_part(current_setting('t.k'),'|',1);
-  if actual_year is distinct from expected_year then
-    raise exception 'Année du test incorrecte : % au lieu de %', actual_year, expected_year;
-  end if;
-end $debug$;
-
 insert into public.edukongo_school_admins values
  ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000d');
 insert into public.edukongo_staff(school_id,user_id,staff_role) values
@@ -72,7 +57,13 @@ set role authenticated;
 set t.uid='00000000-0000-0000-0000-00000000000e';
 
 select public.expect('enseignant : note avant clôture', true,
- public.w('{"grades":[{"sid":"s","term":"1","subject":"Maths","composition":11},{"sid":"s-old","term":"1","subject":"Maths","composition":8},{"sid":"s-other","term":"1","subject":"Maths","composition":9}]}'));
+ public.w(jsonb_build_object('grades',jsonb_build_array(
+   jsonb_build_object('sid','s','term','1','subject','Maths','composition',11),
+   jsonb_build_object('sid','s-old','term','1','subject','Maths','composition',8),
+   jsonb_build_object('sid','s-other','term','1','subject','Maths','composition',9),
+   jsonb_build_object('sid','s','schoolYear',split_part(current_setting('t.k'),'|',1),'term','1','subject','Maths','composition',13),
+   jsonb_build_object('sid','s','schoolYear',((split_part(current_setting('t.k'),'|',1)::int - 1)::text || '-' || split_part(current_setting('t.k'),'|',1)),'term','1','subject','Maths','composition',7)
+ ))::text));
 select public.expect('enseignant : clôturer', false,
  public.w('{"schoolProfile":{"closures":{}}}'), 'Champ interdit');
 
@@ -112,7 +103,14 @@ select public.expect('enseignant : effacer les notes', false,
 select public.expect('enseignant : présence après clôture', true,
  public.w('{"attendance":{"j":{"s":true}}}'));
 select public.expect('enseignant : période ouverte', true,
- public.w('{"grades":[{"sid":"s","term":"1","subject":"Maths","composition":11},{"sid":"s-old","term":"1","subject":"Maths","composition":8},{"sid":"s-other","term":"1","subject":"Maths","composition":9},{"sid":"s","term":"2","subject":"Maths","composition":9}]}'));
+ public.w(jsonb_build_object('grades',jsonb_build_array(
+   jsonb_build_object('sid','s','term','1','subject','Maths','composition',11),
+   jsonb_build_object('sid','s-old','term','1','subject','Maths','composition',8),
+   jsonb_build_object('sid','s-other','term','1','subject','Maths','composition',9),
+   jsonb_build_object('sid','s','schoolYear',split_part(current_setting('t.k'),'|',1),'term','1','subject','Maths','composition',13),
+   jsonb_build_object('sid','s','schoolYear',((split_part(current_setting('t.k'),'|',1)::int - 1)::text || '-' || split_part(current_setting('t.k'),'|',1)),'term','1','subject','Maths','composition',7),
+   jsonb_build_object('sid','s','term','2','subject','Maths','composition',9)
+ ))::text));
 
 set t.uid='00000000-0000-0000-0000-00000000000d';
 select public.expect('directeur : clôture ancienne protège ses notes', false,
@@ -131,10 +129,10 @@ select public.expect('directeur : note élève non clôturé autorisée', true,
  $q$update public.edukongo_schools set data=jsonb_set(data,'{grades,2,composition}','12')
  where id='10000000-0000-0000-0000-000000000001'$q$);
 select public.expect('directeur : note d’une autre année autorisée', true,
- $q$update public.edukongo_schools set data=jsonb_set(data,'{grades,3,composition}','14')
+ $q$update public.edukongo_schools set data=jsonb_set(data,'{grades,4,composition}','14')
  where id='10000000-0000-0000-0000-000000000001'$q$);
 select public.expect('directeur : note datée de l’année clôturée protégée', false,
- $q$update public.edukongo_schools set data=jsonb_set(data,'{grades,4,composition}','20')
+ $q$update public.edukongo_schools set data=jsonb_set(data,'{grades,3,composition}','20')
  where id='10000000-0000-0000-0000-000000000001'$q$,
  'Période clôturée');
 
