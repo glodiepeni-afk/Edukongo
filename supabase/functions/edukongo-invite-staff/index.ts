@@ -22,7 +22,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const bearer = request.headers.get("Authorization") ?? "";
-    const token = bearer.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const token = bearer.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) return reply(401, { error: "Connexion requise." });
 
     const supabase = createClient(projectUrl, serviceKey, {
@@ -38,7 +38,7 @@ Deno.serve(async (request: Request) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)) {
       return reply(400, { error: "École invalide." });
     }
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return reply(400, { error: "Adresse e-mail invalide." });
     }
     if (!allowedRoles.has(staffRole)) return reply(400, { error: "Rôle invalide." });
