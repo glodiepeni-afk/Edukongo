@@ -18,4 +18,6 @@ test("les coordonnées privées du propriétaire ne sont pas publiées dans l'ap
 test("les écrans destinés aux utilisateurs ne présentent pas le compte du directeur comme un compte Supabase", () => {
   assert.doesNotMatch(html, /mot de passe Supabase du directeur/i);
   assert.doesNotMatch(html, /projet Supabase, les données de l’école/i);
+  assert.doesNotMatch(html, /E-mail Supabase|Mot de passe Supabase|Exécutez [^"\\n]* dans Supabase/i);
+  assert.doesNotMatch(html, /Connexion sécurisée à Supabase|Configuration Supabase manquante/i);
 });
