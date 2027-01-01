@@ -51,3 +51,10 @@ test("les horodatages des signatures OpenPay acceptent bien les chiffres décima
   assert.match(callback,/!\/\^\[0-9\]\+\$\//);
   assert.doesNotMatch(callback,/\\\\d\+/);
 });
+
+test("la limite OTP persiste les tentatives incorrectes sans exception transactionnelle",()=>{
+  assert.match(sql,/update public\.edukongo_manual_payment_requests set otp_attempts=otp_attempts\+1[\s\S]*?returning otp_attempts into v_attempts/);
+  assert.match(sql,/attempts_remaining/);
+  assert.match(sql,/Trop de tentatives\. Recommencez la demande\./);
+  assert.match(edge,/if \(result\?\.success !== true\) return json\(\{ error: result\?\.error/);
+});
