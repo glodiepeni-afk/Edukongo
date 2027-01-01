@@ -80,8 +80,8 @@ begin
     raise exception 'ECHEC : donnée privée du responsable légal exposée';
   end if;
   assignments:=public.edukongo_teacher_assignments_list('10000000-0000-0000-0000-0000000000a1');
-  if jsonb_array_length(assignments)<>0 then
-    raise exception 'ECHEC : liste d’affectations inattendue au départ';
+  if jsonb_array_length(assignments)<>1 then
+    raise exception 'ECHEC : le directeur des études ne voit pas l’affectation déjà créée';
   end if;
   perform public.edukongo_teacher_assignment_manage(
     '10000000-0000-0000-0000-0000000000a1','prof@test.invalid','A','Mathématiques',true);
