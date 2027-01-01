@@ -108,6 +108,16 @@ test("les mises à jour versionnent le modèle sans permettre de changer son ide
   assert.throws(() => updateDocumentConfiguration(config, { presetId: "recu-simple" }), TypeError);
 });
 
+test("accepte un pied de page personnalisé et en valide la longueur", () => {
+  const config = createDocumentConfiguration("bulletin", "bulletin-trimestriel", { footer: "Pied de page de l’établissement" });
+  assert.equal(config.footer, "Pied de page de l’établissement");
+  const edited = updateDocumentConfiguration(config, { footer: "Document confidentiel" });
+  assert.equal(edited.footer, "Document confidentiel");
+  assert.equal(config.footer, "Pied de page de l’établissement");
+  assert.throws(() => updateDocumentConfiguration(config, { footer: 42 }), TypeError);
+  assert.throws(() => updateDocumentConfiguration(config, { footer: "x".repeat(501) }), TypeError);
+});
+
 test("refuse les propriétés inconnues et les versions invalides", () => {
   const config = createDocumentConfiguration("receipt", "recu-simple");
   assert.throws(() => validateDocumentConfiguration({ ...config, injected: true }), TypeError);
