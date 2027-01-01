@@ -275,5 +275,40 @@ begin
   end if;
 end $secretary$;
 
+-- Vérifie que les autres rôles ne peuvent pas écrire dans les domaines voisins.
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e4',false);
+do $surveillant_write$
+declare v bigint; denied boolean:=false;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,'{"payments":[]}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : le surveillant peut modifier la caisse'; end if;
+end $surveillant_write$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e5',false);
+do $cashier_write$
+declare v bigint; denied boolean:=false;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,'{"students":[]}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : le caissier peut modifier les inscriptions'; end if;
+end $cashier_write$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e6',false);
+do $secretary_write$
+declare v bigint; denied boolean:=false;
+begin
+  v:=(public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1')->>'version')::bigint;
+  begin
+    perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',v,
+      '{"grades":[{"sid":"a1","subject":"Mathématiques","term":"1","note":20}]}');
+  exception when insufficient_privilege then denied:=true; end;
+  if not denied then raise exception 'ECHEC : le secrétariat peut modifier les notes'; end if;
+end $secretary_write$;
+
 reset role;
 select 'OK : affectations, cloisonnement des lectures/écritures, révocation et conservation des données' as result;
