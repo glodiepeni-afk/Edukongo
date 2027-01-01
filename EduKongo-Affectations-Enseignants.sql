@@ -290,7 +290,10 @@ begin
       if p_patch ? k then
         for v_day,v_day_data in select key,value from jsonb_each(p_patch->k) loop
           if jsonb_typeof(v_day_data)<>'object' then raise exception 'Format de présence invalide'; end if;
-          for v_sid in select key from jsonb_each(v_day_data) loop
+          for v_sid,v_grade in select key,value from jsonb_each(v_day_data) loop
+            if jsonb_typeof(v_grade)<>'boolean' then
+              raise exception 'Valeur de présence invalide';
+            end if;
             if not (v_sid=any(v_student_ids)) then
               raise exception 'Présence hors classe autorisée' using errcode='42501';
             end if;
