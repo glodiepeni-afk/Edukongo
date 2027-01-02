@@ -11,12 +11,12 @@
 - Les structures attendues pour les affectations enseignant et les autorisations d'écriture de caisse ne sont pas encore présentes.
 - Les déclencheurs serveur de protection des périodes clôturées et de l'historique des paiements ne sont pas installés.
 - Les colonnes de classification de forfait ne sont pas encore présentes sur les commandes de paiement.
-- Les liens de direction et de personnel des établissements existants doivent être réconciliés avant d'activer les nouvelles restrictions. L'état observé ne permet pas de supposer que les directeurs et personnels sont déjà correctement rattachés.
+- Instantané de contrôle : 2 établissements et 3 dossiers élèves enregistrés ; 8 comptes d'authentification (dont 6 confirmés), mais aucun lien directeur/école ni personnel/école. Aucun forfait ni abonnement n'est configuré. Les coordonnées générales présentes dans les fiches établissement ne constituent pas une preuve d'identité du compte directeur. Il est donc impossible d'associer automatiquement les comptes sans risque d'attribuer une école à la mauvaise personne. Ces comptes et dossiers doivent rester intacts jusqu'à vérification.
 - Des commandes de paiement historiques en échec existent. Elles doivent rester inchangées et ne doivent pas être requalifiées à partir du montant seul.
 - Le propriétaire confirmé existe ; la fonction de vérification actuellement en production conserve encore une règle d'identité historique. Le script de propriétaire de la branche doit être vérifié sur une copie avant remplacement.
 - Le contrôle de sécurité signale la protection contre les mots de passe compromis désactivée. Plusieurs fonctions privilégiées sont signalées parce qu'elles sont exécutables par des rôles authentifiés ; leurs contrôles internes et leurs droits doivent être vérifiés fonction par fonction. Deux fonctions de lecture sont accessibles anonymement ; confirmer que cette exposition est volontaire et limiter les données retournées.
 - La PR #42 a réussi son workflow automatisé : 122 tests, compilation et scénarios SQL jetables couverts.
-- La PR #47 a maintenant réussi ses deux exécutions CI sur le commit `b706b131547c359b6b37efd7d69db1fafe196e7e` : compilation, construction et rejeu de la chaîne complète des migrations de paiement sur PostgreSQL jetable. Cela valide le scénario isolé, pas la base réelle.
+- La PR #47 avait réussi les premiers scénarios de paiement avec des fonctions propriétaires simulées. Une revue plus approfondie a révélé que ce test ne chargeait pas le script propriétaire réel ; le test a été corrigé pour charger les vrais scripts de base, équipe, inscriptions, portail et propriétaire. La nouvelle exécution CI sur ce test corrigé est en cours et doit réussir avant de considérer la chaîne validée.
 - Les PR #43 à #47 restent ouvertes et non fusionnées ; la PR #45 n'a pas de résultat Actions associé à son commit contrôlé. Les aperçus Cloudflare ne remplacent pas les tests d'intégration.
 
 ## Conditions bloquantes avant production
@@ -27,9 +27,10 @@
 4. Sur une copie représentative du schéma courant, exécuter tous les scripts dans l'ordre documenté, y compris les scripts de personnel, propriétaire, OpenPay, MTN/Airtel, tarifs, clôtures, affectations, direction des études et caisse. La chaîne de paiement seule est désormais testée sur une base jetable ; les migrations complémentaires doivent être incluses dans une répétition représentative.
 5. Vérifier que la migration tarifaire applique les nouveaux forfaits (1 600 FCFA trimestriel et 2 600 FCFA annuel) via un code de forfait explicite, tout en conservant les commandes historiques sans les reclasser ni les modifier.
 6. Vérifier les permissions et les contrôles internes de toutes les fonctions privilégiées, puis activer la protection contre les mots de passe compromis dans les paramètres Auth.
-7. Vérifier que les forfaits sont configurés et que les parcours d'abonnement existants sont cohérents avant d'activer les restrictions d'expiration.
-8. Tester les parcours en recette : connexion direction/personnel, affectations, synchronisation multi-appareils, clôture et historique, caisse, OpenPay, MTN/Airtel, expiration d'abonnement et portail parents/élèves.
-9. Déployer l'application après validation de la compatibilité de la base, puis effectuer les contrôles de fumée et surveiller les erreurs. Prévoir une procédure de retour arrière applicative et de reprise des paiements.
+7. Définir une procédure fiable de rattachement des comptes Auth aux deux établissements à partir d'une preuve de propriété/gestion vérifiée ; ne pas déduire ces liens des adresses de contact publiques.
+8. Configurer et tester les forfaits, puis vérifier les parcours d'abonnement avant d'activer les restrictions d'expiration.
+9. Tester les parcours en recette : connexion direction/personnel, affectations, synchronisation multi-appareils, clôture et historique, caisse, OpenPay, MTN/Airtel, expiration d'abonnement et portail parents/élèves.
+10. Déployer l'application après validation de la compatibilité de la base, puis effectuer les contrôles de fumée et surveiller les erreurs. Prévoir une procédure de retour arrière applicative et de reprise des paiements.
 
 ## Ordre de livraison recommandé
 
