@@ -1693,7 +1693,7 @@ const validAttachment=(file,maxBytes,officeDocuments=false)=>{
   if(file===null||file===undefined)return true;
   if(!isRecord(file)||typeof file.name!=="string"||!file.name.trim()||file.name.length>255||
     typeof file.type!=="string"||typeof file.data!=="string")return false;
-  const type=file.type.toLowerCase(),allowedImage=/^image\/(?:jpeg|png|webp|gif|avif|bmp|heic|heif)$/;
+  const type=file.type.toLowerCase(),allowedImage=/^image\/(?!svg\+xml$)[a-z0-9][a-z0-9.+-]*$/;
   const allowedOffice=["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.oasis.opendocument.text"];
   if(!(allowedImage.test(type)||type==="application/pdf"||(officeDocuments&&allowedOffice.includes(type))))return false;
   const prefix="data:"+type+";base64,";
