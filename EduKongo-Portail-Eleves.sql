@@ -47,6 +47,12 @@ begin
     raise exception 'Compte élève désactivé ou introuvable' using errcode='42501';
   end if;
 
+  -- L'accès au bulletin dépend aussi de l'abonnement de l'établissement.
+  if not coalesce((public.edukongo_school_access_check(link.school_id)->>'allowed')::boolean,false) then
+    raise exception 'Établissement bloqué : période gratuite terminée ou abonnement requis.'
+      using errcode='42501';
+  end if;
+
   select s.data into school_data
   from public.edukongo_schools s where s.id=link.school_id;
 
