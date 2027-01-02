@@ -122,3 +122,27 @@ test("les contrôles de fusion reconnaissent le numéro officiel historique ou l
   assert.match(backup, /une identité de paiement historique contient des informations différentes/);
 });
 
+
+test("les sauvegardes sont validées avant filtrage ou fusion", () => {
+  const start=html.indexOf("const isRecord=value=>");
+  const end=html.indexOf("\ntry{const raw=localStorage",start);
+  const validate=new Function(`${html.slice(start,end)}\nreturn valid;`)();
+  const base={students:[{id:"s1"}],grades:[{sid:"s1",subject:"Math"}],payments:[{id:"p1"}],attendance:{"2027-01-01":{s1:true}}};
+  assert.equal(validate(base),true);
+  assert.equal(validate({...base,students:[null]}),false);
+  assert.equal(validate({...base,grades:[[]]}),false);
+  assert.equal(validate({...base,payments:[null]}),false);
+  assert.equal(validate({...base,attendance:{"2027-01-01":null}}),false);
+  assert.equal(validate({...base,subjectAttendance:[]} ),false);
+  assert.equal(validate({...base,subjects:{CM2:["Math",7]}}),false);
+  assert.equal(validate({...base,teachers:[]}),false);
+  assert.equal(validate({...base,schoolProfile:[]}),false);
+  assert.equal(validate({...base,events:[null]}),false);
+  assert.equal(validate({...base,school:42}),false);
+  assert.equal(validate({...base,demo:"yes"}),false);
+});
+
+test("les sauvegardes importées sont validées avant le filtrage enseignant", () => {
+  const backup=block("async function backup(){", "function congoHolidays(");
+  assert.match(backup,/if\(!valid\(rawData\)\)throw 0;\s*const d=role==="Enseignant"/);
+});
