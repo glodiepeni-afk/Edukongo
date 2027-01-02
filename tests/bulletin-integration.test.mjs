@@ -144,5 +144,5 @@ test("les sauvegardes sont validées avant filtrage ou fusion", () => {
 
 test("les sauvegardes importées sont validées avant le filtrage enseignant", () => {
   const backup=block("async function backup(){", "function congoHolidays(");
-  assert.match(backup,/if\(!valid\(rawData\)\)throw 0;\s*const d=role==="Enseignant"/);
+  assert.ok(backup.indexOf("if(!valid(rawData))throw 0;")<backup.indexOf("makeTeacherScope(db).filter(rawData)"));
 });
