@@ -169,14 +169,17 @@ insert into public.edukongo_student_accounts(school_id,student_id,user_id,enable
  values('10000000-0000-0000-0000-0000000000a1','student-test','00000000-0000-0000-0000-0000000000d1',true);
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000c1',false);
-do $staff_expired$ declare access_result jsonb; denied boolean:=false; begin
+do $staff_expired$ declare access_result jsonb; denied_read boolean:=false; denied_write boolean:=false; begin
  access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
  if (access_result->>'allowed')::boolean is distinct from false then
    raise exception 'ECHEC : personnel autorisé après expiration';
  end if;
  begin perform public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
- exception when insufficient_privilege then denied:=true; end;
- if not denied then raise exception 'ECHEC : lecture du personnel non bloquée après expiration'; end if;
+ exception when insufficient_privilege then denied_read:=true; end;
+ if not denied_read then raise exception 'ECHEC : lecture du personnel non bloquée après expiration'; end if;
+ begin perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',0,'{}'::jsonb);
+ exception when insufficient_privilege then denied_write:=true; end;
+ if not denied_write then raise exception 'ECHEC : écriture du personnel non bloquée après expiration'; end if;
 end $staff_expired$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
