@@ -2282,7 +2282,7 @@ async function backup(){
     if(merge.checked&&!locked){
       if(!!db.demo!==!!d.demo){alert("Effacez d’abord les données d’exemple.");return}
       const join=(a,b,key)=>[...new Map([...a,...b].map(x=>[key(x),x])).values()];
-      const mergedPayments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,x.no].join("|"));
+      const mergedPayments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,paymentReceiptNumber(x)||""].join("|"));
       const receiptNumbers=new Set();
       for(const payment of mergedPayments){
         const receiptNo=paymentReceiptNumber(payment);
