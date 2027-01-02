@@ -157,3 +157,9 @@ test("les sauvegardes importées sont validées avant le filtrage enseignant", (
   const backup=block("async function backup(){", "function congoHolidays(");
   assert.ok(backup.indexOf("if(!valid(rawData))throw 0;")<backup.indexOf("makeTeacherScope(db).filter(rawData)"));
 });
+
+test("les pièces jointes SVG actives sont refusées dès la sélection",()=>{
+  const picker=block("function evidencePicker(", "function incidents(");
+  assert.match(picker,/type!=="image\\/svg\\+xml"/);
+  assert.match(html,/const allowedImage=\/\^image\\\/\(\?\!svg\\\+xml\$\)/);
+});
