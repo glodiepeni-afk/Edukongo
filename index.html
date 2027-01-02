@@ -1686,7 +1686,19 @@ const schoolName=()=>schools.find(s=>s.id===activeSchool)?.name??"";
 const KEY="edukongo.gestion.v1";
 let db={students:[],attendance:{},grades:[],payments:[],incidents:[],schoolProfile:{}};
 let locked=false,role=null,vaultKey=null;
-const valid=d=>d&&Array.isArray(d.students)&&Array.isArray(d.grades)&&Array.isArray(d.payments)&&d.attendance&&typeof d.attendance==="object";
+const isRecord=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+const isRecordArray=value=>Array.isArray(value)&&value.every(isRecord);
+const isAttendanceMap=value=>isRecord(value)&&Object.values(value).every(isRecord);
+const valid=d=>{
+  if(!isRecord(d)||!isRecordArray(d.students)||!isRecordArray(d.grades)||!isRecordArray(d.payments)||!isAttendanceMap(d.attendance))return false;
+  for(const key of ["incidents","events","parentMessages"])if(d[key]!==undefined&&!isRecordArray(d[key]))return false;
+  for(const key of ["subjectAttendance"])if(d[key]!==undefined&&!isAttendanceMap(d[key]))return false;
+  for(const key of ["subjects"])if(d[key]!==undefined&&(!isRecord(d[key])||!Object.values(d[key]).every(v=>Array.isArray(v)&&v.every(x=>typeof x==="string"))))return false;
+  for(const key of ["teachers","schoolProfile"])if(d[key]!==undefined&&!isRecord(d[key]))return false;
+  if(d.school!==undefined&&typeof d.school!=="string")return false;
+  if(d.demo!==undefined&&typeof d.demo!=="boolean")return false;
+  return true;
+};
 try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d?.kind==="edukongo-aes-gcm"){locked=true;db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}}}else{if(!valid(d))throw 0;db=d}}else db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}};db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.parentMessages=Array.isArray(db.parentMessages)?db.parentMessages:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile&&typeof db.schoolProfile==="object"?db.schoolProfile:{}}catch{locked=true}
 const save=async(announce=true,queueServer=true)=>{try{if(locked&&!vaultKey)throw 0;if(activeSchool&&!vaultKey)throw 0;
   const stored=vaultKey?await seal(db,vaultKey):db;localStorage.setItem(KEY,JSON.stringify(stored));
@@ -2277,6 +2289,7 @@ async function backup(){
   const file=$("input",{type:"file",accept:".json"}),merge=$("input",{type:"checkbox",checked:true,disabled:role!=="Directeur"});
   file.onchange=async()=>{try{
     const loaded=JSON.parse(await file.files[0].text()),rawData=loaded?.kind==="edukongo-aes-gcm"?await unseal(loaded,vaultKey):loaded;
+    if(!valid(rawData))throw 0;
     const d=role==="Enseignant"?makeTeacherScope(db).filter(rawData):rawData;
     if(!valid(d))throw 0;
     if(merge.checked&&!locked){
