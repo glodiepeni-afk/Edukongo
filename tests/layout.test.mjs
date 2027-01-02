@@ -59,3 +59,14 @@ test("le menu latéral se referme après une navigation mobile et suit le change
   assert.match(html,/mobileMenu\.addEventListener\("change",\(\)=>setSidebar\(mobileMenu\.matches\)\)/);
   assert.match(html,/sidebarButton\.addEventListener\("click",\(\)=>setSidebar\(!sidebarNav\.hidden\)\)/);
 });
+
+test("le suivi pédagogique reste consultatif et utilise l’année scolaire active",()=>{
+  const start=html.indexOf('views["Suivi pédagogique"]=()=>{');
+  const end=html.indexOf("const RIGHTS=",start);
+  assert.ok(start>=0&&end>start);
+  const view=html.slice(start,end);
+  assert.match(view,/year=schoolYear\(\)/);
+  assert.match(view,/average\(st\.id,term\.value,year\)/);
+  assert.match(view,/term\.onchange=cls\.onchange=draw/);
+  assert.doesNotMatch(view,/\b(?:btn|form|save|writeGrades|persist)\s*\(/);
+});
