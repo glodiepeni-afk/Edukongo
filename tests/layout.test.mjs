@@ -40,5 +40,5 @@ test("la barre mobile tient compte des écrans à encoche et laisse de la place 
   assert.match(css,/@media screen and \(max-width:850px\)/);
   assert.match(css,/env\(safe-area-inset-bottom,0px\)/);
   assert.match(css,/body\.authenticated #win\{padding-bottom:/);
-  assert.match(css,/#ek-tabbar\[aria-current="page"\]/);
+  assert.match(css,/#ek-tabbar>\[aria-current="page"\]/);
 });
