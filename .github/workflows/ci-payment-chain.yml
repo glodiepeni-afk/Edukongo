@@ -2,9 +2,9 @@ name: EduKongo - validation SQL des migrations (branche de travail)
 
 on:
   pull_request:
-    branches: [claude/bulletins-integres]
-  push:
     branches: [test/full-payment-migration-chain-2027-01-02]
+  push:
+    branches: [fix/owner-quarterly-plan-period-2027-01-02]
 
 permissions:
   contents: read

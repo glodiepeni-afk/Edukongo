@@ -35,6 +35,12 @@ do $owner$ begin
    raise exception 'ECHEC : droits RPC propriétaire incorrects';
  end if;
  perform public.edukongo_platform_owner_overview();
+ if not public.edukongo_platform_owner_plan_save('quarterly-test','Forfait trimestriel test',1600,'quarterly',500,true) then
+   raise exception 'ECHEC : sauvegarde du forfait trimestriel refusée';
+ end if;
+ if not exists(select 1 from public.edukongo_platform_plans where id='quarterly-test' and billing_period='quarterly' and price=1600) then
+   raise exception 'ECHEC : forfait trimestriel non enregistré correctement';
+ end if;
  perform public.edukongo_platform_owner_audit_write('payment_migration_test','test','owner-check','{}'::jsonb);
  perform public.edukongo_platform_owner_set_school_status(
    '10000000-0000-0000-0000-0000000000a1','suspended','test de sécurité');
@@ -80,6 +86,22 @@ do $callback$ declare first_exp timestamptz; second_exp timestamptz; begin
  if first_exp is distinct from second_exp then raise exception 'ECHEC : callback répété prolonge deux fois'; end if;
  if first_exp < now()+interval '89 days' then raise exception 'ECHEC : forfait trimestriel ne dure pas 90 jours'; end if;
 end $callback$;
+
+-- Le forfait annuel OpenPay doit rester à 12 mois avec son code explicite.
+select public.edukongo_payment_create_order('10000000-0000-0000-0000-0000000000a1','MTN','242060000005',2600);
+update public.edukongo_payment_orders
+ set openpay_reference='NEW-OPENPAY-2600'
+ where school_id='10000000-0000-0000-0000-0000000000a1' and amount=2600 and status='created';
+do $openpay_annual$ begin
+ if not exists(select 1 from public.edukongo_payment_orders where openpay_reference='NEW-OPENPAY-2600' and plan_code='yearly') then
+   raise exception 'ECHEC : commande OpenPay annuelle mal codée';
+ end if;
+end $openpay_annual$;
+select public.edukongo_payment_apply_callback('NEW-OPENPAY-2600','success',2600,'MTN','{"verified":true}');
+do $openpay_annual_duration$ declare expiry timestamptz; begin
+ select expires_at into expiry from public.edukongo_school_subscriptions where school_id='10000000-0000-0000-0000-0000000000a1';
+ if expiry < now()+interval '360 days' then raise exception 'ECHEC : forfait annuel OpenPay inférieur à 12 mois'; end if;
+end $openpay_annual_duration$;
 
 select public.edukongo_manual_payment_create('10000000-0000-0000-0000-0000000000a1','director@school.test','242060000003','AIRTEL','UNIQUE-REF-2027','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',2600);
 do $duplicate$ declare rejected boolean:=false; begin

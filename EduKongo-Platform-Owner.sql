@@ -296,7 +296,7 @@ begin
   if p_id !~ '^[a-z0-9_-]{2,40}$'
      or char_length(trim(coalesce(p_name,''))) not between 2 and 100
      or p_price is null or p_price<0
-     or p_period not in ('monthly','yearly','one_time')
+     or p_period not in ('monthly','quarterly','yearly','one_time')
      or p_max_students is null or p_max_students<0 then
     raise exception 'Paramètres de formule invalides';
   end if;
