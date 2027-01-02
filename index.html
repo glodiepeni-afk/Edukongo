@@ -4162,9 +4162,15 @@ function renderTabbar(allowedNames,currentRoute){
   if(position>=0)links[position].setAttribute("aria-current","page");
   const more=iconBtn("Menu",()=>{if(location.hash!=="#/accueil")navigate("#/accueil");setSidebar(false);window.scrollTo({top:0})});
   bar.replaceChildren(...links,more);
-  if(!bar.dataset.bound){bar.dataset.bound="1";window.addEventListener("hashchange",()=>{
-    if(!location.hash.startsWith("#/rubrique/"))bar.querySelectorAll("a").forEach((link,i)=>i===0?link.setAttribute("aria-current","page"):link.removeAttribute("aria-current"));
-  })}
+  const updateActive=()=>{
+    const route=decodeRoute(location.hash),active=route[0]==="rubrique"?route[1]:"Accueil";
+    bar.querySelectorAll("a").forEach(link=>{
+      const target=decodeRoute(link.getAttribute("href")),name=target[0]==="rubrique"?target[1]:"Accueil";
+      if(name===active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
+    });
+  };
+  updateActive();
+  if(!bar.dataset.bound){bar.dataset.bound="1";window.addEventListener("hashchange",updateActive)}
 }
 function renderSidebar(accountRole){
   const allowedNames=allowed(accountRole),currentRoute=decodeRoute(location.hash);
