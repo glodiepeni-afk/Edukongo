@@ -24,3 +24,21 @@ test("les pages sont adaptées aux petits écrans et au mouvement réduit",()=>{
   assert.match(css,/@media\(max-width:650px\)/);
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 });
+
+test("la navigation rapide mobile respecte les rubriques autorisées",()=>{
+  const start=html.indexOf("function renderTabbar(");
+  const end=html.indexOf("function renderSidebar(",start);
+  assert.ok(start>=0&&end>start);
+  const tabbar=html.slice(start,end);
+  assert.match(tabbar,/\.filter\(name=>allowedNames\.includes\(name\)\)\.slice\(0,3\)/);
+  assert.match(tabbar,/setAttribute\("aria-current","page"\)/);
+  assert.match(tabbar,/addEventListener\("hashchange",updateActive\)/);
+  assert.match(html,/function renderWorkspace\(name\)\{\s*if\(!role\|\|!allowed\(role\)\.includes\(name\)\|\|typeof views\[name\]!=="function"\)/);
+});
+test("la barre mobile tient compte des écrans à encoche et laisse de la place au contenu",()=>{
+  const css=html.slice(html.indexOf('<style id="edukongo-cards-2027">'));
+  assert.match(css,/@media screen and \(max-width:850px\)/);
+  assert.match(css,/env\(safe-area-inset-bottom,0px\)/);
+  assert.match(css,/body\.authenticated #win\{padding-bottom:/);
+  assert.match(css,/#ek-tabbar\[aria-current="page"\]/);
+});
