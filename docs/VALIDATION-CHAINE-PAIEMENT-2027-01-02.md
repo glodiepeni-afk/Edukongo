@@ -2,11 +2,11 @@
 
 ## Objectif
 
-Compléter les tests PostgreSQL jetables pour rejouer les migrations de propriété et de paiement dans leur ordre documenté, au lieu de remplacer le schéma propriétaire par des fonctions factices.
+Rejouer les migrations de propriété et de paiement dans leur ordre documenté, sur PostgreSQL jetable, sans remplacer le schéma propriétaire par des fonctions factices.
 
-## Ordre rejoué par le test
+## Ordre rejoué
 
-Le scénario `tests/sql/payment-migrations.test.sql` charge désormais, dans une base temporaire isolée :
+Le scénario `tests/sql/payment-migrations.test.sql` charge dans une base temporaire isolée :
 
 1. `EduKongo-Supabase.sql`
 2. `EduKongo-Equipe.sql`
@@ -18,26 +18,39 @@ Le scénario `tests/sql/payment-migrations.test.sql` charge désormais, dans une
 8. `EduKongo-Paiement-MTN-Airtel-Migration.sql`
 9. `EduKongo-Tarifs-2027.sql`
 
-Le propriétaire de test est ajouté après la création du schéma d'autorisation, comme lors du bootstrap documenté. Aucun identifiant ni donnée de production n'est utilisé.
+Le propriétaire de test est ajouté après la création du schéma d'autorisation. Aucun identifiant ni donnée de production n'est utilisé.
 
-## Contrôles ajoutés ou renforcés
+## Contrôles couverts
 
-- Exécution du véritable script propriétaire et contrôle de l'identité confirmée.
-- Vérification de l'accès aux fonctions propriétaires : rôle authentifié autorisé à appeler les RPC protégées, rôle anonyme refusé.
-- Vérification des opérations propriétaires de lecture, journalisation et suspension/réactivation dans le bac à sable.
-- Conservation d'une commande OpenPay et d'une demande manuelle historiques sans réécriture du montant, du statut ou du code de forfait.
-- Vérification que les anciennes signatures RPC de paiement sont retirées et que les nouvelles signatures ont les droits attendus.
-- Confirmation OpenPay à 1 600 FCFA, durée trimestrielle d'au moins 89 jours, et callback répété sans double prolongation.
-- Référence MTN/Airtel non réutilisable et verrouillage après cinq erreurs OTP.
-- Vérification d'une demande manuelle approuvée à 2 600 FCFA comme nouveau forfait annuel de 12 mois.
+- Script propriétaire réel, identité confirmée et droits des fonctions propriétaires.
+- Refus des appels anonymes aux RPC protégées.
+- Opérations propriétaires de lecture, journalisation et suspension/réactivation dans le bac à sable.
+- Conservation des commandes et demandes de paiement historiques.
+- Retrait des anciennes signatures RPC et droits des nouvelles signatures.
+- OpenPay trimestriel à 1 600 FCFA, durée de 90 jours et callback idempotent.
+- Références MTN/Airtel non réutilisables et verrouillage OTP après cinq erreurs.
+- Forfait annuel à 2 600 FCFA, validé sur douze mois.
+- Arrêt immédiat du script au premier échec SQL via `ON_ERROR_STOP=1`.
 
-## Limites
+## Résultat CI
 
-- Cette suite est une répétition sur PostgreSQL jetable, pas une copie de la base réelle.
-- Elle ne valide pas les données historiques exactes, les comptes authentifiés réels, les secrets OpenPay, les callbacks réseau, ni les paramètres Auth du projet.
-- Elle ne remplace pas une restauration de sauvegarde ni une répétition sur une copie anonymisée et représentative du schéma de production.
-- Elle n'applique aucune migration au projet Supabase réel et ne déclenche aucun déploiement de production.
+<badge>Réussi</badge>
 
-## Statut
+Le workflow dédié a terminé avec succès sur le commit `11fedbb5d4f063a1237a68d7642a2c98895ccdfb` :
 
-Les assertions ont été ajoutées au dépôt. Le workflow CI actuellement présent dans le dépôt ne se déclenche que pour les PR ciblant `main`, alors que cette PR cible volontairement la branche de travail de Claude afin d'éviter d'embarquer ses changements. Aucun résultat Actions n'est donc disponible pour ce commit. Le script `tests/sql/run.sh` a été renforcé avec `ON_ERROR_STOP=1` pour faire échouer immédiatement la suite à la première erreur SQL. L'exécution effective reste à confirmer dans un environnement PostgreSQL local gratuit avant de considérer cette étape comme validée.
+- Push : exécution GitHub Actions `53284667520` — succès.
+- Pull request : exécution GitHub Actions `53284672317` — succès.
+- Les étapes de compilation, de construction et de rejeu des scénarios PostgreSQL isolés sont toutes terminées avec succès.
+
+Cette réussite valide les scripts dans un environnement PostgreSQL jetable. Elle ne constitue pas une validation sur la base réelle.
+
+## Limites avant production
+
+- Les données historiques exactes, les comptes réels, les secrets OpenPay, les callbacks réseau et les paramètres Auth ne sont pas couverts par ce bac à sable.
+- Une répétition sur une copie anonymisée et représentative du schéma réel reste nécessaire.
+- Aucune migration n'a été appliquée au projet Supabase réel.
+- Aucun changement n'a été déployé en production.
+
+## Décision
+
+La validation automatisée de la chaîne de paiement sur PostgreSQL jetable est réussie. Le déploiement de production reste bloqué jusqu'à la réconciliation des comptes des établissements, la vérification des paramètres de sécurité Auth et la répétition contrôlée des migrations sur une copie représentative de la base actuelle.
