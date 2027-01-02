@@ -134,4 +134,85 @@ do $manual_approval$ declare request_id uuid; response jsonb; expiry timestamptz
  if expiry < now()+interval '360 days' then raise exception 'ECHEC : forfait annuel inférieur à 12 mois'; end if;
 end $manual_approval$;
 
-select 'OK : chaîne propriétaire + OpenPay + MTN/Airtel + tarifs, historique, permissions, idempotence et OTP' as result;
+-- Vérification de l'essai gratuit et du verrouillage serveur après échéance.
+\i EduKongo-Essai-30-Jours.sql
+\i EduKongo-Essai-30-Jours-Personnel.sql
+select set_config('t.uid','00000000-0000-0000-0000-0000000000a1',false);
+select public.edukongo_school_trial_start('10000000-0000-0000-0000-0000000000a1');
+do $trial$ declare access_result jsonb; start_at timestamptz; expiry_at timestamptz; begin
+ select trial_started_at,trial_expires_at into start_at,expiry_at
+ from public.edukongo_schools where id='10000000-0000-0000-0000-0000000000a1';
+ if start_at is null or expiry_at < start_at + interval '29 days 23 hours' then
+   raise exception 'ECHEC : essai gratuit de 30 jours non initialisé';
+ end if;
+ update public.edukongo_school_subscriptions set expires_at=now()-interval '1 second'
+ where school_id='10000000-0000-0000-0000-0000000000a1';
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from true or access_result->>'reason'<>'trial' then
+   raise exception 'ECHEC : accès refusé pendant l’essai gratuit';
+ end if;
+ update public.edukongo_schools set trial_expires_at=now()-interval '1 second'
+ where id='10000000-0000-0000-0000-0000000000a1';
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from false or access_result->>'reason'<>'trial_expired' then
+   raise exception 'ECHEC : établissement non bloqué après expiration de l’essai';
+ end if;
+end $trial$;
+
+-- Les mêmes règles doivent bloquer le personnel et les élèves, pas uniquement le directeur.
+insert into auth.users(id,email,email_confirmed_at) values
+ ('00000000-0000-0000-0000-0000000000c1','teacher@school.test',now()),
+ ('00000000-0000-0000-0000-0000000000d1','student@school.test',now());
+insert into public.edukongo_staff(school_id,user_id,staff_role)
+ values('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000c1','Enseignant');
+insert into public.edukongo_student_accounts(school_id,student_id,user_id,enabled)
+ values('10000000-0000-0000-0000-0000000000a1','student-test','00000000-0000-0000-0000-0000000000d1',true);
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000c1',false);
+do $staff_expired$ declare access_result jsonb; denied_read boolean:=false; denied_write boolean:=false; begin
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from false then
+   raise exception 'ECHEC : personnel autorisé après expiration';
+ end if;
+ begin perform public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+ exception when insufficient_privilege then denied_read:=true; end;
+ if not denied_read then raise exception 'ECHEC : lecture du personnel non bloquée après expiration'; end if;
+ begin perform public.edukongo_staff_write('10000000-0000-0000-0000-0000000000a1',0,'{}'::jsonb);
+ exception when insufficient_privilege then denied_write:=true; end;
+ if not denied_write then raise exception 'ECHEC : écriture du personnel non bloquée après expiration'; end if;
+end $staff_expired$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
+do $student_expired$ declare access_result jsonb; denied boolean:=false; message_text text; begin
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from false then
+   raise exception 'ECHEC : élève autorisé après expiration';
+ end if;
+ begin perform public.edukongo_student_bulletin(null);
+ exception when insufficient_privilege then
+   get stacked diagnostics message_text = message_text;
+   denied:=position('Établissement bloqué' in message_text)>0;
+ end;
+ if not denied then raise exception 'ECHEC : bulletin élève non bloqué explicitement par expiration'; end if;
+end $student_expired$;
+
+-- Un compte sans rattachement ne doit jamais accéder à l'école ; le propriétaire conserve son accès.
+insert into auth.users(id,email,email_confirmed_at)
+ values ('00000000-0000-0000-0000-0000000000e1','outsider@school.test',now());
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
+do $outsider$ declare denied boolean:=false; begin
+ begin perform public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ exception when insufficient_privilege then denied:=true; end;
+ if not denied then raise exception 'ECHEC : compte non rattaché autorisé dans une école'; end if;
+end $outsider$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000b1',false);
+do $owner_bypass$ declare access_result jsonb; begin
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from true
+    or (access_result->>'bypass')::boolean is distinct from true then
+   raise exception 'ECHEC : propriétaire bloqué par expiration de l’école';
+ end if;
+end $owner_bypass$;
+
+select 'OK : chaîne propriétaire + OpenPay + MTN/Airtel + tarifs + essai 30 jours + blocage directeur/personnel/élèves + séparation des comptes + accès propriétaire' as result;
