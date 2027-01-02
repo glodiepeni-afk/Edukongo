@@ -104,3 +104,13 @@ test("les paiements locaux non confirmés ne sont jamais comptés comme encaiss�
   assert.match(html, /p\.status!==undefined&&p\.status!=="server_confirmed"\?"Non validé"/);
   assert.doesNotMatch(html, /no:Math\.max\(0,\.\.\.db\.payments/);
 });
+
+test("les contrôles de fusion reconnaissent le numéro officiel historique ou le champ receiptNumber", () => {
+  assert.match(html, /const paymentReceiptNumber=p=>Number\(p\?\.receiptNumber\?\?p\?\.no\)/);
+  const merge = block("function merge3(", "function makeTeacherScope(");
+  assert.match(merge, /paymentReceiptNumber\(payment\)/);
+  const backup = block("function backup(){", "function congoHolidays(");
+  assert.match(backup, /paymentReceiptNumber\(payment\)/);
+  assert.match(backup, /Fusion impossible : deux paiements portent le même numéro de reçu/);
+});
+
