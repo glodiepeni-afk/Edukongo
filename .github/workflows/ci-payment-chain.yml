@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [test/full-payment-migration-chain-2027-01-02]
   push:
-    branches: [test/full-payment-migration-chain-2027-01-02]
+    branches: [fix/owner-quarterly-plan-period-2027-01-02]
 
 permissions:
   contents: read
