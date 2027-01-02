@@ -159,4 +159,35 @@ do $trial$ declare access_result jsonb; start_at timestamptz; expiry_at timestam
  end if;
 end $trial$;
 
-select 'OK : chaîne propriétaire + OpenPay + MTN/Airtel + tarifs + essai 30 jours et blocage après expiration' as result;
+-- Les mêmes règles doivent bloquer le personnel et les élèves, pas uniquement le directeur.
+insert into auth.users(id,email,email_confirmed_at) values
+ ('00000000-0000-0000-0000-0000000000c1','teacher@school.test',now()),
+ ('00000000-0000-0000-0000-0000000000d1','student@school.test',now());
+insert into public.edukongo_staff(school_id,user_id,staff_role)
+ values('10000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000c1','Enseignant');
+insert into public.edukongo_student_accounts(school_id,student_id,user_id,enabled)
+ values('10000000-0000-0000-0000-0000000000a1','student-test','00000000-0000-0000-0000-0000000000d1',true);
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000c1',false);
+do $staff_expired$ declare access_result jsonb; denied boolean:=false; begin
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from false then
+   raise exception 'ECHEC : personnel autorisé après expiration';
+ end if;
+ begin perform public.edukongo_staff_read('10000000-0000-0000-0000-0000000000a1');
+ exception when insufficient_privilege then denied:=true; end;
+ if not denied then raise exception 'ECHEC : lecture du personnel non bloquée après expiration'; end if;
+end $staff_expired$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
+do $student_expired$ declare access_result jsonb; denied boolean:=false; begin
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from false then
+   raise exception 'ECHEC : élève autorisé après expiration';
+ end if;
+ begin perform public.edukongo_student_bulletin(null);
+ exception when insufficient_privilege then denied:=true; end;
+ if not denied then raise exception 'ECHEC : bulletin élève accessible après expiration'; end if;
+end $student_expired$;
+
+select 'OK : chaîne propriétaire + OpenPay + MTN/Airtel + tarifs + essai 30 jours + blocage directeur/personnel/élèves' as result;
