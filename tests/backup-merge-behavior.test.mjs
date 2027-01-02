@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const start = html.indexOf("const join=(a,b,key)=>");
-const end = html.indexOf("db.school=db.school||d.school", start);
+const end = html.indexOf("}else{if(!confirm(", start);
 assert.ok(start >= 0 && end > start, "Bloc de fusion des sauvegardes introuvable");
 const mergeImportedData = new Function(
   "db", "d", "stableJson", "sameValue", "paymentReceiptNumber", "subjectsOf",
-  "if(true){" + html.slice(start, end) + "return db;}"
+  "if(true){" + html.slice(start, end) + "}return db;"
 );
 
 const runMerge = (local, imported) => mergeImportedData(
