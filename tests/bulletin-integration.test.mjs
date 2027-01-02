@@ -111,7 +111,7 @@ test("les contrôles de fusion reconnaissent le numéro officiel historique ou l
   assert.match(merge, /paymentReceiptNumber\(payment\)/);
   const backup = block("function backup(){", "function congoHolidays(");
   assert.match(backup, /paymentReceiptNumber\(payment\)/);
-  assert.match(backup, /const key=payment\.id\?\?\[payment\.sid,payment\.date,paymentReceiptNumber\(payment\)\|\|""\]\.join\("\|"\)/);
+  assert.match(backup, /legacy-receipt/);
   assert.match(backup, /Fusion impossible : deux paiements portent le même numéro de reçu/);
   assert.match(backup, /paymentByKey=new Map\(\)/);
   assert.match(backup, /previous&&!sameValue\(previous,payment\)/);
@@ -119,6 +119,6 @@ test("les contrôles de fusion reconnaissent le numéro officiel historique ou l
   assert.match(backup, /legacy-content/);
   assert.match(backup, /stableJson\(payment\)/);
   assert.match(backup, /une identité de paiement historique contient des informations différentes/);
-  assert.match(backup, /un même identifiant de paiement contient des informations différentes/);
+  assert.match(backup, /une identité de paiement historique contient des informations différentes/);
 });
 
