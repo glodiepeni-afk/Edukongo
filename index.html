@@ -1832,7 +1832,7 @@ function evidencePicker(label="Justificatif ou document"){
   const status=$("span",{className:"form-hint",textContent:"Aucun fichier sélectionné · image ou PDF · 900 Ko maximum."});
   let selected=null;
   const choose=input=>{const f=input.files?.[0];if(!f)return;
-    if(!String(f.type||"").startsWith("image/")&&f.type!=="application/pdf"){notify("Choisissez une image ou un fichier PDF.","error");input.value="";return}
+    const type=String(f.type||"").toLowerCase(),isImage=type.startsWith("image/")&&type!=="image/svg+xml";if(!isImage&&type!=="application/pdf"){notify("Choisissez une image compatible ou un fichier PDF.","error");input.value="";return}
     if(f.size>900*1024){notify("Le fichier dépasse 900 Ko. Réduisez sa taille avant de recommencer.","error");input.value="";return}
     selected=f;status.textContent=f.name+" · "+Math.ceil(f.size/1024)+" Ko";
   };
