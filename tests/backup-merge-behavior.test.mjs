@@ -8,7 +8,7 @@ const end = html.indexOf("db.school=db.school||d.school", start);
 assert.ok(start >= 0 && end > start, "Bloc de fusion des sauvegardes introuvable");
 const mergeImportedData = new Function(
   "db", "d", "stableJson", "sameValue", "paymentReceiptNumber", "subjectsOf",
-  html.slice(start, end) + "return db;"
+  "if(true){" + html.slice(start, end) + "return db;}"
 );
 
 const runMerge = (local, imported) => mergeImportedData(
