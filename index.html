@@ -2282,7 +2282,17 @@ async function backup(){
     if(merge.checked&&!locked){
       if(!!db.demo!==!!d.demo){alert("Effacez d’abord les données d’exemple.");return}
       const join=(a,b,key)=>[...new Map([...a,...b].map(x=>[key(x),x])).values()];
-      const mergedPayments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,paymentReceiptNumber(x)||""].join("|"));
+      const paymentByKey=new Map();
+      for(const payment of [...db.payments,...d.payments]){
+        const key=payment.id??[payment.sid,payment.date,paymentReceiptNumber(payment)||""].join("|");
+        const previous=paymentByKey.get(key);
+        if(previous&&payment.id&&!sameValue(previous,payment)){
+          alert("Fusion impossible : un même identifiant de paiement contient des informations différentes. Aucun paiement ne sera remplacé. Vérifiez les sauvegardes avant de réessayer.");
+          return;
+        }
+        if(!previous)paymentByKey.set(key,payment);
+      }
+      const mergedPayments=[...paymentByKey.values()];
       const receiptNumbers=new Set();
       for(const payment of mergedPayments){
         const receiptNo=paymentReceiptNumber(payment);
