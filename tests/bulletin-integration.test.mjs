@@ -113,5 +113,8 @@ test("les contrôles de fusion reconnaissent le numéro officiel historique ou l
   assert.match(backup, /paymentReceiptNumber\(payment\)/);
   assert.match(backup, /x=>x\.id\?\?\[x\.sid,x\.date,paymentReceiptNumber\(x\)\|\|""\]\.join\("\|"\)/);
   assert.match(backup, /Fusion impossible : deux paiements portent le même numéro de reçu/);
+  assert.match(backup, /paymentByKey=new Map\(\)/);
+  assert.match(backup, /previous&&payment\.id&&!sameValue\(previous,payment\)/);
+  assert.match(backup, /un même identifiant de paiement contient des informations différentes/);
 });
 
