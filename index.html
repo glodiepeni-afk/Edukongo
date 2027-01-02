@@ -1764,6 +1764,7 @@ function queueAutoSync(){
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const paymentIsCounted=p=>p?.status===undefined||p?.status==="server_confirmed";
+const paymentReceiptNumber=p=>Number(p?.receiptNumber??p?.no);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const byId=id=>db.students.find(s=>s.id===id);
 const LEVELS=["6e","5e","4e","3e","2nde","1re","Terminale"];
@@ -2284,7 +2285,7 @@ async function backup(){
       const mergedPayments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,x.no].join("|"));
       const receiptNumbers=new Set();
       for(const payment of mergedPayments){
-        const receiptNo=Number(payment.no);
+        const receiptNo=paymentReceiptNumber(payment);
         if(!Number.isSafeInteger(receiptNo)||receiptNo<=0)continue;
         if(receiptNumbers.has(receiptNo)){
           alert("Fusion impossible : deux paiements portent le même numéro de reçu. Les numéros officiels ne seront pas modifiés. Vérifiez les sauvegardes avant de réessayer.");
