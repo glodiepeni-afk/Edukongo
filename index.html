@@ -2549,7 +2549,7 @@ function merge3(base,local,remote,preference="local"){
     }
   }
   const d=unflat(result),used=new Set();
-  for(const payment of d.payments){const receiptNo=Number(payment.no);if(!Number.isSafeInteger(receiptNo)||receiptNo<=0)continue;if(used.has(receiptNo))throw Error("Fusion impossible : deux paiements portent le même numéro de reçu. Les numéros officiels ne seront pas modifiés. Vérifiez les sauvegardes avant de réessayer.");used.add(receiptNo)}
+  for(const payment of d.payments){const receiptNo=paymentReceiptNumber(payment);if(!Number.isSafeInteger(receiptNo)||receiptNo<=0)continue;if(used.has(receiptNo))throw Error("Fusion impossible : deux paiements portent le même numéro de reçu. Les numéros officiels ne seront pas modifiés. Vérifiez les sauvegardes avant de réessayer.");used.add(receiptNo)}
   // Les clôtures ne disparaissent jamais ; celles du serveur figent ses notes.
   const closures={...local.schoolProfile?.closures,...remote.schoolProfile?.closures};
   if(Object.keys(closures).length)d.schoolProfile={...d.schoolProfile,closures};
