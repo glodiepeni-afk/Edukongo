@@ -42,3 +42,20 @@ test("la barre mobile tient compte des écrans à encoche et laisse de la place 
   assert.match(css,/body\.authenticated #win\{padding-bottom:/);
   assert.match(css,/#ek-tabbar>\[aria-current="page"\]/);
 });
+
+test("les nouveaux espaces respectent les rôles autorisés",()=>{
+  const rights=html.match(/const RIGHTS=\{[\s\S]*?\};/)?.[0]??"";
+  assert.match(rights,/Directeur:Object\.keys\(views\)/);
+  assert.match(rights,/"Directeur des études":\["Suivi pédagogique"/);
+  assert.doesNotMatch(rights,/"Directeur des études":\[[^\]]*"Comptes élèves"/);
+  assert.doesNotMatch(rights,/Enseignant:\[[^\]]*"Comptes élèves"/);
+  assert.match(html,/views\["Comptes élèves"\]=\(\)=>\{[\s\S]{0,180}role!=="Directeur"/);
+  assert.match(html,/Consultation des résultats scolaires[\s\S]{0,100}Aucune modification des notes depuis cet espace/);
+});
+
+test("le menu latéral se referme après une navigation mobile et suit le changement d’écran",()=>{
+  assert.match(html,/const mobileMenu=window\.matchMedia\("\(max-width:850px\)"\)/);
+  assert.match(html,/sidebarNav\.addEventListener\("click",event=>\{if\(mobileMenu\.matches&&event\.target\.closest\("a"\)\)setSidebar\(true\)\}\)/);
+  assert.match(html,/mobileMenu\.addEventListener\("change",\(\)=>setSidebar\(mobileMenu\.matches\)\)/);
+  assert.match(html,/sidebarButton\.addEventListener\("click",\(\)=>setSidebar\(!sidebarNav\.hidden\)\)/);
+});
