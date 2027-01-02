@@ -70,3 +70,21 @@ test("aucune donnée de démonstration n'est définie ou chargée au démarrage"
   assert.doesNotMatch(html,/const demo\s*=\s*\(/);
   assert.match(html,/else db=\{students:\[\],attendance:\{\},grades:\[\],payments:\[\],incidents:\[\],events:\[\],schoolProfile:\{\}\}/);
 });
+
+test("les paiements historiques utilisent receiptNumber pour leur identité de synchronisation",()=>{
+  const base=seed(),local=copy(base),remote=copy(base);
+  local.payments=[{sid:"s1",date:"2026-12-01",receiptNumber:4,amount:100}];
+  remote.payments=[{sid:"s1",date:"2026-12-01",receiptNumber:5,amount:200}];
+  assert.equal(syncConflicts(base,local,remote).length,0);
+  const merged=merge3(base,local,remote);
+  assert.equal(merged.payments.length,2);
+  assert.deepEqual(merged.payments.map(p=>p.receiptNumber).sort(),[4,5]);
+});
+
+test("les paiements historiques sans numéro ne sont pas confondus par date et élève",()=>{
+  const base=seed(),local=copy(base),remote=copy(base);
+  local.payments=[{sid:"s1",date:"2026-12-01",amount:100,motif:"Scolarité"}];
+  remote.payments=[{sid:"s1",date:"2026-12-01",amount:200,motif:"Transport"}];
+  assert.equal(syncConflicts(base,local,remote).length,0);
+  assert.equal(merge3(base,local,remote).payments.length,2);
+});
