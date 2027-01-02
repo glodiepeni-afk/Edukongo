@@ -134,4 +134,29 @@ do $manual_approval$ declare request_id uuid; response jsonb; expiry timestamptz
  if expiry < now()+interval '360 days' then raise exception 'ECHEC : forfait annuel inférieur à 12 mois'; end if;
 end $manual_approval$;
 
-select 'OK : chaîne propriétaire + OpenPay + MTN/Airtel + tarifs, historique, permissions, idempotence et OTP' as result;
+-- Vérification de l'essai gratuit et du verrouillage serveur après échéance.
+\i EduKongo-Essai-30-Jours.sql
+\i EduKongo-Essai-30-Jours-Personnel.sql
+select set_config('t.uid','00000000-0000-0000-0000-0000000000a1',false);
+select public.edukongo_school_trial_start('10000000-0000-0000-0000-0000000000a1');
+do $trial$ declare access_result jsonb; start_at timestamptz; expiry_at timestamptz; begin
+ select trial_started_at,trial_expires_at into start_at,expiry_at
+ from public.edukongo_schools where id='10000000-0000-0000-0000-0000000000a1';
+ if start_at is null or expiry_at < start_at + interval '29 days 23 hours' then
+   raise exception 'ECHEC : essai gratuit de 30 jours non initialisé';
+ end if;
+ update public.edukongo_school_subscriptions set expires_at=now()-interval '1 second'
+ where school_id='10000000-0000-0000-0000-0000000000a1';
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from true or access_result->>'reason'<>'trial' then
+   raise exception 'ECHEC : accès refusé pendant l’essai gratuit';
+ end if;
+ update public.edukongo_schools set trial_expires_at=now()-interval '1 second'
+ where id='10000000-0000-0000-0000-0000000000a1';
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from false or access_result->>'reason'<>'trial_expired' then
+   raise exception 'ECHEC : établissement non bloqué après expiration de l’essai';
+ end if;
+end $trial$;
+
+select 'OK : chaîne propriétaire + OpenPay + MTN/Airtel + tarifs + essai 30 jours et blocage après expiration' as result;
