@@ -1,0 +1,32 @@
+name: EduKongo - validation SQL des migrations (branche de travail)
+
+on:
+  pull_request:
+    branches: [claude/bulletins-integres]
+  push:
+    branches: [test/full-payment-migration-chain-2027-01-02]
+
+permissions:
+  contents: read
+
+jobs:
+  payment-migration-chain:
+    name: Compilation et scénarios PostgreSQL isolés
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+      - name: Installer PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Tests et compilation
+        run: npm run build
+      - name: Rejouer les scénarios SQL sur bases jetables
+        run: bash tests/sql/run.sh
