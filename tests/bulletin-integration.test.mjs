@@ -146,6 +146,8 @@ test("les sauvegardes sont validées avant filtrage ou fusion", () => {
   assert.equal(validate({...base,payments:[{id:"p1",attachment:{name:"preuve.pdf",type:"application/pdf",data:"data:application/pdf;base64,SGVsbG8=",size:99}}]}),false);
   assert.equal(validate({...base,incidents:[{id:"i1",attachment:{name:"preuve.svg",type:"image/svg+xml",data:"data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="}}]}),false);
   assert.equal(validate({...base,events:[{id:"e1",attachment:{name:"sujet.pdf",type:"application/pdf",data}}]}),true);
+  assert.equal(validate({...base,incidents:[{id:"i1",attachment:{name:"preuve.bmp",type:"image/bmp",data:"data:image/bmp;base64,SGVsbG8="}}]}),true);
+  assert.equal(validate({...base,payments:[{id:"p1",attachment:{name:"vide.pdf",type:"application/pdf",data:"data:application/pdf;base64,",size:0}}]}),true);
   assert.equal(validate({...base,events:[{id:"e1",attachment:{name:"sujet.exe",type:"application/x-msdownload",data:"data:application/x-msdownload;base64,SGVsbG8="}}]}),false);
   const oversized="A".repeat(4*Math.ceil((900*1024+1)/3));
   assert.equal(validate({...base,payments:[{id:"p1",attachment:{name:"gros.pdf",type:"application/pdf",data:"data:application/pdf;base64,"+oversized}}]}),false);
