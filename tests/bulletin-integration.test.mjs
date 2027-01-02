@@ -111,6 +111,7 @@ test("les contrôles de fusion reconnaissent le numéro officiel historique ou l
   assert.match(merge, /paymentReceiptNumber\(payment\)/);
   const backup = block("function backup(){", "function congoHolidays(");
   assert.match(backup, /paymentReceiptNumber\(payment\)/);
+  assert.match(backup, /x=>x\.id\?\?\[x\.sid,x\.date,paymentReceiptNumber\(x\)\|\|""\]\.join\("\|"\)/);
   assert.match(backup, /Fusion impossible : deux paiements portent le même numéro de reçu/);
 });
 
