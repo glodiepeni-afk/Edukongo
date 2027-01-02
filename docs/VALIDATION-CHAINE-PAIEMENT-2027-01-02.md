@@ -40,4 +40,4 @@ Le propriétaire de test est ajouté après la création du schéma d'autorisati
 
 ## Statut
 
-Les assertions ont été ajoutées au dépôt. Leur résultat doit être confirmé par l'exécution CI attachée à cette PR avant de considérer cette étape comme validée.
+Les assertions ont été ajoutées au dépôt. Le workflow CI actuellement présent dans le dépôt ne se déclenche que pour les PR ciblant `main`, alors que cette PR cible volontairement la branche de travail de Claude afin d'éviter d'embarquer ses changements. Aucun résultat Actions n'est donc disponible pour ce commit. Le script `tests/sql/run.sh` a été renforcé avec `ON_ERROR_STOP=1` pour faire échouer immédiatement la suite à la première erreur SQL. L'exécution effective reste à confirmer dans un environnement PostgreSQL local gratuit avant de considérer cette étape comme validée.
