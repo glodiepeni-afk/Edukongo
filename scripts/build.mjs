@@ -44,6 +44,7 @@ try {
     writeFile(join(stage, "supabase-config.js"), config),
     writeFile(join(stage, "app.js"), 'import "./supabase-config.js";\n' + cleanAppSource)
   ]);
+  await cp(join(root, "src"), join(stage, "src"), { recursive: true });
   await build({
     configFile: false,
     root: stage,

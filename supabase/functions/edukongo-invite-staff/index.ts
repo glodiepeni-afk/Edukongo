@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const allowedRoles = new Set(["Enseignant", "Surveillant", "Secrétaire", "Caissier"]);
+const allowedRoles = new Set(["Enseignant", "Surveillant", "Secrétaire", "Caissier", "Directeur des études"]);
 const headers = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -18,7 +18,7 @@ Deno.serve(async (request: Request) => {
     const projectUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!projectUrl || !serviceKey) {
-      return reply(500, { error: "Configuration serveur Supabase incomplète." });
+      return reply(500, { error: "Service momentanément indisponible." });
     }
 
     const bearer = request.headers.get("Authorization") ?? "";
@@ -56,7 +56,7 @@ Deno.serve(async (request: Request) => {
       await supabase.auth.admin.inviteUserByEmail(email);
     if (inviteError || !invitation.user) {
       return reply(409, {
-        error: "Invitation impossible. Vérifiez que cette adresse n’a pas déjà un compte Supabase et que l’envoi d’e-mails est configuré."
+        error: "Invitation impossible. Vérifiez l’adresse saisie ou contactez l’assistance."
       });
     }
 
@@ -66,8 +66,10 @@ Deno.serve(async (request: Request) => {
       staff_role: staffRole
     }, { onConflict: "school_id,user_id" });
     if (roleError) {
+      // Ne jamais supprimer un compte global : il peut déjà être utilisé dans un autre établissement.
+      // Sans rôle scolaire enregistré, cette invitation ne donne aucun accès à cette école.
       return reply(500, {
-        error: "Le compte a été invité, mais son rôle n’a pas pu être enregistré. Contactez l’administrateur."
+        error: "L’invitation n’a pas pu être finalisée. Aucun accès à cet établissement n’a été accordé ; contactez l’assistance."
       });
     }
 

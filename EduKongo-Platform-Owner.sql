@@ -1,7 +1,7 @@
 -- EduKongo : console propriétaire, gestion centralisée et sécurité.
 -- À exécuter dans Supabase SQL Editor APRÈS :
 -- EduKongo-Supabase.sql, EduKongo-Inscriptions.sql et EduKongo-Portail-Eleves.sql.
--- Le compte propriétaire est identifié par son adresse Auth confirmée.
+-- Le propriétaire est autorisé par son identifiant utilisateur confirmé, sans e-mail codé en dur.
 begin;
 
 create table if not exists public.edukongo_platform_owners (
@@ -62,12 +62,9 @@ revoke all on public.edukongo_platform_owners, public.edukongo_platform_school_c
   public.edukongo_platform_announcements, public.edukongo_platform_plans,
   public.edukongo_platform_audit from public, anon, authenticated;
 
--- Enregistrement automatique du propriétaire si son compte existe déjà et son e-mail est confirmé.
-insert into public.edukongo_platform_owners(user_id)
-select u.id from auth.users u
-where lower(u.email)=lower('glodiepeni@gmail.com')
-  and u.email_confirmed_at is not null
-on conflict (user_id) do nothing;
+-- Le propriétaire initial est enregistré manuellement par son identifiant utilisateur.
+-- Aucun e-mail personnel n'est intégré à ce script ou utilisé comme secret d'autorisation.
+-- Après exécution, suivez les instructions de bootstrap en fin de fichier.
 
 -- Compatibilité avec les RPC de validation des demandes d'école déjà installées.
 insert into public.edukongo_platform_admins(user_id)
@@ -85,7 +82,6 @@ as $$
     select 1 from public.edukongo_platform_owners o
     join auth.users u on u.id=o.user_id
     where o.user_id=(select auth.uid())
-      and lower(u.email)=lower('glodiepeni@gmail.com')
       and u.email_confirmed_at is not null
   )
 $$;
@@ -394,12 +390,15 @@ grant execute on function public.edukongo_platform_remove_school_admin(uuid,text
 
 commit;
 
--- IMPORTANT :
--- 1. Si le compte glodiepeni@gmail.com n'existe pas encore, créez-le dans
---    Supabase > Authentication > Users, puis confirmez son adresse.
--- 2. Relancez alors uniquement les deux INSERT d'initialisation ci-dessous :
+-- IMPORTANT — initialisation du propriétaire :
+-- 1. Créez ou utilisez le compte propriétaire dans le service d'authentification
+--    et confirmez son adresse.
+-- 2. Récupérez son identifiant utilisateur (UUID) depuis la liste des comptes.
+-- 3. Remplacez <UUID_DU_PROPRIETAIRE> ci-dessous par cet identifiant, puis
+--    exécutez les deux instructions. Ne partagez pas cet identifiant publiquement.
 -- insert into public.edukongo_platform_owners(user_id)
--- select id from auth.users where lower(email)=lower('glodiepeni@gmail.com')
---   and email_confirmed_at is not null on conflict do nothing;
+-- select id from auth.users
+-- where id = '<UUID_DU_PROPRIETAIRE>'::uuid and email_confirmed_at is not null
+-- on conflict (user_id) do nothing;
 -- insert into public.edukongo_platform_admins(user_id)
 -- select user_id from public.edukongo_platform_owners on conflict do nothing;

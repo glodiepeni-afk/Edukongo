@@ -1686,7 +1686,39 @@ const schoolName=()=>schools.find(s=>s.id===activeSchool)?.name??"";
 const KEY="edukongo.gestion.v1";
 let db={students:[],attendance:{},grades:[],payments:[],incidents:[],schoolProfile:{}};
 let locked=false,role=null,vaultKey=null;
-const valid=d=>d&&Array.isArray(d.students)&&Array.isArray(d.grades)&&Array.isArray(d.payments)&&d.attendance&&typeof d.attendance==="object";
+const isRecord=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+const isRecordArray=value=>Array.isArray(value)&&value.every(isRecord);
+const isAttendanceMap=value=>isRecord(value)&&Object.values(value).every(isRecord);
+const validAttachment=(file,maxBytes,officeDocuments=false)=>{
+  if(file===null||file===undefined)return true;
+  if(!isRecord(file)||typeof file.name!=="string"||!file.name.trim()||file.name.length>255||
+    typeof file.type!=="string"||typeof file.data!=="string")return false;
+  const type=file.type.toLowerCase(),allowedImage=/^image\/(?!svg\+xml$)[a-z0-9][a-z0-9.+-]*$/;
+  const allowedOffice=["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.oasis.opendocument.text"];
+  if(!(allowedImage.test(type)||type==="application/pdf"||(officeDocuments&&allowedOffice.includes(type))))return false;
+  const prefix="data:"+type+";base64,";
+  if(!file.data.startsWith(prefix))return false;
+  const payload=file.data.slice(prefix.length);
+  if(payload.length%4!==0||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(payload))return false;
+  const padding=payload.endsWith("==")?2:payload.endsWith("=")?1:0;
+  const bytes=payload.length/4*3-padding;
+  if(bytes>maxBytes)return false;
+  if(file.size!==undefined&&(!Number.isSafeInteger(file.size)||file.size<0||file.size>maxBytes||file.size!==bytes))return false;
+  return true;
+};
+const valid=d=>{
+  if(!isRecord(d)||!isRecordArray(d.students)||!isRecordArray(d.grades)||!isRecordArray(d.payments)||!isAttendanceMap(d.attendance))return false;
+  for(const key of ["incidents","events","parentMessages"])if(d[key]!==undefined&&!isRecordArray(d[key]))return false;
+  for(const key of ["subjectAttendance"])if(d[key]!==undefined&&!isAttendanceMap(d[key]))return false;
+  for(const key of ["subjects"])if(d[key]!==undefined&&(!isRecord(d[key])||!Object.values(d[key]).every(v=>Array.isArray(v)&&v.every(x=>typeof x==="string"))))return false;
+  for(const key of ["teachers","schoolProfile"])if(d[key]!==undefined&&!isRecord(d[key]))return false;
+  if(d.school!==undefined&&typeof d.school!=="string")return false;
+  if(d.demo!==undefined&&typeof d.demo!=="boolean")return false;
+  if(!d.payments.every(p=>validAttachment(p.attachment,900*1024)))return false;
+  if((d.incidents??[]).some(item=>!validAttachment(item.attachment,900*1024)))return false;
+  if((d.events??[]).some(item=>!validAttachment(item.attachment,4*1024*1024,true)))return false;
+  return true;
+};
 try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d?.kind==="edukongo-aes-gcm"){locked=true;db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}}}else{if(!valid(d))throw 0;db=d}}else db={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],schoolProfile:{}};db.incidents=Array.isArray(db.incidents)?db.incidents:[];db.parentMessages=Array.isArray(db.parentMessages)?db.parentMessages:[];db.events=Array.isArray(db.events)?db.events:[];db.schoolProfile=db.schoolProfile&&typeof db.schoolProfile==="object"?db.schoolProfile:{}}catch{locked=true}
 const save=async(announce=true,queueServer=true)=>{try{if(locked&&!vaultKey)throw 0;if(activeSchool&&!vaultKey)throw 0;
   const stored=vaultKey?await seal(db,vaultKey):db;localStorage.setItem(KEY,JSON.stringify(stored));
@@ -1763,6 +1795,8 @@ function queueAutoSync(){
   },650);
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const paymentIsCounted=p=>p?.status===undefined||p?.status==="server_confirmed";
+const paymentReceiptNumber=p=>Number(p?.receiptNumber??p?.no);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const byId=id=>db.students.find(s=>s.id===id);
 const LEVELS=["6e","5e","4e","3e","2nde","1re","Terminale"];
@@ -1775,7 +1809,12 @@ const classSelect=()=>{const available=classes(),el=select(available.map(c=>[c,c
 const termSelect=()=>select([["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]);
 const needStudents=()=>db.students.length?false:(show($("p",{textContent:"Inscrivez d’abord un élève dans l’onglet Élèves."})),true);
 const subjectResult=g=>{const marks=Array.isArray(g.devoirs)?g.devoirs.slice(0,3):null;const complete=marks&&marks.length===3&&marks.every(v=>v!==""&&v!==null&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=20)&&g.composition!==""&&g.composition!==null&&Number.isFinite(Number(g.composition))&&Number(g.composition)>=0&&Number(g.composition)<=20;return complete?(marks.reduce((a,v)=>a+Number(v),0)+Number(g.composition))/4:(g.note!==undefined&&Number.isFinite(Number(g.note))?Number(g.note):null)};
- const average=(sid,term)=>{const valid=db.grades.filter(x=>x.sid===sid&&x.term===term).map(x=>({result:subjectResult(x),coef:Number(x.coef)||1})).filter(x=>x.result!==null),w=valid.reduce((a,x)=>a+x.coef,0);return w?valid.reduce((a,x)=>a+x.result*x.coef,0)/w:null};
+ const schoolYear=(d=new Date())=>{const y=d.getFullYear()-(d.getMonth()<8?1:0);return y+"-"+(y+1)};
+const closureKey=(cls,term,year=schoolYear())=>year+"|"+cls+"|"+term;
+const closureOf=(cls,term,year=schoolYear())=>db.schoolProfile?.closures?.[closureKey(cls,term,year)];
+const expectedSubjects=(cls,term,year=schoolYear())=>{const found=new Map((year===schoolYear()?(db.subjects?.[cls]??[]):[]).map(n=>[n.toLowerCase(),{name:n,coef:1}]));for(const g of db.grades)if(g.term===term&&(g.schoolYear===year||(!g.schoolYear&&year===schoolYear()))&&byId(g.sid)?.cls===cls)found.set(g.subject.toLowerCase(),{name:g.subject,coef:g.coef??1});return[...found.values()]};
+const periodRows=(sid,term,year=schoolYear())=>{const cls=byId(sid)?.cls,closed=closureOf(cls,term,year),blank=v=>v===""||v==null;return(closed?.subjects??expectedSubjects(cls,term,year)).map(e=>{const matches=db.grades.filter(x=>x.sid===sid&&x.term===term&&x.subject.toLowerCase()===e.name.toLowerCase()&&(x.schoolYear===year||(!x.schoolYear&&year===schoolYear())));const g=matches.find(x=>x.schoolYear===year)??matches[0]??{sid,term,subject:e.name,coef:e.coef,devoirs:["","",""],composition:""};if(!closed||g.dispense||g.absenceJustifiee||(!Array.isArray(g.devoirs)&&g.note!=null))return g;return{...g,devoirs:[0,1,2].map(k=>blank(g.devoirs?.[k])?0:g.devoirs[k]),composition:blank(g.composition)?0:g.composition}})};
+const average=(sid,term,year=schoolYear())=>{const rows=periodRows(sid,term,year).filter(g=>!g.dispense&&!g.absenceJustifiee).map(g=>({result:subjectResult(g),coef:Number(g.coef)||1}));if(!rows.length||rows.some(x=>x.result===null))return null;return rows.reduce((a,x)=>a+x.result*x.coef,0)/rows.reduce((a,x)=>a+x.coef,0)};
 function applySchoolTheme(){
   const color=db.schoolProfile?.accentColor;
   if(/^#[0-9a-f]{6}$/i.test(color??""))document.documentElement.style.setProperty("--board",color);
@@ -1793,7 +1832,7 @@ function evidencePicker(label="Justificatif ou document"){
   const status=$("span",{className:"form-hint",textContent:"Aucun fichier sélectionné · image ou PDF · 900 Ko maximum."});
   let selected=null;
   const choose=input=>{const f=input.files?.[0];if(!f)return;
-    if(!String(f.type||"").startsWith("image/")&&f.type!=="application/pdf"){notify("Choisissez une image ou un fichier PDF.","error");input.value="";return}
+    const type=String(f.type||"").toLowerCase(),isImage=type.startsWith("image/")&&type!=="image/svg+xml";if(!isImage&&type!=="application/pdf"){notify("Choisissez une image compatible ou un fichier PDF.","error");input.value="";return}
     if(f.size>900*1024){notify("Le fichier dépasse 900 Ko. Réduisez sa taille avant de recommencer.","error");input.value="";return}
     selected=f;status.textContent=f.name+" · "+Math.ceil(f.size/1024)+" Ko";
   };
@@ -1949,7 +1988,7 @@ function openStudentDossier(id,back="Incidents"){
     $("small",{textContent:"Saisi par "+(x.recordedBy||"le personnel scolaire")}))));
   else parts.push($("p",{textContent:"Aucun incident consigné pour cet élève."}));
   if(allowed(role).includes("Notes"))parts.push($("h3",{textContent:"Notes"}),table(["Trimestre","Matière","Note"],db.grades.filter(x=>x.sid===id).map(x=>[x.term,x.subject,String(x.note)])));
-  if(allowed(role).includes("Frais"))parts.push($("h3",{textContent:"Paiements"}),table(["Reçu","Motif","Montant FCFA","Date"],db.payments.filter(x=>x.sid===id).map(x=>[String(x.no),x.motif,String(x.amount),x.date])));
+  if(allowed(role).includes("Frais"))parts.push($("h3",{textContent:"Paiements"}),table(["Reçu","Motif","Montant FCFA","Date"],db.payments.filter(x=>x.sid===id).map(x=>[x.status!==undefined&&x.status!=="server_confirmed"?"Non validé":String(x.no??"—"),x.motif,String(x.amount),x.date])));
   parts.push(btn("Imprimer le dossier",()=>print(),"primary"));
   show(...parts);window.scrollTo(0,0);
 }function schoolIdentity(){
@@ -2032,56 +2071,74 @@ function students(){
 }
 function grades(){
    if(needStudents())return;
+   const refusedBox=$("details",{className:"noprint",hidden:true});
+   readPrivate(localStorage,"edukongo.refused."+activeSchool).then(rows=>{if(!rows?.length)return;refusedBox.hidden=false;refusedBox.replaceChildren($("summary",{textContent:"Saisies refusées après clôture ("+rows.length+")"}),...rows.map(r=>$("p",{textContent:refusedLine(r)})))}).catch(()=>{});
    const cls=classSelect(),term=termSelect(),subject=$("select"),coef=input({type:"number",min:1,max:10,value:1}),list=$("div");
    const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(m=>$("option",{value:m,textContent:m})));
-   const draw=()=>list.replaceChildren(table(["Élève","Devoir 1 /20","Devoir 2 /20","Devoir 3 /20","Composition /20","Moyenne matière"],inClass(cls.value).map(st=>{
-     const old=db.grades.find(g=>g.sid===st.id&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase());
+   const draw=()=>list.replaceChildren(table(["Élève","Devoir 1 /20","Devoir 2 /20","Devoir 3 /20","Composition /20","Moyenne matière","Situation"],inClass(cls.value).map(st=>{
+     const matches=db.grades.filter(g=>g.sid===st.id&&g.term===term.value&&g.subject.toLowerCase()===subject.value.toLowerCase()&&(!g.schoolYear||g.schoolYear===schoolYear()));const old=matches.find(g=>g.schoolYear===schoolYear())??matches[0];
      if(old)coef.value=old.coef??1;
      const values=[...(Array.isArray(old?.devoirs)?old.devoirs:[]),null,null,null].slice(0,3);
      const inputs=["d1","d2","d3","composition"].map((part,i)=>{const n=$("input",{type:"number",min:0,max:20,step:"0.25",placeholder:"—",value:part==="composition"?(old?.composition??""):(values[i]??"")});n.dataset.gradePart=part;n.dataset.sid=st.id;return n});
      const averageCell=$("strong",{textContent:old&&subjectResult(old)!==null?subjectResult(old).toFixed(2)+" / 20":"En attente des 4 notes"});
      inputs.forEach(n=>n.addEventListener("input",()=>{const v=inputs.map(x=>x.value);averageCell.textContent=v.every(x=>x!==""&&Number(x)>=0&&Number(x)<=20)?(v.reduce((a,x)=>a+Number(x),0)/4).toFixed(2)+" / 20":"En attente des 4 notes"}));
-     return[st.name,...inputs,averageCell];
+     const flags=[["dispense","Dispensé"],["absenceJustifiee","Absence justifiée"]].map(([k,t])=>{const c=$("input",{type:"checkbox",checked:!!old?.[k]});c.dataset.gradePart=k;c.dataset.sid=st.id;return $("label",{},c," "+t)});const locked=!!closureOf(cls.value,term.value);[...inputs,...flags.map(f=>f.firstChild)].forEach(n=>n.disabled=locked);return[st.name,...inputs,averageCell,$("div",{},...flags,...(locked?[$("small",{textContent:"Période clôturée par le Directeur : notes non modifiables."})]:[]))];
    })));
    cls.onchange=()=>{fill();draw()};term.onchange=subject.onchange=draw;fill();draw();
    show(form(async()=>{const sub=subject.value.trim();if(!sub)return;
-     const grouped=new Map();list.querySelectorAll("[data-grade-part]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.gradePart]=n.value;grouped.set(n.dataset.sid,row)});
-     for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
-       const old=db.grades.find(g=>g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase());
-       db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject.toLowerCase()===sub.toLowerCase()));
-       db.grades.push({sid,term:term.value,subject:sub,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
+     if(closureOf(cls.value,term.value))return notify("Période clôturée : saisie bloquée.","error");
+     const grouped=new Map();list.querySelectorAll("[data-grade-part]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.gradePart]=n.type==="checkbox"?n.checked:n.value;grouped.set(n.dataset.sid,row)});
+     for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");const marked={...(row.dispense?{dispense:true}:{}),...(row.absenceJustifiee?{absenceJustifiee:true}:{})};if(vals.every(v=>v==="")&&!Object.keys(marked).length&&!db.grades.some(g=>g.sid===sid&&g.term===term.value&&(!g.schoolYear||g.schoolYear===schoolYear())&&g.subject.toLowerCase()===sub.toLowerCase()&&(g.dispense||g.absenceJustifiee)))continue;
+       const old=db.grades.find(g=>g.sid===sid&&g.term===term.value&&g.schoolYear===schoolYear()&&g.subject.toLowerCase()===sub.toLowerCase());
+       db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.schoolYear===schoolYear()&&g.subject.toLowerCase()===sub.toLowerCase()));
+       db.grades.push({sid,schoolYear:schoolYear(),term:term.value,subject:sub,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...marked,...(old?.note!==undefined&&!old?.devoirs?{ancienneNote:old.note}:{})});
      }
      await save(false);draw();notify("Notes enregistrées. La moyenne est calculée lorsque les quatre notes sont saisies.");
-   },"Enregistrer les notes",field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
+   },"Enregistrer les notes",refusedBox,field("Classe",cls),field("Trimestre",term),field("Matière",subject),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Saisissez trois devoirs de classe et une composition par élève. Chaque note est sur 20 ; la moyenne de la matière est la moyenne simple des quatre notes."}),list));
  }
 function reports(){
   if(needStudents())return;
   const classNames=orderedClasses().filter(c=>inClass(c).length);
   const teacher=(c,m)=>db.teachers?.[c+"|"+m]??"";
   const cell=(label,value)=>$("div",{className:"bulletin-cell"},$("span",{textContent:label}),$("strong",{textContent:value||"—"}));
-  const mention=a=>a>=16?"Très bien":a>=14?"Bien":a>=12?"Assez bien":a>=10?"Passable":"Insuffisant";
-  const term=termSelect(),root=$("div",{className:"class-hub"});
+  const yearOptions=()=>{const found=new Set([schoolYear()]);for(const g of db.grades)if(/^\d{4}-\d{4}$/.test(g.schoolYear??""))found.add(g.schoolYear);for(const k of Object.keys(db.schoolProfile?.closures??{})){const y=k.split("|")[0];if(/^\d{4}-\d{4}$/.test(y))found.add(y)}return[schoolYear(),...[...found].filter(y=>y!==schoolYear()).sort((a,b)=>b.localeCompare(a))].map(y=>[y,y.replace("-", " – ")])};
+  const term=termSelect(),year=select(yearOptions()),root=$("div",{className:"class-hub"});
   let activeClass="";
+  // Modèle propre à l'établissement, synchronisé avec son profil.
+  const TOGGLES={teacher:"Enseignant",homework:"Devoirs",composition:"Composition",coefficient:"Coefficient",rank:"Rang",appreciation:"Appréciation"};
+  const model=()=>db.schoolProfile?.documents?.bulletin??{label:"Bulletin scolaire",fields:{},sections:["identity","grades","summary","signatures"],footer:""};
+  const shown=k=>model().fields?.[k]!==false;
+  const COLUMNS={"Enseignant":"teacher","Devoir 1":"homework","Devoir 2":"homework","Devoir 3":"homework","Composition":"composition","Coef.":"coefficient"};
+  const pick=(head,rows)=>{const keep=head.map(h=>!COLUMNS[h]||shown(COLUMNS[h]));return table(head.filter((_,i)=>keep[i]),rows.map(r=>r.filter((_,i)=>keep[i])))};
+  const modelPanel=()=>{const m=model(),label=$("input",{value:m.label,maxLength:80}),footer=$("input",{value:m.footer||"",maxLength:160}),
+    boxes=Object.entries(TOGGLES).map(([k,t])=>{const i=$("input",{type:"checkbox",checked:shown(k)});i.dataset.field=k;return $("label",{},i," "+t)}),
+    sign=$("input",{type:"checkbox",checked:m.sections.includes("signatures")});
+    return $("details",{className:"noprint"},$("summary",{textContent:"Modèle de bulletin de l’établissement"}),field("Titre",label),field("Pied de page",footer),...boxes,$("label",{},sign," Signatures"),
+      btn("Enregistrer le modèle",async()=>{const before=db.schoolProfile;try{
+        const current=model(),base=(()=>{try{window.EduDocs.validateDocumentConfiguration(current);return current}catch{return window.EduDocs.createDocumentConfiguration("bulletin","bulletin-trimestriel")}})(),config=window.EduDocs.updateDocumentConfiguration(base,{label:label.value.trim(),footer:footer.value.trim(),sections:["identity","grades","summary",...(sign.checked?["signatures"]:[])],fields:Object.fromEntries(boxes.map(b=>[b.firstChild.dataset.field,b.firstChild.checked]))});
+        db.schoolProfile={...before,documents:{...before?.documents,bulletin:config}};await save(false);notify("Modèle enregistré.");draw()
+      }catch(e){db.schoolProfile=before;notify(e.message||"Modèle non enregistré.","error")}}))};
   const bulletin=st=>{
-    const avg=average(st.id,term.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value)).filter(x=>x!==null),
-      notes=db.grades.filter(g=>g.sid===st.id&&g.term===term.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
+    const avg=average(st.id,term.value,year.value),ranked=inClass(st.cls).map(x=>average(x.id,term.value,year.value)).filter(x=>x!==null),
+      notes=periodRows(st.id,term.value,year.value).sort((a,b)=>a.subject.localeCompare(b.subject,"fr",{sensitivity:"base"})),
       rank=ranked.filter(x=>avg!==null&&x>avg).length+1,
-      status=avg===null?"Résultats incomplets":avg>=10?"Admis(e) à l’étape suivante":"Doit poursuivre ses efforts";
+      status=avg===null?"Résultats incomplets":"À décider par le conseil de classe",
+      complete=ranked.length===inClass(st.cls).length;
     return $("article",{className:"official-document bulletin-document"},
-      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+new Date().getFullYear()})),
+      $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT PÉDAGOGIQUE"}),$("span",{textContent:"ANNÉE SCOLAIRE "+year.value.replace("-", " – ")})),
       schoolDocHeader(),
-      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:"BULLETIN SCOLAIRE"}),$("p",{textContent:"Trimestre "+term.value+" · Édité le "+today()})),
+      $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"ÉVALUATION ET SUIVI DES APPRENTISSAGES"}),$("h2",{textContent:model().label.toLocaleUpperCase("fr-FR")}),$("p",{textContent:"Trimestre "+term.value+" · Édité le "+today()})),
       $("div",{className:"document-info-grid"},
         $("div",{className:"document-info"},$("span",{textContent:"Nom et prénom"}),$("strong",{textContent:st.name})),
         $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:st.cls})),
         $("div",{className:"document-info"},$("span",{textContent:"Effectif"}),$("strong",{textContent:String(inClass(st.cls).length)+" élèves"})),
-        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:String(new Date().getFullYear())+" – "+String(new Date().getFullYear()+1)}))),
+        $("div",{className:"document-info"},$("span",{textContent:"Année scolaire"}),$("strong",{textContent:year.value.replace("-", " – ")}))),
       $("h3",{className:"bulletin-section-title",textContent:"01 · Résultats par matière"}),
-      notes.length?table(["Matière","Enseignant","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20","Coef."],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":Number(v).toLocaleString("fr-FR")):["—","—","—"]),g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR"),subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
-      $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),cell("Rang",avg===null?"—":rank+" / "+ranked.length),cell("Mention",avg===null?"—":mention(avg)),cell("Décision",status)),
-      $("div",{className:"bulletin-comment"},$("strong",{textContent:"02 · Appréciation générale"}),$("p",{textContent:st.remark||"Aucune observation pédagogique n’a été renseignée."})),
-      $("div",{className:"bulletin-signature-grid"},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le directeur / La directrice"}),$("span",{textContent:"Date, signature et cachet"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le parent / tuteur"}),$("span",{textContent:"Pris connaissance le :"}))),
-      $("div",{className:"document-footer"},$("span",{textContent:"Document établi par "+(db.school||"l’établissement")+"."}),$("span",{textContent:"EduKongo · Suivi scolaire"})));
+      notes.length?pick(["Matière","Enseignant","Devoir 1","Devoir 2","Devoir 3","Composition","Moyenne /20","Coef."],notes.map(g=>[g.subject,teacher(st.cls,g.subject)||"—",...(Array.isArray(g.devoirs)?g.devoirs.slice(0,3).map(v=>v===""||v==null?"—":Number(v).toLocaleString("fr-FR")):["—","—","—"]),g.composition===""||g.composition==null?"—":Number(g.composition).toLocaleString("fr-FR"),g.dispense?"Dispensé":g.absenceJustifiee?"Absence justifiée":subjectResult(g)===null?"Incomplète":subjectResult(g).toFixed(2),String(g.coef??1)])):$("p",{className:"document-empty",textContent:"Aucune note n’a encore été enregistrée pour cette période."}),
+      $("div",{className:"bulletin-summary-grid"},cell("Moyenne générale",avg===null?"—":avg.toFixed(2)+" / 20"),...(shown("rank")?[cell("Rang",avg===null||!complete?"Non calculé":rank+" / "+ranked.length)]:[]),cell("Décision",status)),
+      $("div",{className:"bulletin-comment",hidden:!shown("appreciation")},$("strong",{textContent:"02 · Appréciation générale"}),$("p",{textContent:st.remark||"Aucune observation pédagogique n’a été renseignée."})),
+      $("div",{className:"bulletin-signature-grid",hidden:!model().sections.includes("signatures")},$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le directeur / La directrice"}),$("span",{textContent:"Date, signature et cachet"})),$("div",{className:"bulletin-signature"},$("strong",{textContent:"Le parent / tuteur"}),$("span",{textContent:"Pris connaissance le :"}))),
+      $("div",{className:"document-footer"},$("span",{textContent:model().footer||"Document établi par "+(db.school||"l’établissement")+"."}),$("span",{textContent:"EduKongo · Suivi scolaire"})));
   };
   const draw=()=>{
     if(!activeClass){
@@ -2091,6 +2148,13 @@ function reports(){
       return;
     }
     const students=inClass(activeClass),who=select(students.map(st=>[st.id,st.name])),out=$("div",{className:"bulletin"});
+    const templatePanel=modelPanel(),closing=$("div",{className:"noprint"});
+    const drawClosing=()=>{const done=closureOf(activeClass,term.value,year.value);closing.replaceChildren(done?$("p",{textContent:"Période clôturée le "+done.date+" : les notes manquantes comptent pour zéro."}):year.value!==schoolYear()?$("p",{className:"form-hint",textContent:"Période historique non clôturée : consultation uniquement."}):btn("Clôturer officiellement la période",async()=>{
+      const subjects=expectedSubjects(activeClass,term.value,year.value);if(!subjects.length)return notify("Aucune matière à clôturer.","error");
+      if(!confirm("Clôturer le trimestre "+term.value+" de la classe "+activeClass+" ? Les notes manquantes compteront pour zéro et la saisie sera bloquée."))return;
+      const before=db.schoolProfile;db.schoolProfile={...before,closures:{...before?.closures,[closureKey(activeClass,term.value,year.value)]:{date:today(),subjects,students:inClass(activeClass).map(x=>x.id)}}};
+      try{await save(false);draw();notify("Période clôturée.")}catch(e){db.schoolProfile=before}}))};
+    drawClosing();term.addEventListener("change",drawClosing);year.addEventListener("change",drawClosing);
     const settings=$("details",{className:"noprint"});
     const edit=()=>{
       const names=[...new Set([...subjectsOf(activeClass),...db.grades.filter(g=>byId(g.sid)?.cls===activeClass).map(g=>g.subject)])].sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
@@ -2102,10 +2166,10 @@ function reports(){
     const printClass=()=>detailPage(btn("Imprimer les bulletins de la classe "+activeClass,()=>window.print(),"noprint"),
       ...students.map(st=>$("div",{className:"bulletin class-bulletin"},bulletin(st))));
     const back=btn("← Toutes les classes",()=>{activeClass="";draw()},"route-back");
-    const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Trimestre",term),
+    const controls=$("div",{className:"noprint"},field("Élève · Classe "+activeClass,who),field("Année scolaire",year),field("Trimestre",term),
       btn("Imprimer le bulletin",()=>window.print(),"primary"),btn("Bulletins de toute la classe",printClass));
-    who.onchange=drawBulletin;term.onchange=drawBulletin;edit();drawBulletin();
-    root.replaceChildren(back,$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[settings]:[]),out);
+    who.onchange=drawBulletin;term.onchange=()=>{drawClosing();drawBulletin()};year.onchange=()=>{drawClosing();drawBulletin()};edit();drawBulletin();
+    root.replaceChildren(back,$("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE PÉDAGOGIQUE PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · Bulletins et résultats de cette classe uniquement"})),controls,...(role==="Directeur"?[closing,templatePanel,settings]:[]),out);
   };
   show(root);draw();
 }// Reste à payer : montant annuel fixé par classe, comparé aux paiements de scolarité.
@@ -2117,7 +2181,7 @@ function balances(){
     const paid=new Map();
     // Seuls les motifs contenant « Scolarité » sont pris en compte, sans distinction de casse ni d’accent.
     for(const p of db.payments){
-      if(plain(String(p.motif??"")).includes("scolarite")){
+      if(paymentIsCounted(p)&&plain(String(p.motif??"")).includes("scolarite")){
         const amount=Number(p.amount);
         if(Number.isFinite(amount)&&amount>0)paid.set(p.sid,(paid.get(p.sid)??0)+amount);
       }
@@ -2180,35 +2244,61 @@ function fees(){
     const who=select(students.map(st=>[st.id,st.name]));
     const amount=input({type:"number",min:1,step:1}),motif=input({value:"Scolarité"}),paymentEvidence=evidencePicker("Preuve de paiement");
     const history=$("div");
+    const receiptModel=()=>{const saved=db.schoolProfile?.documents?.receipt;try{window.EduDocs.validateDocumentConfiguration(saved);return saved}catch{return window.EduDocs.createDocumentConfiguration("receipt","recu-simple")}};
+    const receiptModelPanel=()=>{
+      const current=receiptModel(),label=$("input",{value:current.label,maxLength:120}),footer=$("input",{value:current.footer||"",maxLength:500});
+      const options={date:"Date d’émission",student:"Nom de l’élève",class:"Classe",feeLabel:"Motif du règlement",currency:"Devise",signatures:"Signatures"};
+      const boxes=Object.entries(options).map(([key,title])=>{const check=$("input",{type:"checkbox",checked:current.fields[key]!==false});check.dataset.field=key;return $("label",{},check," "+title)});
+      return $("details",{className:"noprint"},$("summary",{textContent:"Personnaliser le modèle des reçus"}),field("Titre du reçu",label),field("Pied de page",footer),...boxes,
+        btn("Enregistrer le modèle des reçus",async()=>{const before=db.schoolProfile;try{
+          const base=receiptModel(),config=window.EduDocs.updateDocumentConfiguration(base,{label:label.value.trim(),footer:footer.value.trim(),fields:Object.fromEntries(boxes.map(item=>[item.firstChild.dataset.field,item.firstChild.checked]))});
+          db.schoolProfile={...before,documents:{...before?.documents,receipt:config}};await save(false);notify("Modèle des reçus enregistré.");render();
+        }catch(error){db.schoolProfile=before;notify(error.message||"Modèle non enregistré.","error")}}));
+    };
     const open=p=>{
-      const student=byId(p.sid),profile=db.schoolProfile??{},amountText=money(p.amount);
+      const student=byId(p.sid),profile=db.schoolProfile??{},amountText=money(p.amount),model=receiptModel(),confirmed=p.status==="server_confirmed"&&Number.isSafeInteger(Number(p.no))&&Number(p.no)>0,enabled=key=>["receiptNumber","amount"].includes(key)||model.fields[key]!==false;
       const doc=$("article",{className:"official-document receipt-document"},
-        $("div",{className:"document-topline"},$("span",{textContent:"DOCUMENT FINANCIER"}),$("span",{textContent:"ORIGINAL · À CONSERVER"})),
+        $("div",{className:"document-topline"},$("span",{textContent:confirmed?"QUITTANCE OFFICIELLE":"DOCUMENT INTERNE"}),$("span",{textContent:confirmed?"PAIEMENT CONFIRMÉ PAR L’ÉTABLISSEMENT":"ENREGISTREMENT NON VALIDÉ · NON OFFICIEL"})),
         schoolDocHeader(),
-        $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:"JUSTIFICATIF DE PAIEMENT"}),$("h2",{textContent:"REÇU DE PAIEMENT"}),$("p",{textContent:"N° "+String(p.no).padStart(4,"0")})),
+        $("div",{className:"document-title-block"},$("p",{className:"document-kicker",textContent:confirmed?model.label:"FICHE INTERNE DE PAIEMENT"}),$("h2",{textContent:confirmed?"REÇU DE PAIEMENT":"ENREGISTREMENT NON VALIDÉ"})),
         $("div",{className:"document-info-grid"},
-          $("div",{className:"document-info"},$("span",{textContent:"Date d’émission"}),$("strong",{textContent:p.date||"—"})),
-          $("div",{className:"document-info"},$("span",{textContent:"Élève concerné"}),$("strong",{textContent:student?.name??"Élève non identifié"})),
-          $("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:student?.cls??"—"})),
-          $("div",{className:"document-info"},$("span",{textContent:"Référence"}),$("strong",{textContent:"EK-"+String(p.no).padStart(6,"0")}))),
-        $("div",{className:"receipt-description"},$("span",{textContent:"MOTIF DU RÈGLEMENT"}),$("strong",{textContent:p.motif||"Paiement scolaire"})),
-        $("div",{className:"receipt-total"},$("span",{textContent:"MONTANT REÇU"}),$("strong",{textContent:amountText}),$("small",{textContent:"Francs CFA (XAF)"})),
-        $("p",{className:"receipt-confirmation",textContent:"Le présent reçu atteste de l’encaissement du montant indiqué au titre du motif mentionné ci-dessus."}),...(p.attachment?[ $("a",{href:p.attachment.data,target:"_blank",rel:"noopener noreferrer",download:p.attachment.name,textContent:"Pièce jointe : "+p.attachment.name}) ]:[]),
-        $("div",{className:"document-signatures"},
+          ...(confirmed?[$("div",{className:"document-info"},$("span",{textContent:"Numéro officiel"}),$("strong",{textContent:String(p.no)}))]:[]),
+          ...(enabled("date")?[$("div",{className:"document-info"},$("span",{textContent:"Date d’émission"}),$("strong",{textContent:p.date||"—"}))]:[]),
+          ...(enabled("student")?[$("div",{className:"document-info"},$("span",{textContent:"Élève concerné"}),$("strong",{textContent:student?.name??"Élève non identifié"}))]:[]),
+          ...(enabled("class")?[$("div",{className:"document-info"},$("span",{textContent:"Classe"}),$("strong",{textContent:student?.cls??"—"}))]:[])),
+        ...(enabled("feeLabel")?[$("div",{className:"receipt-description"},$("span",{textContent:"MOTIF DU RÈGLEMENT"}),$("strong",{textContent:p.motif||"Paiement scolaire"}))]:[]),
+        ...(enabled("amount")?[$("div",{className:"receipt-total"},$("span",{textContent:"MONTANT REÇU"}),$("strong",{textContent:amountText}),...(enabled("currency")?[$("small",{textContent:"Francs CFA (XAF)"})]:[]))]:[]),
+        $("p",{className:"receipt-confirmation",textContent:confirmed?"Paiement enregistré et confirmé par le serveur de l’établissement.":"Cet enregistrement local ne prouve pas la confirmation du paiement et ne constitue pas une quittance officielle."}),...(p.attachment?[ $("a",{href:p.attachment.data,target:"_blank",rel:"noopener noreferrer",download:p.attachment.name,textContent:"Pièce jointe : "+p.attachment.name}) ]:[]),
+        ...(enabled("signatures")?[$("div",{className:"document-signatures"},
           $("div",{className:"document-signature"},$("strong",{textContent:"Le caissier / La caisse"}),$("span",{textContent:"Nom, signature et cachet"})),
-          $("div",{className:"document-signature"},$("strong",{textContent:"Le responsable"}),$("span",{textContent:"Signature et cachet de l’établissement"}))),
-        $("div",{className:"document-footer"},$("span",{textContent:profile.phone||profile.email||"Établissement scolaire"}),$("span",{textContent:"Merci de conserver ce reçu."})));
-      detailPage(btn("← Retour à la classe "+activeClass,()=>render(),"noprint"),$("div",{className:"noprint document-actions"},btn("Imprimer le reçu",()=>window.print(),"primary")),doc);
+          $("div",{className:"document-signature"},$("strong",{textContent:"Le responsable"}),$("span",{textContent:"Signature et cachet de l’établissement"})))]:[]),
+        $("div",{className:"document-footer"},$("span",{textContent:profile.phone||profile.email||"Établissement scolaire"}),$("span",{textContent:model.footer||"Merci de conserver ce reçu."})));
+      const actions=confirmed?$("div",{className:"notice document-actions"},$("strong",{textContent:"Quittance officielle confirmée"}),$("p",{textContent:"Le numéro a été attribué par l’établissement après validation en ligne."}),btn("Imprimer la quittance",()=>window.print())):$("div",{className:"notice document-actions"},$("strong",{textContent:"Reçu officiel indisponible"}),$("p",{textContent:"La validation du paiement et l’attribution du numéro officiel ne sont pas encore confirmées. Aucune quittance ne peut être imprimée depuis cet enregistrement."}));
+      detailPage(btn("← Retour à la classe "+activeClass,()=>render(),"noprint"),actions,doc);
     };
     const payments=()=>db.payments.filter(p=>ids.has(p.sid)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-    const drawHistory=()=>history.replaceChildren(payments().length?table(["N°","Élève","Montant","Motif","Date",""],payments().map(p=>[String(p.no),byId(p.sid)?.name??"Élève inconnu",money(p.amount),p.motif,p.date,btn("Voir le reçu",()=>open(p))])):$("p",{className:"document-empty",textContent:"Aucun paiement enregistré pour cette classe."}));
+    const drawHistory=()=>history.replaceChildren(payments().length?table(["N°","Élève","Montant","Motif","Date",""],payments().map(p=>[p.status!==undefined&&p.status!=="server_confirmed"?"Non validé":String(p.no??"—"),byId(p.sid)?.name??"Élève inconnu",money(p.amount),p.motif,p.date,btn("Voir le détail",()=>open(p))])):$("p",{className:"document-empty",textContent:"Aucun paiement enregistré pour cette classe."}));
     drawHistory();
     page.replaceChildren(btn("← Toutes les classes",()=>{activeClass="";render()},"route-back"),
-      $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE FINANCIER PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+payments().length+" paiements enregistrés · Total encaissé : "+money(payments().reduce((n,p)=>n+(Number(p.amount)||0),0))})),
+      $("div",{className:"class-page-heading"},$("span",{className:"module-eyebrow",textContent:"ESPACE FINANCIER PAR CLASSE"}),$("h3",{textContent:"Classe "+activeClass}),$("p",{textContent:students.length+" élèves · "+payments().length+" paiements enregistrés · Total encaissé : "+money(payments().filter(paymentIsCounted).reduce((n,p)=>n+(Number(p.amount)||0),0))})),
+      ...(role==="Directeur"?[receiptModelPanel()]:[]),
       form(async()=>{
         if(!who.value||!amount.value||Number(amount.value)<=0)return notify("Sélectionnez un élève et un montant valide.","error");
-        const attachment=await paymentEvidence.read();const p={id:uid(),no:Math.max(0,...db.payments.map(p=>Number(p.no)||0))+1,sid:who.value,amount:+amount.value,motif:motif.value.trim()||"Paiement scolaire",date:today(),attachment};
-        db.payments.push(p);await save(false);amount.value="";drawHistory();notify("Paiement enregistré dans la classe "+activeClass+".");open(p);
+        const attachment=await paymentEvidence.read();const p={id:uid(),status:"local_unverified",sid:who.value,amount:+amount.value,motif:motif.value.trim()||"Paiement scolaire",date:today(),attachment};
+        db.payments.push(p);await save(false);amount.value="";
+        if(navigator.onLine&&autoSyncHandler){
+          window.clearTimeout(autoSyncTimer);
+          try{
+            await autoSyncHandler();
+            const confirmed=db.payments.find(item=>item.id===p.id);
+            if(!confirmed||confirmed.status!=="server_confirmed"||!Number.isSafeInteger(Number(confirmed.receiptNumber??confirmed.no))||Number(confirmed.receiptNumber??confirmed.no)<=0)throw Error("Le serveur n’a pas confirmé le paiement ni attribué de numéro officiel.");
+            drawHistory();notify("Paiement confirmé et reçu numéroté par l’établissement.");open(confirmed);
+          }catch(error){
+            drawHistory();notify("Paiement conservé sur cet appareil. Le reçu officiel sera disponible après synchronisation.","error");
+          }
+        }else{
+          drawHistory();notify("Paiement conservé sur cet appareil. Le reçu officiel sera disponible après synchronisation.");
+        }
       },"Enregistrer un paiement",field("Élève de la classe "+activeClass,who),field("Montant (FCFA)",amount),field("Motif",motif),paymentEvidence.element),
       $("h3",{textContent:"Historique des paiements · Classe "+activeClass}),history,
       btn("Voir le reste à payer",balances,"noprint"));
@@ -2218,14 +2308,40 @@ function fees(){
 async function backup(){
   const file=$("input",{type:"file",accept:".json"}),merge=$("input",{type:"checkbox",checked:true,disabled:role!=="Directeur"});
   file.onchange=async()=>{try{
-    const loaded=JSON.parse(await file.files[0].text()),d=loaded?.kind==="edukongo-aes-gcm"?await unseal(loaded,vaultKey):loaded;
+    const loaded=JSON.parse(await file.files[0].text()),rawData=loaded?.kind==="edukongo-aes-gcm"?await unseal(loaded,vaultKey):loaded;
+    if(!valid(rawData))throw 0;
+    const d=role==="Enseignant"?makeTeacherScope(db).filter(rawData):rawData;
     if(!valid(d))throw 0;
     if(merge.checked&&!locked){
       if(!!db.demo!==!!d.demo){alert("Effacez d’abord les données d’exemple.");return}
       const join=(a,b,key)=>[...new Map([...a,...b].map(x=>[key(x),x])).values()];
+      const paymentByKey=new Map();
+      for(const payment of [...db.payments,...d.payments]){
+        const receiptNo=paymentReceiptNumber(payment);
+        const key=payment.id??(Number.isSafeInteger(receiptNo)&&receiptNo>0
+          ?["legacy-receipt",payment.sid,payment.date,receiptNo].join("|")
+          :["legacy-content",stableJson(payment)].join("|"));
+        const previous=paymentByKey.get(key);
+        if(previous&&!sameValue(previous,payment)){
+          alert("Fusion impossible : une identité de paiement historique contient des informations différentes. Aucun paiement ne sera remplacé. Vérifiez les sauvegardes avant de réessayer.");
+          return;
+        }
+        if(!previous)paymentByKey.set(key,payment);
+      }
+      const mergedPayments=[...paymentByKey.values()];
+      const receiptNumbers=new Set();
+      for(const payment of mergedPayments){
+        const receiptNo=paymentReceiptNumber(payment);
+        if(!Number.isSafeInteger(receiptNo)||receiptNo<=0)continue;
+        if(receiptNumbers.has(receiptNo)){
+          alert("Fusion impossible : deux paiements portent le même numéro de reçu. Les numéros officiels ne seront pas modifiés. Vérifiez les sauvegardes avant de réessayer.");
+          return;
+        }
+        receiptNumbers.add(receiptNo);
+      }
       db.students=join(db.students,d.students,x=>x.id);
-      db.grades=join(db.grades,d.grades,x=>[x.sid,x.term,x.subject.toLowerCase()].join("|"));
-      db.payments=join(db.payments,d.payments,x=>x.id??[x.sid,x.date,x.no].join("|")).map((x,i)=>({...x,no:i+1}));
+      db.grades=join(db.grades,d.grades,x=>[x.sid,x.schoolYear??"legacy",x.term,x.subject.toLowerCase()].join("|"));
+      db.payments=mergedPayments;
       for(const f of ["attendance","subjectAttendance"])for(const k in d[f])(db[f]??={})[k]={...db[f][k],...d[f][k]};
       for(const k in d.subjects)(db.subjects??={})[k]=[...new Set([...subjectsOf(k),...d.subjects[k]])];
       db.incidents=[...new Map([...(db.incidents??[]),...(d.incidents??[])].map(x=>[x.id,x])).values()];
@@ -2263,7 +2379,7 @@ function calendar(){
   const eventTitle=input({maxLength:120,placeholder:"Ex. Composition de mathématiques"}),
     eventClass=select(orderedClasses().map(c=>[c,c])),
     eventSubject=input({maxLength:80,placeholder:"Matière"}),
-    eventType=select([["Devoir","Devoir"],["Composition","Composition"],["Examen","Examen"],["Autre","Autre"]]),
+    eventType=select([["Devoir","Devoir"],["Composition","Composition","Situation"],["Examen","Examen"],["Autre","Autre"]]),
     eventDate=input({type:"date",value:today()}),
     description=$("textarea",{rows:3,maxLength:1800,placeholder:"Sujet ou consignes à communiquer au directeur."}),
     subjectFile=input({type:"file",accept:".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png,.webp"});
@@ -2408,17 +2524,17 @@ function subjectWindow(cls,subject){
      const rows=list.map(st=>{const old=db.grades.find(g=>g.sid===st.id&&g.term===term.value&&g.subject===subject);if(old)coef.value=old.coef??1;
        const vals=[...(Array.isArray(old?.devoirs)?old.devoirs:[]),null,null,null].slice(0,3);
        const marks=["d1","d2","d3","composition"].map((part,i)=>{const n=$("input",{type:"number",min:0,max:20,step:"0.25",value:part==="composition"?(old?.composition??""):(vals[i]??""),placeholder:"—"});n.dataset.mark=part;n.dataset.sid=st.id;return n});
-       const here=$("input",{type:"checkbox",checked:db.subjectAttendance?.[key()]?.[st.id]!==false});here.dataset.here=st.id;return[st.name,here,...marks]});
-     body.replaceChildren(list.length?table(["Élève","Présent","Devoir 1","Devoir 2","Devoir 3","Composition"],rows):$("p",{textContent:"Aucun élève dans cette classe."}));
+       const here=$("input",{type:"checkbox",checked:db.subjectAttendance?.[key()]?.[st.id]!==false});here.dataset.here=st.id;const flags=[["dispense","Dispensé"],["absenceJustifiee","Absence justifiée"]].map(([k,t])=>{const c=$("input",{type:"checkbox",checked:!!old?.[k]});c.dataset.mark=k;c.dataset.sid=st.id;return $("label",{},c," "+t)});const locked=!!closureOf(cls,term.value);[...marks,...flags.map(f=>f.firstChild)].forEach(n=>n.disabled=locked);return[st.name,here,...marks,$("div",{},...flags,...(locked?[$("small",{textContent:"Période clôturée : notes non modifiables, présences ouvertes."})]:[]))]});
+     body.replaceChildren(list.length?table(["Élève","Présent","Devoir 1","Devoir 2","Devoir 3","Composition","Situation"],rows):$("p",{textContent:"Aucun élève dans cette classe."}));
    };
    term.onchange=date.onchange=draw;draw();
    dlg.append($("h2",{textContent:subject+", classe "+cls}),
      form(async()=>{if(!list.length)return;const day=(db.subjectAttendance??={})[key()]={};body.querySelectorAll("[data-here]").forEach(b=>day[b.dataset.here]=b.checked);
-       const grouped=new Map();body.querySelectorAll("[data-mark]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.mark]=n.value;grouped.set(n.dataset.sid,row)});
-       for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(vals.every(v=>v===""))continue;
-         db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject===subject));db.grades.push({sid,term:term.value,subject,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1});
+       const closed=!!closureOf(cls,term.value);const grouped=new Map();body.querySelectorAll("[data-mark]").forEach(n=>{const row=grouped.get(n.dataset.sid)??{};row[n.dataset.mark]=n.type==="checkbox"?n.checked:n.value;grouped.set(n.dataset.sid,row)});
+       for(const [sid,row] of grouped){const vals=[row.d1,row.d2,row.d3,row.composition];if(vals.some(v=>v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>20)))return notify("Chaque note doit être comprise entre 0 et 20.","error");if(closed||(vals.every(v=>v==="")&&!row.dispense&&!row.absenceJustifiee&&!db.grades.some(g=>g.sid===sid&&g.term===term.value&&g.subject===subject&&(g.dispense||g.absenceJustifiee))))continue;
+         db.grades=db.grades.filter(g=>!(g.sid===sid&&g.term===term.value&&g.subject===subject));db.grades.push({sid,term:term.value,subject,devoirs:vals.slice(0,3),composition:vals[3],coef:+coef.value||1,...(row.dispense?{dispense:true}:{}),...(row.absenceJustifiee?{absenceJustifiee:true}:{})});
        }
-       await save(false);notify("Présences et notes enregistrées. La moyenne est calculée avec les quatre notes.")},"Enregistrer",field("Trimestre",term),field("Date du cours",date),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Trois devoirs de classe et une composition, tous notés sur 20."}),body),
+       await save(false);notify(closed?"Présences enregistrées. Période clôturée : notes inchangées.":"Présences et notes enregistrées.")},"Enregistrer",field("Trimestre",term),field("Date du cours",date),field("Coefficient de la matière",coef),$("p",{className:"form-hint",textContent:"Trois devoirs de classe et une composition, tous notés sur 20."}),body),
      btn("Retour",()=>{dlg.close();dlg.remove()}));
    dlg.oncancel=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
  }
@@ -2438,7 +2554,7 @@ views.Recherche=()=>{
       parts.push($("p",{textContent:`Présences : ${days.filter(d=>d[st.id]===true).length}. Absences : ${days.filter(d=>d[st.id]===false).length}.`}))}
     if(can("Notes")||can("Bulletins"))parts.push(table(["Trimestre","Matière","Note sur 20"],db.grades.filter(g=>g.sid===st.id).map(g=>[g.term,g.subject,String(g.note)])),
       $("p",{textContent:["1","2","3"].map(t=>{const a=average(st.id,t);return `Moyenne T${t} : ${a===null?"aucune":a.toFixed(2)}`}).join(". ")}));
-    if(can("Frais"))parts.push(table(["Reçu","Motif","Montant (FCFA)","Date"],db.payments.filter(p=>p.sid===st.id).map(p=>[String(p.no),p.motif,String(p.amount),p.date])));
+    if(can("Frais"))parts.push(table(["Reçu","Motif","Montant (FCFA)","Date"],db.payments.filter(p=>p.sid===st.id).map(p=>[p.status!==undefined&&p.status!=="server_confirmed"?"Non validé":String(p.no??"—"),p.motif,String(p.amount),p.date])));
     if(can("Incidents"))parts.push(table(["Date","Motif","Faits observés","Suite donnée"],db.incidents.filter(x=>x.sid===st.id).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>[x.date,x.category,x.description,x.action])));
     detailPage(...parts)};
   q.oninput=()=>{found.hidden=false;const words=plain(q.value).split(/\s+/).filter(Boolean);sheet.replaceChildren();
@@ -2448,17 +2564,17 @@ views.Recherche=()=>{
   show(field("Rechercher un élève",q),found,sheet);q.focus();
 };
 const flat=d=>{const m=new Map(),put=(...k)=>v=>m.set(JSON.stringify(k),v);
-  d.students.forEach(x=>put("students",x.id)(x));d.payments.forEach(x=>put("payments",x.id??(String(x.sid)+"|"+String(x.date)+"|"+String(x.no)))(x));
-  d.grades.forEach(x=>put("grades",x.sid,x.term,x.subject)(x));
+  d.students.forEach(x=>put("students",x.id)(x));d.payments.forEach(x=>{const receiptNo=Number(x.receiptNumber??x.no),key=x.id??(Number.isSafeInteger(receiptNo)&&receiptNo>0?["legacy-receipt",x.sid,x.date,receiptNo].join("|"):["legacy-content",stableJson(x)].join("|"));put("payments",key)(x)});
+  d.grades.forEach(x=>put("grades",x.sid,x.schoolYear??"legacy",x.term,x.subject)(x));
   (d.incidents??[]).forEach(x=>put("incidents",x.id??(String(x.sid)+"|"+String(x.date)+"|"+String(x.category)))(x));
   (d.events??[]).forEach(x=>put("events",x.id)(x));
   (d.parentMessages??[]).forEach(x=>put("parentMessages",x.id??(String(x.sid)+"|"+String(x.createdAt??x.date)))(x));
   for(const f of ["attendance","subjectAttendance"])for(const day in d[f])for(const sid in d[f][day])put(f,day,sid)(d[f][day][sid]);
   for(const f of ["subjects","teachers"])for(const k in d[f])put(f,k)(d[f][k]);
-  if(d.school)put("school")(d.school);if(d.schoolProfile)put("schoolProfile")(d.schoolProfile);return m};
+  if(d.school)put("school")(d.school);if(d.schoolProfile){const{closures={},documents={},...rest}=d.schoolProfile;put("schoolProfile")(rest);for(const k in closures)put("closures",k)(closures[k]);for(const k in documents)put("documents",k)(documents[k])}return m};
 const unflat=m=>{const d={students:[],attendance:{},grades:[],payments:[],incidents:[],events:[],parentMessages:[],subjectAttendance:{},subjects:{},teachers:{},schoolProfile:{}};
   for(const[key,v]of m){const[f,a,b]=JSON.parse(key);
-    if(["students","grades","payments","incidents","events","parentMessages"].includes(f))d[f].push({...v});else if(f.endsWith("ttendance"))(d[f][a]??={})[b]=v;else if(f==="school")d.school=v;else if(f==="schoolProfile")d.schoolProfile=v;else d[f][a]=v}
+    if(["students","grades","payments","incidents","events","parentMessages"].includes(f))d[f].push({...v});else if(f.endsWith("ttendance"))(d[f][a]??={})[b]=v;else if(f==="school")d.school=v;else if(f==="schoolProfile")Object.assign(d.schoolProfile,v);else if(f==="closures"||f==="documents")(d.schoolProfile[f]??={})[a]=v;else d[f][a]=v}
   return d};
 const stableJson=v=>JSON.stringify(v,(_,x)=>x&&typeof x==="object"&&!Array.isArray(x)
   ?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
@@ -2478,9 +2594,66 @@ function merge3(base,local,remote,preference="local"){
       if(l.has(k))result.set(k,lv);else result.delete(k);
     }
   }
-  const d=unflat(result),used=new Set();let next=Math.max(0,...d.payments.map(x=>x.no));
-  d.payments.forEach(x=>{if(used.has(x.no))x.no=++next;used.add(x.no)});return d;
+  const d=unflat(result),used=new Set();
+  for(const payment of d.payments){const receiptNo=paymentReceiptNumber(payment);if(!Number.isSafeInteger(receiptNo)||receiptNo<=0)continue;if(used.has(receiptNo))throw Error("Fusion impossible : deux paiements portent le même numéro de reçu. Les numéros officiels ne seront pas modifiés. Vérifiez les sauvegardes avant de réessayer.");used.add(receiptNo)}
+  // Les clôtures ne disparaissent jamais ; celles du serveur figent ses notes.
+  const closures={...local.schoolProfile?.closures,...remote.schoolProfile?.closures};
+  if(Object.keys(closures).length)d.schoolProfile={...d.schoolProfile,closures};
+  const refused=[];
+  for(const[key,c]of Object.entries(remote.schoolProfile?.closures??{})){const [year,,term]=key.split("|"),inPeriod=g=>g.term===term&&(g.schoolYear?g.schoolYear===year:year===schoolYear())&&!!c.students?.includes(g.sid),kept=remote.grades.filter(inPeriod);
+    const mine=d.grades.filter(inPeriod);if(!sameValue(mine,kept)){refused.push(...mine.filter(g=>!kept.some(k=>sameValue(k,g))));d.grades=[...d.grades.filter(g=>!inPeriod(g)),...kept]}}
+  merge3.refused=refused;
+  return d;
 }
+function makeTeacherScope(remote){
+  const students=Array.isArray(remote?.students)?remote.students:[],
+    allowedIds=new Set(students.map(st=>String(st.id))),
+    studentById=new Map(students.map(st=>[String(st.id),st])),
+    allowedSubjects=new Map(Object.entries(remote?.subjects??{}).map(([cls,subjects])=>[
+      String(cls).trim().toLocaleLowerCase("fr"),
+      new Set((Array.isArray(subjects)?subjects:[]).map(subject=>String(subject).trim().toLocaleLowerCase("fr")))
+    ]));
+  const allowsGrade=g=>{
+    const student=studentById.get(String(g?.sid)),cls=String(student?.cls??"").trim().toLocaleLowerCase("fr"),
+      subject=String(g?.subject??"").trim().toLocaleLowerCase("fr");
+    return allowedIds.has(String(g?.sid))&&!!allowedSubjects.get(cls)?.has(subject);
+  };
+  const filterPresence=(source,subjectSpecific=false)=>Object.fromEntries(
+    Object.entries(source??{}).filter(([key])=>{
+      if(!subjectSpecific)return true;
+      const parts=String(key).split("|"),cls=(parts[1]??"").trim().toLocaleLowerCase("fr"),
+        subject=(parts[2]??"").trim().toLocaleLowerCase("fr");
+      return !!allowedSubjects.get(cls)?.has(subject);
+    }).map(([key,rows])=>[key,Object.fromEntries(
+      Object.entries(rows&&typeof rows==="object"&&!Array.isArray(rows)?rows:{}).filter(([sid])=>{
+        if(!allowedIds.has(String(sid)))return false;
+        if(!subjectSpecific)return true;
+        const student=studentById.get(String(sid)),cls=(String(student?.cls??"").trim().toLocaleLowerCase("fr")),
+          expected=(String(key).split("|")[1]??"").trim().toLocaleLowerCase("fr");
+        return !!student&&cls===expected;
+      })
+    )])
+  );
+  return {
+    allowsGrade,
+    filter:source=>({
+      school:remote?.school,students,grades:(Array.isArray(source?.grades)?source.grades:[]).filter(allowsGrade),
+      attendance:filterPresence(source?.attendance),subjectAttendance:filterPresence(source?.subjectAttendance,true),
+      payments:[],incidents:[],events:[],parentMessages:[],
+      subjects:remote?.subjects??{},teachers:remote?.teachers??{},schoolProfile:remote?.schoolProfile??{}
+    })
+  };
+}
+// Les saisies refusées sont gardées (chiffrées) avant que les notes officielles les remplacent.
+async function keepRefused(){
+  const rows=merge3.refused??[];if(!rows.length)return;
+  if(activeSchool&&!vaultKey)throw Error("Coffre verrouillé : saisies refusées non enregistrées.");
+  const key="edukongo.refused."+activeSchool,old=(await readPrivate(localStorage,key))??[];
+  const fresh=rows.filter(g=>!old.some(o=>sameValue(o.grade,g))).map(g=>({date:today(),student:byId(g.sid)?.name??g.sid,grade:g}));
+  if(fresh.length)await writePrivate(localStorage,key,[...old,...fresh]);
+  alert("Période clôturée : "+rows.length+" saisie(s) de notes refusée(s). Les notes officielles sont conservées. Vos saisies refusées sont gardées sur cet appareil, dans la rubrique Notes.");
+}
+const refusedLine=r=>r.student+" · "+r.grade.subject+" · trimestre "+r.grade.term+" · devoirs "+(r.grade.devoirs??[]).map(v=>v===""?"—":v).join(" / ")+" · composition "+(r.grade.composition===""?"—":r.grade.composition)+" ("+r.date+")";
 async function chooseSyncPolicy(base,local,remote){
   if(!valid(base))return "local";
   const conflicts=syncConflicts(base,local,remote);
@@ -2579,7 +2752,7 @@ const CLOUD="edukongo.cloud.v2";
 views.Synchronisation=()=>{
   if(role!=="Directeur"){staffSync();return}
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
-  const url=input({type:"url",value:centralCloud()?.url??cfg.url??"",placeholder:"https://projet.supabase.co"}),
+  const url=input({type:"url",value:centralCloud()?.url??cfg.url??"",placeholder:"Adresse fournie par l’établissement"}),
     key=input({value:centralCloud()?.key??cfg.key??"",placeholder:"Clé publique du projet"}),
     mail=input({type:"email",autocomplete:"off",placeholder:"Saisissez l’e-mail du directeur"}),
     pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"});
@@ -2591,7 +2764,7 @@ views.Synchronisation=()=>{
     if(db.demo||locked)throw Error("Retirez les données d’exemple avant de synchroniser.");
     const host=url.value.trim().replace(/\/$/,""),sid=String(cfg.id??"").trim().toLowerCase(),publicKey=key.value.trim();
     if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(host)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(sid))
-      throw Error("Vérifiez l’adresse Supabase et l’identifiant UUID de l’école.");
+      throw Error("Vérifiez les paramètres de synchronisation de l’établissement.");
     busy=true;if(!automatic)status.textContent="Connexion au serveur…";
     try{
       const call=async(path,options={},anonymous=false)=>{
@@ -2600,7 +2773,7 @@ views.Synchronisation=()=>{
           if(!session&&pass.value)session=await cloudAuth(host,publicKey,mail.value.trim(),pass.value);
           if(session&&session.expires_at<Date.now()+30000){session=await renewCloudAuth(host,publicKey,session);persistCloudSession()}
           if(session)persistCloudSession();
-          if(!session?.access_token)throw Error("Connectez le compte Supabase dans Synchronisation pour activer l’envoi automatique.");
+          if(!session?.access_token)throw Error("Reconnectez le compte de synchronisation dans les paramètres de l’établissement pour activer l’envoi automatique.");
         }
         let res=await make();
         if(res.status===401&&!anonymous&&session?.refresh_token){session=await renewCloudAuth(host,publicKey,session);res=await make()}
@@ -2632,11 +2805,29 @@ views.Synchronisation=()=>{
       if(automatic&&conflicts.length)throw Error("Conflit avec une modification du serveur. Ouvrez Synchronisation pour choisir la version à garder.");
       const policy=automatic?"local":await chooseSyncPolicy(base,db,row.data);
       if(!policy)return false;
-      const merged=merge3(baseline,db,row.data,policy);merged.school=name;
+      const merged=merge3(baseline,db,row.data,policy);merged.school=name;await keepRefused();
+      const serverPayments=Array.isArray(row.data.payments)?row.data.payments:[];
+      const serverPaymentIds=new Set(serverPayments.map(payment=>String(payment?.id??"")).filter(Boolean));
+      const orphanedConfirmed=(merged.payments??[]).filter(payment=>payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id))))
+        .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"legacy_local_unverified"}});
+      const localLegacyPayments=[
+        ...(merged.payments??[]).filter(payment=>(payment?.status===undefined||payment?.status==="legacy_local_unverified")&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
+        ...orphanedConfirmed
+      ];
+      const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified");
+      const serverSnapshot={...merged,payments:serverPayments};
       const sent=await call("/rest/v1/edukongo_schools?id=eq."+sid+"&version=eq."+row.version,
-        {method:"PATCH",body:JSON.stringify({data:merged,version:row.version+1})});
+        {method:"PATCH",body:JSON.stringify({data:serverSnapshot,version:row.version+1})});
       if(!sent.length)throw Error("Une autre personne a modifié les données. Ouvrez Synchronisation pour résoudre le conflit.");
-      db=merged;await save(false,false);await writePrivate(localStorage,baseKey,merged);
+      let canonical=serverSnapshot;
+      for(const payment of pendingPayments){
+        const confirmation=await call("/rest/v1/rpc/edukongo_cashier_payment_confirm",
+          {method:"POST",body:JSON.stringify({p_school:sid,p_payment:payment})});
+        if(confirmation?.role!=="Directeur"||!valid(confirmation.data))throw Error("La confirmation officielle d’un paiement n’a pas abouti.");
+        canonical=confirmation.data;
+      }
+      db={...canonical,payments:[...(canonical.payments??[]),...localLegacyPayments]};
+      await save(false,false);await writePrivate(localStorage,baseKey,canonical);
       cfg={url:host,key:publicKey,id:sid,mail:mail.value.trim(),binding};
       localStorage.setItem(CLOUD,JSON.stringify(cfg));persistCloudSession();markSyncTime();pass.value="";
       try{
@@ -2654,13 +2845,13 @@ views.Synchronisation=()=>{
   };
   if(session?.refresh_token&&cfg.binding)autoSyncHandler=()=>sync(true);
   show($("p",{textContent:"L’identifiant de l’école est conservé en arrière-plan et n’est jamais affiché dans cet écran."}),
-     form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé publique Supabase",key)]),field("E-mail Supabase",mail),field("Mot de passe Supabase",visibleSecret(pass))),status);
+     form(()=>sync(false),"Associer et synchroniser",...(centralCloud()?[]:[field("Adresse du projet",url),field("Clé de connexion publique",key)]),field("Adresse e-mail du compte",mail),field("Mot de passe du compte",visibleSecret(pass))),status);
  };
 
 views["Comptes élèves"]=()=>{
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(CLOUD))??{}}catch{}
   if(role!=="Directeur"||!cfg.id||!cfg.binding){
-    show($("h2",{textContent:"Portail élèves et parents"}),$("p",{textContent:"Associez d’abord cette école à Supabase dans la rubrique Synchronisation."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
+    show($("h2",{textContent:"Portail élèves et parents"}),$("p",{textContent:"La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction."}),btn("Ouvrir Synchronisation",()=>go("Synchronisation")));return;
   }
   const password=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div"),credentials=$("section",{className:"notice",hidden:true});
   let token="",busy=false,accounts=[],parents=[],selectedClass=null,mode="students";
@@ -2763,7 +2954,7 @@ views["Comptes élèves"]=()=>{
   };
   const renderLogin=()=>show(
     $("h2",{textContent:"Accès au portail élèves et parents"}),
-    $("p",{textContent:"Connectez-vous avec le mot de passe Supabase du directeur pour accéder ensuite aux pages de gestion des comptes."}),
+    $("p",{textContent:"Connectez-vous avec le mot de passe du compte directeur pour accéder aux pages de gestion des comptes."}),
     form(async()=>{
       if(busy)return;busy=true;status.textContent="Vérification du compte directeur…";
       try{
@@ -2772,7 +2963,7 @@ views["Comptes élèves"]=()=>{
         renderChoice();
       }catch(e){status.textContent=e.message}
       finally{busy=false}
-    },"Se connecter",field("Mot de passe Supabase du directeur",visibleSecret(password))),
+    },"Se connecter",field("Mot de passe du compte directeur",visibleSecret(password))),
     status);
   renderLogin();
 };
@@ -2810,8 +3001,8 @@ views.Restrictions=()=>{
         try{localStorage.setItem(BLOCKS,JSON.stringify(blocks))}catch{alert("Restriction non enregistrée.")}};
       return $("label",{},box," "+n)}))));
 };
-const staffWritable={Enseignant:["grades","attendance","subjectAttendance","subjects","events"],Surveillant:["attendance","subjectAttendance","incidents"],"Secrétaire":["students"],Caissier:["payments"]};
-const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Adresse Supabase non valide.");return h};
+const staffWritable={Enseignant:["grades","attendance","subjectAttendance"],Surveillant:["attendance","subjectAttendance","incidents"],"Secrétaire":["students"],Caissier:["payments"],"Directeur des études":[]};
+const cloudHost=value=>{const h=value.trim().replace(/\/$/,"");if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(h))throw Error("Les paramètres de synchronisation sont invalides.");return h};
 const cloudRequest=async(host,key,token,path,body)=>{
   const res=await fetch(host+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   const result=await res.json().catch(()=>null);
@@ -2899,15 +3090,15 @@ const cloudAuth=async(h,k,email,password)=>{
   return session;
 };
 const renewCloudAuth=async(h,k,session)=>{
-  if(!session?.refresh_token)throw Error("Reconnectez-vous à Supabase pour reprendre l’envoi automatique.");
+  if(!session?.refresh_token)throw Error("Reconnectez votre compte de synchronisation pour reprendre l’envoi automatique.");
   const next=await cloudRequest(h,k,"","/auth/v1/token?grant_type=refresh_token",{refresh_token:session.refresh_token});
-  if(!next.access_token)throw Error("Session Supabase expirée. Reconnectez-vous pour synchroniser.");
+  if(!next.access_token)throw Error("Votre session a expiré. Reconnectez-vous pour reprendre la synchronisation.");
   next.expires_at=next.expires_at?next.expires_at*1000:Date.now()+Number(next.expires_in??3600)*1000;return next;
 };
 const cloudLogin=async(h,k,email,password)=>(await cloudAuth(h,k,email,password)).access_token;
 async function installStaff(container){
   let saved={};try{saved=JSON.parse(rawStore.getItem("edukongo.staff.connection"))??{}}catch{}
-  const url=input({type:"url",value:centralCloud()?.url??saved.url??"",placeholder:"https://projet.supabase.co"}),
+  const url=input({type:"url",value:centralCloud()?.url??saved.url??"",placeholder:"Adresse fournie par l’établissement"}),
     key=input({value:centralCloud()?.key??saved.key??"",placeholder:"Clé publique"}),
     email=input({type:"email",autocomplete:"username"}),pass=input({type:"password",autocomplete:"current-password"}),vaultCode=input({type:"password",minLength:6,autocomplete:"off",className:"code-entry-input",placeholder:"Code de l’école"}),
     status=$("p",{role:"status"}),step=$("div");
@@ -2933,7 +3124,16 @@ async function installStaff(container){
   const open=async(host,publicKey,mail,password,m,token,code)=>{
     const entitlement=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_school_access_check",{p_school_id:m.id});
     try{rawStore.setItem("edukongo.trial."+m.id,JSON.stringify(entitlement));rawStore.setItem("edukongo.active.trial",JSON.stringify({school_id:m.id,...entitlement}))}catch{}
-    if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 2 600 FCFA.");
+    if(!entitlement?.allowed)throw Error("Accès suspendu : la période gratuite est terminée. Contactez le directeur pour régler l’abonnement de 1 600 FCFA.");
+    let approvedAssignments=[];
+    if(m.role==="Enseignant"){
+      try{
+        approvedAssignments=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_teacher_assignments_self",{p_school:m.id});
+        if(!Array.isArray(approvedAssignments))throw Error("Réponse invalide");
+      }catch{
+        throw Error("L’accès enseignant nécessite l’activation préalable des nouvelles règles de sécurité par la direction.");
+      }
+    }
     const previous=cached(host,mail,m.id,m.role),snapshot=await cloudRequest(host,publicKey,token,"/rest/v1/rpc/edukongo_staff_read",{p_school:m.id});
     if(snapshot.role!==m.role||!valid(snapshot.data))throw Error("Accès ou données invalides.");
     if(code.length<6)throw Error("Choisissez un code local de chiffrement de 6 caractères minimum.");
@@ -2943,11 +3143,45 @@ async function installStaff(container){
     if(!codeInfo){const cs=crypto.randomUUID();codeInfo={salt:cs,hash:await derive(code,cs)}}
     const localKey=await deriveVaultKey(code,codeInfo.salt),accountSalt=crypto.randomUUID(),
       account={nom:mail,prenom:"Personnel",role:m.role,salt:accountSalt,hash:await derive(password,accountSalt)},
-      data={...snapshot.data,incidents:Array.isArray(snapshot.data.incidents)?snapshot.data.incidents:[],events:Array.isArray(snapshot.data.events)?snapshot.data.events:[]};
-    const localRaw=rawStore.getItem(prefix+KEY);
-    if(!previous||!localRaw||JSON.parse(localRaw)?.kind!=="edukongo-aes-gcm"){
+      dataSeed={...snapshot.data,incidents:Array.isArray(snapshot.data.incidents)?snapshot.data.incidents:[],events:Array.isArray(snapshot.data.events)?snapshot.data.events:[]};
+    let data=dataSeed;
+    const localRaw=rawStore.getItem(prefix+KEY),baseKey="edukongo.base.staff."+binding;
+    if(m.role==="Enseignant"){
+      const teacherScope=makeTeacherScope(snapshot.data),scopeLocal=teacherScope.filter,
+        gradeAllowed=teacherScope.allowsGrade;
+      let localEncrypted=false;try{localEncrypted=JSON.parse(localRaw??"null")?.kind==="edukongo-aes-gcm"}catch{}
+      if(previous&&localEncrypted){
+        try{
+          const localData=scopeLocal(await unseal(JSON.parse(localRaw),localKey));
+          rawStore.setItem(prefix+"edukongo.teacher.recovery",JSON.stringify(await seal(localData,localKey)));
+          const baseRaw=rawStore.getItem(prefix+baseKey);
+          let baseEncrypted=false;try{baseEncrypted=JSON.parse(baseRaw??"null")?.kind==="edukongo-aes-gcm"}catch{}
+          if(baseEncrypted){
+            const baseData=scopeLocal(await unseal(JSON.parse(baseRaw),localKey));
+            data=merge3(baseData,localData,dataSeed,"remote");
+          }
+        }catch{data=dataSeed}
+      }
       rawStore.setItem(prefix+KEY,JSON.stringify(await seal(data,localKey)));
-      rawStore.setItem(prefix+"edukongo.base.staff."+binding,JSON.stringify(await seal(data,localKey)));
+      rawStore.setItem(prefix+baseKey,JSON.stringify(await seal(dataSeed,localKey)));
+      rawStore.setItem(prefix+"edukongo.teacher.scope.verifiedAt",String(Date.now()));
+      try{
+        const refusedKey=prefix+"edukongo.refused."+m.id,refusedRaw=rawStore.getItem(refusedKey);
+        if(refusedRaw){
+          const stored=JSON.parse(refusedRaw),rows=stored?.kind==="edukongo-aes-gcm"?await unseal(stored,localKey):stored;
+          rawStore.setItem(refusedKey,JSON.stringify(await seal(Array.isArray(rows)?rows.filter(row=>gradeAllowed(row.grade)):[],localKey)));
+        }
+      }catch{}
+      try{
+        const recoveryKey=prefix+"edukongo.sync.recovery",recoveryRaw=rawStore.getItem(recoveryKey);
+        if(recoveryRaw){
+          const stored=JSON.parse(recoveryRaw),recovery=stored?.kind==="edukongo-aes-gcm"?await unseal(stored,localKey):stored;
+          if(valid(recovery))rawStore.setItem(recoveryKey,JSON.stringify(await seal(scopeLocal(recovery),localKey)));
+        }
+      }catch{}
+    }else if(!previous||!localRaw||!(()=>{try{return JSON.parse(localRaw)?.kind==="edukongo-aes-gcm"}catch{return false}})()){
+      rawStore.setItem(prefix+KEY,JSON.stringify(await seal(data,localKey)));
+      rawStore.setItem(prefix+baseKey,JSON.stringify(await seal(data,localKey)));
     }
     rawStore.setItem(prefix+CODE,JSON.stringify(codeInfo));
     rawStore.setItem(prefix+"edukongo.comptes",JSON.stringify([account]));
@@ -3007,7 +3241,7 @@ async function installStaff(container){
   });
   container.replaceChildren($("h2",{textContent:"Connexion du personnel"}),
     $("p",{textContent:"Connectez-vous avec votre e-mail et votre mot de passe. Votre rôle détermine les données disponibles dans votre espace."}),
-    form(connect,"Se connecter",...(centralCloud()?[]:[field("Projet Supabase",url),field("Clé publique",key)]),field("E-mail",email),field("Mot de passe",visibleSecret(pass)),field("Code de chiffrement local",visibleSecret(vaultCode))),field("Nom de votre école (pour créer un compte)",joinName),signup,offline,step,status);
+    form(connect,"Se connecter",...(centralCloud()?[]:[field("Service de synchronisation",url),field("Clé publique",key)]),field("E-mail",email),field("Mot de passe",visibleSecret(pass)),field("Code de chiffrement local",visibleSecret(vaultCode))),field("Nom de votre école (pour créer un compte)",joinName),signup,offline,step,status);
 }
 function staffSync(){
   let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.staff.cloud"))??{}}catch{}
@@ -3035,6 +3269,14 @@ function staffSync(){
     try{
       const remote=await call("edukongo_staff_read",{p_school:cfg.id});
       if(remote.role!==role||!valid(remote.data))throw Error("Votre rôle a changé ou votre accès a été retiré. Contactez le directeur.");
+      let teacherScope=null;
+      if(role==="Enseignant"){
+        const approved=await call("edukongo_teacher_assignments_self",{p_school:cfg.id});
+        if(!Array.isArray(approved))throw Error("Vérification des affectations indisponible.");
+        teacherScope=makeTeacherScope(remote.data);
+        db=teacherScope.filter(db);
+        rawStore.setItem("edukongo.tenant."+cfg.id+".edukongo.teacher.scope.verifiedAt",String(Date.now()));
+      }
       try{
         let deviceId=localStorage.getItem("edukongo.platform.device.id");
         if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem("edukongo.platform.device.id",deviceId)}
@@ -3044,28 +3286,56 @@ function staffSync(){
       }catch(deviceError){console.warn("Suivi appareil du personnel indisponible :",deviceError)}
       const baseKey="edukongo.base.staff."+cfg.binding;
       let base;try{base=await readPrivate(localStorage,baseKey)}catch{}
+      if(teacherScope&&valid(base))base=teacherScope.filter(base);
+      if(teacherScope){
+        try{
+          const refusedKey="edukongo.refused."+cfg.id,refused=await readPrivate(localStorage,refusedKey);
+          if(Array.isArray(refused))await writePrivate(localStorage,refusedKey,refused.filter(row=>teacherScope.allowsGrade(row.grade)));
+        }catch{}
+        try{
+          const recovery=await readPrivate(localStorage,"edukongo.sync.recovery");
+          if(valid(recovery))await writePrivate(localStorage,"edukongo.sync.recovery",teacherScope.filter(recovery));
+        }catch{}
+      }
       const baseline=valid(base)?base:{students:[],attendance:{},grades:[],payments:[],incidents:[],events:[]},
         conflicts=syncConflicts(baseline,db,remote.data);
       if(automatic&&conflicts.length)throw Error("Conflit avec une modification du serveur. Ouvrez Synchronisation pour choisir la version à garder.");
       const policy=automatic?"local":await chooseSyncPolicy(base,db,remote.data);
       if(!policy)return false;
-      const merged=merge3(baseline,db,remote.data,policy);
+      const merged=merge3(baseline,db,remote.data,policy);await keepRefused();
       const writable=(staffWritable[role]??[]).filter(k=>!(role==="Enseignant"&&k==="events"));
       const patch=Object.fromEntries(writable.map(k=>[k,merged[k]]));
-      if(role==="Enseignant"){
-        const remoteEventIds=new Set((remote.data.events??[]).map(e=>e.id));
-        const newEvents=(merged.events??[]).filter(e=>!remoteEventIds.has(e.id));
-        if(newEvents.length)patch.events=newEvents;
+      let saved,syncBase;
+      if(role==="Caissier"){
+        saved=remote;
+        const serverPayments=Array.isArray(remote.data.payments)?remote.data.payments:[];
+        const serverPaymentIds=new Set(serverPayments.map(payment=>String(payment?.id??"")).filter(Boolean));
+        const orphanedConfirmed=(merged.payments??[]).filter(payment=>payment?.status==="server_confirmed"&&(!payment?.id||!serverPaymentIds.has(String(payment.id))))
+          .map(payment=>{const{no,receiptNumber,confirmedAt,...safe}=payment;return{...safe,status:"legacy_local_unverified"}});
+        const localLegacyPayments=[
+          ...(merged.payments??[]).filter(payment=>(payment?.status===undefined||payment?.status==="legacy_local_unverified")&&(!payment?.id||!serverPaymentIds.has(String(payment.id)))),
+          ...orphanedConfirmed
+        ];
+        const pendingPayments=(merged.payments??[]).filter(payment=>payment?.status==="local_unverified");
+        for(const payment of pendingPayments){
+          saved=await call("edukongo_cashier_payment_confirm",{p_school:cfg.id,p_payment:payment});
+          if(!valid(saved.data)||saved.role!=="Caissier")throw Error("Réponse de confirmation de caisse invalide.");
+        }
+        syncBase=saved.data;
+        saved={...saved,data:{...syncBase,payments:[...(syncBase.payments??[]),...localLegacyPayments]}};
+      }else{
+        saved=role==="Enseignant"&&!remote.data.students.length?remote:
+          await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
+        syncBase=saved.data;
       }
-      const saved=await call("edukongo_staff_write",{p_school:cfg.id,p_version:remote.version,p_patch:patch});
       if(!valid(saved.data)||saved.role!==role)throw Error("Réponse du serveur invalide.");
-      db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,db);markSyncTime();pass.value="";persistSession();
+      db=saved.data;await save(false,false);await writePrivate(localStorage,baseKey,syncBase);markSyncTime();pass.value="";persistSession();
       autoSyncHandler=()=>sync(true);
       if(!automatic){status.textContent="Synchronisation réussie.";dashboard()}
       return true;
     }catch(e){
       if(automatic){
-        if(e?.message==="Champ interdit"&&role==="Enseignant")throw Error("Exécutez EduKongo-Calendrier-Enseignants.sql dans Supabase pour activer l’envoi des sujets.");
+        if(e?.message==="Champ interdit"&&role==="Enseignant")throw Error("L’envoi des sujets n’est pas encore configuré. Contactez l’administrateur de la plateforme.");
         throw e;
       }
       status.textContent=e instanceof TypeError?"Connexion au serveur impossible.":e.message;return false;
@@ -3076,6 +3346,45 @@ function staffSync(){
     form(()=>sync(false),"Connecter et synchroniser",field("Mot de passe serveur",visibleSecret(pass))),status);
 }
 views["Personnel en ligne"]=()=>{
+  if(role==="Directeur des études"){
+    let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.staff.cloud"))??{}}catch{}
+    if(!cfg.id||!cfg.binding||cfg.role!==role){show($("p",{textContent:"Reconnectez ce compte à l’établissement pour gérer les affectations pédagogiques."}));return}
+    const pass=input({type:"password",autocomplete:"current-password"}),email=input({type:"email",autocomplete:"email",placeholder:"E-mail confirmé de l’enseignant"}),
+      cls=select([...new Set([...db.students.map(s=>s.cls).filter(Boolean),...Object.keys(db.subjects??{})])].sort().map(x=>[x,x])),
+      subject=select([]),status=$("p",{role:"status"}),area=$("div");
+    const fill=()=>subject.replaceChildren(...subjectsOf(cls.value).map(x=>$("option",{value:x,textContent:x})));
+    cls.onchange=fill;fill();
+    let token="",busy=false;
+    const call=(name,args)=>cloudRequest(cfg.url,cfg.key,token,"/rest/v1/rpc/"+name,args);
+    const refresh=async()=>{
+      const rows=await call("edukongo_teacher_assignments_list",{p_school:cfg.id});
+      area.replaceChildren(
+        $("h3",{textContent:"Approuver une affectation pédagogique"}),
+        $("p",{textContent:"Le directeur des études peut autoriser ou retirer uniquement les couples enseignant, classe et matière. La gestion des comptes, des finances et des paramètres généraux reste réservée à la direction de l’établissement."}),
+        form(async()=>{
+          if(!email.value.trim()||!cls.value||!subject.value)return status.textContent="Renseignez l’enseignant, la classe et la matière.";
+          await call("edukongo_teacher_assignment_manage",{p_school:cfg.id,p_email:email.value.trim(),p_class:cls.value,p_subject:subject.value,p_active:true});
+          await refresh();status.textContent="Affectation pédagogique approuvée.";
+        },"Approuver l’affectation",field("E-mail de l’enseignant",email),field("Classe",cls),field("Matière",subject)),
+        $("h3",{textContent:"Affectations existantes"}),
+        rows.length?table(["Enseignant","Classe","Matière","État",""],rows.map(a=>[
+          a.email,a.class,a.subject,a.active?"Approuvée":"Révoquée",
+          btn(a.active?"Révoquer":"Réactiver",async()=>{
+            if(busy)return;busy=true;
+            try{await call("edukongo_teacher_assignment_manage",{p_school:cfg.id,p_email:a.email,p_class:a.class,p_subject:a.subject,p_active:!a.active});await refresh();status.textContent="Affectation mise à jour."}
+            catch(e){status.textContent=e.message}finally{busy=false}
+          })
+        ])): $("p",{textContent:"Aucune affectation enregistrée."})
+      );
+    };
+    show($("p",{textContent:"Espace pédagogique du directeur des études : suivi des affectations des enseignants, sans accès à l’administration générale ni aux finances."}),
+      form(async()=>{
+        if(busy)return;busy=true;
+        try{token=await cloudLogin(cfg.url,cfg.key,cfg.mail,pass.value);await refresh();pass.value="";status.textContent="Affectations chargées."}
+        catch(e){token="";status.textContent=e.message}finally{busy=false}
+      },"Ouvrir la gestion pédagogique",field("Mot de passe du compte en ligne",visibleSecret(pass))),status,area);
+    return;
+  }
   let cfg={};try{cfg=JSON.parse(localStorage.getItem("edukongo.cloud.v2"))??{}}catch{}
   if(role!=="Directeur"||!cfg.id||!cfg.binding){show($("p",{textContent:"Configurez d’abord la synchronisation de votre école."}));return}
   const pass=input({type:"password",autocomplete:"current-password"}),status=$("p",{role:"status"}),area=$("div");
@@ -3085,6 +3394,9 @@ views["Personnel en ligne"]=()=>{
     const list=await call("edukongo_staff_list",{p_school:cfg.id});
     const pending=await call("edukongo_staff_pending",{p_school:cfg.id});
     const devices=await call("edukongo_school_devices_list",{p_school:cfg.id});
+    let assignments=[],assignmentLoadError="";
+    try{assignments=await call("edukongo_teacher_assignments_list",{p_school:cfg.id})}
+    catch(e){assignmentLoadError=e.message||"Gestion des affectations indisponible."}
     const reject=async mail=>{
       if(busy||!confirm("Refuser la demande de "+mail+" ?"))return;busy=true;
       try{await call("edukongo_staff_reject",{p_school:cfg.id,p_email:mail});await refresh();status.textContent="Demande refusée."}
@@ -3106,12 +3418,43 @@ views["Personnel en ligne"]=()=>{
         await refresh();
       }catch(e){status.textContent=e.message}finally{busy=false}
     };
+    const teacherRows=list.filter(x=>x.role==="Enseignant");
+    const classNames=[...new Set([...db.students.map(x=>x.cls).filter(Boolean),...Object.keys(db.subjects??{})])].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
+    const subjectsForClass=c=>[...new Set([...subjectsOf(c),...(db.grades.filter(g=>db.students.some(st=>st.id===g.sid&&st.cls===c)).map(g=>g.subject).filter(Boolean))])].sort((a,b)=>a.localeCompare(b,"fr"));
+    const assignmentTeacher=select(teacherRows.map(x=>[x.email,x.email]));
+    const assignmentClass=select(classNames.map(x=>[x,x]));
+    const assignmentSubject=select(subjectsForClass(classNames[0]??"").map(x=>[x,x]));
+    const fillAssignmentSubjects=()=>assignmentSubject.replaceChildren(...subjectsForClass(assignmentClass.value).map(x=>$("option",{value:x,textContent:x})));
+    assignmentClass.onchange=fillAssignmentSubjects;
+    const setAssignment=async(email,cls,subject,active)=>{
+      if(busy)return;
+      busy=true;
+      try{
+        await call("edukongo_teacher_assignment_manage",{p_school:cfg.id,p_email:email,p_class:cls,p_subject:subject,p_active:active});
+        await refresh();
+        status.textContent=active?"Affectation approuvée.":"Affectation révoquée.";
+      }catch(e){status.textContent=e.message}finally{busy=false}
+    };
+    const assignmentPanel=$("section",{className:"staff-assignment-panel"},
+      $("h3",{textContent:"Classes et matières autorisées aux enseignants"}),
+      $("p",{textContent:"Un enseignant ne consulte et ne modifie que les élèves de ses classes et les notes des matières qui lui sont attribuées. Toute affectation doit être approuvée par la direction."}),
+      assignmentLoadError?$("p",{className:"notice",role:"status",textContent:"La gestion sécurisée des affectations nécessite la mise à jour des règles d’accès de l’établissement. "+assignmentLoadError}):
+      teacherRows.length&&classNames.length?form(()=>{
+        if(!assignmentTeacher.value||!assignmentClass.value||!assignmentSubject.value){status.textContent="Choisissez un enseignant, une classe et une matière.";return}
+        return setAssignment(assignmentTeacher.value,assignmentClass.value,assignmentSubject.value,true);
+      },"Approuver l’affectation",field("Enseignant",assignmentTeacher),field("Classe",assignmentClass),field("Matière",assignmentSubject)):
+      $("p",{textContent:teacherRows.length?"Ajoutez d’abord les classes et matières à l’établissement.":"Aucun compte enseignant n’est encore autorisé."}),
+      assignments.length?table(["Enseignant","Classe","Matière","État",""],assignments.map(a=>[
+        a.email,a.class,a.subject,a.active?"Approuvée":"Révoquée",
+        btn(a.active?"Révoquer":"Réactiver",()=>setAssignment(a.email,a.class,a.subject,!a.active))
+      ])):$("p",{textContent:"Aucune affectation enregistrée."}));
     area.replaceChildren(
+      assignmentPanel,
       $("h3",{textContent:"Demandes en attente ("+pending.length+")"}),
       table(["E-mail","Rôle","",""],pending.map(x=>{const r=select(Object.keys(staffWritable).map(n=>[n,n]));
         return[x.email,r,btn("Approuver",()=>change(x.email,r.value)),btn("Refuser",()=>reject(x.email))]})),
       $("h3",{textContent:"Inviter un membre par e-mail"}),
-      $("p",{textContent:"Supabase créera son compte et lui enverra un lien de confirmation."}),
+      $("p",{textContent:"Une invitation sera envoyée à cette adresse pour confirmer le compte."}),
       form(invite,"Envoyer l’invitation",field("Adresse e-mail",inviteEmail),field("Rôle",inviteRole)),
       $("h3",{textContent:"Attribuer un rôle à un compte existant"}),
       form(()=>change(email.value.trim(),kind.value),"Autoriser",field("E-mail confirmé du personnel",email),field("Rôle",kind)),
@@ -3124,7 +3467,7 @@ views["Personnel en ligne"]=()=>{
         btn("Retirer tous les accès",()=>{if(confirm("Retirer définitivement l’accès de "+x.email+" à cette école, sur tous ses appareils ?"))change(x.email,null)})
       ])):$("p",{textContent:"Aucun appareil du personnel enregistré pour le moment."}));
   };
-  show($("p",{textContent:"Les comptes doivent avoir une adresse confirmée dans Supabase. Attribuez ensuite un rôle pour cette école."}),
+  show($("p",{textContent:"Les comptes du personnel doivent utiliser une adresse e-mail confirmée. Attribuez ensuite un rôle pour cette école."}),
     form(async()=>{
       if(busy)return;busy=true;
       try{token=await cloudLogin(cloudHost(cfg.url),cfg.key,cfg.mail,pass.value);await refresh();pass.value="";status.textContent="Personnel chargé."}
@@ -3175,14 +3518,14 @@ views["Abonnement"]=()=>{
     password=input({type:"password",autocomplete:"current-password"}),
     phone=input({type:"tel",placeholder:"242061234567",inputMode:"numeric",pattern:"242[0-9]{9}"}),
     provider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]),
-    plan=select([["2600","Trimestriel · 2 600 FCFA / 90 jours"],["5200","Annuel · 5 200 FCFA / 12 mois"]]);
+    plan=select([["1600","Trimestriel · 1 600 FCFA / 90 jours"],["2600","Annuel · 2 600 FCFA / 12 mois"]]);
   let session=null,busy=false;
   const host=String(cfg.url??centralCloud()?.url??"").replace(/\/$/,""),
     key=cfg.key??centralCloud()?.key??"",schoolId=cfg.id??"";
   const panel=$("div");
   const load=async()=>{
-    if(!host||!key||!schoolId||!cfg.binding){status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";return}
-    if(!session){status.textContent="Connectez-vous avec les identifiants Supabase du directeur pour consulter l’abonnement.";return}
+    if(!host||!key||!schoolId||!cfg.binding){status.textContent="La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.";return}
+    if(!session){status.textContent="Connectez-vous avec les identifiants du compte directeur pour consulter l’abonnement.";return}
     try{
       const data=await cloudRequest(host,key,session.access_token,"/rest/v1/rpc/edukongo_school_subscription_get",{p_school_id:schoolId});
       const sub=data?.subscription;
@@ -3190,7 +3533,7 @@ views["Abonnement"]=()=>{
         $("div",{className:"admin-request-card"},
           $("h3",{textContent:"État de l’abonnement"}),
           $("p",{textContent:!sub?"Aucun abonnement actif pour cette école.":(sub.status==="active"?"Actif jusqu’au ":"Statut : "+sub.status+" · Expiration : ")+(sub.expires_at?new Date(sub.expires_at).toLocaleDateString("fr-FR"):"—")}),
-          $("p",{textContent:"Forfaits : 2 600 FCFA / 90 jours ou 5 200 FCFA / 12 mois"})),
+          $("p",{textContent:"Forfaits : 1 600 FCFA / 90 jours ou 2 600 FCFA / 12 mois"})),
         $("h3",{textContent:"Historique des paiements"}),
         ...(data?.payments??[]).map(p=>$("article",{className:"admin-request-card"},
           $("strong",{textContent:(Number(p.amount)||0).toLocaleString("fr-FR")+" FCFA · "+(p.provider==="MTN"?"MTN":"Airtel")}),
@@ -3200,13 +3543,13 @@ views["Abonnement"]=()=>{
     }catch(e){status.textContent=e.message}
   };
   const connect=btn("Vérifier mon abonnement",async()=>{
-    if(busy)return;busy=true;status.textContent="Connexion sécurisée à Supabase…";
+    if(busy)return;busy=true;status.textContent="Vérification sécurisée du compte…";
     try{session=await cloudAuth(host,key,email.value.trim(),password.value);password.value="";await load()}
     catch(e){status.textContent=e.message}finally{busy=false}
   });
   const pay=form(async()=>{
     if(busy)return;
-    if(!host||!key||!schoolId||!cfg.binding)throw Error("Associez d’abord cette école à Supabase dans Synchronisation.");
+    if(!host||!key||!schoolId||!cfg.binding)throw Error("La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.");
     if(!/^242[0-9]{9}$/.test(phone.value.replace(/[\s+()-]/g,"")))throw Error("Saisissez un numéro au format 242XXXXXXXXX.");
     busy=true;status.textContent="Connexion au service de paiement…";
     try{
@@ -3224,14 +3567,14 @@ views["Abonnement"]=()=>{
   },"Payer le forfait choisi",field("Forfait",plan),field("Opérateur mobile",provider),field("Numéro Mobile Money (242XXXXXXXXX)",phone));
   let manualRequestId="";
   const manualProvider=select([["MTN","MTN Mobile Money"],["AIRTEL","Airtel Money"]]);
-  const manualPlan=select([["2600","Trimestriel · 2 600 FCFA / 90 jours"],["5200","Annuel · 5 200 FCFA / 12 mois"]]);
+  const manualPlan=select([["1600","Trimestriel · 1 600 FCFA / 90 jours"],["2600","Annuel · 2 600 FCFA / 12 mois"]]);
   const manualPhone=input({type:"tel",placeholder:"242XXXXXXXXX",inputMode:"numeric",pattern:"242[0-9]{9}"});
   const manualReference=input({type:"text",placeholder:"Référence exacte du transfert",maxLength:120});
   const manualCode=input({type:"text",inputMode:"numeric",placeholder:"Code à 6 chiffres",maxLength:6,className:"code-entry-input"});
   const manualStatus=$("p",{role:"status"});
   const manualRequest=form(async()=>{
     if(busy)return;
-    if(!host||!key||!schoolId||!cfg.binding)throw Error("Associez d’abord cette école à Supabase dans Synchronisation.");
+    if(!host||!key||!schoolId||!cfg.binding)throw Error("La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.");
     const cleanPhone=manualPhone.value.replace(/[\s+()-]/g,"");
     if(!/^242[0-9]{9}$/.test(cleanPhone))throw Error("Saisissez le numéro de téléphone au format 242XXXXXXXXX.");
     if(manualReference.value.trim().length<4)throw Error("Saisissez la référence exacte de la transaction.");
@@ -3268,7 +3611,7 @@ views["Abonnement"]=()=>{
   },"Confirmer le code",field("Code reçu par e-mail",manualCode));
   const manualPanel=$("section",{className:"admin-request-card"},
     $("h3",{textContent:"Paiement mobile manuel"}),
-    $("p",{textContent:"Forfaits : 2 600 FCFA pour 90 jours ou 5 200 FCFA pour 12 mois. Effectuez le transfert du montant correspondant vers l’un des numéros marchands ci-dessous, puis choisissez le forfait et saisissez votre numéro payeur et la référence exacte de la transaction."}),
+    $("p",{textContent:"Forfaits : 1 600 FCFA pour 90 jours ou 2 600 FCFA pour 12 mois. Effectuez le transfert du montant correspondant vers l’un des numéros marchands ci-dessous, puis choisissez le forfait et saisissez votre numéro payeur et la référence exacte de la transaction."}),
     $("div",{className:"admin-request-card"},
       $("p",{textContent:"MTN Mobile Money · Congo (+242)"}),
       $("strong",{textContent:"+242 06 506 06 11"}),
@@ -3277,13 +3620,53 @@ views["Abonnement"]=()=>{
     ),
     $("p",{className:"notice",textContent:"La vérification de l’e-mail ne confirme pas le paiement. L’accès ne sera rétabli qu’après contrôle du reçu et approbation manuelle du propriétaire."}),
     manualRequest,manualVerify,manualStatus);
-  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Choisissez le forfait trimestriel à 2 600 FCFA pour 90 jours ou le forfait annuel à 5 200 FCFA pour 12 mois. OpenPay et le paiement manuel MTN/Airtel restent disponibles."})),
-    $("div",{className:"admin-request-card"},field("E-mail Supabase du directeur",email),field("Mot de passe Supabase",visibleSecret(password)),connect),
+  show($("div",{className:"admin-section-heading"},$("h3",{textContent:"Abonnement de l’établissement"}),$("p",{textContent:"Choisissez le forfait trimestriel à 1 600 FCFA pour 90 jours ou le forfait annuel à 2 600 FCFA pour 12 mois. OpenPay et le paiement manuel MTN/Airtel restent disponibles."})),
+    $("div",{className:"admin-request-card"},field("Adresse e-mail du compte directeur",email),field("Mot de passe du compte",visibleSecret(password)),connect),
     $("h3",{textContent:"Paiement automatique OpenPay"}),pay,status,panel,btn("Actualiser l’abonnement et les reçus",load),
     $("h3",{textContent:"Paiement manuel MTN"}),manualPanel);
-  if(!host||!key||!schoolId||!cfg.binding)status.textContent="Associez d’abord cette école à Supabase dans Synchronisation.";
+  if(!host||!key||!schoolId||!cfg.binding)status.textContent="La synchronisation de cet établissement n’est pas encore configurée. Contactez la direction.";
 };
-const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]};
+views["Suivi pédagogique"]=()=>{
+  const term=termSelect(),cls=select([["*","Toutes les classes"],...orderedClasses().map(c=>[c,c])]),out=$("div"),
+    year=schoolYear();
+  const draw=()=>{
+    const chosen=cls.value,students=db.students.filter(st=>!chosen||chosen==="*"||st.cls===chosen),
+      rows=students.map(st=>({student:st,avg:average(st.id,term.value,year)})),
+      completed=rows.filter(x=>x.avg!==null),missing=rows.length-completed.length,
+      overall=completed.length?completed.reduce((sum,x)=>sum+x.avg,0)/completed.length:null;
+    const classRows=orderedClasses().filter(c=>chosen==="*"||c===chosen).map(c=>{
+      const members=inClass(c),marks=members.map(st=>average(st.id,term.value,year)).filter(x=>x!==null),
+        avg=marks.length?marks.reduce((sum,x)=>sum+x,0)/marks.length:null;
+      return[c,String(members.length),String(marks.length),avg===null?"Non calculée":avg.toFixed(2)+" / 20"];
+    });
+    const subjectRows=chosen!=="*"&&chosen?expectedSubjects(chosen,term.value,year).map(subject=>{
+      const values=students.map(st=>periodRows(st.id,term.value,year).find(g=>g.subject.toLowerCase()===subject.name.toLowerCase()))
+        .filter(Boolean).map(subjectResult).filter(x=>x!==null);
+      return[subject.name,String(values.length),values.length? (values.reduce((a,b)=>a+b,0)/values.length).toFixed(2)+" / 20":"Non calculée"];
+    }):[];
+    out.replaceChildren(
+      $("div",{className:"cards"},
+        card("Élèves concernés",String(rows.length)),
+        card("Moyennes calculées",String(completed.length)),
+        card("Résultats à compléter",String(missing)),
+        card("Moyenne générale",overall===null?"—":overall.toFixed(2)+" / 20")),
+      $("h3",{textContent:"Résultats par classe"}),
+      classRows.length?table(["Classe","Effectif","Moyennes calculées","Moyenne de classe"],classRows):$("p",{textContent:"Aucune classe ne contient d’élève."}),
+      ...(chosen!=="*"&&chosen?[$("h3",{textContent:"Résultats par matière · "+chosen}),
+        subjectRows.length?table(["Matière","Résultats disponibles","Moyenne"],subjectRows):$("p",{textContent:"Aucune matière n’est définie pour cette classe."})]:[]),
+      $("h3",{textContent:"Suivi individuel"}),
+      rows.length?table(["Élève","Classe","Moyenne","État"],rows.sort((a,b)=>(b.avg??-1)-(a.avg??-1)).map(x=>[
+        x.student.name,x.student.cls,x.avg===null?"—":x.avg.toFixed(2)+" / 20",x.avg===null?"À compléter":"Calculée"
+      ])):$("p",{textContent:"Aucun élève à afficher."})
+    );
+  };
+  term.onchange=cls.onchange=draw;
+  show($("h2",{textContent:"Suivi pédagogique"}),
+    $("p",{className:"sub",textContent:"Consultation des résultats scolaires · Année "+year+" · Aucune modification des notes depuis cet espace."}),
+    field("Période",term),field("Classe",cls),out);
+  draw();
+};
+const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Directeur des études":["Suivi pédagogique","Classes","Synchronisation","Recherche","Bulletins","Calendrier et examens","Personnel en ligne","Sauvegarde","Aide","Notifications"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]};
 const home=document.getElementById("home"),PINS="edukongo.pins";let win=document.getElementById("win");
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const paths={Classes:'<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/>',Menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',Notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
@@ -3371,6 +3754,7 @@ const HOME_ROLES={
   Enseignant:["Votre classe, vos notes et vos présences.",["Présences","Notes","Emploi du temps"]],
   Caissier:["Suivez les paiements et les reçus.",["Frais","Recherche"]],
   "Secrétaire":["Gérez les inscriptions et les documents.",["Élèves","Bulletins","Calendrier et examens"]],
+  "Directeur des études":["Suivez les résultats, les classes et les affectations pédagogiques.",["Suivi pédagogique","Bulletins","Personnel en ligne"]],
   Surveillant:["Veillez aux présences et à la discipline.",["Présences","Incidents","Emploi du temps"]]
 };
 function homeBanner(){
@@ -3385,7 +3769,7 @@ function homeBanner(){
 }
 function dashboard(){
   const studentsCount=db.students.length,
-    paid=db.payments.reduce((a,p)=>a+(Number(p.amount)||0),0),
+    paid=db.payments.filter(paymentIsCounted).reduce((a,p)=>a+(Number(p.amount)||0),0),
     avgs=db.students.map(s=>average(s.id,"1")).filter(x=>x!==null),
     todayMarks=Object.values(db.attendance[today()]??{}),
     absent=todayMarks.filter(x=>x===false).length,present=todayMarks.filter(x=>x===true).length,
@@ -3554,7 +3938,7 @@ function workspacePageStats(name){
  const students=db.students.length,classesCount=new Set(db.students.map(x=>x.cls)).size;
  const absent=Object.values(db.attendance[today()]??{}).filter(x=>x===false).length;
  const present=Object.values(db.attendance[today()]??{}).filter(x=>x===true).length;
- const totalFees=db.payments.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+ const totalFees=db.payments.filter(paymentIsCounted).reduce((sum,x)=>sum+(Number(x.amount)||0),0);
  const averageNotes=db.grades.length?db.grades.reduce((sum,x)=>sum+(Number(x.note)||0),0)/db.grades.length:null;
  const stats={
   "Classes":[["Classes actives",String(classesCount)],["Élèves répartis",String(students)]],
@@ -3637,6 +4021,13 @@ const writePrivate=async(storage,key,value)=>storage.setItem(key,JSON.stringify(
 const readPrivate=async(storage,key)=>{const raw=storage.getItem(key);if(!raw)return null;const value=JSON.parse(raw);return value?.kind==="edukongo-aes-gcm"?await unseal(value):value};
 const saveSessionVaultKey=async key=>sessionStorage.setItem("edukongo.vault.session",bytesToBase64(new Uint8Array(await crypto.subtle.exportKey("raw",key))));
 async function unlockSchoolData(code,account){
+  if(account?.role==="Enseignant"){
+    const scopePrefix=activeSchool==="legacy"?"":"edukongo.tenant."+activeSchool+".",
+      verifiedAt=Number(rawStore.getItem(scopePrefix+"edukongo.teacher.scope.verifiedAt")||0),
+      age=Date.now()-verifiedAt;
+    if(!verifiedAt||age<0||age>24*60*60*1000)
+      throw Error("Reconnectez-vous à internet pour actualiser vos classes et matières autorisées avant d’ouvrir l’espace enseignant hors ligne.");
+  }
   let storedCode=readCode();
   if(!storedCode){if(account?.role!=="Directeur")throw Error("Le directeur doit initialiser le code de l’école.");if(code.length<6||!await setCode(code))throw Error("Code de l’école invalide.");storedCode=readCode()}
   if(!code||await derive(code,storedCode.salt)!==storedCode.hash)throw Error("Code de l’école incorrect.");
@@ -3648,6 +4039,15 @@ async function unlockSchoolData(code,account){
 }
 async function restoreVaultSession(){
   const raw=sessionStorage.getItem("edukongo.vault.session");if(!raw)return false;
+  const account=readAccounts()[0];
+  if(account?.role==="Enseignant"){
+    const scopePrefix=activeSchool==="legacy"?"":"edukongo.tenant."+activeSchool+".",
+      verifiedAt=Number(rawStore.getItem(scopePrefix+"edukongo.teacher.scope.verifiedAt")||0),
+      age=Date.now()-verifiedAt;
+    if(!verifiedAt||age<0||age>24*60*60*1000){
+      sessionStorage.removeItem("edukongo.vault.session");return false;
+    }
+  }
   try{vaultKey=await crypto.subtle.importKey("raw",base64ToBytes(raw),"AES-GCM",true,["encrypt","decrypt"]);
     const stored=localStorage.getItem(KEY);if(stored){const value=JSON.parse(stored);if(value?.kind==="edukongo-aes-gcm")db=await unseal(value,vaultKey)}
 
@@ -3806,8 +4206,8 @@ function closeAuth(){
 }
 function schoolEnrollment(container){
   const cfg=centralCloud();
-  if(!cfg){container.append($("p",{textContent:"La configuration Supabase doit être renseignée par l’administrateur."}));return}
-  const email=input({type:"email",autocomplete:"email",placeholder:"exemple@ecole.com"}),
+  if(!cfg){container.append($("p",{textContent:"Le service de synchronisation doit être configuré par l’administrateur."}));return}
+  const email=input({type:"email",autocomplete:"email",placeholder:"Adresse e-mail de l’établissement"}),
     pass=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"8 caractères minimum"}),
     confirm=input({type:"password",minLength:8,autocomplete:"new-password",placeholder:"Répétez le mot de passe"}),
     status=$("p",{role:"status",className:"auth-status"}),area=$("div"),accountBox=$("section",{className:"enrollment-account"});
@@ -3877,10 +4277,9 @@ function schoolEnrollment(container){
     accountBox,status,area);
   showSignup();
 }
-const ownerEmail="glodiepeni@gmail.com";
 function platformAdmin(container){
   const cfg=centralCloud();
-  if(!cfg){container.append($("p",{textContent:"Configuration Supabase manquante."}));return}
+  if(!cfg){container.append($("p",{textContent:"Service de synchronisation non configuré."}));return}
   const email=input({type:"email",autocomplete:"off",placeholder:"Adresse e-mail administrateur"}),
     pass=input({type:"password",autocomplete:"current-password"}),
     status=$("p",{role:"status",className:"admin-status"}),
@@ -3937,7 +4336,7 @@ function platformAdmin(container){
     const q=plain(query.trim());
     const rows=schoolRows.filter(x=>plain(x.name+" "+(x.admin_emails??[]).join(" ")+" "+(x.status??"")).includes(q));
     const cards=rows.map(s=>{
-      const mail=input({type:"email",placeholder:"directeur@ecole.cg"});
+      const mail=input({type:"email",placeholder:"Adresse e-mail du responsable"});
       const admins=Array.isArray(s.admin_emails)?s.admin_emails:[];
       return $("article",{className:"admin-school"},
         $("div",{className:"admin-school-head"},
@@ -4030,7 +4429,7 @@ function platformAdmin(container){
       }catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
     };
     content.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Maintenance générale du site"}),$("p",{textContent:"Les boutons ci-dessous commandent un état centralisé dans Supabase. Tous les téléphones, tablettes et ordinateurs qui utilisent le site ou l’application récupèrent le même état automatiquement lorsqu’ils sont en ligne."})),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Maintenance générale du site"}),$("p",{textContent:"Les boutons ci-dessous commandent l’état général de la plateforme. Les appareils connectés récupèrent automatiquement le même état."})),
       $("div",{className:"owner-notice"},$("strong",{textContent:maintenanceState.enabled?"ÉTAT ACTUEL : SITE BLOQUÉ":"ÉTAT ACTUEL : SITE DÉBLOQUÉ"}),$("p",{textContent:maintenanceState.enabled?"Les utilisateurs voient la page de maintenance. Votre accès propriétaire reste disponible pour débloquer le site.":"Le site est accessible normalement sur les appareils connectés."})),
       field("Message affiché pendant le blocage",message),
       $("div",{className:"owner-maintenance-actions"},
@@ -4069,7 +4468,7 @@ function platformAdmin(container){
       $("div",{className:"admin-school-list"},...(list.length?list:[$("p",{textContent:"Aucune formule créée."})])));
   };
   const renderManualPayments=async()=>{
-    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement : 3 mois (2 600 FCFA) ou 12 mois (5 200 FCFA)."})),
+    content.replaceChildren($("div",{className:"admin-section-heading"},$("h3",{textContent:"Paiements mobiles manuels"}),$("p",{textContent:"Vérifiez le reçu dans le compte marchand correspondant avant toute approbation. L’approbation seule active l’abonnement : 3 mois (1 600 FCFA) ou 12 mois (2 600 FCFA)."})),
       $("p",{textContent:"Chargement des demandes…"}));
     try{
       const rows=await rpc("edukongo_manual_payment_owner_list");
@@ -4080,6 +4479,7 @@ function platformAdmin(container){
           $("span",{className:"admin-status-pill "+(r.status==="approved"?"status-approved":r.status==="rejected"?"status-rejected":"status-pending"),
             textContent:({pending_owner_review:"À vérifier",approved:"Approuvé",rejected:"Refusé"}[r.status]??r.status)})),
         $("p",{textContent:"Établissement : identifiant confidentiel"}),
+        $("p",{textContent:"Forfait : "+(r.plan_code==="yearly"?"Annuel · 12 mois":r.plan_code==="quarterly"?"Trimestriel · 90 jours":Number(r.amount)===5200?"Ancien annuel · 12 mois":"Ancien trimestriel · 90 jours")}),
         $("p",{textContent:"Montant : "+r.amount+" FCFA · Opérateur : "+(r.provider==="AIRTEL"?"Airtel Money":"MTN Mobile Money")}),
         $("p",{textContent:"Téléphone payeur : "+r.customer_phone}),
         $("p",{textContent:"Référence de transaction : "+r.transaction_reference}),
@@ -4089,7 +4489,7 @@ function platformAdmin(container){
             if(busy)return;
             if(!confirm("Confirmer que le paiement de "+Number(r.amount).toLocaleString("fr-FR")+" FCFA est visible et réussi dans le compte marchand correspondant ?"))return;
             busy=true;status.textContent="Approbation du paiement…";
-            try{await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. Abonnement prolongé de "+(Number(r.amount)===5200?"12":"3")+" mois.")}
+            try{const decision=await rpc("edukongo_manual_payment_owner_decide",{p_request_id:r.id,p_approve:true,p_note:"Paiement contrôlé manuellement dans le compte marchand correspondant."});await renderManualPayments();notify("Paiement approuvé. "+(decision?.plan??"Abonnement activé")+".")}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
           },"Approuver après vérification"),
           form(async(note)=>{
@@ -4129,7 +4529,7 @@ function platformAdmin(container){
     });
     content.replaceChildren(
       $("div",{className:"admin-section-heading"},$("h3",{textContent:"Appareils et synchronisation"}),
-        $("p",{textContent:deviceTrackingAvailable?"Les appareils apparaissent après une synchronisation réussie depuis un espace directeur ou personnel. Un appareil est considéré actif s’il a envoyé un signal au cours des 10 dernières minutes.":"Le suivi des appareils doit être activé dans Supabase en exécutant EduKongo-Platform-Devices.sql."})),
+        $("p",{textContent:deviceTrackingAvailable?"Les appareils apparaissent après une synchronisation réussie depuis un espace directeur ou personnel. Un appareil est considéré actif s’il a envoyé un signal au cours des 10 dernières minutes.":"Le suivi des appareils n’est pas encore activé. Contactez l’assistance technique."})),
       $("div",{className:"owner-overview-grid"},card("Appareils connus",String(deviceRows.length)),card("Actifs récemment",String(deviceRows.filter(d=>now-new Date(d.last_seen).getTime()<10*60*1000).length))),
       $("div",{className:"admin-request-list"},...(rows.length?rows:[$("p",{textContent:"Aucun appareil enregistré pour le moment. Les appareils seront ajoutés lors de leur prochaine synchronisation."})]))
     );
@@ -4157,7 +4557,7 @@ function platformAdmin(container){
             $("span",{className:"admin-status-pill "+(rejected?"status-rejected":approved?"status-approved":"status-pending"),textContent:rejected?"Refusé — accès bloqué":approved?"E-mail validé":"Validation en attente"})),
           $("p",{className:"sub",textContent:"Inscription : "+(u.created_at?new Date(u.created_at).toLocaleString("fr-FR"):"Date indisponible")}),
           ...(!approved||rejected?[btn(rejected?"Réexaminer et autoriser":"Valider l’adresse e-mail",async()=>{
-            if(busy||!confirm("Valider l’adresse "+u.email+" ? Cette action autorisera sa connexion Supabase."))return;
+            if(busy||!confirm("Valider l’adresse "+u.email+" ? Cette action autorisera sa connexion à EduKongo."))return;
             busy=true;status.textContent="Validation de l’adresse en cours…";
             try{await ownerEmailAction("approve",u.id);await renderEmailValidations();status.textContent="Adresse validée."}
             catch(e){status.textContent=e.message;notify(e.message,"error")}finally{busy=false}
@@ -4200,7 +4600,7 @@ function platformAdmin(container){
       return button;
     });
     content.replaceChildren(
-      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage propriétaire · "+ownerEmail+" · Choisissez une rubrique pour l’ouvrir dans sa propre page."})),
+      $("div",{className:"admin-section-heading"},$("h3",{textContent:"Vue générale de la plateforme"}),$("p",{textContent:"Centre de pilotage de la plateforme · Choisissez une rubrique pour l’ouvrir dans sa propre page."})),
       $("div",{className:"owner-overview-grid"},
         card("Écoles actives",String(active)),card("Écoles suspendues",String(suspended)),
         card("Messages",String(announcements.length)),card("Formules",String(plans.length)),
@@ -4208,7 +4608,7 @@ function platformAdmin(container){
       ),
       $("div",{className:"admin-section-heading"},$("h3",{textContent:"Rubriques d’administration"}),$("p",{textContent:"Chaque rubrique s’ouvre séparément. Utilisez le bouton de retour pour revenir à ce tableau de bord."})),
       $("div",{className:"owner-section-grid"},...tiles),
-      $("div",{className:"owner-notice"},$("strong",{textContent:"Données centralisées"}),$("p",{textContent:"Les opérations continuent d’utiliser les services sécurisés Supabase existants. Cette organisation change la navigation, pas les données ni les autorisations."}))
+      $("div",{className:"owner-notice"},$("strong",{textContent:"Données centralisées"}),$("p",{textContent:"Les opérations continuent d’utiliser les services sécurisés de la plateforme. Cette organisation change la navigation, pas les données ni les autorisations."}))
     );
   };
   function renderTab(){
@@ -4238,21 +4638,20 @@ function platformAdmin(container){
   loginCard.append($("div",{className:"admin-login-icon",textContent:"⌘"}),
     $("p",{className:"admin-eyebrow",textContent:"ACCÈS PROPRIÉTAIRE · SÉCURISÉ"}),
     $("h2",{textContent:"Administration centrale EduKongo"}),
-    $("p",{textContent:"Connectez-vous avec le compte propriétaire autorisé. L’adresse "+ownerEmail+" est préremplie ; la validation des droits est effectuée par Supabase."}),
+    $("p",{textContent:"Connectez-vous avec votre compte autorisé. Vos droits seront vérifiés avant l’ouverture de cet espace."}),
     form(async()=>{
       if(busy)return;
-      if(email.value.trim().toLowerCase()!==ownerEmail){status.textContent="Cette console est réservée au compte propriétaire "+ownerEmail+".";return}
       busy=true;status.textContent="Vérification de l’identité et des droits…";
       try{
         token=await cloudLogin(cfg.url,cfg.key,email.value.trim(),pass.value);
         const allowedOwner=await rpc("edukongo_platform_owner_check");
-        if(allowedOwner!==true)throw Error("Ce compte n’est pas enregistré comme propriétaire dans Supabase. Exécutez le script EduKongo-Platform-Owner.sql après avoir créé ce compte Auth.");
+        if(allowedOwner!==true)throw Error("Ce compte ne dispose pas des droits d’administration centrale. Vérifiez que le compte autorisé a bien été activé.");
         await refresh();pass.value="";
         const dashboardHeader=$("div",{className:"admin-dashboard-header"});
         const dashboardIdentity=$("div",{});
         dashboardIdentity.append($("p",{className:"admin-eyebrow",textContent:"CENTRE DE CONTRÔLE PROPRIÉTAIRE"}));
         dashboardIdentity.append($("h2",{textContent:"EduKongo · Administration centrale"}));
-        dashboardIdentity.append($("p",{textContent:"Connecté en tant que "+ownerEmail+" · Données centralisées Supabase"}));
+        dashboardIdentity.append($("p",{textContent:"Accès propriétaire vérifié · Espace d’administration sécurisé"}));
         dashboardHeader.append(dashboardIdentity);
         const dashboardActions=$("div",{className:"admin-header-actions"});
         dashboardActions.append(refreshButton);
@@ -4268,7 +4667,7 @@ function platformAdmin(container){
         renderTab();container.replaceChildren(adminPanel);status.textContent="Console propriétaire ouverte.";
         document.title="Administration propriétaire · EduKongo";
       }catch(e){token="";status.textContent=e.message;pass.value=""}finally{busy=false}
-    },"Ouvrir le centre propriétaire",field("Compte propriétaire",email),field("Mot de passe Supabase",visibleSecret(pass))),
+    },"Ouvrir le centre propriétaire",field("Compte propriétaire",email),field("Mot de passe du compte",visibleSecret(pass))),
     status
   );
   container.replaceChildren(loginCard);
@@ -4469,8 +4868,8 @@ function renderAuthPage(mode){
 }
 
 function studentPortal(){
-  const cfg=centralCloud()??{},url=input({type:"url",value:cfg.url??"",placeholder:"https://projet.supabase.co"}),
-    key=input({value:cfg.key??"",placeholder:"Clé publique Supabase"}),
+  const cfg=centralCloud()??{},url=input({type:"url",value:cfg.url??"",placeholder:"Adresse fournie par l’établissement"}),
+    key=input({value:cfg.key??"",placeholder:"Clé de connexion publique"}),
     email=input({type:"email",autocomplete:"username",placeholder:"Adresse e-mail"}),
     password=input({type:"password",autocomplete:"current-password",placeholder:"Mot de passe"}),
     term=select([["","Toutes les notes"],["1","Trimestre 1"],["2","Trimestre 2"],["3","Trimestre 3"]]),
@@ -4570,7 +4969,7 @@ function studentPortal(){
         else status.textContent="Bienvenue dans votre espace élève.";
       }catch(e){session=null;accountKind=null;status.textContent=e.message||"Connexion impossible. Vérifiez vos identifiants et votre connexion."}
       finally{busy=false}
-    },"Se connecter",...(centralCloud()?[]:[field("Adresse du projet Supabase",url),field("Clé publique Supabase",key)]),
+    },"Se connecter",...(centralCloud()?[]:[field("Adresse du service de synchronisation",url),field("Clé de connexion publique",key)]),
       field("Adresse e-mail",email),field("Mot de passe",visibleSecret(password)),field("Période",term)),
     status,result));
   term.onchange=()=>{if(session)loadCurrent().catch(e=>status.textContent=e.message)};
@@ -4581,7 +4980,6 @@ function renderCompany(){
   [...nav.children].forEach(b=>b.setAttribute("aria-current","false"));
   const contact=(label,content)=>$("div",{className:"company-contact"},$("strong",{textContent:label}),content);
   const whatsapp=$("a",{href:"https://wa.me/242065060611",target:"_blank",rel:"noopener noreferrer",textContent:"065060611"});
-  const email=$("a",{href:"mailto:glodiepeni@gmail.com",textContent:"glodiepeni@gmail.com"});
   const tabs=[
     ["presentation","Présentation",()=>[
       $("h3",{textContent:"EduKongo"}),
@@ -4605,7 +5003,7 @@ function renderCompany(){
       $("p",{textContent:"Ces projets illustrent les domaines de création de l’entreprise : éducation, bien-être, divertissement, sport et services numériques. Certains sont encore en cours d’amélioration et d’évolution."}),
       $("p",{textContent:"Les informations d’immatriculation et le statut juridique ne sont pas renseignés dans cette version de l’application."}),
       $("h3",{textContent:"Nous contacter"}),
-      $("div",{className:"company-contacts"},contact("WhatsApp",whatsapp),contact("E-mail",email),contact("Adresse",$("span",{textContent:"33 rue des chants Nkombo, Brazzaville, République du Congo 🇨🇬"})))
+      $("div",{className:"company-contacts"},contact("WhatsApp",whatsapp),)
     ]],
     ["conditions","Conditions d’utilisation",()=>[
       $("h3",{textContent:"Conditions générales d’utilisation"}),$("p",{textContent:"Version 1.0 · Mise à jour : 24 décembre 2026"}),
@@ -4623,7 +5021,7 @@ function renderCompany(){
       $("h3",{textContent:"Données et confidentialité"}),
       $("p",{textContent:"Les données saisies peuvent comprendre des informations sur les élèves, les responsables, le personnel, les résultats scolaires, les présences et les paiements."}),
       $("p",{textContent:"Stockage local : une partie des données est enregistrée dans le navigateur et sur l’appareil de l’établissement. Les personnes ayant accès à cet appareil ou à sa session peuvent potentiellement accéder aux informations."}),
-      $("p",{textContent:"Synchronisation : si le directeur configure un projet Supabase, les données de l’école peuvent être synchronisées avec ce service. L’établissement doit contrôler la configuration, les accès et les autorisations de ce service."}),
+      $("p",{textContent:"Synchronisation : si le directeur active le service de synchronisation en ligne, les données de l’école peuvent être transmises et conservées sur un espace distant. L’établissement doit contrôler les accès et les autorisations associés."}),
       $("p",{textContent:"Sauvegardes : les exports proposés par l’application sont chiffrés avec le code de l’école. Conservez ce code séparément et dans un endroit sûr ; sans lui, la restauration peut être impossible."}),
       $("p",{textContent:"Minimisation : ne saisissez que les informations nécessaires à la gestion scolaire. Ne partagez pas les fichiers de sauvegarde, les mots de passe ou les codes de l’école avec des personnes non autorisées."}),
       $("p",{textContent:"Les responsables de l’établissement doivent informer les personnes concernées et respecter les obligations légales applicables. Pour une demande relative aux données, contactez l’établissement ou Francis Glodi compagnie."})
@@ -4641,7 +5039,7 @@ function renderCompany(){
         ["Comment sauvegarder les données ?","Ouvrez Sauvegarde et choisissez l’export chiffré. Gardez le fichier et le code de l’école en lieu sûr."],
         ["Comment changer d’appareil ?","Exportez une sauvegarde depuis l’ancien appareil, puis restaurez-la sur le nouvel appareil avec le code de l’école. Si la synchronisation est configurée, reconnectez également l’espace."],
         ["Comment personnaliser les drapeaux ?","Ouvrez Paramètres, puis choisissez un drapeau. Il s’affiche seul en fond de votre tableau de bord."],
-        ["Qui contacter en cas de difficulté ?","Contactez Francis Glodi compagnie par WhatsApp au 065060611 ou par e-mail à glodiepeni@gmail.com."]
+        ["Qui contacter en cas de difficulté ?","Contactez Francis Glodi compagnie par WhatsApp au 065060611."]
       ].map(([q,v])=>$("details",{className:"faq-item"},$("summary",{textContent:q}),$("p",{textContent:v})))
     ]]
   ];
@@ -4699,7 +5097,7 @@ function route(){
       if(role==="Directeur"){
         home.replaceChildren($("section",{className:"auth-panel"},
           $("h2",{textContent:"Abonnement requis"}),
-          $("p",{textContent:"La période gratuite de 3 mois est terminée. Les accès de l’établissement sont suspendus. Réglez 2 600 FCFA pour 3 mois afin de rétablir les accès."}),
+          $("p",{textContent:"La période gratuite de 3 mois est terminée. Les accès de l’établissement sont suspendus. Réglez 1 600 FCFA pour 3 mois afin de rétablir les accès."}),
           btn("Payer l’abonnement",()=>navigate("#/rubrique/Abonnement"))));
       }else{
         home.replaceChildren($("section",{className:"auth-panel"},
@@ -4756,6 +5154,7 @@ async function boot(){
   // de la page, mais disparaît à la fermeture de la session du navigateur.
   const unlocked=await restoreVaultSession();
   const account=readAccounts()[0];
+  if(account?.role==="Enseignant"&&!unlocked)location.hash="#/connexion/staff";
   const ready=sessionStorage.getItem("edukongo.staff.ready");
   if(ready)sessionStorage.removeItem("edukongo.staff.ready");
   // Toute session locale dont le coffre a été déverrouillé est restaurée,
@@ -5334,5 +5733,9 @@ html.dark-theme .ek-notification-center-head :is(h3,p),html.dark-theme .ek-notif
 html.dark-theme .ek-notification-unread,html.dark-theme .ek-notification-scope-note{background:#20354d}
 @media(max-width:600px){.ek-notification-center-head{display:grid}.ek-notification-item{padding:13px}}
 </style>
+<script type="module">
+import * as documents from "./src/document-configuration.mjs";
+window.EduDocs=documents;
+</script>
 </body>
 </html>
