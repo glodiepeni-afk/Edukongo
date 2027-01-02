@@ -2564,7 +2564,7 @@ views.Recherche=()=>{
   show(field("Rechercher un élève",q),found,sheet);q.focus();
 };
 const flat=d=>{const m=new Map(),put=(...k)=>v=>m.set(JSON.stringify(k),v);
-  d.students.forEach(x=>put("students",x.id)(x));d.payments.forEach(x=>put("payments",x.id??(String(x.sid)+"|"+String(x.date)+"|"+String(x.no)))(x));
+  d.students.forEach(x=>put("students",x.id)(x));d.payments.forEach(x=>{const receiptNo=Number(x.receiptNumber??x.no),key=x.id??(Number.isSafeInteger(receiptNo)&&receiptNo>0?["legacy-receipt",x.sid,x.date,receiptNo].join("|"):["legacy-content",stableJson(x)].join("|"));put("payments",key)(x)});
   d.grades.forEach(x=>put("grades",x.sid,x.schoolYear??"legacy",x.term,x.subject)(x));
   (d.incidents??[]).forEach(x=>put("incidents",x.id??(String(x.sid)+"|"+String(x.date)+"|"+String(x.category)))(x));
   (d.events??[]).forEach(x=>put("events",x.id)(x));
