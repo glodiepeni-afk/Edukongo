@@ -180,14 +180,17 @@ do $staff_expired$ declare access_result jsonb; denied boolean:=false; begin
 end $staff_expired$;
 
 select set_config('t.uid','00000000-0000-0000-0000-0000000000d1',false);
-do $student_expired$ declare access_result jsonb; denied boolean:=false; begin
+do $student_expired$ declare access_result jsonb; denied boolean:=false; message_text text; begin
  access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
  if (access_result->>'allowed')::boolean is distinct from false then
    raise exception 'ECHEC : élève autorisé après expiration';
  end if;
  begin perform public.edukongo_student_bulletin(null);
- exception when insufficient_privilege then denied:=true; end;
- if not denied then raise exception 'ECHEC : bulletin élève accessible après expiration'; end if;
+ exception when insufficient_privilege then
+   get stacked diagnostics message_text = message_text;
+   denied:=position('Établissement bloqué' in message_text)>0;
+ end;
+ if not denied then raise exception 'ECHEC : bulletin élève non bloqué explicitement par expiration'; end if;
 end $student_expired$;
 
 -- Un compte sans rattachement ne doit jamais accéder à l'école ; le propriétaire conserve son accès.
