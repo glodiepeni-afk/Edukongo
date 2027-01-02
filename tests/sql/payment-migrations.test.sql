@@ -190,4 +190,23 @@ do $student_expired$ declare access_result jsonb; denied boolean:=false; begin
  if not denied then raise exception 'ECHEC : bulletin élève accessible après expiration'; end if;
 end $student_expired$;
 
-select 'OK : chaîne propriétaire + OpenPay + MTN/Airtel + tarifs + essai 30 jours + blocage directeur/personnel/élèves' as result;
+-- Un compte sans rattachement ne doit jamais accéder à l'école ; le propriétaire conserve son accès.
+insert into auth.users(id,email,email_confirmed_at)
+ values ('00000000-0000-0000-0000-0000000000e1','outsider@school.test',now());
+select set_config('t.uid','00000000-0000-0000-0000-0000000000e1',false);
+do $outsider$ declare denied boolean:=false; begin
+ begin perform public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ exception when insufficient_privilege then denied:=true; end;
+ if not denied then raise exception 'ECHEC : compte non rattaché autorisé dans une école'; end if;
+end $outsider$;
+
+select set_config('t.uid','00000000-0000-0000-0000-0000000000b1',false);
+do $owner_bypass$ declare access_result jsonb; begin
+ access_result:=public.edukongo_school_access_check('10000000-0000-0000-0000-0000000000a1');
+ if (access_result->>'allowed')::boolean is distinct from true
+    or (access_result->>'bypass')::boolean is distinct from true then
+   raise exception 'ECHEC : propriétaire bloqué par expiration de l’école';
+ end if;
+end $owner_bypass$;
+
+select 'OK : chaîne propriétaire + OpenPay + MTN/Airtel + tarifs + essai 30 jours + blocage directeur/personnel/élèves + séparation des comptes + accès propriétaire' as result;
