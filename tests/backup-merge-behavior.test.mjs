@@ -90,3 +90,30 @@ test("caractérisation : les champs indépendants et les éléments distincts so
     "2027-01-02": { s2: true }
   });
 });
+
+
+test("sécurité : deux versions divergentes d'un paiement de même identité interrompent la fusion", () => {
+  globalThis.alert = () => {};
+  const local = empty(), imported = empty();
+  local.payments = [{ id: "p1", sid: "s1", date: "2027-01-02", receiptNumber: 12, amount: 1000 }];
+  imported.payments = [{ id: "p1", sid: "s1", date: "2027-01-02", receiptNumber: 12, amount: 1500 }];
+  assert.equal(runMerge(local, imported), undefined);
+});
+
+test("sécurité : deux paiements distincts avec le même numéro de reçu interrompent la fusion", () => {
+  globalThis.alert = () => {};
+  const local = empty(), imported = empty();
+  local.payments = [{ id: "p1", sid: "s1", date: "2027-01-02", receiptNumber: 12, amount: 1000 }];
+  imported.payments = [{ id: "p2", sid: "s2", date: "2027-01-02", receiptNumber: 12, amount: 1000 }];
+  assert.equal(runMerge(local, imported), undefined);
+});
+
+test("sécurité : un même paiement identique présent dans les deux sauvegardes n'est conservé qu'une fois", () => {
+  const local = empty(), imported = empty();
+  const payment = { id: "p1", sid: "s1", date: "2027-01-02", receiptNumber: 12, amount: 1000 };
+  local.payments = [payment];
+  imported.payments = [payment];
+  const merged = runMerge(local, imported);
+  assert.equal(merged.payments.length, 1);
+  assert.deepEqual(merged.payments[0], payment);
+});
