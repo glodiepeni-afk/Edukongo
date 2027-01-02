@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const start = html.indexOf("const join=(a,b,key)=>");
-const end = html.indexOf("db.incidents=[...new Map", start);
+const end = html.indexOf("db.school=db.school||d.school", start);
 assert.ok(start >= 0 && end > start, "Bloc de fusion des sauvegardes introuvable");
 const mergeImportedData = new Function(
   "db", "d", "stableJson", "sameValue", "paymentReceiptNumber", "subjectsOf",
@@ -64,8 +64,6 @@ test("caractérisation : une entrée d'incident ou d'événement au même identi
   local.events = [{ id: "e1", title: "Événement local" }];
   imported.events = [{ id: "e1", title: "Événement importé" }];
   const merged = runMerge(local, imported);
-  merged.incidents = [...new Map([...local.incidents, ...imported.incidents].map(x => [x.id, x])).values()];
-  merged.events = [...new Map([...local.events, ...imported.events].map(x => [x.id, x])).values()];
   assert.equal(merged.incidents[0].description, "Version importée");
   assert.equal(merged.events[0].title, "Événement importé");
 });
@@ -75,7 +73,6 @@ test("caractérisation : plusieurs dossiers legacy sans identifiant peuvent se r
   local.incidents = [{ description: "Dossier local sans identifiant" }];
   imported.incidents = [{ description: "Dossier importé sans identifiant" }];
   const merged = runMerge(local, imported);
-  merged.incidents = [...new Map([...local.incidents, ...imported.incidents].map(x => [x.id, x])).values()];
   assert.equal(merged.incidents.length, 1);
   assert.equal(merged.incidents[0].description, "Dossier importé sans identifiant");
 });
