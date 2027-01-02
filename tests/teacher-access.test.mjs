@@ -91,7 +91,7 @@ test("une invitation incomplète ne supprime jamais un compte global potentielle
 
 
 test("la fusion des sauvegardes ne renumérote jamais les reçus et refuse les collisions",()=>{
-  assert.match(html,/const paymentByKey=new Map\(\)/);\n  assert.match(html,/previous&&payment\.id&&!sameValue\(previous,payment\)/);\n  assert.match(html,/const mergedPayments=\[\.\.\.paymentByKey\.values\(\)\]/);
+  assert.match(html,/const paymentByKey=new Map\(\)/);\n  assert.match(html,/previous&&payment\.id&&!sameValue\(previous,payment\)/);\n  assert.match(html,/const mergedPayments=\[\.\.\.paymentByKey\.values\(\)\]/);\n  assert.match(html,/legacy-content/);\n  assert.match(html,/legacy-receipt/);
   assert.match(html,/receiptNumbers\.has\(receiptNo\)/);
   assert.match(html,/Les numéros officiels ne seront pas modifiés/);
   assert.doesNotMatch(html,/db\.payments=join\(db\.payments,d\.payments[^;]*\.map\(\(x,i\)=>\(\{\.\.\.x,no:i\+1\}\)\)/);
