@@ -1594,6 +1594,71 @@ html.dark-theme .owner-section-tile :is(strong,.owner-section-description){color
 .platform-admin-dashboard .owner-page-title h2{color:#17243a!important}
 @media(prefers-color-scheme:dark){.platform-admin-dashboard{color-scheme:light;background:#fff!important;color:#17243a!important}}
 </style>
+<style id="edukongo-ui-audit-2027">
+@media screen{
+ #nav>.sidebar-group{flex:0 0 auto;margin:0;padding:0}
+ .workspace-bar h2[tabindex="-1"]:focus{outline:none}
+ .ek-class-card button.ek-class-card-open{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:start;padding-right:2.75rem}
+ .ek-class-card-name{max-width:100%;overflow-wrap:anywhere}
+ .module-page .module-metrics{margin-top:.9rem}
+ #win[data-active-module="Sauvegarde"] .module-content p>label{display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;margin:.9rem 0}
+ #win[data-active-module="Sauvegarde"] .module-content p>label:has(>input[type="checkbox"]){flex-direction:row-reverse;justify-content:flex-end;align-items:center}
+}
+@media screen and (max-width:600px){
+ .module-page .module-hero{padding:.9rem}
+ .module-page .module-icon,.module-page .module-eyebrow,.module-page .module-heading-copy h3{display:none}
+ .module-page .module-heading-copy p{margin:0}
+}
+</style>
+<style id="edukongo-cards-2027">
+@media screen{
+ .wrap:has(>table.ek-cards:not(.bulletin table)){overflow:visible;border:0;background:none;box-shadow:none}
+ table.ek-cards:not(.bulletin table){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px;width:100%;min-width:0;border:0;background:none}
+ table.ek-cards:not(.bulletin table) tr:first-child{display:none}
+ table.ek-cards:not(.bulletin table) tr{display:flex;flex-direction:column;min-width:0;padding:.85rem 1rem;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+ table.ek-cards:not(.bulletin table) td{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;width:auto;padding:.4rem 0;border:0;text-align:right;overflow-wrap:anywhere}
+ table.ek-cards:not(.bulletin table) td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:.78rem;font-weight:650;text-align:left}
+ table.ek-cards:not(.bulletin table) td input:not([type="checkbox"]){max-width:9rem}
+ table.ek-cards:not(.bulletin table) td label{display:inline-flex;flex-direction:row;align-items:center;gap:.4rem;margin:0}
+ #win .class-hub-grid,#win .module-content .cards,#win .ek-tiles{width:100%;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr))!important;gap:12px}
+ #win .class-hub-grid>button,#win .module-content .cards>button,#win .ek-tiles>button{min-height:96px;margin:0;border-radius:14px;text-align:center;justify-content:center;white-space:normal}
+ #win .ek-tiles:empty{display:none}
+ #nav .sidebar-group[open]>.sidebar-group-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}
+ #nav .sidebar-group-links a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;margin:0;padding:6px 4px;border:1px solid var(--line);border-radius:12px;text-align:center;white-space:normal;font-size:.74rem;line-height:1.25}
+ #win[data-active-module="Aide"] ol{list-style:none;padding:0;counter-reset:pas;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+ #win[data-active-module="Aide"] li{counter-increment:pas;padding:1rem;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+ #win[data-active-module="Aide"] li::before{content:counter(pas);display:block;font-size:1.4rem;font-weight:800;color:var(--board)}
+ #win .module-hero{padding:1rem 1.25rem;border:1px solid var(--line);border-radius:12px;box-shadow:none;background:var(--surface)}
+ #win .module-hero::before,#win .module-hero::after,#win .module-eyebrow{display:none}
+ #win .module-hero .module-metrics{margin-top:0}
+ #win .module-content{border:1px solid var(--line);border-radius:12px;box-shadow:none}
+ #win button,#win input,#win select,#win textarea{border-radius:10px}
+ #win :is(a,button,input,select,textarea,summary):focus-visible,#ek-tabbar>*:focus-visible{outline:2px solid var(--board);outline-offset:2px}
+ #ek-tabbar{display:none}
+ html.dark-theme #win.workspace-page:not([hidden]) :is(.module-hero,.module-content,.module-metric,table.ek-cards tr,.module-content form){background:#142338!important;border-color:#30445d!important}
+}
+@media screen and (min-width:900px){
+ #win .module-content form.noprint{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:end}
+ #win .module-content form.noprint>:not(label){grid-column:1/-1}
+ #win .module-content form.noprint>button{justify-self:start}
+}
+@media screen and (max-width:850px){
+ body.authenticated{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+ body.authenticated #win{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+ body.authenticated #ek-tabbar{position:fixed;inset:auto 0 0 0;z-index:60;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+ #ek-tabbar>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;margin:0;padding:0;border:0;border-radius:10px;background:none;color:var(--muted);font-size:.7rem;font-weight:650;text-decoration:none}
+ #ek-tabbar svg{width:22px;height:22px}
+ #ek-tabbar>[aria-current="page"]{color:var(--board);background:var(--accent)}
+}
+@media screen and (max-width:600px){
+ header .header-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+ header .header-tools button,header .header-tools button :not(svg):not(svg *){font-size:0!important}
+ header .header-tools button{gap:0!important;min-width:42px;min-height:42px;justify-content:center;padding:0 10px!important}
+ #win .calendar-day{padding:2px}
+ #win .calendar-holiday{font-size:.55rem;padding:1px;line-height:1.2}
+ header .header-tools button svg{width:20px;height:20px}
+}
+</style>
 </head>
 <body>
 <header><div class="brand"><svg class="school-logo" viewBox="0 0 120 120" role="img" aria-label="Logo EduKongo, livre ouvert sous un mortier scolaire">
@@ -1634,15 +1699,18 @@ html.dark-theme .owner-section-tile :is(strong,.owner-section-description){color
 <script>
 (()=>{"use strict";
  const sidebarButton=document.getElementById("sidebar-toggle"),sidebarNav=document.getElementById("nav");
- sidebarButton.addEventListener("click",()=>{
-   const closed=!sidebarNav.hidden;
+ const mobileMenu=window.matchMedia("(max-width:850px)");
+ const setSidebar=closed=>{
    sidebarNav.hidden=closed;
    document.body.classList.toggle("sidebar-collapsed",closed);
    sidebarButton.setAttribute("aria-expanded",String(!closed));
    sidebarButton.setAttribute("aria-label",closed?"Ouvrir le menu de navigation":"Fermer le menu de navigation");
    sidebarButton.title=closed?"Ouvrir le menu":"Fermer le menu";
    sidebarButton.querySelector("span").textContent=closed?"Ouvrir le menu":"Fermer le menu";
- });
+ };
+ sidebarButton.addEventListener("click",()=>setSidebar(!sidebarNav.hidden));
+ sidebarNav.addEventListener("click",event=>{if(mobileMenu.matches&&event.target.closest("a"))setSidebar(true)});
+ mobileMenu.addEventListener("change",()=>setSidebar(mobileMenu.matches));
  document.getElementById("about-open").addEventListener("click",()=>navigate("#/a-propos"));
 // Configuration publique centralisée. Une clé secrète ne doit jamais être utilisée ici.
 const centralCloud=()=>{
@@ -1758,7 +1826,7 @@ const visibleSecret=el=>{const toggle=$("button",{type:"button",className:"revea
   toggle.onclick=()=>{const visible=el.type==="password";el.type=visible?"text":"password";toggle.textContent="◉";toggle.title=visible?"Masquer le code":"Afficher le code";toggle.setAttribute("aria-label",visible?"Masquer le code ou le mot de passe":"Afficher le code ou le mot de passe");toggle.setAttribute("aria-pressed",String(visible))};
   return $("span",{className:"secret-field"},el,toggle)};
 const select=items=>$("select",{},...items.map(([value,textContent])=>$("option",{value,textContent})));
-const table=(head,rows)=>$("div",{className:"wrap"},$("table",{},$("tr",{},...head.map(h=>$("th",{textContent:h}))),...rows.map(r=>$("tr",{},...r.map(c=>$("td",{},c))))));
+const table=(head,rows)=>$("div",{className:"wrap"},$("table",{className:"ek-cards"},$("tr",{},...head.map(h=>$("th",{textContent:h}))),...rows.map(r=>$("tr",{},...r.map((c,i)=>{const cell=$("td",{},c);if(head[i])cell.setAttribute("data-label",head[i]);return cell})))));
 const form=(onsubmit,label,...kids)=>$("form",{className:"noprint",autocomplete:"off",onsubmit:async e=>{e.preventDefault();try{await onsubmit(e.target)}catch(err){if(!err?.saveFailure)notify(err?.message||"Cette action n’a pas abouti.","error")}}},...kids,$("button",{textContent:label,className:"primary"}));
 let toastTimer=0;
 function notify(message,kind="success"){
@@ -2236,7 +2304,7 @@ function fees(){
         $("p",{className:"form-hint",textContent:"Chaque classe possède son propre espace d’encaissement. Les élèves et les reçus restent séparés par classe."}),
         $("div",{className:"class-hub-grid"},...classNames.map(c=>{
           const students=inClass(c),payments=db.payments.filter(p=>students.some(st=>st.id===p.sid));
-          return btn("Classe "+c+" · "+students.length+" élèves · "+payments.length+" paiements",()=>{activeClass=c;render()});
+          return btn("Classe "+c+" · "+students.length+(students.length>1?" élèves · ":" élève · ")+payments.length+(payments.length>1?" paiements":" paiement"),()=>{activeClass=c;render()});
         })));
       return;
     }
@@ -2472,7 +2540,7 @@ function classesWorkspace(){
             $("span",{className:"ek-class-card-arrow","aria-hidden":"true",textContent:"→"}));
           open.addEventListener("click",()=>{activeClass=name;render()});
           cardNode.append(open,$("div",{className:"ek-class-card-metrics"},
-            $("span",{},$("strong",{textContent:String(payments.length)})," paiements"),
+            $("span",{},$("strong",{textContent:String(payments.length)}),payments.length>1?" paiements":" paiement"),
             $("span",{},$("strong",{textContent:String(absences)})," absences cumulées"),
             $("span",{},$("strong",{textContent:avg===null?"—":avg.toFixed(2)+"/20"})," moyenne T1"),
             $("span",{},$("strong",{textContent:String(incidents.length)})," incidents")));
@@ -2561,7 +2629,7 @@ views.Recherche=()=>{
     if(!words.length){found.replaceChildren();return}
     const hits=db.students.filter(st=>words.every(w=>plain(st.name+" "+st.cls).includes(w)));
     found.replaceChildren(...(hits.length?hits.slice(0,20).map(st=>btn(`${st.name} (${st.cls})`,()=>open(st))):[$("p",{textContent:"Aucun élève trouvé."})]))};
-  show(field("Rechercher un élève",q),found,sheet);q.focus();
+  found.className="ek-tiles";show(field("Rechercher un élève",q),$("p",{className:"form-hint",textContent:db.students.length?"Saisissez un nom ou une classe pour afficher les dossiers correspondants.":"Aucun élève inscrit pour le moment."}),found,sheet);q.focus();
 };
 const flat=d=>{const m=new Map(),put=(...k)=>v=>m.set(JSON.stringify(k),v);
   d.students.forEach(x=>put("students",x.id)(x));d.payments.forEach(x=>{const receiptNo=Number(x.receiptNumber??x.no),key=x.id??(Number.isSafeInteger(receiptNo)&&receiptNo>0?["legacy-receipt",x.sid,x.date,receiptNo].join("|"):["legacy-content",stableJson(x)].join("|"));put("payments",key)(x)});
@@ -3669,7 +3737,7 @@ views["Suivi pédagogique"]=()=>{
 const RIGHTS={Directeur:Object.keys(views),Enseignant:["Classes","Emploi du temps","Synchronisation","Recherche","Matières","Présences","Notes","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],Caissier:["Classes","Synchronisation","Recherche","Frais","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Secrétaire":["Classes","Emploi du temps","Synchronisation","Recherche","Élèves","Bulletins","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"],"Directeur des études":["Suivi pédagogique","Classes","Synchronisation","Recherche","Bulletins","Calendrier et examens","Personnel en ligne","Sauvegarde","Aide","Notifications"],Surveillant:["Classes","Emploi du temps","Synchronisation","Recherche","Présences","Incidents","Calendrier et examens","Sauvegarde","Paramètres","Aide","Notifications"]};
 const home=document.getElementById("home"),PINS="edukongo.pins";let win=document.getElementById("win");
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
-const paths={Classes:'<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/>',Menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',Notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
+const paths={"Emploi du temps":'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',"Suivi pédagogique":'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',"Comptes élèves":'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .6 3 2.4 3 5"/>',Classes:'<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/>',Menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',Notifications:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',Accueil:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',Recherche:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',Matières:'<path d="M3 5c4-1 6-.5 9 2 3-2.5 5-3 9-2v14c-4-1-6-.5-9 2-3-2.5-5-3-9-2zM12 7v14"/>',Présences:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4m-9 7 3 3 6-7"/>',Notes:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h6"/>',Bulletins:'<path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/>',Frais:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',Synchronisation:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',Sauvegarde:'<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-8h9v8"/>',Restrictions:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',Élèves:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',Paramètres:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',Aide:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/>','Se déconnecter':'<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h12"/>'};
 paths.Abonnement='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/>';paths.Incidents='<path d="M12 3 2.8 19h18.4L12 3Zm0 5v5m0 3h.01"/>';paths["Identité de l’école"]='<path d="M4 21h16M6 21V8l6-5 6 5v13M9 21v-6h6v6"/>';paths["Calendrier et examens"]='<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3m-3 4h2"/>';
 const icon=n=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","ui-icon");s.setAttribute("aria-hidden","true");s.innerHTML=paths[n]||paths.Aide;return s};
 const iconBtn=(n,action)=>{const b=btn("",action);b.append(icon(n),document.createTextNode(n));return b};
@@ -3913,6 +3981,8 @@ function closeWorkspacePage(){
 }
 function go(name){if(allowed(role).includes(name))navigate("#/rubrique/"+encodeURIComponent(name))}
 const workspacePageInfo={
+ "Comptes élèves":{eyebrow:"PORTAIL ÉLÈVES ET PARENTS",intro:"Gérez les accès au portail réservé aux élèves et à leurs parents.",color:"#2563a6"},
+ "Suivi pédagogique":{eyebrow:"DIRECTION DES ÉTUDES",intro:"Suivez les moyennes et les résultats à compléter, classe par classe.",color:"#7055b5"},
  "Classes":{eyebrow:"ORGANISATION DES CLASSES",intro:"Chaque classe dispose de son propre espace : effectifs, suivi, résultats et opérations autorisées.",color:"#315f91"},
  "Élèves":{eyebrow:"VIE SCOLAIRE",intro:"Gérez les inscriptions, les classes et les dossiers individuels de vos élèves.",color:"#2563a6"},
  "Présences":{eyebrow:"SUIVI QUOTIDIEN",intro:"Effectuez l’appel, consultez les absences et repérez rapidement les élèves à accompagner.",color:"#16806c"},
@@ -3957,7 +4027,7 @@ function workspacePageStats(name){
   "Restrictions":[["Comptes locaux",String(readAccounts().length)],["Votre rôle",role||"—"]],
   "Personnel en ligne":[["Établissement",schoolName()||"Espace local"],["Votre rôle",role||"—"]],
   "Paramètres":[["Établissement",schoolName()||"Espace local"],["Profil connecté",current?[current.prenom,current.nom].filter(Boolean).join(" "):role||"—"]],
-  "Aide":[["Rubriques disponibles",String(Object.keys(views).length+8)],["Profil connecté",role||"—"]],
+  "Aide":[["Rubriques disponibles",String(allowed(role).length)],["Profil connecté",role||"—"]],
   "Emploi du temps":[["Classes disponibles",String(classesCount)],["Établissement",schoolName()||"Espace local"]],
   "Notifications":[["Alertes disponibles",String((window.__edukongoPlatformMessages||[]).length)],["Non lues",String(notificationUnreadCount())]]
  };
@@ -4075,13 +4145,33 @@ let current=null;
 
 const workspaceGroups=[
   {title:"Pilotage des classes",description:"Un espace indépendant pour chaque classe et ses données autorisées.",icon:"Classes",items:["Classes"]},
-  {title:"Vie scolaire",description:"Dossiers des élèves, présence et suivi quotidien.",icon:"Élèves",items:["Élèves","Présences","Incidents","Recherche"]},
-  {title:"Pédagogie",description:"Organisation des cours, évaluations et résultats.",icon:"Matières",items:["Matières","Emploi du temps","Notes","Bulletins","Calendrier et examens"]},
+  {title:"Vie scolaire",description:"Dossiers des élèves, présence et suivi quotidien.",icon:"Élèves",items:["Élèves","Présences","Incidents","Recherche","Comptes élèves"]},
+  {title:"Pédagogie",description:"Organisation des cours, évaluations et résultats.",icon:"Matières",items:["Matières","Emploi du temps","Notes","Bulletins","Suivi pédagogique","Calendrier et examens"]},
   {title:"Finances",description:"Suivi des frais, encaissements et accès de l’établissement.",icon:"Frais",items:["Frais","Abonnement"]},
   {title:"Personnel et sécurité",description:"Accès du personnel, rôles et protection des espaces.",icon:"Restrictions",items:["Personnel en ligne","Restrictions"]},
   {title:"Établissement et services",description:"Identité de l’école, configuration, assistance et continuité des données.",icon:"Identité de l’école",items:["Identité de l’école","Synchronisation","Sauvegarde","Paramètres","Aide"]},
   {title:"Communication",description:"Consultez les informations officielles et les alertes EduKongo.",icon:"Notifications",items:["Notifications"]}
 ];
+function renderTabbar(allowedNames,currentRoute){
+  let bar=document.getElementById("ek-tabbar");
+  if(!bar){bar=$("div",{id:"ek-tabbar",className:"noprint"});bar.setAttribute("role","navigation");bar.setAttribute("aria-label","Accès rapides");document.body.append(bar)}
+  const names=["Élèves","Présences","Notes","Frais","Classes","Bulletins","Recherche"].filter(name=>allowedNames.includes(name)).slice(0,3);
+  const links=[navLink("Accueil","#/accueil"),...names.map(name=>navLink(name,"#/rubrique/"+encodeURIComponent(name)))];
+  const active=currentRoute[0]==="rubrique"?currentRoute[1]:"Accueil";
+  const position=["Accueil",...names].indexOf(active);
+  if(position>=0)links[position].setAttribute("aria-current","page");
+  const more=iconBtn("Menu",()=>{if(location.hash!=="#/accueil")navigate("#/accueil");setSidebar(false);window.scrollTo({top:0})});
+  bar.replaceChildren(...links,more);
+  const updateActive=()=>{
+    const route=decodeRoute(location.hash),active=route[0]==="rubrique"?route[1]:"Accueil";
+    bar.querySelectorAll("a").forEach(link=>{
+      const target=decodeRoute(link.getAttribute("href")),name=target[0]==="rubrique"?target[1]:"Accueil";
+      if(name===active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
+    });
+  };
+  updateActive();
+  if(!bar.dataset.bound){bar.dataset.bound="1";window.addEventListener("hashchange",updateActive)}
+}
 function renderSidebar(accountRole){
   const allowedNames=allowed(accountRole),currentRoute=decodeRoute(location.hash);
   const homeLink=navLink("Accueil","#/accueil");
@@ -4107,9 +4197,11 @@ function renderSidebar(accountRole){
   const logout=iconBtn("Se déconnecter",()=>login());
   logout.classList.add("sidebar-logout");
   nav.replaceChildren(homeLink,...groups,logout);
+  renderTabbar(allowedNames,currentRoute);
 }
 function enter(account){
   closeAuth();document.body.classList.add("authenticated");current=account;role=account.role;
+  setSidebar(mobileMenu.matches);
   void refreshSchoolAnnouncements();
   document.getElementById("session").textContent=account.prenom+" "+account.nom+" · "+role+" · "+schoolName();
   renderSidebar(role);
