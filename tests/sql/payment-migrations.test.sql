@@ -35,6 +35,12 @@ do $owner$ begin
    raise exception 'ECHEC : droits RPC propriétaire incorrects';
  end if;
  perform public.edukongo_platform_owner_overview();
+ if not public.edukongo_platform_owner_plan_save('quarterly-test','Forfait trimestriel test',1600,'quarterly',500,true) then
+   raise exception 'ECHEC : sauvegarde du forfait trimestriel refusée';
+ end if;
+ if not exists(select 1 from public.edukongo_platform_plans where id='quarterly-test' and billing_period='quarterly' and price=1600) then
+   raise exception 'ECHEC : forfait trimestriel non enregistré correctement';
+ end if;
  perform public.edukongo_platform_owner_audit_write('payment_migration_test','test','owner-check','{}'::jsonb);
  perform public.edukongo_platform_owner_set_school_status(
    '10000000-0000-0000-0000-0000000000a1','suspended','test de sécurité');
